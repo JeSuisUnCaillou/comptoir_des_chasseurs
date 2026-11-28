@@ -437,6 +437,30 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await expect(author.getByRole("button", { name: "Argent reçu" })).toHaveCount(0);
   await expect(author.getByText("un gérant les met en caisse")).toBeVisible();
   await expect(author.getByRole("button", { name: "Annuler la livraison" })).toHaveCount(0);
+  // Who delivered it changes its price, as they would its sale in the register.
+  await author.getByLabel("Prix (septims)").fill("40");
+  await author.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(author.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+});
+
+test("l'auteur d'un contrat livré par un gérant n'en change pas le prix", async ({ browser, page }) => {
+  const hide = uniqueName("Peau de renard");
+  await createProduct(hide, { stock: 5 });
+  const { page: author, username } = await newEmployeePage(browser, "auteur-prix");
+  const contract = uniqueName("Commande livrée par le gérant");
+  const id = await createContract(contract, [[hide, 2]], { price: 30, author: username });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+
+  await author.goto(`${COMPTOIR}/contrats/${id}`);
+  await author.getByLabel("Prix (septims)").fill("5000");
+  await author.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(author.getByRole("alert").filter({ hasText: "Seul un gérant change le prix d'un contrat livré par un autre membre." })).toBeVisible();
+  await page.goto("/achat-vente");
+  await expect(page.getByTestId("registre").getByRole("row").filter({ hasText: hide })).toContainText("30 septims");
 });
 
 test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière vente oui", async ({ page }) => {

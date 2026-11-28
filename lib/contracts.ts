@@ -209,6 +209,27 @@ async function editableContract(member: Actor, id: number) {
 }
 
 /**
+ * A contract of the shop, locked until the end of the transaction, that
+ * `member` may act on (`canActOn`): a gérant, or who wrote it; `denied` otherwise.
+ */
+async function lockedContract(tx: Tx, member: Actor, id: number, denied: string) {
+  const c = schema.contracts;
+  const [locked] = await tx
+    .select({ id: c.id })
+    .from(c)
+    .where(and(eq(c.id, id), eq(c.shopId, member.shopId)))
+    .for("update");
+  if (!locked) throw new UserError("Ce contrat n'existe plus.");
+  const [contract] = await tx
+    .select(contractFields)
+    .from(c)
+    .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
+    .where(eq(c.id, id));
+  if (!canActOn(member, contract)) throw new UserError(denied);
+  return contract;
+}
+
+/**
  * Changes the name, client, day and price of a contract of the shop. On a
  * delivered contract, a new price is shared again among the lines of its sale
  * (`repriceEntryIn`): the till follows. Gérants, or the member who wrote it.
@@ -216,18 +237,7 @@ async function editableContract(member: Actor, id: number) {
 export async function saveContract(member: Actor, id: number, values: ContractValues) {
   const c = schema.contracts;
   await getDb().transaction(async (tx) => {
-    const [locked] = await tx
-      .select({ id: c.id })
-      .from(c)
-      .where(and(eq(c.id, id), eq(c.shopId, member.shopId)))
-      .for("update");
-    if (!locked) throw new UserError("Ce contrat n'existe plus.");
-    const [contract] = await tx
-      .select(contractFields)
-      .from(c)
-      .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
-      .where(eq(c.id, id));
-    if (!canActOn(member, contract)) throw new UserError("Seuls les gérants et le créateur du contrat le modifient.");
+    const contract = await lockedContract(tx, member, id, "Seuls les gérants et le créateur du contrat le modifient.");
     await tx.update(c).set(values).where(eq(c.id, id));
     // Only a price changed here touches its sale: a line corrected in the register keeps its septims.
     if (!contract.delivered || contract.deliveryLineId == null || (values.price ?? 0) === (contract.price ?? 0)) return;
@@ -283,18 +293,7 @@ export async function deliverContract(member: Actor, id: number) {
   await getDb().transaction(async (tx) => {
     const c = schema.contracts;
     // One delivery at a time: a second click waits, then finds it delivered.
-    const [locked] = await tx
-      .select({ id: c.id })
-      .from(c)
-      .where(and(eq(c.id, id), eq(c.shopId, member.shopId)))
-      .for("update");
-    if (!locked) throw new UserError("Ce contrat n'existe plus.");
-    const [contract] = await tx
-      .select(contractFields)
-      .from(c)
-      .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
-      .where(eq(c.id, id));
-    if (!canActOn(member, contract)) throw new UserError("Seuls les gérants et le créateur du contrat le livrent.");
+    const contract = await lockedContract(tx, member, id, "Seuls les gérants et le créateur du contrat le livrent.");
     if (contract.delivered) throw new UserError("Ce contrat est déjà livré.");
     const p = schema.products;
     const lines = await tx
