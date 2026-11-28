@@ -154,9 +154,9 @@ export function ContractCard({
         <ContractStepButton
           id={contract.id}
           step="payer"
-          label={contract.price ? `Mettre ${septims(contract.price)} en caisse` : "Argent reçu"}
+          label={`Mettre ${septims(contract.price ?? 0)} en caisse`}
           primary
-          ariaLabel={`${contract.price ? `Mettre ${septims(contract.price)} en caisse` : "Argent reçu"} pour ${contract.name}`}
+          ariaLabel={`Mettre ${septims(contract.price ?? 0)} en caisse pour ${contract.name}`}
         />
       )}
     </article>
