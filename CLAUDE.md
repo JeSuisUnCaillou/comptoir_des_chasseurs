@@ -120,6 +120,15 @@ Comment les tests sont écrits :
   `e2e/blocs.ts`) : une nouvelle page, ou un état qui fait apparaître des
   blocs (une liste remplie, un formulaire en cours), y entre avec ses
   données.
+- Le balayage ne juge pas la place d'un bouton, qui est la remarque la plus
+  fréquente depuis (7 PR reprises du 17 au 28 novembre) : un bouton a sa
+  taille normale, il est dans la carte ou la ligne qu'il change, au plus près
+  de ce qu'il touche (« annuler » sous le prix, « tout annuler » sous le
+  total), et des boutons qui manquent de largeur s'empilent. La
+  présentation d'une PR qui change l'écran joint des captures à 390 et
+  1280 px des états nouveaux : le propriétaire relit souvent sur son
+  téléphone (« fait moi des screenshots des écrans desktop, mobile et
+  intermédiaire », 2026-11-18).
 - Un test qui change un réglage de toute la boutique (le produit phare…)
   va dans un `*.apres.spec.ts` : il tourne après tous les autres, en série
   (`test.describe.configure({ mode: "serial" })`), et remet le réglage comme
