@@ -66,7 +66,7 @@ export async function saveContract(_prev: ContractFormState, formData: FormData)
   }
 
   if (id != null) {
-    const result = await attempt(() => save(member.shopId, id, values));
+    const result = await attempt(() => save(member, id, values));
     if (!result.ok) return result;
     revalidateShop();
     return { ok: true, message: "Contrat enregistré." };

@@ -760,8 +760,12 @@ Inventaire et Contacts dans le menu.
     sous « Livrés, argent attendu » (étiquette bleue du même nom) ; sans
     prix, elle est à 0 septim et le contrat passe tout de suite sous
     « Contrats payés ». Un contrat sans marchandise ne se livre pas. Livré, ses
-    marchandises et son prix ne changent plus, sa carte n'en garde que les
-    quantités.
+    marchandises ne changent plus, sa carte n'en garde que les quantités.
+  - Le prix d'un contrat livré se change encore sur sa fiche : le nouveau
+    prix se partage entre les lignes encore comptées de sa vente au
+    prorata de leurs septims (marquées modifiées au registre), et la caisse
+    suit. Passé de 0 à un prix, la vente attend la caisse (« Livrés, argent
+    attendu ») ; passé à 0, elle n'attend plus rien et le contrat est payé.
   - « Argent reçu » met les septims de cette vente en caisse, comme « Mettre
     en caisse » au registre : le contrat passe sous « Contrats payés »
     (étiquette « Payé », 12 par page).

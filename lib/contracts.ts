@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
@@ -199,18 +199,52 @@ export async function createContract(
 }
 
 /**
- * Changes the name, client, day and price of a contract of the shop. A
- * delivered contract keeps its price: its sale was written at it.
+ * Changes the name, client, day and price of a contract of the shop. On a
+ * delivered contract, a new price is shared again among the lines of its sale
+ * still counted, in proportion to their septims (`splitPrice`), and each
+ * changed line keeps who changed it: the till follows. A sale whose price
+ * goes from 0 to more waits for the till; one whose price goes to 0 waits for
+ * nothing.
  */
-export async function saveContract(shopId: number, id: number, values: ContractValues) {
-  const contract = await contractOf(shopId, id);
-  if (!contract) throw new UserError("Ce contrat n'existe plus.");
-  const { price, ...rest } = values;
+export async function saveContract(member: { id: number; shopId: number }, id: number, values: ContractValues) {
   const c = schema.contracts;
-  await getDb()
-    .update(c)
-    .set(contract.delivered ? rest : values)
-    .where(and(eq(c.id, id), eq(c.shopId, shopId)));
+  const t = schema.transactions;
+  await getDb().transaction(async (tx) => {
+    const [locked] = await tx
+      .select({ id: c.id })
+      .from(c)
+      .where(and(eq(c.id, id), eq(c.shopId, member.shopId)))
+      .for("update");
+    if (!locked) throw new UserError("Ce contrat n'existe plus.");
+    const [contract] = await tx
+      .select(contractFields)
+      .from(c)
+      .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
+      .where(eq(c.id, id));
+    await tx.update(c).set(values).where(eq(c.id, id));
+    if (!contract.delivered || contract.deliveryLineId == null) return;
+    const lines = await tx
+      .select({ id: t.id, amount: t.amount, quantity: t.quantity, tillPending: t.tillPending })
+      .from(t)
+      .where(and(eq(t.shopId, member.shopId), sameEntryAs(contract.deliveryLineId), isNull(t.cancelledAt)))
+      .orderBy(asc(t.id))
+      .for("update");
+    const price = values.price ?? 0;
+    const before = lines.reduce((sum, l) => sum + l.amount, 0);
+    if (price === before) return;
+    const amounts = splitPrice(
+      price,
+      lines.map((l) => ({ quantity: l.quantity, value: l.amount })),
+    );
+    for (const [i, line] of lines.entries()) {
+      const tillPending = price === 0 ? false : before === 0 ? true : line.tillPending;
+      if (amounts[i] === line.amount && tillPending === line.tillPending) continue;
+      await tx
+        .update(t)
+        .set({ amount: amounts[i], tillPending, editedAt: new Date(), editedBy: member.id })
+        .where(eq(t.id, line.id));
+    }
+  });
 }
 
 /** Its merchandises change only before it is delivered: its sale was written with them. */

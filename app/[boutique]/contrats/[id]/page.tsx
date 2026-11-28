@@ -81,7 +81,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
           </>
         )}
         {contract.delivered ? (
-          <p className="small muted">Le contrat est livré : ses marchandises et son prix ne changent plus.</p>
+          <p className="small muted">Le contrat est livré : ses marchandises ne changent plus.</p>
         ) : (
           <>
             <h3>Demander une marchandise</h3>
