@@ -189,7 +189,7 @@ lignes ») ; « met moi de la data pour tester ta feature », 2026-11-11.
 
 Quand la demande ne tranche pas, prends sa lecture la plus large : toutes
 les annonces, la vente aussi, les boutiques déjà ouvertes aussi, tous les
-membres. Une restriction (réservé aux gérants, seulement certains cas) se
+membres (sauf ce que `docs/comportement.md` réserve déjà aux gérants). Une restriction (réservé aux gérants, seulement certains cas) se
 demande avant le code par une carte de décision ; l'annoncer dans la
 présentation ne suffit pas, il ne la voit qu'en jouant. Un quart de ses
 remarques élargissait un choix pris seul (#15, #161, #245, #254, #295 ;
