@@ -120,6 +120,15 @@ Comment les tests sont écrits :
   `e2e/blocs.ts`) : une nouvelle page, ou un état qui fait apparaître des
   blocs (une liste remplie, un formulaire en cours), y entre avec ses
   données.
+- Le balayage ne juge pas la place d'un bouton, qui est la remarque la plus
+  fréquente depuis (7 PR reprises du 17 au 28 novembre) : un bouton a sa
+  taille normale, il est dans la carte ou la ligne qu'il change, au plus près
+  de ce qu'il touche (« annuler » sous le prix, « tout annuler » sous le
+  total), et des boutons qui manquent de largeur s'empilent. La
+  présentation d'une PR qui change l'écran joint des captures à 390 et
+  1280 px des états nouveaux : le propriétaire relit souvent sur son
+  téléphone (« fait moi des screenshots des écrans desktop, mobile et
+  intermédiaire », 2026-11-18).
 - Un test qui change un réglage de toute la boutique (le produit phare…)
   va dans un `*.apres.spec.ts` : il tourne après tous les autres, en série
   (`test.describe.configure({ mode: "serial" })`), et remet le réglage comme
@@ -178,6 +187,14 @@ consommé ; tant que la base des previews porte une copie de la prod (voir
 README), le seed n'ajoute aucun exemple : dis-le. Dis quelles données regarder (« l'achat de Faendal, trois
 lignes ») ; « met moi de la data pour tester ta feature », 2026-11-11.
 
+Quand la demande ne tranche pas, prends sa lecture la plus large : toutes
+les annonces, la vente aussi, les boutiques déjà ouvertes aussi, tous les
+membres (sauf ce que `docs/comportement.md` réserve déjà aux gérants). Une restriction (réservé aux gérants, seulement certains cas) se
+demande avant le code par une carte de décision ; l'annoncer dans la
+présentation ne suffit pas, il ne la voit qu'en jouant. Un quart de ses
+remarques élargissait un choix pris seul (#15, #161, #245, #254, #295 ;
+audit du 2026-11-28).
+
 ## Ouvrir une pull request pour chaque branche
 
 Dès qu'une branche est poussée, ouvre sa pull request vers `main`. Titre et
@@ -225,4 +242,6 @@ Après chaque merge, compte les PR mergées depuis la dernière passe du harness
 propriétaire une passe `harness-engineer` et une `revue-architecture`. Il
 décide. Proposer, c'est aussi ouvrir l'issue `harness` « Passe du harness
 AAAA-MM-JJ » que la passe reprendra : si elle est déjà ouverte, un autre fil
-l'a proposée, ne la répète pas.
+l'a proposée, ne la répète pas. Il ne lit pas les issues : le fil qui l'ouvre
+lui pose aussi la question par une carte de décision (#276 a attendu dix
+jours sans réponse).
