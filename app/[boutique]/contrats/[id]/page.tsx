@@ -125,7 +125,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                 ? "Les marchandises sont livrées et l'argent est en caisse."
                 : `Les marchandises sont livrées. ${
                     contract.price ? `Quand les ${septims(contract.price)} arrivent` : "Quand l'argent arrive"
-                  }, « Argent reçu » les met en caisse.`}
+                  }, ${gerant ? "« Argent reçu » les met" : "un gérant les met"} en caisse.`}
             </p>
             {gerant && (
               <div className="contract-steps">

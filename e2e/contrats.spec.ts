@@ -383,6 +383,7 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await unpaid.getByRole("link", { name: `Modifier ${contract}` }).click();
   await expect(author.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   await expect(author.getByRole("button", { name: "Argent reçu" })).toHaveCount(0);
+  await expect(author.getByText("un gérant les met en caisse")).toBeVisible();
   await expect(author.getByRole("button", { name: "Annuler la livraison" })).toHaveCount(0);
 });
 
