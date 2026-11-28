@@ -65,7 +65,7 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
           </div>
           <div className="contract-grid">
             {unpaid.map((c) => (
-              <ContractCard key={c.id} contract={c} editHref={editHref(c.id)} today={today} />
+              <ContractCard key={c.id} contract={c} editHref={editHref(c.id)} today={today} canReceive={gerant} />
             ))}
           </div>
         </section>

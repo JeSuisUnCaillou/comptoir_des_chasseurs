@@ -124,13 +124,15 @@ test("le gérant inscrit un contrat et suit le stock jusqu'à le livrer", async 
   await expect(saleRow).toContainText("Pas encore en caisse");
   await expect(saleRow).toContainText("450 septims");
 
-  // The money comes: the contract is paid, the sale counts in the till.
+  // Its page says the money is awaited; its price no longer changes.
   await page.goto(`${COMPTOIR}/contrats`);
   await unpaid.getByRole("link", { name: `Modifier ${contract}` }).click();
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   await expect(page.getByLabel("Prix (septims)")).toBeDisabled();
   await expect(page.getByRole("button", { name: "Enregistrer la marchandise" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Argent reçu" }).click();
+  // The money comes, put in the till from its card: the contract is paid, the sale counts in the till.
+  await page.goto(`${COMPTOIR}/contrats`);
+  await card(page, contract).getByRole("button", { name: `Mettre 900 septims en caisse pour ${contract}` }).click();
   const paid = page.getByRole("region", { name: "Contrats payés" });
   await expect(paid.getByRole("article", { name: contract, exact: true }).getByText("Payé", { exact: true })).toBeVisible();
   await expect(unpaid.getByRole("article", { name: contract })).toHaveCount(0);
@@ -347,8 +349,9 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await author.goto(`${COMPTOIR}/contrats`);
   const unpaid = author.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
-  // The rest stays with the gérants: no page to edit it.
+  // The rest stays with the gérants: no page to edit it, no button to put its septims in the till.
   await expect(author.getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
+  await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /en caisse/ })).toHaveCount(0);
 });
 
 test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière vente oui", async ({ page }) => {

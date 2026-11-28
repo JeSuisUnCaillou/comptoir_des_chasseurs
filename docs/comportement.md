@@ -762,9 +762,10 @@ Inventaire et Contacts dans le menu.
     « Contrats payés ». Un contrat sans marchandise ne se livre pas. Livré, ses
     marchandises et son prix ne changent plus, sa carte n'en garde que les
     quantités.
-  - « Argent reçu » met les septims de cette vente en caisse, comme « Mettre
-    en caisse » au registre : le contrat passe sous « Contrats payés »
-    (étiquette « Payé », 12 par page).
+  - « Argent reçu » (sur sa fiche) ou « Mettre 900 septims en caisse » (son
+    prix, sur sa carte sous « Livrés, argent attendu ») met les septims de
+    cette vente en caisse, comme « Mettre en caisse » au registre : le
+    contrat passe sous « Contrats payés » (étiquette « Payé », 12 par page).
   - « Annuler la livraison » (après confirmation), payé ou non, annule sa
     vente au registre (les marchandises reviennent dans le stock) et remet le
     contrat en cours.
