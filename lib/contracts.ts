@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
@@ -8,7 +8,7 @@ import { canActOn } from "@/lib/policies";
 import { splitPrice, unitPrice } from "@/lib/pricing";
 import { activeIn } from "@/lib/products";
 import { entryOf, sameEntryAs, settleEntry } from "@/lib/register";
-import { cancelLines, recordLinesIn } from "@/lib/transactions";
+import { cancelLines, recordLinesIn, repriceEntryIn } from "@/lib/transactions";
 
 /** Paid contracts per page of the Contrats page. */
 export const PAID_PAGE_SIZE = 12;
@@ -208,7 +208,6 @@ export async function createContract(
  */
 export async function saveContract(member: { id: number; shopId: number }, id: number, values: ContractValues) {
   const c = schema.contracts;
-  const t = schema.transactions;
   await getDb().transaction(async (tx) => {
     const [locked] = await tx
       .select({ id: c.id })
@@ -222,28 +221,9 @@ export async function saveContract(member: { id: number; shopId: number }, id: n
       .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
       .where(eq(c.id, id));
     await tx.update(c).set(values).where(eq(c.id, id));
-    if (!contract.delivered || contract.deliveryLineId == null) return;
-    const lines = await tx
-      .select({ id: t.id, amount: t.amount, quantity: t.quantity, tillPending: t.tillPending })
-      .from(t)
-      .where(and(eq(t.shopId, member.shopId), sameEntryAs(contract.deliveryLineId), isNull(t.cancelledAt)))
-      .orderBy(asc(t.id))
-      .for("update");
-    const price = values.price ?? 0;
-    const before = lines.reduce((sum, l) => sum + l.amount, 0);
-    if (price === before) return;
-    const amounts = splitPrice(
-      price,
-      lines.map((l) => ({ quantity: l.quantity, value: l.amount })),
-    );
-    for (const [i, line] of lines.entries()) {
-      const tillPending = price === 0 ? false : before === 0 ? true : line.tillPending;
-      if (amounts[i] === line.amount && tillPending === line.tillPending) continue;
-      await tx
-        .update(t)
-        .set({ amount: amounts[i], tillPending, editedAt: new Date(), editedBy: member.id })
-        .where(eq(t.id, line.id));
-    }
+    // Only a price changed here touches its sale: a line corrected in the register keeps its septims.
+    if (!contract.delivered || contract.deliveryLineId == null || (values.price ?? 0) === (contract.price ?? 0)) return;
+    await repriceEntryIn(tx, member, contract.deliveryLineId, values.price ?? 0);
   });
 }
 

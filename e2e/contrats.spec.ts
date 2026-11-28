@@ -362,6 +362,20 @@ test("le prix d'un contrat livré se change, et sa vente au registre le suit", a
   await page.goto("/achat-vente");
   await expect(registre.getByRole("row").filter({ hasText: leather })).toContainText("32 septims");
   await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("48 septims");
+
+  // A line corrected in the register keeps its septims when the contract is saved at the same price.
+  await registre.getByRole("row").filter({ hasText: pelt }).getByRole("link", { name: /^Modifier les transactions/ }).click();
+  const edit = page.getByRole("region", { name: "Modifier les montants" });
+  await edit.getByLabel(`6 × ${pelt} (septims)`).fill("50");
+  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("50 septims");
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await page.getByLabel("Nom du contrat").fill(`${contract} bis`);
+  await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+  await page.goto("/achat-vente");
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("50 septims");
+  await expect(registre.getByRole("row").filter({ hasText: leather })).toContainText("32 septims");
 });
 
 test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a pas le bouton", async ({ browser }) => {
