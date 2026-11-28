@@ -14,6 +14,7 @@ fichier à jour dans le même commit.
 - [À régler](#à-régler) : mes septims pas encore en caisse, mon stock à déposer
 - [Annonces](#annonces)
 - [Contacts](#contacts)
+- [Carte](#carte) : les coins de chasse, par créature
 - [Tarifs et Gérer les marchandises](#tarifs-et-gérer-les-marchandises)
 - [Inventaire](#inventaire)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
@@ -451,6 +452,39 @@ tous), à l'adresse `/<boutique>/contacts`.
   (nom, lieu, note, marchandises, sens et prix) ou les suppriment, par les
   boutons de la page. La marchandise d'un prix se cherche en tapant, comme
   dans Achat / Vente.
+
+## Carte
+
+La carte de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte ») :
+les coins de chasse et les lieux que ses membres y notent. Tous les membres
+de la boutique, employés compris, font tout ce qui suit.
+
+- **L'image** : le dépôt ne contient aucune carte du jeu (il est public). Un
+  membre choisit l'image ; la page la réduit à 4096 pixels de côté au plus,
+  en JPEG d'au plus 3,5 Mo, avant « Enregistrer la carte ». Elle est rangée
+  dans la base (`shop_maps`) et servie aux seuls membres de la boutique à
+  `/<boutique>/carte/image`. Sans image, la page le dit et propose de la
+  choisir ; avec une image, « Image de la carte » en bas de page la remplace.
+  Les points gardent leur place, en proportion de l'image.
+- La carte se zoome (boutons, molette, pincement) et se fait glisser.
+- **Ajouter un point** : un clic sur la carte le place (un autre clic, ou le
+  glisser, le déplace), puis un nom, une créature et une note facultative.
+  Le bouton reste grisé tant que le point n'est pas placé.
+- **Les créatures** (`lib/creatures.ts`), par groupe : animaux (cervidés,
+  chèvre, lièvre, renard, loup, loup des glaces, ours, ours des cavernes, ours
+  des neiges, smilodon, smilodon des neiges, smilodon des vallées, horqueur,
+  mammouth, ragnard, vasard, poisson carnassier), monstres (araignée géante,
+  chaurus, troll, troll des glaces, spriggan, riekling, géant, dragon,
+  falmer), morts-vivants (draugr, squelette, vampire), ou « Sans créature ».
+  Chaque point porte sur la carte l'emoji de sa créature ; son nom s'affiche
+  au survol, et un clic dit sa créature, sa note et qui l'a posé.
+- **Le filtre « Créature »** ne garde, sur la carte et dans la liste, que les
+  points d'une créature ; il ne propose que celles qui ont des points, avec
+  leur nombre.
+- **La liste « Points »**, sous la carte, par nom : une carte par point
+  (créature, nom, note, « Posé par »), avec « Voir sur la carte » (centre la
+  carte dessus et ouvre ses détails), « Modifier » (nom, créature, note, et
+  un clic sur la carte le déplace) et « Supprimer », après confirmation.
 
 ## Tarifs et Gérer les marchandises
 

@@ -7,6 +7,7 @@ import {
   KeyRound,
   LayoutGrid,
   LogOut,
+  Map as MapIcon,
   Megaphone,
   ScrollText,
   Settings,
@@ -83,6 +84,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           </NavLink>
           <NavLink href={at("/annonces")}>
             <Megaphone size={18} /> Annonces
+          </NavLink>
+          <NavLink href={at("/carte")}>
+            <MapIcon size={18} /> Carte
           </NavLink>
           {gerant && (
             <NavLink href={at("/membres")}>

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 // Fills a fresh preview database so it can be tried right away: Caillou's
-// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract and
+// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, a map with points and
 // purchases and sales of several lines, some waiting for the till. Runs on preview builds
 // only, after the migrations, and only adds what is missing (it never
 // overwrites anything).
@@ -87,6 +88,19 @@ const CASH_NOTE = "Exemple de mouvement de caisse pas encore en caisse (preview)
 const CASH_SAMPLES = [
   ["sortie", "Salaires", 40, "Faendal"],
   ["entree", "Apport du gérant", 150, null],
+];
+
+// The comptoir's map: an image drawn for the tests (no game's map, which the
+// public repository can't hold; Caillou uploads his own), and points on it:
+// [name, creature key or null, x, y, note]. Put back once all are removed.
+const MAP_IMAGE = "e2e/fixtures/carte.jpg";
+const MAP_POINTS = [
+  ["Col des smilodons", "smilodon-des-neiges", 0.43, 0.3, "Deux bêtes, surtout de nuit."],
+  ["Plage aux horqueurs", "horqueur", 0.86, 0.45, "Défenses pour la commande de dimanche."],
+  ["Tanière de la forêt", "ours", 0.35, 0.68, ""],
+  ["Tertre ancien", "draugr", 0.62, 0.24, "Venir à plusieurs."],
+  ["Clairière aux cerfs", "cervides", 0.7, 0.72, ""],
+  ["Camp de chasse", null, 0.52, 0.55, "Point de rendez-vous du comptoir."],
 ];
 
 // A second shop, with categories and goods of its own and a parchment.
@@ -372,6 +386,20 @@ try {
         update products set featured_at = now() + (array_position(${FEATURED}::text[], name) || ' seconds')::interval
         where shop_id = 1 and name in ${sql(FEATURED)} and featured_at is null and not archived`;
       console.log("Produits phares d'exemple mis en avant.");
+    }
+
+    await tx`
+      insert into shop_maps (shop_id, content_type, data, width, height)
+      values (1, 'image/jpeg', ${readFileSync(MAP_IMAGE)}, 1600, 1100)
+      on conflict (shop_id) do nothing`;
+    const [{ points }] = await tx`select count(*)::int as points from map_points where shop_id = 1`;
+    if (points === 0) {
+      for (const [name, creature, x, y, notes] of MAP_POINTS) {
+        await tx`
+          insert into map_points (shop_id, name, creature, x, y, notes, member_id)
+          values (1, ${name}, ${creature}, ${x}, ${y}, ${notes}, ${memberId})`;
+      }
+      console.log("Points d'exemple posés sur la carte.");
     }
   });
 } finally {

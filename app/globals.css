@@ -3218,3 +3218,144 @@ button.count-read[aria-expanded="true"] .count-chevron {
   gap: 10px 12px;
   align-items: flex-start;
 }
+
+/* Carte: the shop's map, its pins and the list of its points. */
+.map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.map-filter {
+  min-width: min(240px, 100%);
+}
+
+.map-frame {
+  height: min(70vh, 720px);
+  min-height: 320px;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.map-frame.leaflet-container {
+  font: inherit;
+  background: var(--bg);
+}
+
+.map-help {
+  margin: 8px 0 0;
+}
+
+.map-spot-hint {
+  margin: 0 0 12px;
+}
+
+.map-pin {
+  background: none;
+  border: 0;
+}
+
+.map-pin-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+  line-height: 1;
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+/* The emoji stands upright inside the tilted drop. */
+.map-pin-mark > span {
+  transform: rotate(45deg);
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.map-pin-draft .map-pin-mark,
+.map-pin-moving .map-pin-mark {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.map-popup {
+  font-family: var(--sans);
+  color: #1c1a14;
+  max-width: 240px;
+}
+
+.map-popup-creature {
+  font-size: 12px;
+  color: #6b5a37;
+}
+
+.map-popup-name {
+  display: block;
+  font-size: 15px;
+  margin: 2px 0;
+}
+
+.map-popup-notes {
+  margin: 4px 0 !important;
+  white-space: pre-line;
+}
+
+.map-popup-author {
+  font-size: 12px;
+  color: #555;
+}
+
+.map-points-title {
+  font-size: 22px;
+  margin: 0 0 12px;
+}
+
+.map-point-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.map-point-card {
+  background: rgb(31 39 35 / 0.92);
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  padding: 18px 20px;
+}
+
+.map-point-focused,
+.map-point-editing {
+  border-color: var(--green);
+}
+
+.map-point-card h3 {
+  font-size: 19px;
+  margin: 6px 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.map-point-notes {
+  margin: 0 0 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.map-point-author {
+  margin: 0 0 12px;
+}
+
+.map-point-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

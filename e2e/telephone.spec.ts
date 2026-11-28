@@ -3,11 +3,13 @@ import {
   COMPTOIR,
   createContract,
   createAnnouncements,
+  createMapPoints,
   createMember,
   createProduct,
   createStockMovement,
   createTransactions,
   GERANT,
+  giveComptoirMap,
   loginAs,
   loginAsGerant,
   memberRow,
@@ -63,6 +65,7 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     ["/mot-de-passe", "Mot de passe"],
     [`${COMPTOIR}/reglages`, "Réglages de la boutique"],
     [`${COMPTOIR}/a-regler`, "À régler"],
+    [`${COMPTOIR}/carte`, "Carte"],
   ];
   for (const [path, title] of pages) {
     await page.goto(path);
@@ -400,8 +403,15 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Livrer les marchandises" }).click();
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  // The map, with points of a long name and note in the list under it.
+  await giveComptoirMap();
+  await createMapPoints(GERANT.username, [
+    [uniqueName("Tanière des smilodons des neiges au-dessus du col de Vendeaume"), "smilodon-des-neiges", 0.4, 0.3],
+    [uniqueName("Camp"), null, 0.6, 0.6],
+  ]);
   const pages = [
     COMPTOIR,
+    `${COMPTOIR}/carte`,
     "/achat-vente",
     "/achat-vente/achat",
     "/achat-vente/caisse",

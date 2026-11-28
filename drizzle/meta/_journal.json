@@ -253,6 +253,13 @@
       "when": 1795814364701,
       "tag": "0035_vente-de-contrat",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795903777346,
+      "tag": "0036_carte-points",
+      "breakpoints": true
     }
   ]
 }

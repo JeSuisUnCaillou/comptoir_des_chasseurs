@@ -15,6 +15,8 @@ de Vendeaume, pour un serveur de jeu de rôle.
   (OCR dans le navigateur, gratuit). `scripts/copy-ocr-assets.mjs` copie son
   worker, son cœur WebAssembly et le français dans `public/ocr/` (non commité)
   avant `next dev` et chaque build : l'app les sert elle-même, sans CDN.
+- Carte d'une boutique : [Leaflet](https://leafletjs.com) (libre, gratuit), chargé
+  dans le navigateur sur la page Carte seulement ; l'image vit dans la base.
 - Tests e2e : [Playwright](https://playwright.dev)
 
 Où vit le code (pages, Server Actions, services de `lib/`, domaine pur) :

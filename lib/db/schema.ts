@@ -4,6 +4,7 @@ import {
   check,
   customType,
   date,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -509,3 +510,50 @@ export const contractLines = pgTable(
     check("contract_lines_quantity_positive", sql`${t.quantity} > 0`),
   ],
 );
+
+/**
+ * The image of the shop's map (§ Carte), uploaded by a member. Kept apart from
+ * its points so listing them doesn't load the image. Its size gives the
+ * map its proportions.
+ */
+export const shopMaps = pgTable("shop_maps", {
+  shopId: integer("shop_id")
+    .primaryKey()
+    .references(() => shops.id),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  // Changes with each upload: the image's address carries it, so browsers can cache it for good.
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * A named point on the shop's map, mostly a hunting spot, classed under a
+ * creature of lib/creatures.ts (its key) or none. Its place is a fraction of
+ * the image's width (x) and height (y), from its top left corner, so it stays
+ * put when the image is uploaded again at another size.
+ */
+export const mapPoints = pgTable(
+  "map_points",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    name: text("name").notNull(),
+    creature: text("creature"),
+    notes: text("notes").notNull().default(""),
+    x: doublePrecision("x").notNull(),
+    y: doublePrecision("y").notNull(),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("map_points_shop_idx").on(t.shopId),
+    check("map_points_x_inside", sql`${t.x} >= 0 and ${t.x} <= 1`),
+    check("map_points_y_inside", sql`${t.y} >= 0 and ${t.y} <= 1`),
+  ],
+);
+
+export type MapPoint = typeof mapPoints.$inferSelect;
