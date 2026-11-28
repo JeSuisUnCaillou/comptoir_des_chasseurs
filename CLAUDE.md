@@ -242,4 +242,6 @@ Après chaque merge, compte les PR mergées depuis la dernière passe du harness
 propriétaire une passe `harness-engineer` et une `revue-architecture`. Il
 décide. Proposer, c'est aussi ouvrir l'issue `harness` « Passe du harness
 AAAA-MM-JJ » que la passe reprendra : si elle est déjà ouverte, un autre fil
-l'a proposée, ne la répète pas.
+l'a proposée, ne la répète pas. Il ne lit pas les issues : le fil qui l'ouvre
+lui pose aussi la question par une carte de décision (#276 a attendu dix
+jours sans réponse).
