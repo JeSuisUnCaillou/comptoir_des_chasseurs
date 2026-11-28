@@ -6,7 +6,7 @@ import { shopPath } from "@/lib/paths";
 import { activeProducts } from "@/lib/products";
 
 export default async function NewContract() {
-  const member = await requireMember(["gerant"]);
+  const member = await requireMember();
   const products = await activeProducts(member.shopId);
   return (
     <>
