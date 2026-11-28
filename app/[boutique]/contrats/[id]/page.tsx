@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
 import { ProgressBar } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
@@ -7,17 +7,22 @@ import { requireMember } from "@/lib/auth/session";
 import { contractProgress, lineProgress } from "@/lib/contract-progress";
 import { contractOf } from "@/lib/contracts";
 import { shopPath } from "@/lib/paths";
+import { canActOn, isGerant } from "@/lib/policies";
 import { formatNumber, plural, septims } from "@/lib/pricing";
 import { activeProducts } from "@/lib/products";
 import { removeContractLine } from "../actions";
 
 export default async function EditContract({ params }: { params: Promise<{ id: string }> }) {
-  const member = await requireMember(["gerant"]);
+  const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const [contract, products] = await Promise.all([contractOf(member.shopId, id), activeProducts(member.shopId)]);
   if (!contract) notFound();
+  // Gérants change any contract, a member those they wrote: the others go back to the list.
+  if (!canActOn(member, contract)) redirect(at("/contrats"));
+  // Saying the money is in, undoing a delivery and deleting stay with the gérants.
+  const gerant = isGerant(member);
   const progress = contractProgress(contract.lines);
 
   return (
@@ -120,32 +125,34 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                 ? "Les marchandises sont livrées et l'argent est en caisse."
                 : `Les marchandises sont livrées. ${
                     contract.price ? `Quand les ${septims(contract.price)} arrivent` : "Quand l'argent arrive"
-                  }, « Argent reçu » les met en caisse.`}
+                  }, ${gerant ? "« Argent reçu » les met" : "un gérant les met"} en caisse.`}
             </p>
-            <div className="contract-steps">
-              {!contract.paid && (
-                <ContractStepButton id={contract.id} step="payer" label="Argent reçu" primary />
-              )}
-              <ContractStepButton
-                id={contract.id}
-                step="annuler"
-                label="Annuler la livraison"
-                confirm={`Annuler la livraison de ${contract.name} ? Sa vente est annulée et ses marchandises reviennent dans le stock.`}
-              />
-            </div>
+            {gerant && (
+              <div className="contract-steps">
+                {!contract.paid && <ContractStepButton id={contract.id} step="payer" label="Argent reçu" primary />}
+                <ContractStepButton
+                  id={contract.id}
+                  step="annuler"
+                  label="Annuler la livraison"
+                  confirm={`Annuler la livraison de ${contract.name} ? Sa vente est annulée et ses marchandises reviennent dans le stock.`}
+                />
+              </div>
+            )}
           </>
         )}
       </section>
 
-      <section className="panel" style={{ maxWidth: 760 }}>
-        <div className="eyebrow">Attention</div>
-        <h2>Supprimer</h2>
-        <p className="muted">
-          Le contrat et ce qu&apos;il demande disparaissent. Le stock ne bouge pas, et une vente déjà inscrite par
-          sa livraison reste au registre.
-        </p>
-        <DeleteContractButton id={contract.id} name={contract.name} />
-      </section>
+      {gerant && (
+        <section className="panel" style={{ maxWidth: 760 }}>
+          <div className="eyebrow">Attention</div>
+          <h2>Supprimer</h2>
+          <p className="muted">
+            Le contrat et ce qu&apos;il demande disparaissent. Le stock ne bouge pas, et une vente déjà inscrite par
+            sa livraison reste au registre.
+          </p>
+          <DeleteContractButton id={contract.id} name={contract.name} />
+        </section>
+      )}
     </>
   );
 }

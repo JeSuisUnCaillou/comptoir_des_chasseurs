@@ -8,12 +8,11 @@ import { PAID_PAGE_SIZE, openContracts, paidContracts, unpaidContracts } from "@
 import { parisToday } from "@/lib/dates";
 import { pageParam } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
-import { canActOn, isGerant } from "@/lib/policies";
+import { canActOn } from "@/lib/policies";
 
 export default async function Contrats({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
-  const gerant = isGerant(member);
   const page = pageParam((await searchParams).page);
   const [open, unpaid, paid] = await Promise.all([
     openContracts(member.shopId),
@@ -21,7 +20,8 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
     paidContracts(member.shopId, page),
   ]);
   const today = parisToday();
-  const editHref = (id: number) => (gerant ? at(`/contrats/${id}`) : undefined);
+  // Gérants change any contract, a member those they wrote.
+  const editHref = (c: { id: number; memberId: number }) => (canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined);
 
   return (
     <>
@@ -35,11 +35,9 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
               <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats en cours
             </h2>
           </div>
-          {gerant && (
-            <Link className="btn btn-small" href={at("/contrats/nouveau")}>
-              <Plus size={14} /> Nouveau contrat
-            </Link>
-          )}
+          <Link className="btn btn-small" href={at("/contrats/nouveau")}>
+            <Plus size={14} /> Nouveau contrat
+          </Link>
         </div>
         <p className="muted" style={{ margin: 0 }}>
           {open.length === 0
@@ -52,7 +50,7 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
         <section className="section-gap" aria-label="Contrats en cours">
           <div className="contract-grid">
             {open.map((c) => (
-              <ContractCard key={c.id} contract={c} editHref={editHref(c.id)} today={today} canDeliver={canActOn(member, c)} />
+              <ContractCard key={c.id} contract={c} editHref={editHref(c)} today={today} canDeliver={canActOn(member, c)} />
             ))}
           </div>
         </section>
@@ -65,7 +63,7 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
           </div>
           <div className="contract-grid">
             {unpaid.map((c) => (
-              <ContractCard key={c.id} contract={c} editHref={editHref(c.id)} today={today} />
+              <ContractCard key={c.id} contract={c} editHref={editHref(c)} today={today} />
             ))}
           </div>
         </section>
@@ -78,7 +76,7 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
           </div>
           <div className="contract-grid">
             {paid.contracts.map((c) => (
-              <ContractCard key={c.id} contract={c} editHref={editHref(c.id)} today={today} />
+              <ContractCard key={c.id} contract={c} editHref={editHref(c)} today={today} />
             ))}
           </div>
           <Pagination

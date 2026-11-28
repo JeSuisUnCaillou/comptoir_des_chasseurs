@@ -198,15 +198,22 @@ export async function createContract(
   });
 }
 
+type Actor = Pick<ShopMember, "id" | "role" | "shopId">;
+
+/** A contract of the shop that `member` may change (`canActOn`): a gérant, or who wrote it. */
+async function editableContract(member: Actor, id: number) {
+  const contract = await contractOf(member.shopId, id);
+  if (!contract) throw new UserError("Ce contrat n'existe plus.");
+  if (!canActOn(member, contract)) throw new UserError("Seuls les gérants et le créateur du contrat le modifient.");
+  return contract;
+}
+
 /**
  * Changes the name, client, day and price of a contract of the shop. On a
  * delivered contract, a new price is shared again among the lines of its sale
- * still counted, in proportion to their septims (`splitPrice`), and each
- * changed line keeps who changed it: the till follows. A sale whose price
- * goes from 0 to more waits for the till; one whose price goes to 0 waits for
- * nothing.
+ * (`repriceEntryIn`): the till follows. Gérants, or the member who wrote it.
  */
-export async function saveContract(member: { id: number; shopId: number }, id: number, values: ContractValues) {
+export async function saveContract(member: Actor, id: number, values: ContractValues) {
   const c = schema.contracts;
   await getDb().transaction(async (tx) => {
     const [locked] = await tx
@@ -220,6 +227,7 @@ export async function saveContract(member: { id: number; shopId: number }, id: n
       .from(c)
       .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
       .where(eq(c.id, id));
+    if (!canActOn(member, contract)) throw new UserError("Seuls les gérants et le créateur du contrat le modifient.");
     await tx.update(c).set(values).where(eq(c.id, id));
     // Only a price changed here touches its sale: a line corrected in the register keeps its septims.
     if (!contract.delivered || contract.deliveryLineId == null || (values.price ?? 0) === (contract.price ?? 0)) return;
@@ -228,20 +236,19 @@ export async function saveContract(member: { id: number; shopId: number }, id: n
 }
 
 /** Its merchandises change only before it is delivered: its sale was written with them. */
-async function assertNotDelivered(shopId: number, contractId: number) {
-  const contract = await contractOf(shopId, contractId);
-  if (!contract) throw new UserError("Ce contrat n'existe plus.");
+async function assertNotDelivered(member: Actor, contractId: number) {
+  const contract = await editableContract(member, contractId);
   if (contract.delivered) throw new UserError("Ce contrat est livré : ses marchandises ne changent plus.");
 }
 
 /** Asks `quantity` of a merchandise of the shop in a contract of the shop; a merchandise already asked gets the new quantity. */
 export async function saveContractLine(
-  shopId: number,
+  member: Actor,
   { contractId, productId, quantity }: { contractId: number; productId: number; quantity: number },
 ) {
   const db = getDb();
-  await assertNotDelivered(shopId, contractId);
-  await assertActive(db, shopId, [productId]);
+  await assertNotDelivered(member, contractId);
+  await assertActive(db, member.shopId, [productId]);
   await db
     .insert(schema.contractLines)
     .values({ contractId, productId, quantity })
@@ -257,15 +264,14 @@ function contractsOfShop(shopId: number) {
 }
 
 /** Takes a merchandise off a contract of the shop. */
-export async function removeContractLine(shopId: number, contractId: number, lineId: number) {
-  await assertNotDelivered(shopId, contractId);
+export async function removeContractLine(member: Actor, contractId: number, lineId: number) {
+  const shopId = member.shopId;
+  await assertNotDelivered(member, contractId);
   const l = schema.contractLines;
   await getDb()
     .delete(l)
     .where(and(eq(l.id, lineId), eq(l.contractId, contractId), inArray(l.contractId, contractsOfShop(shopId))));
 }
-
-type Actor = Pick<ShopMember, "id" | "role" | "shopId">;
 
 /**
  * Delivers a contract of the shop: a sale of its merchandises to its client,

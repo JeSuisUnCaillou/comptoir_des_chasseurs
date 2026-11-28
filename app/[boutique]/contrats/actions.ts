@@ -48,7 +48,8 @@ function readLines(formData: FormData) {
 
 /** Writes a new contract with its merchandises, or changes the one the form carries the id of. */
 export async function saveContract(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
-  const member = await requireMember(["gerant"]);
+  // Every member writes contracts; changing one is for gérants and who wrote it (`lib/contracts.ts` checks it).
+  const member = await requireMember();
   const id = optionalId(formData);
   const dueOn = optionalDay(text(formData, "dueOn", 10));
   const price = optionalInt(formData, "price");
@@ -82,25 +83,25 @@ export async function saveContract(_prev: ContractFormState, formData: FormData)
 
 /** Asks a merchandise in a contract, or changes how much of it. */
 export async function saveContractLine(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
-  const member = await requireMember(["gerant"]);
+  const member = await requireMember();
   const contractId = optionalId(formData, "contractId");
   const productId = optionalId(formData, "productId");
   const quantity = Number(formData.get("quantity"));
   if (!contractId || !productId) return { ok: false, message: "Choisis une marchandise." };
   if (!isQuantity(quantity)) return { ok: false, message: QUANTITY_ERROR };
-  const result = await attempt(() => ask(member.shopId, { contractId, productId, quantity }));
+  const result = await attempt(() => ask(member, { contractId, productId, quantity }));
   if (!result.ok) return result;
   revalidateShop();
   return { ok: true, message: "Marchandise enregistrée.", at: Date.now() };
 }
 
 export async function removeContractLine(formData: FormData) {
-  const member = await requireMember(["gerant"]);
+  const member = await requireMember();
   const lineId = optionalId(formData);
   const contractId = optionalId(formData, "contractId");
   if (!lineId || !contractId) return;
   // A delivered contract's merchandises don't change: its page shows no button for it.
-  const result = await attempt(() => unask(member.shopId, contractId, lineId));
+  const result = await attempt(() => unask(member, contractId, lineId));
   if (result.ok) revalidateShop();
 }
 
