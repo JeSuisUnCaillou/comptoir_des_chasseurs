@@ -6,6 +6,7 @@ import { Crosshair, MapPin, Pencil, Trash2 } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, saveMap, type MapState } from "@/app/[boutique]/carte/actions";
 import { keepValues } from "@/components/keep-values";
+import { shrinkImage } from "@/components/shrink-image";
 import { CREATURE_GROUPS, CREATURES, creatureOf, NO_CREATURE, POINT_NAME_MAX, POINT_NOTES_MAX } from "@/lib/creatures";
 import { MAP_MAX_BYTES, MAP_MAX_SIDE } from "@/lib/shop-map";
 
@@ -69,7 +70,7 @@ function SpotHint({ spot, placing }: { spot: Spot | null; placing: string }) {
  * clicks, and the list of points to edit or remove them.
  */
 export function ShopMap({ image, points }: { image: MapImage | null; points: MapPointView[] }) {
-  const [filter, setFilter] = useState(ALL);
+  const [chosenFilter, setFilter] = useState(ALL);
   const [draft, setDraft] = useState<Spot | null>(null);
   const [editing, setEditing] = useState<{ id: number; spot: Spot } | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
@@ -83,10 +84,6 @@ export function ShopMap({ image, points }: { image: MapImage | null; points: Map
   }, null);
   const [addKey, setAddKey] = useState(0);
 
-  const visible = useMemo(
-    () => points.filter((p) => filter === ALL || (filter === NONE ? !creatureOf(p.creature) : p.creature === filter)),
-    [points, filter],
-  );
   // The creatures the map holds, with how many points each, in the order of the list.
   const counts = useMemo(() => {
     const byKey = new Map<string, number>();
@@ -96,6 +93,13 @@ export function ShopMap({ image, points }: { image: MapImage | null; points: Map
     }
     return byKey;
   }, [points]);
+  // Back to every point once the creature chosen has none left (its last one removed or reclassed).
+  const filter = chosenFilter !== ALL && !counts.has(chosenFilter) ? ALL : chosenFilter;
+  if (filter !== chosenFilter) setFilter(filter);
+  const visible = useMemo(
+    () => points.filter((p) => filter === ALL || (filter === NONE ? !creatureOf(p.creature) : p.creature === filter)),
+    [points, filter],
+  );
 
   const frame = useRef<HTMLDivElement>(null);
   const view = useMap(frame, image, {
@@ -325,41 +329,6 @@ function EditPointForm({ point, spot, onDone }: { point: MapPointView; spot: Spo
   );
 }
 
-/**
- * Shrinks an image file to a JPEG of at most MAP_MAX_SIDE pixels a side and
- * MAP_MAX_BYTES, keeping its proportions. Rejects what the browser can't read.
- */
-async function shrinkToJpeg(file: File): Promise<{ blob: Blob; width: number; height: number }> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const width = image.naturalWidth;
-    const height = image.naturalHeight;
-    if (!width || !height) throw new Error("no size");
-    let scale = Math.min(1, MAP_MAX_SIDE / Math.max(width, height));
-    for (;;) {
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("no canvas");
-      context.imageSmoothingQuality = "high";
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      for (const quality of [0.85, 0.7, 0.55]) {
-        const blob = await new Promise<Blob>((resolve, reject) =>
-          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no blob"))), "image/jpeg", quality),
-        );
-        if (blob.size <= MAP_MAX_BYTES) return { blob, width: canvas.width, height: canvas.height };
-      }
-      scale *= 0.75;
-    }
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
 /** Choosing the image of the map: shrunk by the page, then sent. */
 function MapImageForm({ hasImage }: { hasImage: boolean }) {
   const [state, action, pending] = useActionState(saveMap, null);
@@ -373,7 +342,7 @@ function MapImageForm({ hasImage }: { hasImage: boolean }) {
     if (!file) return;
     setReading(true);
     try {
-      setChosen(await shrinkToJpeg(file));
+      setChosen(await shrinkImage(file, { maxSide: MAP_MAX_SIDE, type: "image/jpeg", qualities: [0.85, 0.7, 0.55], maxBytes: MAP_MAX_BYTES }));
     } catch {
       setUnreadable(true);
     } finally {

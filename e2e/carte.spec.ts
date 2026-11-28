@@ -168,4 +168,11 @@ test("le filtre ne montre que les points d'une créature, sur la carte et dans l
 
   await filter.selectOption("");
   for (const name of [horker, draugr, place]) await expect(pointCard(page, name)).toBeVisible();
+
+  // Its creature's last point removed, the filter is back on every point.
+  await filter.selectOption("horqueur");
+  page.once("dialog", (dialog) => dialog.accept());
+  await pointCard(page, horker).getByRole("button", { name: `Supprimer ${horker}` }).click();
+  await expect(filter).toHaveValue("");
+  for (const name of [draugr, place]) await expect(pointCard(page, name)).toBeVisible();
 });
