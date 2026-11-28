@@ -25,7 +25,6 @@ const weekEndDate = new Intl.DateTimeFormat("fr-FR", {
 export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
-  const gerant = isGerant(member);
   const [till, recent, announcements, contracts, setup] = await Promise.all([
     tillSummary(member.shopId),
     registerEntries(member.shopId, {}, { limit: 10 }),
@@ -88,7 +87,7 @@ export default async function GrandLivre() {
               <ContractCard
                 key={c.id}
                 contract={c}
-                editHref={gerant ? at(`/contrats/${c.id}`) : undefined}
+                editHref={canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined}
                 today={parisToday()}
                 canDeliver={canActOn(member, c)}
               />
