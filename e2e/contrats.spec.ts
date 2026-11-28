@@ -179,21 +179,53 @@ test("un contrat dont l'échéance est passée le dit, et un nom vide est refus�
   await expect(card(page, contract).getByText("Échéance passée")).toHaveCount(0);
 });
 
-test("un employé suit les contrats sans pouvoir les modifier", async ({ browser }) => {
-  const contract = uniqueName("Commande de Rorikbourg");
+test("un employé écrit un contrat et le modifie, un autre ne touche qu'aux siens", async ({ browser }) => {
+  const others = uniqueName("Commande de Rorikbourg");
+  const contract = uniqueName("Commande de l'employé");
+  const renamed = uniqueName("Commande renommée");
   const hide = uniqueName("Peau de renard");
+  const pelt = uniqueName("Peau d'ours");
   await createProduct(hide, { stock: 2 });
-  await createContract(contract, [[hide, 8]]);
+  await createProduct(pelt, { stock: 1 });
+  await createContract(others, [[hide, 8]]);
   const { page } = await newEmployeePage(browser, "employe-contrats");
 
+  // A contract a gérant wrote: they follow it, without changing it.
   await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Contrats" }).click();
-  await expect(line(page, contract, hide)).toContainText("2 / 8 peaux");
-  await expect(page.getByRole("link", { name: "Nouveau contrat" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
+  await expect(line(page, others, hide)).toContainText("2 / 8 peaux");
+  await expect(page.getByRole("link", { name: `Modifier ${others}` })).toHaveCount(0);
 
-  // The gérant's pages send them back home.
-  await page.goto(`${COMPTOIR}/contrats/nouveau`);
-  await expect(page.getByRole("heading", { name: "Grand livre" })).toBeVisible();
+  // Their own: written with the same form as a gérant's.
+  await page.getByRole("link", { name: "Nouveau contrat" }).click();
+  await page.getByLabel("Nom du contrat").fill(contract);
+  await page.getByLabel("Client").fill("Hilde");
+  await pickProduct(newLine(page, 1), `${hide} (peau)`);
+  await newLine(page, 1).getByLabel("Quantité demandée").fill("4");
+  await page.getByRole("button", { name: "Créer le contrat" }).click();
+  await expect(line(page, contract, hide)).toContainText("2 / 4 peaux");
+
+  // And changed on its page: its name, its merchandises.
+  await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  await page.getByLabel("Nom du contrat").fill(renamed);
+  await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+  await ask(page, pelt, "peau", 3);
+  await page.getByRole("button", { name: `Retirer ${hide}` }).click();
+  await expect(page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem")).toHaveCount(1);
+  // Deleting it stays with the gérants.
+  await expect(page.getByRole("button", { name: "Supprimer le contrat" })).toHaveCount(0);
+  const ownUrl = page.url();
+  await page.getByRole("link", { name: "← Contrats" }).click();
+  await expect(line(page, renamed, pelt)).toContainText("1 / 3 peaux");
+
+  // Another employee sees it, without its page.
+  const { page: other } = await newEmployeePage(browser, "autre-employe-contrats");
+  await other.goto(`${COMPTOIR}/contrats`);
+  await expect(card(other, renamed)).toBeVisible();
+  await expect(other.getByRole("link", { name: `Modifier ${renamed}` })).toHaveCount(0);
+  await other.goto(ownUrl);
+  await expect(other.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
+  await expect(other.getByLabel("Nom du contrat")).toHaveCount(0);
 });
 
 test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonces, pas les livrés", async ({ browser }) => {
@@ -349,9 +381,13 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await author.goto(`${COMPTOIR}/contrats`);
   const unpaid = author.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
-  // The rest stays with the gérants: no page to edit it, no button to put its septims in the till.
-  await expect(author.getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
+  // Saying the money is in and undoing the delivery stay with the gérants: not on its card, not on its page.
   await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /en caisse/ })).toHaveCount(0);
+  await unpaid.getByRole("link", { name: `Modifier ${contract}` }).click();
+  await expect(author.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  await expect(author.getByRole("button", { name: "Argent reçu" })).toHaveCount(0);
+  await expect(author.getByText("un gérant les met en caisse")).toBeVisible();
+  await expect(author.getByRole("button", { name: "Annuler la livraison" })).toHaveCount(0);
 });
 
 test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière vente oui", async ({ page }) => {

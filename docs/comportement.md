@@ -778,11 +778,12 @@ Inventaire et Contacts dans le menu.
     ne pas compter le contrat ni sortir ses marchandises deux fois.
 - Supprimer un contrat ne touche ni au stock ni à une vente déjà inscrite
   par sa livraison.
-- Tout le monde les consulte. Les gérants et le membre qui a écrit le
-  contrat le livrent (les autres n'ont pas le bouton, et le serveur le
-  refuse). Seuls les gérants en créent, les modifient (nom, client,
-  échéance, prix, marchandises), disent l'argent reçu, annulent une
-  livraison ou les suppriment, par les boutons de la page.
+- Tout le monde les consulte et en crée. Les gérants et le membre qui a
+  écrit le contrat le modifient (nom, client, échéance, prix, marchandises :
+  « Modifier » sur sa carte ouvre sa fiche) et le livrent ; les autres n'ont
+  ni le lien ni le bouton, leur fiche les renvoie aux Contrats, et le serveur
+  le refuse. Seuls les gérants disent l'argent reçu, annulent une livraison
+  ou suppriment un contrat : la fiche de l'auteur n'a pas ces boutons.
 
 ## Activité d'un membre
 
