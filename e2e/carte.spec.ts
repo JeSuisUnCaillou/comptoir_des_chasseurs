@@ -56,6 +56,17 @@ test("une nouvelle boutique choisit l'image de sa carte, que seuls ses membres v
   const anonymous = await stranger.request.get(src, { maxRedirects: 0 });
   expect(anonymous.status()).not.toBe(200);
   await stranger.close();
+  // An employé of the comptoir is no member of this shop.
+  const { page: employee } = await newEmployeePage(page.context().browser()!, "hilde");
+  const outsider = await employee.request.get(src, { maxRedirects: 0 });
+  expect(outsider.status()).not.toBe(200);
+
+  // Another image replaces it.
+  await page.getByLabel("Nouvelle image de la carte").setInputFiles(MAP_IMAGE);
+  await page.getByRole("button", { name: "Enregistrer la carte" }).click();
+  await expect(page.getByRole("region", { name: "Image de la carte" }).getByRole("status")).toHaveText("Carte enregistrée.");
+  await expect(page.getByTestId("carte").getByRole("img", { name: "Carte" })).not.toHaveAttribute("src", src);
+  await expectMapDrawn(page);
 });
 
 test("un employé pose un point de chasse classé par créature, le modifie et le retire", async ({ browser }) => {
@@ -142,6 +153,14 @@ test("le filtre ne montre que les points d'une créature, sur la carte et dans l
   await filter.selectOption("aucune");
   await expect(pointCard(page, place)).toBeVisible();
   await expect(pointCard(page, horker)).toHaveCount(0);
+
+  // Changing the filter stops an edit, whose card it could hide.
+  await pointCard(page, place).getByRole("button", { name: `Modifier ${place}` }).click();
+  await expect(page.getByRole("heading", { name: "Ajouter un point" })).toHaveCount(0);
+  await filter.selectOption("horqueur");
+  await expect(page.getByRole("heading", { name: "Ajouter un point" })).toBeVisible();
+  await filter.selectOption("aucune");
+  await expect(pointCard(page, place).getByRole("button", { name: `Modifier ${place}` })).toBeVisible();
 
   // « Voir sur la carte » brings the point up with its details.
   await pointCard(page, place).getByRole("button", { name: "Voir sur la carte" }).click();

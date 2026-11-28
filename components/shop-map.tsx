@@ -134,7 +134,11 @@ export function ShopMap({ image, points }: { image: MapImage | null; points: Map
             </h2>
             <div className="field map-filter">
               <label htmlFor="map-filter">Créature</label>
-              <select id="map-filter" value={filter} onChange={(event) => setFilter(event.target.value)}>
+              <select id="map-filter" value={filter} onChange={(event) => {
+                  // A point being edited could leave the list: the edit stops.
+                  setEditing(null);
+                  setFilter(event.target.value);
+                }}>
                 <option value={ALL}>Toutes ({points.length})</option>
                 {CREATURES.filter((c) => counts.has(c.key)).map((c) => (
                   <option key={c.key} value={c.key}>
