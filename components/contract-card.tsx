@@ -26,18 +26,21 @@ export function ProgressBar({ percent, label, done }: { percent: number; label: 
  * A contract's card: each merchandise it asks for against the stock now, and
  * how far the whole is. `editHref` is the address of its page, for a gérant;
  * `today` ("YYYY-MM-DD", in Paris) tells an open contract past its day.
- * `canDeliver` (a gérant, or who wrote it) shows its « Livrer » button.
+ * `canDeliver` (a gérant, or who wrote it) shows its « Livrer » button;
+ * `canReceive` (a gérant) puts the septims of a delivered one in the till.
  */
 export function ContractCard({
   contract,
   editHref,
   today,
   canDeliver,
+  canReceive,
 }: {
   contract: ContractWithLines;
   editHref?: string;
   today: string;
   canDeliver?: boolean;
+  canReceive?: boolean;
 }) {
   const { lines } = contract;
   const progress = contractProgress(lines);
@@ -145,6 +148,15 @@ export function ContractCard({
           primary={allReady}
           ariaLabel={`Livrer les marchandises de ${contract.name}`}
           confirm={`Livrer ${contract.name} ? Ses marchandises sortent du stock.`}
+        />
+      )}
+      {canReceive && contract.delivered && !contract.paid && (
+        <ContractStepButton
+          id={contract.id}
+          step="payer"
+          label={`Mettre ${septims(contract.price ?? 0)} en caisse`}
+          primary
+          ariaLabel={`Mettre ${septims(contract.price ?? 0)} en caisse pour ${contract.name}`}
         />
       )}
     </article>
