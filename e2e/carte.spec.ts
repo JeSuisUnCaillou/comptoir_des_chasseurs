@@ -29,6 +29,12 @@ async function pickCreature(card: Locator, typed: string, option: string) {
   await expect(card.getByLabel("Créature")).toHaveValue(option);
 }
 
+/** Unlocks the map, which opens locked, to add, move and change its points. */
+async function unlock(page: Page) {
+  await page.getByRole("button", { name: "Modifier la carte" }).click();
+  await expect(page.getByRole("button", { name: "Verrouiller la carte" })).toBeVisible();
+}
+
 /** The map's image, once the browser has drawn it at its full width. */
 async function expectMapDrawn(page: Page, width: number) {
   const image = page.getByTestId("carte").getByRole("img", { name: "Carte" });
@@ -104,6 +110,7 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
   const spot = uniqueName("Tanière du col");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
+  await unlock(page);
 
   // A click on the map opens a card over it, at the new pin.
   await clickMap(page, 0.5, 0.5);
@@ -132,6 +139,7 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await expectMapDrawn(page, 1600);
+  await unlock(page);
   expect((await marker.boundingBox())!.x).toBeLessThan(before.x - 40);
 
   // A click on its pin opens it: renamed and reclassed.
@@ -161,11 +169,45 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
   await expect(page.getByRole("button", { name: "Nouveau point" })).toHaveCount(0);
 });
 
+test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien changer par erreur", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte verrouillée"));
+  const lair = uniqueName("Repaire");
+  await createMapPoints(GERANT.username, mapId, [[lair, "Ours", 0.5, 0.5]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await expect(page.getByText(/^Carte verrouillée : zoome/)).toBeVisible();
+  const marker = pin(page, `${lair} · Ours`);
+
+  // A click places nothing, a pin opens no card and doesn't move when dragged.
+  await clickMap(page, 0.3, 0.3);
+  await marker.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const before = (await marker.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
+  await page.mouse.up();
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
+
+  // Unlocked, it changes; locked again, its open card closes.
+  await unlock(page);
+  await marker.click();
+  await expect(page.getByRole("dialog", { name: `${lair} · Ours` })).toBeVisible();
+  await page.getByRole("button", { name: "Verrouiller la carte" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await clickMap(page, 0.3, 0.3);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("un point est une créature avec leur nombre, sans nom, ou un nom sans créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des troupeaux"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
+  await unlock(page);
 
   // With no creature, the name is what to type, and nothing is counted.
   await clickMap(page, 0.3, 0.4);
@@ -199,6 +241,7 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   await expect(page.getByRole("status")).toHaveText("Point enregistré.");
   await page.reload();
   await expectMapDrawn(page, 1600);
+  await unlock(page);
   await expect(pin(page, "5 × Mammouth")).toContainText("5");
 
   // Back to no creature: the count goes, and a name is needed.
@@ -218,6 +261,7 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
+  await unlock(page);
   await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
 
   // A name the list already has is refused.
@@ -292,6 +336,7 @@ test("le filtre ne montre que les points d'une créature", async ({ page }) => {
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
+  await unlock(page);
   await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
   await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
   await expect(pin(page, place)).toBeVisible();
@@ -333,6 +378,7 @@ for (const opened of [false, true]) {
     await loginAsGerant(page);
     await page.goto(`${COMPTOIR}/carte/${mapId}`);
     await expectMapDrawn(page, 1600);
+    await unlock(page);
     const marker = pin(page, gone);
     if (opened) {
       await marker.click();

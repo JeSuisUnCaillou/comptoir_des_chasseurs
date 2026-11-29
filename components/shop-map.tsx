@@ -2,7 +2,7 @@
 
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
-import { MapPin, Trash2, X } from "lucide-react";
+import { Lock, MapPin, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
 import { Combobox, type Choice } from "@/components/combobox";
@@ -73,7 +73,9 @@ function CreatureCombobox({
 
 /**
  * A map of the shop: its image, which one zooms and drags, with the points the
- * members put on it and a filter by creature. Everything happens on the map: a
+ * members put on it and a filter by creature. It opens locked: it only zooms
+ * and drags, so nothing changes by mistake; « Modifier la carte » unlocks it.
+ * Then everything happens on the map: a
  * click places a new point and opens a card to pick its creature and count
  * them, or name it;
  * a click on a point opens the same card to change, move or remove it.
@@ -91,6 +93,8 @@ export function ShopMap({
 }) {
   const [chosenFilter, setFilter] = useState(ALL);
   const [editor, setEditor] = useState<Editor | null>(null);
+  // Locked, the map only zooms and drags; unlocked, its points are added, moved and changed.
+  const [unlocked, setUnlocked] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
   // The creature of the last point added: the next one likely shares it.
   const [lastCreature, setLastCreature] = useState("");
@@ -125,12 +129,15 @@ export function ShopMap({
     points: shown,
     editor,
     redraw,
+    unlocked,
     onMapClick: (spot) => {
+      if (!unlocked) return;
       setNotice(null);
       // A click beside the point being edited closes its card; otherwise it places (or moves) the new point.
       setEditor((current) => (current?.kind === "edit" ? null : { kind: "new", spot }));
     },
     onPointClick: (point) => {
+      if (!unlocked) return;
       setNotice(null);
       setEditor({ kind: "edit", id: point.id, spot: { x: point.x, y: point.y } });
     },
@@ -169,9 +176,32 @@ export function ShopMap({
   return (
     <section className="panel map-panel" aria-label="La carte">
       <div className="map-head">
-        <p className="small muted map-help">
-          Clique sur la carte pour poser un point, glisse un point pour le déplacer, clique dessus pour le modifier.
-        </p>
+        <div className="map-mode">
+          <p className="small muted map-help">
+            {unlocked
+              ? "Clique sur la carte pour poser un point, glisse un point pour le déplacer, clique dessus pour le modifier."
+              : "Carte verrouillée : zoome et fais-la glisser. « Modifier la carte » permet d'ajouter, de déplacer ou de changer les points."}
+          </p>
+          <button
+            className="btn btn-small"
+            type="button"
+            onClick={() => {
+              setEditor(null);
+              setNotice(null);
+              setUnlocked(!unlocked);
+            }}
+          >
+            {unlocked ? (
+              <>
+                <Lock size={14} /> Verrouiller la carte
+              </>
+            ) : (
+              <>
+                <Pencil size={14} /> Modifier la carte
+              </>
+            )}
+          </button>
+        </div>
         <div className="field map-filter">
           <label htmlFor="map-filter">Créatures montrées</label>
           <select
@@ -442,6 +472,7 @@ type MapLayers = {
   points: DrawnPoint[];
   editor: Editor | null;
   redraw: number;
+  unlocked: boolean;
   onMapClick: (spot: Spot) => void;
   onPointClick: (point: DrawnPoint) => void;
   onMove: (spot: Spot) => void;
@@ -516,7 +547,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
   }, [frame, src, width, height]);
 
   // The markers, drawn again when the points or the card change.
-  const { points, editor, redraw } = layers;
+  const { points, editor, redraw, unlocked } = layers;
   useEffect(() => {
     const current = state.current;
     if (!current) return;
@@ -526,14 +557,15 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       const moving = editor?.kind === "edit" && editor.id === point.id;
       const marker = L.marker(convert.current.toLatLng(moving ? editor.spot : point), {
         icon: pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
-        draggable: true,
+        draggable: unlocked,
         keyboard: true,
         riseOnHover: true,
         zIndexOffset: moving ? 1000 : 0,
       });
       const title = point.title;
       marker.bindTooltip(textElement(title), { direction: "top", offset: [0, -30] });
-      marker.on("click", () => latest.current.onPointClick(point));
+      // Locked, a click only shows its name (a phone has no hover).
+      marker.on("click", () => (unlocked ? latest.current.onPointClick(point) : marker.toggleTooltip()));
       marker.on("dragend", () => latest.current.onDrag(point, convert.current.toSpot(marker.getLatLng())));
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
       markers.addLayer(marker);
@@ -548,7 +580,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", "Nouveau point"));
       markers.addLayer(marker);
     }
-  }, [points, editor, redraw, ready]);
+  }, [points, editor, redraw, unlocked, ready]);
 }
 
 /**

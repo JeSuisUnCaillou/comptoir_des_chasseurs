@@ -476,7 +476,11 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   points gardent leur place, en proportion de l'image), ou la supprimer avec
   ses points après confirmation. On revient alors à la première carte.
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
-- **Tout se fait sur la carte**, sans liste ni formulaire dessous, en le
+- **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
+  erreurs ») : on ne peut que la zoomer et la faire glisser. Un clic sur un
+  point montre son nom. **« Modifier la carte »** la déverrouille pour ce qui
+  suit, et « Verrouiller la carte » la referme, avec la fiche ouverte.
+- **Déverrouillée, tout se fait sur la carte**, sans liste ni formulaire dessous, en le
   moins de gestes possible (Caillou, 2026-11-29) :
   - un point est **un nom, ou une créature avec leur nombre**, ou les deux
     (Caillou, 2026-11-29) : le nom n'est demandé que sans créature, et le

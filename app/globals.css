@@ -3281,6 +3281,20 @@ button.count-read[aria-expanded="true"] .count-chevron {
   background: var(--bg);
 }
 
+.map-mode {
+  display: flex;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.map-mode .map-help {
+  flex: 1 1 18em;
+  margin: 0;
+}
+
 /* Over the map, at its bottom left, above Leaflet's panes and controls. */
 .map-card,
 .map-notice {
