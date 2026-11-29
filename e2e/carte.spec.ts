@@ -261,6 +261,7 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await page.getByRole("button", { name: `Supprimer ${renamed}` }).click();
   await expect(page.getByRole("button", { name: `Modifier ${renamed}` })).toHaveCount(0);
   await expect(pin(page, "Bois sacré")).toContainText("📍");
+  await expect(pin(page, "Bois sacré")).not.toContainText("2");
   // The one it named takes its name, and is still saved as any other.
   await pin(page, renamed).click();
   await page.getByRole("dialog", { name: renamed }).getByRole("button", { name: "Enregistrer" }).click();

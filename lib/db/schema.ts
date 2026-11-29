@@ -575,7 +575,7 @@ export const mapPoints = pgTable(
     mapId: integer("map_id")
       .notNull()
       .references(() => shopMaps.id, { onDelete: "cascade" }),
-    // Empty for a point classed under a creature, which names it.
+    // Empty when the point is only classed under a creature, which then names it.
     name: text("name").notNull(),
     // None, or none any more once its creature is removed from the list.
     creatureId: integer("creature_id").references(() => mapCreatures.id, { onDelete: "set null" }),

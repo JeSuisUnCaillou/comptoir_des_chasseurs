@@ -279,11 +279,15 @@ export async function removeCreature(member: Actor, id: number) {
       .from(c)
       .where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
     if (!creature) return;
-    // A point it named takes its name; then all lose it (on delete set null).
+    // A point it named takes its name; all lose their count, then the creature (on delete set null).
     await tx
       .update(p)
-      .set({ name: creature.name, quantity: null })
+      .set({ name: creature.name })
       .where(and(eq(p.shopId, member.shopId), eq(p.creatureId, id), eq(p.name, "")));
+    await tx
+      .update(p)
+      .set({ quantity: null })
+      .where(and(eq(p.shopId, member.shopId), eq(p.creatureId, id)));
     await tx.delete(c).where(eq(c.id, id));
   });
 }
