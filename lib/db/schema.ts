@@ -561,9 +561,9 @@ export const mapCreatures = pgTable(
 );
 
 /**
- * A point on a map of the shop: a place a member noted, named, or classed
- * under a creature of the shop with how many of them, or marking a kind of
- * place (a cave…), or several of these. Its place is a
+ * A point on a map of the shop: a place a member noted, classed under a
+ * creature of the shop with how many of them, or marking a kind of place (a
+ * cave…), never both, and named (needed with neither). Its place is a
  * fraction of the image's width (x) and height (y), from its top left corner,
  * so it stays put when the image is uploaded again at another size.
  */

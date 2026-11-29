@@ -121,3 +121,16 @@ export const PLACES: readonly Place[] = [
 export function placeOf(key: string | null | undefined): Place | undefined {
   return key ? PLACES.find((p) => p.key === key) : undefined;
 }
+
+/**
+ * A place as a value of the fields that list creatures and places together
+ * (the point's « Créature ou lieu », the map's filter), apart from creature ids.
+ */
+export function placeValue(place: Place): string {
+  return `lieu:${place.key}`;
+}
+
+/** The place of such a value, or undefined for a creature's or none. */
+export function placeOfValue(value: string): Place | undefined {
+  return value.startsWith("lieu:") ? placeOf(value.slice("lieu:".length)) : undefined;
+}

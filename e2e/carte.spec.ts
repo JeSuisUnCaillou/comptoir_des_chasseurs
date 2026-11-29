@@ -200,8 +200,17 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await expectMapDrawn(page, 1600);
   await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
 
-  // Unlocked, it changes; locked again, its open card closes.
+  // By the frame's edge, it stays inside it; unlocking takes it away at once.
+  await clickMap(page, 0.98, 0.97);
+  const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
+  const box = (await hint.boundingBox())!;
+  const frame = (await page.getByTestId("carte").boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
   await unlock(page);
+  await expect(hint).toHaveCount(0);
+
+  // Unlocked, it changes; locked again, its open card closes.
   await marker.click();
   await expect(page.getByRole("dialog", { name: `${lair} · Ours` })).toBeVisible();
   await page.getByRole("button", { name: "Verrouiller la carte" }).click();

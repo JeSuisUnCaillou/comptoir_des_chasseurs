@@ -493,7 +493,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     « Grotte », « 3 × Mammouth » ou « Grotte · 3 × Mammouth » ;
   - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
     par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
-    celle du filtre, sinon celle du dernier point ajouté ; le curseur est
+    celle du filtre quand une seule créature y est cochée, sinon celle du
+    dernier point ajouté ; le curseur est
     alors dans le nombre, sinon dans le nom, et Entrée l'ajoute. La créature
     se choisit en tapant une partie de son nom, comme une marchandise. Un
     autre clic, ou le glisser, déplace le point avant de l'ajouter ;
