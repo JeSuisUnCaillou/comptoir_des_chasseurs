@@ -9,7 +9,7 @@ import {
   createStockMovement,
   createTransactions,
   GERANT,
-  giveComptoirMap,
+  createMap,
   loginAs,
   loginAsGerant,
   memberRow,
@@ -403,15 +403,15 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Livrer les marchandises" }).click();
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
-  // The map, with points of a long name and note in the list under it.
-  await giveComptoirMap();
-  await createMapPoints(GERANT.username, [
+  // A second map, its tabs above it, with points on it.
+  const mapId = await createMap(uniqueName("Carte des environs de Bruma"));
+  await createMapPoints(GERANT.username, mapId, [
     [uniqueName("Tanière des smilodons des neiges au-dessus du col de Vendeaume"), "smilodon-des-neiges", 0.4, 0.3],
     [uniqueName("Camp"), null, 0.6, 0.6],
   ]);
   const pages = [
     COMPTOIR,
-    `${COMPTOIR}/carte`,
+    `${COMPTOIR}/carte/${mapId}`,
     "/achat-vente",
     "/achat-vente/achat",
     "/achat-vente/caisse",

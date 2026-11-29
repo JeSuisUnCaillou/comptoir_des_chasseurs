@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
 // Fills a fresh preview database so it can be tried right away: Caillou's
-// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, a map with points and
+// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, points on the map and
 // purchases and sales of several lines, some waiting for the till. Runs on preview builds
 // only, after the migrations, and only adds what is missing (it never
 // overwrites anything).
@@ -90,17 +89,16 @@ const CASH_SAMPLES = [
   ["entree", "Apport du gérant", 150, null],
 ];
 
-// The comptoir's map: an image drawn for the tests (no game's map, which the
-// public repository can't hold; Caillou uploads his own), and points on it:
-// [name, creature key or null, x, y, note]. Put back once all are removed.
-const MAP_IMAGE = "e2e/fixtures/carte.jpg";
+// Points on the comptoir's map of Bordeciel (shipped with the app, migration
+// 0037): [name, creature key or null, x, y]. Put back once all are removed.
 const MAP_POINTS = [
-  ["Col des smilodons", "smilodon-des-neiges", 0.43, 0.3, "Deux bêtes, surtout de nuit."],
-  ["Plage aux horqueurs", "horqueur", 0.86, 0.45, "Défenses pour la commande de dimanche."],
-  ["Tanière de la forêt", "ours", 0.35, 0.68, ""],
-  ["Tertre ancien", "draugr", 0.62, 0.24, "Venir à plusieurs."],
-  ["Clairière aux cerfs", "cervides", 0.7, 0.72, ""],
-  ["Camp de chasse", null, 0.52, 0.55, "Point de rendez-vous du comptoir."],
+  ["Col des smilodons", "smilodon-des-neiges", 0.62, 0.3],
+  ["Plage aux horqueurs", "horqueur", 0.72, 0.1],
+  ["Tanière de la forêt", "ours", 0.36, 0.75],
+  ["Tertre ancien", "draugr", 0.47, 0.42],
+  ["Clairière aux cerfs", "cervides", 0.42, 0.55],
+  ["Marais aux chaurus", "chaurus", 0.3, 0.27],
+  ["Camp de chasse", null, 0.56, 0.6],
 ];
 
 // A second shop, with categories and goods of its own and a parchment.
@@ -388,18 +386,15 @@ try {
       console.log("Produits phares d'exemple mis en avant.");
     }
 
-    await tx`
-      insert into shop_maps (shop_id, content_type, data, width, height)
-      values (1, 'image/jpeg', ${readFileSync(MAP_IMAGE)}, 1600, 1100)
-      on conflict (shop_id) do nothing`;
-    const [{ points }] = await tx`select count(*)::int as points from map_points where shop_id = 1`;
-    if (points === 0) {
-      for (const [name, creature, x, y, notes] of MAP_POINTS) {
+    const [bordeciel] = await tx`select id from shop_maps where shop_id = 1 and builtin = 'bordeciel'`;
+    const [{ points }] = await tx`select count(*)::int as points from map_points where map_id = ${bordeciel?.id ?? 0}`;
+    if (bordeciel && points === 0) {
+      for (const [name, creature, x, y] of MAP_POINTS) {
         await tx`
-          insert into map_points (shop_id, name, creature, x, y, notes, member_id)
-          values (1, ${name}, ${creature}, ${x}, ${y}, ${notes}, ${memberId})`;
+          insert into map_points (shop_id, map_id, name, creature, x, y, member_id)
+          values (1, ${bordeciel.id}, ${name}, ${creature}, ${x}, ${y}, ${memberId})`;
       }
-      console.log("Points d'exemple posés sur la carte.");
+      console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }
   });
 } finally {

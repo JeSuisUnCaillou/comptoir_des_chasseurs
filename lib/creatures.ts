@@ -51,6 +51,5 @@ export function creatureOf(key: string | null | undefined): Creature | undefined
   return key ? CREATURES.find((c) => c.key === key) : undefined;
 }
 
-/** The longest name and note a point keeps. */
+/** The longest name a point keeps. */
 export const POINT_NAME_MAX = 80;
-export const POINT_NOTES_MAX = 500;

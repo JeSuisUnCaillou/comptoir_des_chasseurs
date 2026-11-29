@@ -14,7 +14,7 @@ fichier à jour dans le même commit.
 - [À régler](#à-régler) : mes septims pas encore en caisse, mon stock à déposer
 - [Annonces](#annonces)
 - [Contacts](#contacts)
-- [Carte](#carte) : les coins de chasse, par créature
+- [Carte](#carte) : les coins de chasse, par créature, sur plusieurs cartes
 - [Tarifs et Gérer les marchandises](#tarifs-et-gérer-les-marchandises)
 - [Inventaire](#inventaire)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
@@ -455,36 +455,48 @@ tous), à l'adresse `/<boutique>/contacts`.
 
 ## Carte
 
-La carte de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte ») :
+Les cartes de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte ») :
 les coins de chasse et les lieux que ses membres y notent. Tous les membres
-de la boutique, employés compris, font tout ce qui suit.
+de la boutique, employés compris, font tout ce qui suit, sur tous les points
+et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 
-- **L'image** : le dépôt ne contient aucune carte du jeu (il est public). Un
-  membre choisit l'image ; la page la réduit à 4096 pixels de côté au plus,
-  en JPEG d'au plus 3,5 Mo, avant « Enregistrer la carte ». Elle est rangée
-  dans la base (`shop_maps`) et servie aux seuls membres de la boutique à
-  `/<boutique>/carte/image`. Sans image, la page le dit et propose de la
-  choisir ; avec une image, « Image de la carte » en bas de page la remplace.
-  Les points gardent leur place, en proportion de l'image.
+- **Plusieurs cartes** : chaque boutique a d'office la carte de **Bordeciel**,
+  la carte routière d'UESP (domaine public, `public/cartes/bordeciel.png`) ;
+  une boutique qui s'ouvre la reçoit aussi. Dès qu'il y en a deux, des
+  onglets au-dessus de la carte mènent à chacune (`/<boutique>/carte/<n>`) ;
+  `/<boutique>/carte` montre la première.
+- **« Nouvelle carte »**, sous la carte : un nom (« Bruma ») et une image,
+  que la page réduit à 4096 pixels de côté au plus, en JPEG d'au plus 3,5 Mo.
+  Elle est rangée dans la base (`shop_maps`) et servie aux seuls membres de
+  la boutique à `/<boutique>/carte/<n>/image`. La nouvelle carte s'ouvre.
+- **« Réglages de la carte »** : la renommer, lui donner une autre image (les
+  points gardent leur place, en proportion de l'image), ou la supprimer avec
+  ses points après confirmation. On revient alors à la première carte.
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
-- **Ajouter un point** : un clic sur la carte le place (un autre clic, ou le
-  glisser, le déplace), puis un nom, une créature et une note facultative.
-  Le bouton reste grisé tant que le point n'est pas placé.
+- **Tout se fait sur la carte**, sans liste ni formulaire dessous, en le
+  moins de gestes possible (Caillou, 2026-11-29) :
+  - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
+    par-dessus (sous la carte sur un téléphone), le curseur dans son nom :
+    on tape le nom, Entrée l'ajoute. Sa créature est d'avance celle du
+    filtre, sinon celle du dernier point ajouté. Un autre clic, ou le
+    glisser, déplace le point avant de l'ajouter ;
+  - **glisser un point le déplace et l'enregistre aussitôt**, sans ouvrir sa
+    fiche (« … est déplacé. ») ;
+  - un clic sur un point ouvre sa fiche : son nom, sa créature, qui l'a posé,
+    « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
+    sur la carte ferme la fiche ;
+  - au survol, un point montre son nom.
 - **Les créatures** (`lib/creatures.ts`), par groupe : animaux (cervidés,
   chèvre, lièvre, renard, loup, loup des glaces, ours, ours des cavernes, ours
   des neiges, smilodon, smilodon des neiges, smilodon des vallées, horqueur,
   mammouth, ragnard, vasard, poisson carnassier), monstres (araignée géante,
   chaurus, troll, troll des glaces, spriggan, riekling, géant, dragon,
   falmer), morts-vivants (draugr, squelette, vampire), ou « Sans créature ».
-  Chaque point porte sur la carte l'emoji de sa créature ; son nom s'affiche
-  au survol, et un clic dit sa créature, sa note et qui l'a posé.
-- **Le filtre « Créature »** ne garde, sur la carte et dans la liste, que les
-  points d'une créature ; il ne propose que celles qui ont des points, avec
-  leur nombre.
-- **La liste « Points »**, sous la carte, par nom : une carte par point
-  (créature, nom, note, « Posé par »), avec « Voir sur la carte » (centre la
-  carte dessus et ouvre ses détails), « Modifier » (nom, créature, note, et
-  un clic sur la carte le déplace) et « Supprimer », après confirmation.
+  Chaque point porte sur la carte l'emoji de sa créature.
+- **« Créatures montrées »** ne garde sur la carte que les points d'une
+  créature ; il ne propose que celles qui ont des points, avec leur nombre.
+  Il revient sur « Toutes » quand un point s'ajoute, et quand la créature
+  choisie n'a plus de point.
 
 ## Tarifs et Gérer les marchandises
 

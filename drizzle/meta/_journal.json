@@ -260,6 +260,13 @@
       "when": 1795903777346,
       "tag": "0036_carte-points",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795965347444,
+      "tag": "0037_plusieurs-cartes",
+      "breakpoints": true
     }
   ]
 }

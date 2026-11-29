@@ -3219,7 +3219,32 @@ button.count-read[aria-expanded="true"] .count-chevron {
   align-items: flex-start;
 }
 
-/* Carte: the shop's map, its pins and the list of its points. */
+/* Carte: the shop's maps, their pins, and the card over the map that edits a point. */
+.map-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.map-tab {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.map-tab[aria-current="page"] {
+  border-color: var(--gold);
+  color: var(--gold-strong);
+  background: rgb(207 174 110 / 0.08);
+}
+
+.map-panel {
+  padding: 18px 20px;
+}
+
 .map-head {
   display: flex;
   flex-wrap: wrap;
@@ -3228,13 +3253,24 @@ button.count-read[aria-expanded="true"] .count-chevron {
   gap: 0 16px;
 }
 
+.map-help {
+  margin: 0 0 16px;
+  flex: 1 1 260px;
+}
+
 .map-filter {
   min-width: min(240px, 100%);
 }
 
+.map-stage {
+  position: relative;
+}
+
 .map-frame {
-  height: min(70vh, 720px);
-  min-height: 320px;
+  /* The image's proportions (set by the page), within the window. */
+  width: 100%;
+  max-height: min(75vh, 760px);
+  min-height: 340px;
   border: 1px solid var(--border-gold);
   border-radius: 4px;
   background: var(--bg);
@@ -3245,12 +3281,57 @@ button.count-read[aria-expanded="true"] .count-chevron {
   background: var(--bg);
 }
 
-.map-help {
-  margin: 8px 0 0;
+/* Over the map, at its bottom left, above Leaflet's panes and controls. */
+.map-card,
+.map-notice {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 1000;
+  width: min(320px, calc(100% - 20px));
+  background: rgb(31 39 35 / 0.97);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 
-.map-spot-hint {
-  margin: 0 0 12px;
+.map-card {
+  padding: 12px 14px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+}
+
+.map-card .field {
+  margin-bottom: 10px;
+}
+
+.map-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.map-card-title {
+  overflow-wrap: anywhere;
+}
+
+.map-card-hint {
+  margin: 0 0 10px;
+}
+
+.map-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.map-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-color: var(--green);
+  color: var(--green);
 }
 
 .map-pin {
@@ -3285,77 +3366,41 @@ button.count-read[aria-expanded="true"] .count-chevron {
   color: var(--green);
 }
 
-.map-popup {
-  font-family: var(--sans);
-  color: #1c1a14;
-  max-width: 240px;
-}
-
-.map-popup-creature {
-  font-size: 12px;
-  color: #6b5a37;
-}
-
-.map-popup-name {
-  display: block;
-  font-size: 15px;
-  margin: 2px 0;
-}
-
-.map-popup-notes {
-  margin: 4px 0 !important;
-  white-space: pre-line;
-}
-
-.map-popup-author {
-  font-size: 12px;
-  color: #555;
-}
-
-.map-points-title {
-  font-size: 22px;
-  margin: 0 0 12px;
-}
-
-.map-point-grid {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.map-tools-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 16px;
+  align-items: start;
 }
 
-.map-point-card {
-  background: rgb(31 39 35 / 0.92);
-  border: 1px solid var(--border-gold);
-  border-radius: 4px;
-  padding: 18px 20px;
+.map-tools {
+  margin-bottom: 0;
+  padding: 16px 20px;
 }
 
-.map-point-focused,
-.map-point-editing {
-  border-color: var(--green);
+.map-tools-toggle {
+  text-decoration: none;
+  color: var(--gold-strong);
+  font-weight: 600;
 }
 
-.map-point-card h3 {
-  font-size: 19px;
-  margin: 6px 0 6px;
-  overflow-wrap: anywhere;
+.map-tools-body {
+  margin-top: 14px;
 }
 
-.map-point-notes {
-  margin: 0 0 8px;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
+.map-delete {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 
-.map-point-author {
-  margin: 0 0 12px;
-}
-
-.map-point-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* On a phone the card goes under the map, which stays in sight. */
+@media (max-width: 600px) {
+  .map-card,
+  .map-notice {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 10px;
+  }
 }

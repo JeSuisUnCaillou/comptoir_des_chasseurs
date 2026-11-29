@@ -512,24 +512,35 @@ export const contractLines = pgTable(
 );
 
 /**
- * The image of the shop's map (§ Carte), uploaded by a member. Kept apart from
- * its points so listing them doesn't load the image. Its size gives the
+ * A map of a shop (§ Carte): a named image its members put points on. Its
+ * image is either uploaded by a member (`data`, kept apart from the points so
+ * listing them doesn't load it) or one the app ships (`builtin`, a key of
+ * BUILTIN_MAPS in lib/shop-map.ts, served from public/). Its size gives the
  * map its proportions.
  */
-export const shopMaps = pgTable("shop_maps", {
-  shopId: integer("shop_id")
-    .primaryKey()
-    .references(() => shops.id),
-  contentType: text("content_type").notNull(),
-  data: bytea("data").notNull(),
-  width: integer("width").notNull(),
-  height: integer("height").notNull(),
-  // Changes with each upload: the image's address carries it, so browsers can cache it for good.
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const shopMaps = pgTable(
+  "shop_maps",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    name: text("name").notNull().default("Carte"),
+    builtin: text("builtin"),
+    contentType: text("content_type"),
+    data: bytea("data"),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    // Changes with each upload: the image's address carries it, so browsers can cache it for good.
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("shop_maps_shop_idx").on(t.shopId),
+    check("shop_maps_has_image", sql`${t.builtin} is not null or ${t.data} is not null`),
+  ],
+);
 
 /**
- * A named point on the shop's map, mostly a hunting spot, classed under a
+ * A named point on a map of the shop, mostly a hunting spot, classed under a
  * creature of lib/creatures.ts (its key) or none. Its place is a fraction of
  * the image's width (x) and height (y), from its top left corner, so it stays
  * put when the image is uploaded again at another size.
@@ -539,6 +550,10 @@ export const mapPoints = pgTable(
   {
     id: serial("id").primaryKey(),
     shopId: shopColumn(),
+    // The map it is on; it goes with its map.
+    mapId: integer("map_id")
+      .notNull()
+      .references(() => shopMaps.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     creature: text("creature"),
     notes: text("notes").notNull().default(""),
@@ -551,6 +566,7 @@ export const mapPoints = pgTable(
   },
   (t) => [
     index("map_points_shop_idx").on(t.shopId),
+    index("map_points_map_idx").on(t.mapId),
     check("map_points_x_inside", sql`${t.x} >= 0 and ${t.x} <= 1`),
     check("map_points_y_inside", sql`${t.y} >= 0 and ${t.y} <= 1`),
   ],

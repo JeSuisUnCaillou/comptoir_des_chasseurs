@@ -286,27 +286,28 @@ export async function createContract(
 /** The image of a map drawn for the tests (no game's map): 1600 × 1100 pixels. */
 export const MAP_IMAGE = "e2e/fixtures/carte.jpg";
 
-/** Gives the comptoir a map image straight in the database, unless it has one. */
-export async function giveComptoirMap() {
+/** Adds a map to the comptoir straight in the database, with the test image; returns its id. */
+export async function createMap(name: string) {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
-    await sql`
-      insert into shop_maps (shop_id, content_type, data, width, height)
-      values (1, 'image/jpeg', ${readFileSync(MAP_IMAGE)}, 1600, 1100)
-      on conflict (shop_id) do nothing`;
+    const [map] = await sql`
+      insert into shop_maps (shop_id, name, content_type, data, width, height)
+      values (1, ${name}, 'image/jpeg', ${readFileSync(MAP_IMAGE)}, 1600, 1100)
+      returning id`;
+    return map.id as number;
   } finally {
     await sql.end();
   }
 }
 
-/** Puts points on the comptoir's map straight in the database: [name, creature key or null, x, y]. */
-export async function createMapPoints(username: string, points: [string, string | null, number, number][]) {
+/** Puts points on a map of the comptoir straight in the database: [name, creature key or null, x, y]. */
+export async function createMapPoints(username: string, mapId: number, points: [string, string | null, number, number][]) {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     for (const [name, creature, x, y] of points) {
       await sql`
-        insert into map_points (shop_id, name, creature, x, y, member_id)
-        select 1, ${name}, ${creature}, ${x}, ${y}, m.id from members m where m.username = ${username.toLowerCase()}`;
+        insert into map_points (shop_id, map_id, name, creature, x, y, member_id)
+        select 1, ${mapId}, ${name}, ${creature}, ${x}, ${y}, m.id from members m where m.username = ${username.toLowerCase()}`;
     }
   } finally {
     await sql.end();

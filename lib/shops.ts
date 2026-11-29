@@ -9,6 +9,7 @@ import type { Member, MemberRole, Shop } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
 import { canOpenShop } from "@/lib/policies";
 import { insertDefaultCategory } from "@/lib/categories";
+import { insertBuiltinMaps } from "@/lib/shop-maps";
 import { RESERVED_SLUGS, isComptoir, slugOf, slugify } from "@/lib/paths";
 
 async function shopBySlug(slug: string): Promise<Shop | undefined> {
@@ -97,6 +98,7 @@ export async function insertShop(tx: Tx, name: string): Promise<Shop> {
   return claimingSlug(slug, async () => {
     const [shop] = await tx.insert(schema.shops).values({ name, slug, setupPending: true }).returning();
     await insertDefaultCategory(tx, shop.id);
+    await insertBuiltinMaps(tx, shop.id);
     return shop;
   });
 }
