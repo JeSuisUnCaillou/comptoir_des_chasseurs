@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 // Fills a fresh preview database so it can be tried right away: Caillou's
-// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract and
+// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, points on the map and
 // purchases and sales of several lines, some waiting for the till. Runs on preview builds
 // only, after the migrations, and only adds what is missing (it never
 // overwrites anything).
@@ -87,6 +87,20 @@ const CASH_NOTE = "Exemple de mouvement de caisse pas encore en caisse (preview)
 const CASH_SAMPLES = [
   ["sortie", "Salaires", 40, "Faendal"],
   ["entree", "Apport du gérant", 150, null],
+];
+
+// Points on the comptoir's map of Bordeciel (shipped with the app, migration
+// 0037): [name, the creature of that name (migration 0038) or null, x, y, how
+// many]. Put back once all are removed.
+const MAP_POINTS = [
+  ["Col des smilodons", "Smilodon des neiges", 0.62, 0.3],
+  ["Plage aux horqueurs", "Horqueur", 0.72, 0.1],
+  ["Tanière de la forêt", "Ours", 0.36, 0.75],
+  ["Tertre ancien", "Draugr", 0.47, 0.42],
+  ["Clairière aux cerfs", "Cervidés", 0.42, 0.55],
+  ["Marais aux chaurus", "Chaurus", 0.3, 0.27],
+  ["Camp de chasse", null, 0.56, 0.6],
+  ["", "Mammouth", 0.52, 0.36, 3],
 ];
 
 // A second shop, with categories and goods of its own and a parchment.
@@ -372,6 +386,18 @@ try {
         update products set featured_at = now() + (array_position(${FEATURED}::text[], name) || ' seconds')::interval
         where shop_id = 1 and name in ${sql(FEATURED)} and featured_at is null and not archived`;
       console.log("Produits phares d'exemple mis en avant.");
+    }
+
+    const [bordeciel] = await tx`select id from shop_maps where shop_id = 1 and builtin = 'bordeciel'`;
+    const [{ points }] = await tx`select count(*)::int as points from map_points where map_id = ${bordeciel?.id ?? 0}`;
+    if (bordeciel && points === 0) {
+      for (const [name, creature, x, y, quantity = null] of MAP_POINTS) {
+        await tx`
+          insert into map_points (shop_id, map_id, name, creature_id, quantity, x, y, member_id)
+          values (1, ${bordeciel.id}, ${name},
+            (select id from map_creatures where shop_id = 1 and name = ${creature}), ${quantity}, ${x}, ${y}, ${memberId})`;
+      }
+      console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }
   });
 } finally {

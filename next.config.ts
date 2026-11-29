@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 import { FIRST_SHOP_SLUG, SHOP_PAGES } from "./lib/paths";
 
 const nextConfig: NextConfig = {
+  // The image of a shop's map goes up through a Server Action (MAP_MAX_BYTES in
+  // lib/shop-map.ts); Vercel caps a request body at 4.5 MB anyway.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   // Before shops, the comptoir's pages were at the root (/inventaire…):
   // bookmarks and old links still lead there.
   async redirects() {

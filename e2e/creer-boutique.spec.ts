@@ -273,6 +273,8 @@ test("un gérant supprime sa boutique, avec tout ce qu'elle contient", async ({ 
     await sql`insert into supplier_offers (supplier_id, product_id, price) values (${supplier.id}, ${productId}, 2)`;
     await sql`insert into announcements (shop_id, title, body, member_id) values (${shopId}, 'Fermeture', 'Bientôt', ${memberId})`;
     await sql`insert into shop_invitations (token, shop_id, created_by) values (${uniqueName("jeton")}, ${shopId}, ${memberId})`;
+    const [map] = await sql`insert into shop_maps (shop_id, content_type, data, width, height) values (${shopId}, 'image/jpeg', ${Buffer.from([0xff, 0xd8, 0xff])}, 1, 1) returning id`;
+    await sql`insert into map_points (shop_id, map_id, name, x, y, member_id) values (${shopId}, ${map.id}, 'Repaire', 0.5, 0.5, ${memberId})`;
   } finally {
     await sql.end();
   }

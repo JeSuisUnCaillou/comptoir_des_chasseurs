@@ -3218,3 +3218,290 @@ button.count-read[aria-expanded="true"] .count-chevron {
   gap: 10px 12px;
   align-items: flex-start;
 }
+
+/* Carte: the shop's maps, their pins, and the card over the map that edits a point. */
+.map-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.map-tab {
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.map-tab[aria-current="page"] {
+  border-color: var(--gold);
+  color: var(--gold-strong);
+  background: rgb(207 174 110 / 0.08);
+}
+
+.map-panel {
+  padding: 18px 20px;
+}
+
+.map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+.map-help {
+  margin: 0 0 16px;
+  flex: 1 1 260px;
+}
+
+.map-filter {
+  min-width: min(240px, 100%);
+}
+
+.map-stage {
+  position: relative;
+}
+
+.map-frame {
+  /* The image's proportions (set by the page), within the window. */
+  width: 100%;
+  max-height: min(75vh, 760px);
+  min-height: 340px;
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.map-frame.leaflet-container {
+  font: inherit;
+  background: var(--bg);
+}
+
+.map-mode {
+  display: flex;
+  flex: 1 1 260px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+
+.map-mode .map-help {
+  flex: 1 1 18em;
+  margin: 0;
+}
+
+/* Over the map, at its bottom left, above Leaflet's panes and controls. */
+.map-card,
+.map-notice {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 1000;
+  width: min(320px, calc(100% - 20px));
+  background: rgb(31 39 35 / 0.97);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+
+.map-card {
+  padding: 12px 14px;
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+}
+
+.map-card .field {
+  margin-bottom: 10px;
+}
+
+/* Inside the card, which scrolls, the creatures' list pushes the fields down instead of hiding under its edge. */
+.map-card .combobox-list {
+  position: static;
+  max-height: 200px;
+  margin-top: 4px;
+}
+
+.map-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.map-card-title {
+  overflow-wrap: anywhere;
+}
+
+.map-card-hint {
+  margin: 0 0 10px;
+}
+
+.map-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.map-notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.map-pin {
+  background: none;
+  border: 0;
+}
+
+.map-pin-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+  line-height: 1;
+  background: var(--panel);
+  border: 2px solid var(--gold);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+}
+
+/* The emoji stands upright inside the tilted drop. */
+.map-pin-mark > span {
+  transform: rotate(45deg);
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+/* How many creatures a point counts, on the pin's shoulder. */
+.map-pin-count {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 20px;
+  padding: 1px 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: var(--panel);
+  background: var(--gold);
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+.map-pin-draft .map-pin-mark,
+.map-pin-moving .map-pin-mark {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.creature-group-title {
+  margin: 12px 0 4px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.creature-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.creature-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.creature-line-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Emoji, name and group on one line, the buttons beside them, or below when the panel is narrow. */
+.creature-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.creature-emoji {
+  width: 3.2em;
+  text-align: center;
+}
+
+.creature-name {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+
+.creature-group {
+  flex: 0 1 auto;
+}
+
+.creature-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.creature-new {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #4b5149;
+}
+
+.map-tools-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.map-tools {
+  margin-bottom: 0;
+  padding: 16px 20px;
+}
+
+.map-tools-toggle {
+  text-decoration: none;
+  color: var(--gold-strong);
+  font-weight: 600;
+}
+
+.map-tools-body {
+  margin-top: 14px;
+}
+
+.map-delete {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* On a phone the card goes under the map, which stays in sight. */
+@media (max-width: 600px) {
+  .map-card,
+  .map-notice {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 10px;
+  }
+}

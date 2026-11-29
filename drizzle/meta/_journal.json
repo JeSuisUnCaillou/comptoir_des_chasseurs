@@ -253,6 +253,41 @@
       "when": 1795814364701,
       "tag": "0035_vente-de-contrat",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795903777346,
+      "tag": "0036_carte-points",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795965347444,
+      "tag": "0037_plusieurs-cartes",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795970518298,
+      "tag": "0038_creatures-par-boutique",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795970518854,
+      "tag": "0039_sans-cle-de-creature",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795975282860,
+      "tag": "0040_bruma-prechargee",
+      "breakpoints": true
     }
   ]
 }

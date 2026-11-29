@@ -1,0 +1,1 @@
+ALTER TABLE "map_points" DROP COLUMN IF EXISTS "creature";

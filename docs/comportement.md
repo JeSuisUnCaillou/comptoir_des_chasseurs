@@ -14,6 +14,7 @@ fichier à jour dans le même commit.
 - [À régler](#à-régler) : mes septims pas encore en caisse, mon stock à déposer
 - [Annonces](#annonces)
 - [Contacts](#contacts)
+- [Carte](#carte) : les lieux notés par les membres, par créature, sur plusieurs cartes
 - [Tarifs et Gérer les marchandises](#tarifs-et-gérer-les-marchandises)
 - [Inventaire](#inventaire)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
@@ -451,6 +452,69 @@ tous), à l'adresse `/<boutique>/contacts`.
   (nom, lieu, note, marchandises, sens et prix) ou les suppriment, par les
   boutons de la page. La marchandise d'un prix se cherche en tapant, comme
   dans Achat / Vente.
+
+## Carte
+
+Les cartes de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte ») :
+les lieux que ses membres y notent, quelle que soit la boutique (« Les lieux
+notés par les membres de la boutique. »). Tous les membres
+de la boutique, employés compris, font tout ce qui suit, sur tous les points
+et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
+
+- **Plusieurs cartes** : chaque boutique a d'office la carte de **Bordeciel**,
+  la carte routière d'UESP (domaine public, `public/cartes/bordeciel.png`), et
+  celle de **Bruma**, la région autour de la ville sur la carte de Beyond
+  Skyrim d'UESP (`public/cartes/bruma.jpg`) ; une boutique qui s'ouvre les
+  reçoit aussi. Des onglets au-dessus de la carte mènent à chacune (sauf s'il
+  n'en reste qu'une) (`/<boutique>/carte/<n>`) ;
+  `/<boutique>/carte` montre la première.
+- **« Nouvelle carte »**, sous la carte : un nom (« Bruma ») et une image,
+  que la page réduit à 4096 pixels de côté au plus, en JPEG d'au plus 3,5 Mo.
+  Elle est rangée dans la base (`shop_maps`) et servie aux seuls membres de
+  la boutique à `/<boutique>/carte/<n>/image`. La nouvelle carte s'ouvre.
+- **« Réglages de la carte »** : la renommer, lui donner une autre image (les
+  points gardent leur place, en proportion de l'image), ou la supprimer avec
+  ses points après confirmation. On revient alors à la première carte.
+- La carte se zoome (boutons, molette, pincement) et se fait glisser.
+- **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
+  erreurs ») : on ne peut que la zoomer et la faire glisser. Un clic sur un
+  point montre son nom. **« Modifier la carte »** la déverrouille pour ce qui
+  suit, et « Verrouiller la carte » la referme, avec la fiche ouverte.
+- **Déverrouillée, tout se fait sur la carte**, sans liste ni formulaire dessous, en le
+  moins de gestes possible (Caillou, 2026-11-29) :
+  - un point est **un nom, ou une créature avec leur nombre**, ou les deux
+    (Caillou, 2026-11-29) : le nom n'est demandé que sans créature, et le
+    nombre (de 1 à 999, facultatif) que pour une créature. Il s'appelle
+    « Grotte », « 3 × Mammouth » ou « Grotte · 3 × Mammouth » ;
+  - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
+    par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
+    celle du filtre, sinon celle du dernier point ajouté ; le curseur est
+    alors dans le nombre, sinon dans le nom, et Entrée l'ajoute. La créature
+    se choisit en tapant une partie de son nom, comme une marchandise. Un
+    autre clic, ou le glisser, déplace le point avant de l'ajouter ;
+  - **glisser un point le déplace et l'enregistre aussitôt**, sans ouvrir sa
+    fiche (« … est déplacé. ») ;
+  - un clic sur un point ouvre sa fiche : sa créature, leur nombre, son nom, qui l'a posé,
+    « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
+    sur la carte ferme la fiche ;
+  - au survol, un point montre son nom.
+- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature),
+  et leur nombre en pastille.
+- **Les créatures** sont une liste par boutique, dans la base
+  (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
+  boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau
+  **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
+  groupe de chacune, ou en retire une après confirmation : ses points restent,
+  sans créature, et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
+  animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
+  glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
+  neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
+  carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
+  spriggan, riekling, falmer), morts-vivants (draugr, squelette).
+- **« Créatures montrées »** ne garde sur la carte que les points d'une
+  créature ; il ne propose que celles qui ont des points, avec leur nombre.
+  Il revient sur « Toutes » quand un point s'ajoute, et quand la créature
+  choisie n'a plus de point.
 
 ## Tarifs et Gérer les marchandises
 

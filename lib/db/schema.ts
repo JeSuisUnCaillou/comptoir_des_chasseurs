@@ -4,6 +4,7 @@ import {
   check,
   customType,
   date,
+  doublePrecision,
   index,
   integer,
   pgEnum,
@@ -509,3 +510,93 @@ export const contractLines = pgTable(
     check("contract_lines_quantity_positive", sql`${t.quantity} > 0`),
   ],
 );
+
+/**
+ * A map of a shop (§ Carte): a named image its members put points on. Its
+ * image is either uploaded by a member (`data`, kept apart from the points so
+ * listing them doesn't load it) or one the app ships (`builtin`, a key of
+ * BUILTIN_MAPS in lib/shop-map.ts, served from public/). Its size gives the
+ * map its proportions.
+ */
+export const shopMaps = pgTable(
+  "shop_maps",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    name: text("name").notNull().default("Carte"),
+    builtin: text("builtin"),
+    contentType: text("content_type"),
+    data: bytea("data"),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    // Changes with each upload: the image's address carries it, so browsers can cache it for good.
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("shop_maps_shop_idx").on(t.shopId),
+    check("shop_maps_has_image", sql`${t.builtin} is not null or ${t.data} is not null`),
+  ],
+);
+
+/**
+ * A creature of the shop's list, which its members manage: the points of its
+ * maps are classed under one, shown by its emoji. Its group is one of
+ * CREATURE_GROUPS (lib/creatures.ts).
+ */
+export const mapCreatures = pgTable(
+  "map_creatures",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    name: text("name").notNull(),
+    emoji: text("emoji").notNull(),
+    group: text("group").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("map_creatures_shop_name_idx").on(t.shopId, sql`lower(${t.name})`),
+    check("map_creatures_group_known", sql`${t.group} in ('Animaux', 'Monstres', 'Morts-vivants')`),
+  ],
+);
+
+/**
+ * A point on a map of the shop: a place a member noted, named, or classed
+ * under a creature of the shop with how many of them, or both. Its place is a
+ * fraction of the image's width (x) and height (y), from its top left corner,
+ * so it stays put when the image is uploaded again at another size.
+ */
+export const mapPoints = pgTable(
+  "map_points",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    // The map it is on; it goes with its map.
+    mapId: integer("map_id")
+      .notNull()
+      .references(() => shopMaps.id, { onDelete: "cascade" }),
+    // Empty when the point is only classed under a creature, which then names it.
+    name: text("name").notNull(),
+    // None, or none any more once its creature is removed from the list.
+    creatureId: integer("creature_id").references(() => mapCreatures.id, { onDelete: "set null" }),
+    // How many of its creature are there, when someone counted them.
+    quantity: integer("quantity"),
+    notes: text("notes").notNull().default(""),
+    x: doublePrecision("x").notNull(),
+    y: doublePrecision("y").notNull(),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("map_points_shop_idx").on(t.shopId),
+    index("map_points_map_idx").on(t.mapId),
+    index("map_points_creature_idx").on(t.creatureId),
+    check("map_points_x_inside", sql`${t.x} >= 0 and ${t.x} <= 1`),
+    check("map_points_y_inside", sql`${t.y} >= 0 and ${t.y} <= 1`),
+    check("map_points_quantity_range", sql`${t.quantity} is null or ${t.quantity} between 1 and 999`),
+  ],
+);
+
+export type MapPoint = typeof mapPoints.$inferSelect;

@@ -1,4 +1,5 @@
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { hashPassword } from "../lib/auth/password";
 
@@ -277,6 +278,38 @@ export async function createContract(
         select ${id}, id, ${quantity} from products where shop_id = 1 and name = ${product}`;
     }
     return id as number;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** The image of a map drawn for the tests (no game's map): 1600 × 1100 pixels. */
+export const MAP_IMAGE = "e2e/fixtures/carte.jpg";
+
+/** Adds a map to the comptoir straight in the database, with the test image; returns its id. */
+export async function createMap(name: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [map] = await sql`
+      insert into shop_maps (shop_id, name, content_type, data, width, height)
+      values (1, ${name}, 'image/jpeg', ${readFileSync(MAP_IMAGE)}, 1600, 1100)
+      returning id`;
+    return map.id as number;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Puts points on a map of the comptoir straight in the database: [name, the comptoir's creature named so or null, x, y]. */
+export async function createMapPoints(username: string, mapId: number, points: [string, string | null, number, number][]) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    for (const [name, creature, x, y] of points) {
+      await sql`
+        insert into map_points (shop_id, map_id, name, creature_id, x, y, member_id)
+        select 1, ${mapId}, ${name}, (select id from map_creatures where shop_id = 1 and name = ${creature}), ${x}, ${y}, m.id
+        from members m where m.username = ${username.toLowerCase()}`;
+    }
   } finally {
     await sql.end();
   }

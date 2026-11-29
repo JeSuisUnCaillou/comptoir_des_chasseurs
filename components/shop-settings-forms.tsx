@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, useSyncExternalStore, type FormEvent } from "react";
 import { removeLogo, removeShop, saveLogo, saveShop, type ShopSettingsState } from "@/app/[boutique]/reglages/actions";
 import { keepValues } from "@/components/keep-values";
+import { shrinkImage } from "@/components/shrink-image";
 import { LOGO_MAX_SIDE } from "@/lib/logo";
 import { slugify } from "@/lib/paths";
 
@@ -89,35 +90,6 @@ export function DeleteShopForm({ name }: { name: string }) {
 }
 
 /**
- * Shrinks an image file to a PNG of at most LOGO_MAX_SIDE pixels a side,
- * keeping its proportions and transparency. Rejects what the browser can't
- * read as an image.
- */
-async function shrinkToPng(file: File): Promise<Blob> {
-  const url = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    const width = image.naturalWidth || LOGO_MAX_SIDE;
-    const height = image.naturalHeight || LOGO_MAX_SIDE;
-    const scale = Math.min(1, LOGO_MAX_SIDE / Math.max(width, height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("no canvas");
-    context.imageSmoothingQuality = "high";
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no blob"))), "image/png"),
-    );
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-/**
  * The shop's logo: an image chosen here, shrunk by the page, becomes the logo
  * in the menu and the icon of the browser tab. Removing it brings the app's back.
  */
@@ -136,7 +108,7 @@ export function LogoForm({ current, custom }: { current: string; custom: boolean
     setChosen(null);
     if (!file) return;
     try {
-      const blob = await shrinkToPng(file);
+      const { blob } = await shrinkImage(file, { maxSide: LOGO_MAX_SIDE, type: "image/png" });
       setChosen({ blob, preview: URL.createObjectURL(blob) });
     } catch {
       setUnreadable(true);

@@ -1,0 +1,68 @@
+/**
+ * The creatures a point of the shop's maps can be classed under (mostly
+ * hunting spots), with the mark it shows on the map. Each shop keeps its own
+ * list in the database (map_creatures), which its members manage; this file
+ * holds what is pure about them, usable from client components.
+ */
+
+export type CreatureGroup = "Animaux" | "Monstres" | "Morts-vivants";
+
+export const CREATURE_GROUPS: readonly CreatureGroup[] = ["Animaux", "Monstres", "Morts-vivants"];
+
+export type Creature = { id: number; name: string; emoji: string; group: CreatureGroup };
+
+/** The list a shop starts with (a new shop, and those open when the list came). */
+export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
+  { name: "Cervidés", emoji: "🦌", group: "Animaux" },
+  { name: "Chèvre", emoji: "🐐", group: "Animaux" },
+  { name: "Lièvre", emoji: "🐇", group: "Animaux" },
+  { name: "Renard", emoji: "🦊", group: "Animaux" },
+  { name: "Renard des neiges", emoji: "🦊", group: "Animaux" },
+  { name: "Loup", emoji: "🐺", group: "Animaux" },
+  { name: "Loup des glaces", emoji: "🐺", group: "Animaux" },
+  { name: "Ours", emoji: "🐻", group: "Animaux" },
+  { name: "Ours des cavernes", emoji: "🐻", group: "Animaux" },
+  { name: "Ours des neiges", emoji: "🐻‍❄️", group: "Animaux" },
+  { name: "Smilodon", emoji: "🐅", group: "Animaux" },
+  { name: "Smilodon des neiges", emoji: "🐅", group: "Animaux" },
+  { name: "Smilodon des vallées", emoji: "🐅", group: "Animaux" },
+  { name: "Horqueur", emoji: "🦭", group: "Animaux" },
+  { name: "Mammouth", emoji: "🦣", group: "Animaux" },
+  { name: "Ragnard", emoji: "🐀", group: "Animaux" },
+  { name: "Vasard", emoji: "🦀", group: "Animaux" },
+  { name: "Poisson carnassier", emoji: "🐟", group: "Animaux" },
+  { name: "Araignée géante", emoji: "🕷️", group: "Monstres" },
+  { name: "Chaurus", emoji: "🪲", group: "Monstres" },
+  { name: "Troll", emoji: "👹", group: "Monstres" },
+  { name: "Troll des glaces", emoji: "👹", group: "Monstres" },
+  { name: "Spriggan", emoji: "🌿", group: "Monstres" },
+  { name: "Riekling", emoji: "👺", group: "Monstres" },
+  { name: "Falmer", emoji: "👁️", group: "Monstres" },
+  { name: "Draugr", emoji: "🧟", group: "Morts-vivants" },
+  { name: "Squelette", emoji: "💀", group: "Morts-vivants" },
+];
+
+/** The mark of a point classed under no creature (or one since removed). */
+export const NO_CREATURE = { name: "Sans créature", emoji: "📍" } as const;
+
+/** The longest name a creature keeps. */
+export const CREATURE_NAME_MAX = 40;
+
+/** The longest emoji a creature keeps, in characters (some emoji take several). */
+export const CREATURE_EMOJI_MAX = 16;
+
+/** The longest name a point keeps. */
+export const POINT_NAME_MAX = 80;
+
+/** The most creatures a point counts. */
+export const POINT_QUANTITY_MAX = 999;
+
+/**
+ * What a point is called: its name, or its creature with how many of them
+ * ("3 × Smilodon"), or both ("Grotte · 3 × Smilodon").
+ */
+export function pointTitle(point: { name: string; quantity: number | null }, creature: Pick<Creature, "name"> | undefined): string {
+  const what = creature ? (point.quantity ? `${point.quantity} × ${creature.name}` : creature.name) : "";
+  if (point.name && what) return `${point.name} · ${what}`;
+  return point.name || what || NO_CREATURE.name;
+}
