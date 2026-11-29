@@ -114,7 +114,10 @@ export function ShopMap({ mapId, image, points }: { mapId: number; image: MapIma
           setNotice({ ok: true, message: `« ${point.name} » est déplacé.` });
         } else {
           setNotice(result);
-          // Refused: its pin goes back where the map still has it.
+          // Refused: its pin, and its open card, go back where the map still has it.
+          setEditor((current) =>
+            current?.kind === "edit" && current.id === point.id ? { ...current, spot: { x: point.x, y: point.y } } : current,
+          );
           setRedraw((n) => n + 1);
         }
       });

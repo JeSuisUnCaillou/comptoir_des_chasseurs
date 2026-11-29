@@ -193,25 +193,31 @@ test("le filtre ne montre que les points d'une créature", async ({ page }) => {
   await expect(pin(page, draugr, "Draugr")).toBeVisible();
 });
 
-test("un point glissé qui n'est plus sur la carte revient à sa place, avec un message", async ({ page }) => {
-  const mapId = await createMap(uniqueName("Carte partagée"));
-  const gone = uniqueName("Camp démonté");
-  await createMapPoints(GERANT.username, mapId, [[gone, null, 0.5, 0.5]]);
-  await loginAsGerant(page);
-  await page.goto(`${COMPTOIR}/carte/${mapId}`);
-  await expectMapDrawn(page, 1600);
-  const marker = pin(page, gone, "Sans créature");
-  const before = (await marker.boundingBox())!;
+for (const opened of [false, true]) {
+  test(`un point glissé qui n'est plus sur la carte revient à sa place, avec un message${opened ? ", sa fiche ouverte" : ""}`, async ({ page }) => {
+    const mapId = await createMap(uniqueName("Carte partagée"));
+    const gone = uniqueName("Camp démonté");
+    await createMapPoints(GERANT.username, mapId, [[gone, null, 0.5, 0.5]]);
+    await loginAsGerant(page);
+    await page.goto(`${COMPTOIR}/carte/${mapId}`);
+    await expectMapDrawn(page, 1600);
+    const marker = pin(page, gone, "Sans créature");
+    if (opened) {
+      await marker.click();
+      await expect(page.getByRole("dialog", { name: gone })).toBeVisible();
+    }
+    const before = (await marker.boundingBox())!;
 
-  // Someone else removes it meanwhile.
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
-  await sql`delete from map_points where name = ${gone}`;
-  await sql.end();
+    // Someone else removes it meanwhile.
+    const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+    await sql`delete from map_points where name = ${gone}`;
+    await sql.end();
 
-  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
-  await page.mouse.up();
-  await expect(page.getByRole("alert").filter({ hasText: "Ce point n'est plus sur la carte." })).toBeVisible();
-  await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
-});
+    await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByRole("alert").filter({ hasText: "Ce point n'est plus sur la carte." })).toBeVisible();
+    await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
+  });
+}
