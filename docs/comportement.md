@@ -483,7 +483,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - **Déverrouillée, tout se fait sur la carte**, sans liste ni formulaire dessous, en le
   moins de gestes possible (Caillou, 2026-11-29) :
   - un point est **un nom, ou une créature avec leur nombre**, ou les deux
-    (Caillou, 2026-11-29) : le nom n'est demandé que sans créature, et le
+    (Caillou, 2026-11-29) : le nom n'est demandé que sans créature ni lieu, et le
     nombre (de 1 à 999, facultatif) que pour une créature. Il s'appelle
     « Grotte », « 3 × Mammouth » ou « Grotte · 3 × Mammouth » ;
   - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
@@ -500,6 +500,13 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   - au survol, un point montre son nom.
 - Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature),
   et leur nombre en pastille.
+- **Un point peut marquer un lieu** (Caillou, 2026-11-29) : champ « Lieu » de
+  sa fiche, choisi en tapant (grotte, tertre, fort, tour de guet, ville,
+  château, camp, mine, sanctuaire, ruine, repère, maison, ferme, écurie,
+  temple, port ; `lib/places.ts`). Il s'affiche alors avec le symbole de ce
+  lieu, dans le style de ceux dessinés sur les cartes (redessinés pour
+  l'app), et son nom à côté, sans survol. Un lieu sans nom porte celui de
+  son genre (« Tertre ») : le nom n'est demandé que sans créature ni lieu.
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau

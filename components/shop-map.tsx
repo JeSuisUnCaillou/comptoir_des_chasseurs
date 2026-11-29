@@ -8,6 +8,7 @@ import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique
 import { Combobox, type Choice } from "@/components/combobox";
 import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
 import { normalizeName } from "@/lib/game-count";
+import { PLACES, placeOf, type Place } from "@/lib/places";
 
 export type MapImage = { src: string; width: number; height: number };
 export type MapPointView = {
@@ -15,6 +16,7 @@ export type MapPointView = {
   name: string;
   creatureId: number | null;
   quantity: number | null;
+  place: string | null;
   x: number;
   y: number;
   author: string;
@@ -30,6 +32,11 @@ type Editor = { kind: "new"; spot: Spot } | { kind: "edit"; id: number; spot: Sp
 const NONE = "aucune";
 /** The filter value that keeps every point. */
 const ALL = "";
+
+/** The kinds of place as choices of the field, found by their name with or without accents. */
+const PLACE_CHOICES: Choice<string>[] = PLACES.map((p) => ({ id: p.key, name: p.name, aliases: [normalizeName(p.name)] }));
+/** The field's choice for a point that marks no kind of place. */
+const NO_PLACE_CHOICE: Choice<string> = { id: "", name: "Aucun lieu" };
 
 /** The field's choice for a point classed under no creature, always at the end of the list. */
 const NO_CREATURE_CHOICE: Choice<string> = { id: "", name: `${NO_CREATURE.emoji} ${NO_CREATURE.name}` };
@@ -103,7 +110,7 @@ export function ShopMap({
 
   const byId = useMemo(() => new Map(creatures.map((c) => [c.id, c])), [creatures]);
   const creatureOf = (point: MapPointView) => (point.creatureId === null ? undefined : byId.get(point.creatureId));
-  const titleOf = (point: MapPointView) => pointTitle(point, creatureOf(point));
+  const titleOf = (point: MapPointView) => pointTitle(point, creatureOf(point), placeOf(point.place));
   // The filter's value for a point: its creature's id, or NONE.
   const keyOf = (point: MapPointView) => String(creatureOf(point)?.id ?? NONE);
   // The creatures the map holds, with how many points each, in the order of the list.
@@ -118,7 +125,7 @@ export function ShopMap({
   const shown = useMemo(
     () => {
       const list = edited && !visible.includes(edited) ? [...visible, edited] : visible;
-      return list.map((p) => ({ ...p, title: titleOf(p), mark: creatureOf(p) }));
+      return list.map((p) => ({ ...p, title: titleOf(p), mark: creatureOf(p), placeMark: placeOf(p.place) }));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [points, filter, edited, byId],
@@ -150,6 +157,7 @@ export function ShopMap({
       formData.set("name", point.name);
       formData.set("creature", point.creatureId === null ? "" : String(point.creatureId));
       formData.set("quantity", point.quantity ? String(point.quantity) : "");
+      formData.set("place", point.place ?? "");
       formData.set("x", String(spot.x));
       formData.set("y", String(spot.y));
       startTransition(async () => {
@@ -287,6 +295,7 @@ function NewPointCard({
       const title = pointTitle(
         { name: String(formData.get("name") ?? "").trim(), quantity: Number(formData.get("quantity")) || null },
         creatures.find((c) => String(c.id) === chosen),
+        placeOf(String(formData.get("place") ?? "")),
       );
       onDone(`« ${title} » est sur la carte.`, chosen);
     }
@@ -348,6 +357,7 @@ function EditPointCard({
           creatures={creatures}
           creature={creatures.some((c) => c.id === point.creatureId) ? String(point.creatureId) : ""}
           quantity={point.quantity}
+          place={placeOf(point.place)?.key ?? ""}
         />
         <p className="small muted map-card-hint">Posé par {point.author}.</p>
         <div className="map-card-actions">
@@ -401,14 +411,17 @@ function PointFields({
   creatures,
   creature: initial,
   quantity,
+  place: initialPlace = "",
 }: {
   id: string;
   name?: string;
   creatures: Creature[];
   creature: string;
   quantity?: number | null;
+  place?: string;
 }) {
   const [creature, setCreature] = useState(initial);
+  const [place, setPlace] = useState(initialPlace);
   return (
     <>
       <div className="field">
@@ -432,15 +445,29 @@ function PointFields({
         </div>
       )}
       <div className="field">
-        <label htmlFor={`${id}-name`}>{creature ? "Nom (facultatif)" : "Nom du point"}</label>
+        <label htmlFor={`${id}-name`}>{creature || place ? "Nom (facultatif)" : "Nom du point"}</label>
         <input
           id={`${id}-name`}
           name="name"
           defaultValue={name}
-          required={!creature}
+          required={!creature && !place}
           maxLength={POINT_NAME_MAX}
           autoComplete="off"
           autoFocus={!creature}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor={`${id}-place`}>Lieu</label>
+        <Combobox
+          id={`${id}-place`}
+          name="place"
+          choices={PLACE_CHOICES}
+          extras={[NO_PLACE_CHOICE]}
+          listLabel="Lieux"
+          emptyText="Aucun lieu ne correspond."
+          strayText="Choisis un lieu de la liste."
+          value={place}
+          onChange={(key) => setPlace(key)}
         />
       </div>
     </>
@@ -466,7 +493,7 @@ function submitWith(action: (formData: FormData) => void) {
 }
 
 /** A point as drawn: with what it is called and its creature, if any. */
-type DrawnPoint = MapPointView & { title: string; mark: Creature | undefined };
+type DrawnPoint = MapPointView & { title: string; mark: Creature | undefined; placeMark: Place | undefined };
 
 type MapLayers = {
   points: DrawnPoint[];
@@ -556,14 +583,22 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
     for (const point of points) {
       const moving = editor?.kind === "edit" && editor.id === point.id;
       const marker = L.marker(convert.current.toLatLng(moving ? editor.spot : point), {
-        icon: pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
+        icon: point.placeMark
+          ? placeIcon(L, point.placeMark, moving ? "map-place map-place-moving" : "map-place", point.quantity)
+          : pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
         draggable: unlocked,
         keyboard: true,
         riseOnHover: true,
         zIndexOffset: moving ? 1000 : 0,
       });
       const title = point.title;
-      marker.bindTooltip(textElement(title), { direction: "top", offset: [0, -30] });
+      // A place shows its name beside its symbol, as those drawn on the map do; a pin, on hover.
+      marker.bindTooltip(
+        textElement(title),
+        point.placeMark
+          ? { permanent: true, direction: "right", offset: [12, 0], className: "map-place-label" }
+          : { direction: "top", offset: [0, -30] },
+      );
       // Locked, a click only shows its name, as Leaflet's tooltip already does on a click (a phone has no hover).
       marker.on("click", () => {
         if (unlocked) latest.current.onPointClick(point);
@@ -609,4 +644,18 @@ function textElement(text: string) {
 /** A text as HTML that shows it as is. */
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
+
+/**
+ * A place's symbol on the map, with how many creatures when counted. The
+ * symbols are drawn in lib/places.ts, never typed by a member.
+ */
+function placeIcon(L: typeof Leaflet, place: Place, className: string, quantity?: number | null) {
+  const count = quantity ? `<span class="map-pin-count">${Math.trunc(Number(quantity))}</span>` : "";
+  return L.divIcon({
+    className,
+    html: `<span class="map-place-mark">${place.svg}</span>${count}`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
 }

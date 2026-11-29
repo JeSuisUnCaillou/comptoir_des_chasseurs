@@ -59,10 +59,15 @@ export const POINT_QUANTITY_MAX = 999;
 
 /**
  * What a point is called: its name, or its creature with how many of them
- * ("3 × Smilodon"), or both ("Grotte · 3 × Smilodon").
+ * ("3 × Smilodon"), or both ("Grotte · 3 × Smilodon"); with neither, the
+ * kind of place it marks ("Tertre").
  */
-export function pointTitle(point: { name: string; quantity: number | null }, creature: Pick<Creature, "name"> | undefined): string {
+export function pointTitle(
+  point: { name: string; quantity: number | null },
+  creature: Pick<Creature, "name"> | undefined,
+  place?: { name: string },
+): string {
   const what = creature ? (point.quantity ? `${point.quantity} × ${creature.name}` : creature.name) : "";
   if (point.name && what) return `${point.name} · ${what}`;
-  return point.name || what || NO_CREATURE.name;
+  return point.name || what || place?.name || NO_CREATURE.name;
 }

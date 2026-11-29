@@ -3381,6 +3381,46 @@ button.count-read[aria-expanded="true"] .count-chevron {
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
+/* A place: its symbol alone, as on the shipped maps, its name beside it. */
+.map-place {
+  background: none;
+  border: 0;
+}
+
+.map-place-mark {
+  display: block;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.8));
+}
+
+.map-place-mark svg {
+  width: 26px;
+  height: 26px;
+}
+
+.map-place-moving .map-place-mark {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.leaflet-tooltip.map-place-label {
+  padding: 0;
+  font-weight: 700;
+  font-size: 12px;
+  color: #ffe14a;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  text-shadow: 0 0 3px #000, 0 0 2px #000;
+  white-space: nowrap;
+}
+
+.leaflet-tooltip.map-place-label::before {
+  display: none;
+}
+
 /* How many creatures a point counts, on the pin's shoulder. */
 .map-pin-count {
   position: absolute;

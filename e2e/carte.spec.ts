@@ -324,6 +324,47 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
 });
 
+test("un membre place un lieu sur la carte, avec son symbole et son nom à côté", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des lieux"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+
+  // A named cave: its name shows beside its symbol, without hovering.
+  await clickMap(page, 0.3, 0.4);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  const cave = uniqueName("Grotte des Os");
+  await card.getByLabel("Lieu", { exact: true }).fill("grot");
+  await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  await card.getByLabel("Nom (facultatif)").fill(cave);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est sur la carte.`);
+  const marker = pin(page, cave);
+  await expect(marker.locator("svg")).toBeVisible();
+  await expect(page.getByTestId("carte").getByText(cave, { exact: true })).toBeVisible();
+
+  // A barrow with no name is called after its kind.
+  await clickMap(page, 0.6, 0.6);
+  await card.getByLabel("Lieu", { exact: true }).fill("tertre");
+  await card.getByLabel("Lieu", { exact: true }).press("Enter");
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(pin(page, "Tertre")).toBeVisible();
+
+  // Its card changes its kind; it stays after a reload.
+  await marker.click();
+  const editing = page.getByRole("dialog", { name: cave });
+  await expect(editing.getByLabel("Lieu", { exact: true })).toHaveValue("Grotte");
+  await editing.getByLabel("Lieu", { exact: true }).fill("mine");
+  await editing.getByRole("option", { name: "Mine", exact: true }).click();
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await pin(page, cave).click();
+  await expect(page.getByRole("dialog", { name: cave }).getByLabel("Lieu", { exact: true })).toHaveValue("Mine");
+});
+
 test("le filtre ne montre que les points d'une créature", async ({ page }) => {
   const mapId = await createMap(uniqueName("Carte filtrée"));
   const horker = uniqueName("Plage aux horqueurs");

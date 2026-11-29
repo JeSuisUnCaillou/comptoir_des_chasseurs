@@ -13,6 +13,7 @@ import {
   type CreatureGroup,
 } from "@/lib/creatures";
 import { UserError } from "@/lib/errors";
+import { placeOf } from "@/lib/places";
 import { BUILTIN_MAPS, MAP_MAX_BYTES, MAP_MAX_SIDE, MAP_NAME_MAX, type BuiltinMap } from "@/lib/shop-map";
 
 const JPEG_SIGNATURE = [0xff, 0xd8, 0xff];
@@ -121,6 +122,7 @@ export async function mapPointList(shopId: number, mapId: number) {
       name: p.name,
       creatureId: p.creatureId,
       quantity: p.quantity,
+      place: p.place,
       x: p.x,
       y: p.y,
       author: schema.members.name,
@@ -133,12 +135,19 @@ export async function mapPointList(shopId: number, mapId: number) {
 
 export type MapPointEntry = Awaited<ReturnType<typeof mapPointList>>[number];
 
-export type MapPointValues = { name: string; creatureId: number | null; quantity: number | null; x: number; y: number };
+export type MapPointValues = {
+  name: string;
+  creatureId: number | null;
+  quantity: number | null;
+  place: string | null;
+  x: number;
+  y: number;
+};
 
 /**
  * The point's values as a member typed them, checked; throws UserError when
- * one is wrong. A point has a name, or a creature with how many of them, or
- * both; a point with no creature counts none.
+ * one is wrong. A point has a name, a creature with how many of them, or a
+ * kind of place, or several of these; a point with no creature counts none.
  */
 async function checked(shopId: number, values: MapPointValues): Promise<MapPointValues> {
   const name = values.name.trim();
@@ -151,7 +160,10 @@ async function checked(shopId: number, values: MapPointValues): Promise<MapPoint
       .where(and(eq(c.id, values.creatureId), eq(c.shopId, shopId)));
     if (!creature) throw new UserError("Choisis une créature de la liste.");
   }
-  if (!name && values.creatureId === null) throw new UserError("Donne un nom au point, ou choisis une créature.");
+  if (values.place !== null && !placeOf(values.place)) throw new UserError("Choisis un lieu de la liste.");
+  if (!name && values.creatureId === null && values.place === null) {
+    throw new UserError("Donne un nom au point, ou choisis une créature ou un lieu.");
+  }
   if (name.length > POINT_NAME_MAX) throw new UserError(`Le nom dépasse ${POINT_NAME_MAX} caractères.`);
   const quantity = values.creatureId === null ? null : values.quantity;
   if (quantity !== null && !(Number.isInteger(quantity) && quantity >= 1 && quantity <= POINT_QUANTITY_MAX)) {
