@@ -256,6 +256,12 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await page.getByRole("button", { name: `Supprimer ${renamed}` }).click();
   await expect(page.getByRole("button", { name: `Modifier ${renamed}` })).toHaveCount(0);
   await expect(pin(page, "Bois sacré")).toContainText("📍");
+
+  // The next new point no longer takes the removed creature.
+  await clickMap(page, 0.6, 0.6);
+  await expect(card.getByLabel("Créature")).toHaveValue("📍 Sans créature");
+  await expect(card.getByLabel("Nom du point")).toBeFocused();
+  await expect(card.getByLabel("Nombre")).toHaveCount(0);
 });
 
 test("le filtre ne montre que les points d'une créature", async ({ page }) => {

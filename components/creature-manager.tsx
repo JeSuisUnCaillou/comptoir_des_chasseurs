@@ -4,7 +4,7 @@ import { Check, PawPrint, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { addCreatureAction, deleteCreature, editCreature, type MapState } from "@/app/[boutique]/carte/actions";
 import { Disclosure, Status } from "@/components/map-forms";
-import { CREATURE_GROUPS, CREATURE_NAME_MAX, type Creature } from "@/lib/creatures";
+import { CREATURE_EMOJI_MAX, CREATURE_GROUPS, CREATURE_NAME_MAX, type Creature } from "@/lib/creatures";
 
 type ListedCreature = Creature & { points: number };
 
@@ -135,7 +135,7 @@ function CreatureFields({ creature }: { creature?: Creature }) {
         aria-label={`Emoji${of}`}
         placeholder="🐾"
         required
-        maxLength={16}
+        maxLength={CREATURE_EMOJI_MAX}
         autoComplete="off"
       />
       <input

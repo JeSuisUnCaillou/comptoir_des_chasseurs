@@ -202,7 +202,8 @@ export function ShopMap({
             mapId={mapId}
             spot={editor.spot}
             creatures={creatures}
-            creature={filter !== ALL && filter !== NONE ? filter : lastCreature}
+            // The last creature only while still in the list (another member may have removed it).
+            creature={filter !== ALL && filter !== NONE ? filter : byId.has(Number(lastCreature)) ? lastCreature : ""}
             onDone={(message, creature) => {
               setLastCreature(creature);
               // The new point could be hidden by the filter: show them all.
