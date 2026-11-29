@@ -363,6 +363,34 @@ test("un membre place un lieu sur la carte, avec son symbole et son nom à côt�
   await unlock(page);
   await pin(page, cave).click();
   await expect(page.getByRole("dialog", { name: cave }).getByLabel("Lieu", { exact: true })).toHaveValue("Mine");
+  await page.getByRole("dialog", { name: cave }).getByRole("button", { name: "Fermer" }).click();
+
+  // Dragged elsewhere, it keeps its kind.
+  const before = (await marker.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est déplacé.`);
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await expect(marker.locator("svg")).toBeVisible();
+
+  // « Aucun lieu » makes it a plain point again.
+  await marker.click();
+  const plain = page.getByRole("dialog", { name: cave });
+  await expect(plain.getByLabel("Lieu", { exact: true })).toHaveValue("Mine");
+  await plain.getByLabel("Lieu", { exact: true }).fill("aucun");
+  await plain.getByRole("option", { name: "Aucun lieu", exact: true }).click();
+  await plain.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(marker).toContainText("📍");
+  await expect(marker.locator("svg")).toHaveCount(0);
+
+  // A point with no name, creature or place is refused.
+  await clickMap(page, 0.7, 0.3);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(card.getByLabel("Nom du point")).toBeFocused();
 });
 
 test("le filtre ne montre que les points d'une créature", async ({ page }) => {

@@ -497,16 +497,17 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   - un clic sur un point ouvre sa fiche : sa créature, leur nombre, son nom, qui l'a posé,
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
-  - au survol, un point montre son nom.
+  - au survol, un point montre son nom (celui d'un lieu reste affiché).
 - Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature),
-  et leur nombre en pastille.
+  ou le symbole de son lieu s'il en a un, et leur nombre en pastille.
 - **Un point peut marquer un lieu** (Caillou, 2026-11-29) : champ « Lieu » de
   sa fiche, choisi en tapant (grotte, tertre, fort, tour de guet, ville,
   château, camp, mine, sanctuaire, ruine, repère, maison, ferme, écurie,
   temple, port ; `lib/places.ts`). Il s'affiche alors avec le symbole de ce
   lieu, dans le style de ceux dessinés sur les cartes (redessinés pour
-  l'app), et son nom à côté, sans survol. Un lieu sans nom porte celui de
-  son genre (« Tertre ») : le nom n'est demandé que sans créature ni lieu.
+  l'app), à la place de l'emoji de la créature, et son nom à côté, sans
+  survol. Un lieu sans nom porte le nom de sa créature, ou à défaut celui
+  de son genre (« Tertre ») : le nom n'est demandé que sans créature ni lieu.
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau
