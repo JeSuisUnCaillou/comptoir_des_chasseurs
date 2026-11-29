@@ -124,13 +124,15 @@ test("le gérant inscrit un contrat et suit le stock jusqu'à le livrer", async 
   await expect(saleRow).toContainText("Pas encore en caisse");
   await expect(saleRow).toContainText("450 septims");
 
-  // The money comes: the contract is paid, the sale counts in the till.
+  // Its page says the money is awaited; its price no longer changes.
   await page.goto(`${COMPTOIR}/contrats`);
   await unpaid.getByRole("link", { name: `Modifier ${contract}` }).click();
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
-  await expect(page.getByLabel("Prix (septims)")).toBeDisabled();
+  await expect(page.getByLabel("Prix (septims)")).toHaveValue("900");
   await expect(page.getByRole("button", { name: "Enregistrer la marchandise" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Argent reçu" }).click();
+  // The money comes, put in the till from its card: the contract is paid, the sale counts in the till.
+  await page.goto(`${COMPTOIR}/contrats`);
+  await card(page, contract).getByRole("button", { name: `Mettre 900 septims en caisse pour ${contract}` }).click();
   const paid = page.getByRole("region", { name: "Contrats payés" });
   await expect(paid.getByRole("article", { name: contract, exact: true }).getByText("Payé", { exact: true })).toBeVisible();
   await expect(unpaid.getByRole("article", { name: contract })).toHaveCount(0);
@@ -358,6 +360,58 @@ test("un contrat sans prix livré est payé d'emblée, un sans marchandise ne se
   await expect(page.getByRole("alert").filter({ hasText: "Ce contrat ne demande aucune marchandise : rien à livrer." })).toBeVisible();
 });
 
+test("le prix d'un contrat livré se change, et sa vente au registre le suit", async ({ page }) => {
+  const contract = uniqueName("Commande repricée");
+  const leather = uniqueName("Cuir repricé");
+  const pelt = uniqueName("Peau repricée");
+  await createProduct(leather, { stock: 10, sellPrice: null });
+  await createProduct(pelt, { stock: 10, sellPrice: null });
+  const id = await createContract(contract, [[leather, 4], [pelt, 6]], { price: 100 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+
+  // 100 shared by quantity (40 + 60) becomes 150, shared the same way (60 + 90).
+  await page.getByLabel("Prix (septims)").fill("150");
+  await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+  await page.goto("/achat-vente");
+  const registre = page.getByTestId("registre");
+  await expect(registre.getByRole("row").filter({ hasText: leather })).toContainText("60 septims");
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("90 septims");
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("Pas encore en caisse");
+
+  // Down to 0: nothing is awaited any more, the contract is paid.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await page.getByLabel("Prix (septims)").fill("0");
+  await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
+
+  // Back to a price: its septims are awaited again.
+  await page.getByLabel("Prix (septims)").fill("80");
+  await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  await page.goto("/achat-vente");
+  await expect(registre.getByRole("row").filter({ hasText: leather })).toContainText("32 septims");
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("48 septims");
+
+  // A line corrected in the register keeps its septims when the contract is saved at the same price.
+  await registre.getByRole("row").filter({ hasText: pelt }).getByRole("link", { name: /^Modifier les transactions/ }).click();
+  const edit = page.getByRole("region", { name: "Modifier les montants" });
+  await edit.getByLabel(`6 × ${pelt} (septims)`).fill("50");
+  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("50 septims");
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await page.getByLabel("Nom du contrat").fill(`${contract} bis`);
+  await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+  await page.goto("/achat-vente");
+  await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("50 septims");
+  await expect(registre.getByRole("row").filter({ hasText: leather })).toContainText("32 septims");
+});
+
 test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a pas le bouton", async ({ browser }) => {
   const hide = uniqueName("Peau de daim");
   await createProduct(hide, { stock: 5 });
@@ -379,12 +433,37 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await author.goto(`${COMPTOIR}/contrats`);
   const unpaid = author.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
-  // Saying the money is in and undoing the delivery stay with the gérants.
+  // Saying the money is in and undoing the delivery stay with the gérants: not on its card, not on its page.
+  await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /en caisse/ })).toHaveCount(0);
   await unpaid.getByRole("link", { name: `Modifier ${contract}` }).click();
   await expect(author.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   await expect(author.getByRole("button", { name: "Argent reçu" })).toHaveCount(0);
   await expect(author.getByText("un gérant les met en caisse")).toBeVisible();
   await expect(author.getByRole("button", { name: "Annuler la livraison" })).toHaveCount(0);
+  // Who delivered it changes its price, as they would its sale in the register.
+  await author.getByLabel("Prix (septims)").fill("40");
+  await author.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(author.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+});
+
+test("l'auteur d'un contrat livré par un gérant n'en change pas le prix", async ({ browser, page }) => {
+  const hide = uniqueName("Peau de renard");
+  await createProduct(hide, { stock: 5 });
+  const { page: author, username } = await newEmployeePage(browser, "auteur-prix");
+  const contract = uniqueName("Commande livrée par le gérant");
+  const id = await createContract(contract, [[hide, 2]], { price: 30, author: username });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+
+  await author.goto(`${COMPTOIR}/contrats/${id}`);
+  await author.getByLabel("Prix (septims)").fill("5000");
+  await author.getByRole("button", { name: "Enregistrer le contrat" }).click();
+  await expect(author.getByRole("alert").filter({ hasText: "Seul un gérant change le prix d'un contrat livré par un autre membre." })).toBeVisible();
+  await page.goto("/achat-vente");
+  await expect(page.getByTestId("registre").getByRole("row").filter({ hasText: hide })).toContainText("30 septims");
 });
 
 test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière vente oui", async ({ page }) => {

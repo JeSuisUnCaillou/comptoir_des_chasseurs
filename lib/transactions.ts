@@ -6,6 +6,7 @@ import { UserError } from "@/lib/errors";
 import { contactSide } from "@/lib/contact-kind";
 import { canActOn } from "@/lib/policies";
 import { activeIn, DUPLICATE_MAYBE_ARCHIVED, insertProduct, type ProductIdentity } from "@/lib/products";
+import { splitPrice } from "@/lib/pricing";
 import { moveStock } from "@/lib/stock";
 import { cancelStockDelta, clearStockReminder, sameEntryAs, settleAllPending, settleEntry } from "@/lib/register";
 import { contactNamed, createContactFromTransaction } from "@/lib/suppliers";
@@ -241,6 +242,40 @@ export async function editAmounts(member: Actor, id: number, amounts: Map<number
       await tx.update(t).set({ amount, editedAt: new Date(), editedBy: member.id }).where(eq(t.id, line.id));
     }
   });
+}
+
+/**
+ * Shares `price` again among the lines still counted of the entry holding
+ * line `id` (a contract's delivery), in proportion to their septims
+ * (`splitPrice`), inside the caller's transaction. Each changed line keeps who
+ * changed it. Gérants, or the member who wrote the sale, as in the register. Going from 0 to a price, the sale waits for the till; going to
+ * 0, it waits for nothing.
+ */
+export async function repriceEntryIn(tx: Tx, member: Actor, id: number, price: number) {
+  const t = schema.transactions;
+  const lines = await tx
+    .select({ id: t.id, amount: t.amount, quantity: t.quantity, tillPending: t.tillPending, memberId: t.memberId })
+    .from(t)
+    .where(and(eq(t.shopId, member.shopId), sameEntryAs(id), isNull(t.cancelledAt)))
+    .orderBy(asc(t.id))
+    .for("update");
+  // The lines of one entry share their author.
+  if (lines.length > 0 && !canActOn(member, lines[0])) {
+    throw new UserError("Seul un gérant change le prix d'un contrat livré par un autre membre.");
+  }
+  const before = lines.reduce((sum, l) => sum + l.amount, 0);
+  const amounts = splitPrice(
+    price,
+    lines.map((l) => ({ quantity: l.quantity, value: l.amount })),
+  );
+  for (const [i, line] of lines.entries()) {
+    const tillPending = price === 0 ? false : before === 0 ? true : line.tillPending;
+    if (amounts[i] === line.amount && tillPending === line.tillPending) continue;
+    await tx
+      .update(t)
+      .set({ amount: amounts[i], tillPending, editedAt: new Date(), editedBy: member.id })
+      .where(eq(t.id, line.id));
+  }
 }
 
 /**

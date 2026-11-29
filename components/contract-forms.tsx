@@ -146,11 +146,12 @@ export function ContractForm({
             min={0}
             step={1}
             defaultValue={contract?.price ?? ""}
-            disabled={contract?.delivered}
             aria-describedby="c-price-help"
           />
           <span id="c-price-help" className="small muted">
-            {contract?.delivered ? "Fixé par la livraison." : "Ce qu'on nous paiera à la livraison."}
+            {contract?.delivered
+              ? "Le changer change aussi sa vente au registre."
+              : "Ce qu'on nous paiera à la livraison."}
           </span>
         </div>
       </div>
