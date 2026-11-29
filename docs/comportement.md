@@ -482,9 +482,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   suit, et « Verrouiller la carte » la referme, avec la fiche ouverte.
 - **Déverrouillée, tout se fait sur la carte**, sans liste ni formulaire dessous, en le
   moins de gestes possible (Caillou, 2026-11-29) :
-  - un point est **un nom, ou une créature avec leur nombre**, ou les deux
-    (Caillou, 2026-11-29) : le nom n'est demandé que sans créature ni lieu, et le
-    nombre (de 1 à 999, facultatif) que pour une créature. Il s'appelle
+  - un point est **une créature avec leur nombre, ou un lieu**, jamais les
+    deux, et peut avoir un nom (Caillou, 2026-11-29) : le nom n'est demandé
+    que sans créature ni lieu, et le nombre (de 1 à 999, facultatif) que pour
+    une créature. Il s'appelle
     « Grotte », « 3 × Mammouth » ou « Grotte · 3 × Mammouth » ;
   - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
     par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
@@ -498,16 +499,15 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
   - au survol, un point montre son nom (celui d'un lieu reste affiché).
-- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature),
-  ou le symbole de son lieu s'il en a un, et leur nombre en pastille.
-- **Un point peut marquer un lieu** (Caillou, 2026-11-29) : champ « Lieu » de
-  sa fiche, choisi en tapant (grotte, tertre, fort, tour de guet, ville,
-  château, camp, mine, sanctuaire, ruine, repère, maison, ferme, écurie,
-  temple, port ; `lib/places.ts`). Il s'affiche alors avec le symbole de ce
-  lieu, dans le style de ceux dessinés sur les cartes (redessinés pour
-  l'app), à la place de l'emoji de la créature, et son nom à côté, sans
-  survol. Un lieu sans nom porte le nom de sa créature, ou à défaut celui
-  de son genre (« Tertre ») : le nom n'est demandé que sans créature ni lieu.
+- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature)
+  et leur nombre en pastille, ou le symbole de son lieu.
+- **Un point peut être un lieu** (Caillou, 2026-11-29) : il se choisit dans
+  le même champ « Créature ou lieu » que les créatures, sous « Lieux » après
+  elles (grotte, tertre, fort, tour de guet, ville, château, camp, mine,
+  sanctuaire, ruine, repère, maison, ferme, écurie, temple, port ;
+  `lib/places.ts`). Il s'affiche avec le symbole de ce lieu, dans le style de
+  ceux dessinés sur les cartes (redessinés pour l'app), et son nom à côté,
+  sans survol. Un lieu sans nom porte celui de son genre (« Tertre »).
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau

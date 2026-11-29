@@ -24,9 +24,9 @@ const pin = (page: Page, title: string) => page.getByRole("button", { name: titl
 
 /** Picks a creature in a point's card by typing part of its name, as with a merchandise. */
 async function pickCreature(card: Locator, typed: string, option: string) {
-  await card.getByLabel("Créature").fill(typed);
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill(typed);
   await card.getByRole("option", { name: option, exact: true }).click();
-  await expect(card.getByLabel("Créature")).toHaveValue(option);
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue(option);
 }
 
 /** Unlocks the map, which opens locked, to add, move and change its points. */
@@ -126,7 +126,7 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
 
   // The next new point takes the creature of the last one.
   await clickMap(page, 0.7, 0.7);
-  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature")).toHaveValue("🐅 Smilodon des neiges");
+  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature ou lieu", { exact: true })).toHaveValue("🐅 Smilodon des neiges");
   await page.getByRole("dialog", { name: "Nouveau point" }).getByRole("button", { name: "Fermer" }).click();
 
   // Dragged elsewhere: saved at once, without opening it.
@@ -319,12 +319,12 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
 
   // The next new point no longer takes the removed creature.
   await clickMap(page, 0.6, 0.6);
-  await expect(card.getByLabel("Créature")).toHaveValue("📍 Sans créature");
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("📍 Sans créature");
   await expect(card.getByLabel("Nom du point")).toBeFocused();
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
 });
 
-test("un membre place un lieu sur la carte, avec son symbole et son nom à côté", async ({ browser }) => {
+test("un membre place un lieu, choisi dans la liste des créatures, avec son symbole et son nom à côté", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des lieux"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
@@ -335,8 +335,10 @@ test("un membre place un lieu sur la carte, avec son symbole et son nom à côt�
   await clickMap(page, 0.3, 0.4);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   const cave = uniqueName("Grotte des Os");
-  await card.getByLabel("Lieu", { exact: true }).fill("grot");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
   await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  // A place counts no creatures.
+  await expect(card.getByLabel("Nombre")).toHaveCount(0);
   await card.getByLabel("Nom (facultatif)").fill(cave);
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(page.getByRole("status")).toHaveText(`« ${cave} » est sur la carte.`);
@@ -346,23 +348,23 @@ test("un membre place un lieu sur la carte, avec son symbole et son nom à côt�
 
   // A barrow with no name is called after its kind.
   await clickMap(page, 0.6, 0.6);
-  await card.getByLabel("Lieu", { exact: true }).fill("tertre");
-  await card.getByLabel("Lieu", { exact: true }).press("Enter");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("tertre");
+  await card.getByLabel("Créature ou lieu", { exact: true }).press("Enter");
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(pin(page, "Tertre")).toBeVisible();
 
   // Its card changes its kind; it stays after a reload.
   await marker.click();
   const editing = page.getByRole("dialog", { name: cave });
-  await expect(editing.getByLabel("Lieu", { exact: true })).toHaveValue("Grotte");
-  await editing.getByLabel("Lieu", { exact: true }).fill("mine");
+  await expect(editing.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Grotte");
+  await editing.getByLabel("Créature ou lieu", { exact: true }).fill("mine");
   await editing.getByRole("option", { name: "Mine", exact: true }).click();
   await editing.getByRole("button", { name: "Enregistrer" }).click();
   await page.reload();
   await expectMapDrawn(page, 1600);
   await unlock(page);
   await pin(page, cave).click();
-  await expect(page.getByRole("dialog", { name: cave }).getByLabel("Lieu", { exact: true })).toHaveValue("Mine");
+  await expect(page.getByRole("dialog", { name: cave }).getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
   await page.getByRole("dialog", { name: cave }).getByRole("button", { name: "Fermer" }).click();
 
   // Dragged elsewhere, it keeps its kind.
@@ -377,12 +379,12 @@ test("un membre place un lieu sur la carte, avec son symbole et son nom à côt�
   await unlock(page);
   await expect(marker.locator("svg")).toBeVisible();
 
-  // « Aucun lieu » makes it a plain point again.
+  // « Sans créature » makes it a plain point again.
   await marker.click();
   const plain = page.getByRole("dialog", { name: cave });
-  await expect(plain.getByLabel("Lieu", { exact: true })).toHaveValue("Mine");
-  await plain.getByLabel("Lieu", { exact: true }).fill("aucun");
-  await plain.getByRole("option", { name: "Aucun lieu", exact: true }).click();
+  await expect(plain.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
+  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("sans");
+  await plain.getByRole("option", { name: "📍 Sans créature", exact: true }).click();
   await plain.getByRole("button", { name: "Enregistrer" }).click();
   await expect(marker).toContainText("📍");
   await expect(marker.locator("svg")).toHaveCount(0);
@@ -423,7 +425,7 @@ test("le filtre ne montre que les points d'une créature", async ({ page }) => {
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   const bear = uniqueName("Tanière");
   // Its creature is the filter's, until another is picked.
-  await expect(card.getByLabel("Créature")).toHaveValue("🦭 Horqueur");
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("🦭 Horqueur");
   await pickCreature(card, "ours", "🐻 Ours");
   await card.getByLabel("Nom (facultatif)").fill(bear);
   await card.getByRole("button", { name: "Ajouter le point" }).click();

@@ -33,16 +33,24 @@ const NONE = "aucune";
 /** The filter value that keeps every point. */
 const ALL = "";
 
-/** The kinds of place as choices of the field, found by their name with or without accents. */
-const PLACE_CHOICES: Choice<string>[] = PLACES.map((p) => ({ id: p.key, name: p.name, aliases: [normalizeName(p.name)] }));
-/** The field's choice for a point that marks no kind of place. */
-const NO_PLACE_CHOICE: Choice<string> = { id: "", name: "Aucun lieu" };
+/** The kinds of place, listed after the creatures under their own heading, found by their name with or without accents. */
+const PLACE_CHOICES: Choice<string>[] = PLACES.map((p) => ({
+  id: `lieu:${p.key}`,
+  name: p.name,
+  group: "Lieux",
+  aliases: [normalizeName(p.name)],
+}));
 
-/** The field's choice for a point classed under no creature, always at the end of the list. */
+/** The field's choice for a point that is neither a creature nor a place, always at the end of the list. */
 const NO_CREATURE_CHOICE: Choice<string> = { id: "", name: `${NO_CREATURE.emoji} ${NO_CREATURE.name}` };
 
-/** The creature field, typed into like the merchandise fields: none, or one of the shop's list by group. */
-function CreatureCombobox({
+/**
+ * What a point is, typed into like the merchandise fields: one of the shop's
+ * creatures by group, or a kind of place, or neither. Its value is the
+ * creature's id, or `lieu:` and the place's key; the form gets them as
+ * `creature` and `place`, one of them empty.
+ */
+function SubjectCombobox({
   id,
   creatures,
   value,
@@ -54,27 +62,34 @@ function CreatureCombobox({
   onChange: (value: string) => void;
 }) {
   const choices = useMemo(
-    () =>
-      creatures.map((c) => ({
+    () => [
+      ...creatures.map((c) => ({
         id: String(c.id),
         name: `${c.emoji} ${c.name}`,
         group: c.group,
         aliases: [normalizeName(c.name)],
       })),
+      ...PLACE_CHOICES,
+    ],
     [creatures],
   );
+  const place = value.startsWith("lieu:") ? value.slice("lieu:".length) : "";
   return (
-    <Combobox
-      id={id}
-      name="creature"
-      choices={choices}
-      extras={[NO_CREATURE_CHOICE]}
-      listLabel="Créatures"
-      emptyText="Aucune créature ne correspond."
-      strayText="Choisis une créature de la liste."
-      value={value}
-      onChange={(key) => onChange(key)}
-    />
+    <>
+      <Combobox
+        id={id}
+        name="subject"
+        choices={choices}
+        extras={[NO_CREATURE_CHOICE]}
+        listLabel="Créatures et lieux"
+        emptyText="Aucune créature ni aucun lieu ne correspond."
+        strayText="Choisis une créature ou un lieu de la liste."
+        value={value}
+        onChange={(key) => onChange(key)}
+      />
+      <input type="hidden" name="creature" value={place ? "" : value} />
+      <input type="hidden" name="place" value={place} />
+    </>
   );
 }
 
@@ -402,16 +417,17 @@ function PointCard({ title, onClose, children }: { title: string; onClose: () =>
 }
 
 /**
- * A point's creature and how many of them, or its name: the name is needed
- * only for a point with no creature, and is then the field to type in.
+ * What a point is, a creature (and how many of them) or a place, and its
+ * name: the name is needed only for a point that is neither, and is then the
+ * field to type in.
  */
 function PointFields({
   id,
   name,
   creatures,
-  creature: initial,
+  creature,
   quantity,
-  place: initialPlace = "",
+  place = "",
 }: {
   id: string;
   name?: string;
@@ -420,15 +436,15 @@ function PointFields({
   quantity?: number | null;
   place?: string;
 }) {
-  const [creature, setCreature] = useState(initial);
-  const [place, setPlace] = useState(initialPlace);
+  const [subject, setSubject] = useState(place ? `lieu:${place}` : creature);
+  const counted = subject !== "" && !subject.startsWith("lieu:");
   return (
     <>
       <div className="field">
-        <label htmlFor={`${id}-creature`}>Créature</label>
-        <CreatureCombobox id={`${id}-creature`} creatures={creatures} value={creature} onChange={setCreature} />
+        <label htmlFor={`${id}-creature`}>Créature ou lieu</label>
+        <SubjectCombobox id={`${id}-creature`} creatures={creatures} value={subject} onChange={setSubject} />
       </div>
-      {creature && (
+      {counted && (
         <div className="field">
           <label htmlFor={`${id}-quantity`}>Nombre</label>
           <input
@@ -445,29 +461,15 @@ function PointFields({
         </div>
       )}
       <div className="field">
-        <label htmlFor={`${id}-name`}>{creature || place ? "Nom (facultatif)" : "Nom du point"}</label>
+        <label htmlFor={`${id}-name`}>{subject ? "Nom (facultatif)" : "Nom du point"}</label>
         <input
           id={`${id}-name`}
           name="name"
           defaultValue={name}
-          required={!creature && !place}
+          required={!subject}
           maxLength={POINT_NAME_MAX}
           autoComplete="off"
-          autoFocus={!creature}
-        />
-      </div>
-      <div className="field">
-        <label htmlFor={`${id}-place`}>Lieu</label>
-        <Combobox
-          id={`${id}-place`}
-          name="place"
-          choices={PLACE_CHOICES}
-          extras={[NO_PLACE_CHOICE]}
-          listLabel="Lieux"
-          emptyText="Aucun lieu ne correspond."
-          strayText="Choisis un lieu de la liste."
-          value={place}
-          onChange={(key) => setPlace(key)}
+          autoFocus={!counted}
         />
       </div>
     </>

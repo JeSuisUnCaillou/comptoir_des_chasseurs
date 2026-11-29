@@ -146,8 +146,8 @@ export type MapPointValues = {
 
 /**
  * The point's values as a member typed them, checked; throws UserError when
- * one is wrong. A point has a name, a creature with how many of them, or a
- * kind of place, or several of these; a point with no creature counts none.
+ * one is wrong. A point is a creature with how many of them, or a kind of
+ * place, never both, and may have a name; with neither, the name is needed.
  */
 async function checked(shopId: number, values: MapPointValues): Promise<MapPointValues> {
   const name = values.name.trim();
@@ -161,6 +161,9 @@ async function checked(shopId: number, values: MapPointValues): Promise<MapPoint
     if (!creature) throw new UserError("Choisis une créature de la liste.");
   }
   if (values.place !== null && !placeOf(values.place)) throw new UserError("Choisis un lieu de la liste.");
+  if (values.place !== null && values.creatureId !== null) {
+    throw new UserError("Un point est une créature ou un lieu, pas les deux.");
+  }
   if (!name && values.creatureId === null && values.place === null) {
     throw new UserError("Donne un nom au point, ou choisis une créature ou un lieu.");
   }
