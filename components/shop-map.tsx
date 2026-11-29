@@ -6,7 +6,8 @@ import { Lock, MapPin, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
 import { Combobox, type Choice } from "@/components/combobox";
-import { AUTO_LOCK_MINUTES, MapFilter, useAutoLock } from "@/components/map-filter";
+import { MapFilter } from "@/components/map-filter";
+import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
 import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
 import { normalizeName } from "@/lib/game-count";
 import { PLACES, placeOf, placeOfValue, placeValue, type Place } from "@/lib/places";
@@ -167,11 +168,13 @@ export function ShopMap({
     unlocked,
     onMapClick: (spot, at) => {
       if (!unlocked) {
-        // Beside the cursor, on the side of the frame that has room for it.
-        const width = frame.current?.clientWidth ?? 0;
+        // By the cursor, inside the frame: the point of the message as far along it
+        // as the click is along the frame sits under the cursor; above it near the bottom.
+        const width = frame.current?.clientWidth || 1;
         const height = frame.current?.clientHeight ?? 0;
         const style: CSSProperties = {
-          ...(at.x > width / 2 ? { right: width - at.x + 14 } : { left: at.x + 14 }),
+          left: at.x,
+          transform: `translateX(-${Math.round((at.x / width) * 100)}%)`,
           ...(at.y > height - 50 ? { bottom: height - at.y + 14 } : { top: at.y + 14 }),
         };
         setLockedAt((last) => ({ style, n: (last?.n ?? 0) + 1 }));

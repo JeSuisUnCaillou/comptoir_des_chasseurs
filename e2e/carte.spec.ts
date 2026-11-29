@@ -200,7 +200,9 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await expectMapDrawn(page, 1600);
   await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
 
-  // By the frame's edge, it stays inside it; unlocking takes it away at once.
+  // Beside the image too; by the frame's edge, it stays inside it; unlocking takes it away at once.
+  await clickMap(page, 0.01, 0.5);
+  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toBeVisible();
   await clickMap(page, 0.98, 0.97);
   const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
   const box = (await hint.boundingBox())!;
@@ -209,6 +211,9 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
   await unlock(page);
   await expect(hint).toHaveCount(0);
+  // Unlocked, a click beside the image places nothing.
+  await clickMap(page, 0.01, 0.5);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Unlocked, it changes; locked again, its open card closes.
   await marker.click();
@@ -217,6 +222,23 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await clickMap(page, 0.3, 0.3);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("sur un petit téléphone, le message de carte verrouillée reste dans le cadre où qu'on clique", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte de poche"));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
+  const frame = (await page.getByTestId("carte").boundingBox())!;
+  for (const x of [0.03, 0.4, 0.5, 0.6, 0.97]) {
+    await clickMap(page, x, 0.5);
+    await expect(hint).toBeVisible();
+    const box = (await hint.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+  }
 });
 
 test("la carte déverrouillée se verrouille seule après cinq minutes sans activité", async ({ page }) => {
