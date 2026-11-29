@@ -35,7 +35,7 @@ async function expectMapDrawn(page: Page, width: number) {
   await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(width);
 }
 
-test("la carte est dans le menu ; chaque boutique a celle de Bordeciel, préchargée", async ({ page }) => {
+test("la carte est dans le menu ; chaque boutique a celles de Bordeciel et de Bruma, préchargées", async ({ page }) => {
   // A shop opened today has it, as the comptoir.
   const shop = await openShop(page, uniqueName("Carte de Lomone"));
   await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Carte" }).click();
@@ -43,27 +43,32 @@ test("la carte est dans le menu ; chaque boutique a celle de Bordeciel, préchar
   await expect(page.getByRole("heading", { name: "Carte", level: 1 })).toBeVisible();
   await expectMapDrawn(page, 3150);
   await expect(page.getByTestId("carte").getByRole("img", { name: "Carte" })).toHaveAttribute("src", "/cartes/bordeciel.png");
+  const tabs = page.getByRole("navigation", { name: "Cartes de la boutique" });
+  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma"]);
+  await tabs.getByRole("link", { name: "Bruma" }).click();
+  await expectMapDrawn(page, 1664);
+  await expect(page.getByTestId("carte").getByRole("img", { name: "Carte" })).toHaveAttribute("src", "/cartes/bruma.jpg");
 
   await page.goto(`${COMPTOIR}/carte`);
   await expectMapDrawn(page, 3150);
+  await expect(tabs.getByRole("link", { name: "Bruma", exact: true })).toBeVisible();
 });
 
 test("une boutique ajoute une carte, la renomme, change son image et la supprime", async ({ page }) => {
-  const shop = await openShop(page, uniqueName("Cartes de Bruma"));
+  const shop = await openShop(page, uniqueName("Cartes de Solitude"));
   await page.goto(`${shop}/carte`);
-  // One map: no tabs yet.
-  await expect(page.getByRole("navigation", { name: "Cartes de la boutique" })).toHaveCount(0);
+  const tabs = page.getByRole("navigation", { name: "Cartes de la boutique" });
+  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma"]);
 
   await page.getByText("Nouvelle carte").click();
-  await page.getByLabel("Nom de la carte").last().fill("Bruma");
+  await page.getByLabel("Nom de la carte").last().fill("Solitude");
   await page.getByLabel("Image de la carte").setInputFiles(MAP_IMAGE);
   await expect(page.getByText("Prête : 1600 × 1100 pixels.")).toBeVisible();
   await page.getByRole("button", { name: "Ajouter la carte" }).click();
   await expect(page).toHaveURL(new RegExp(`${shop}/carte/\\d+$`));
   await expectMapDrawn(page, 1600);
-  const tabs = page.getByRole("navigation", { name: "Cartes de la boutique" });
-  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma"]);
-  await expect(tabs.getByRole("link", { name: "Bruma" })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma", "Solitude"]);
+  await expect(tabs.getByRole("link", { name: "Solitude" })).toHaveAttribute("aria-current", "page");
 
   // Its image is the shop's, for its members only.
   const src = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).getAttribute("src"))!;
@@ -77,19 +82,19 @@ test("une boutique ajoute une carte, la renomme, change son image et la supprime
 
   // Renamed, with another image.
   await page.getByText("Réglages de la carte").click();
-  await page.getByLabel("Nom de la carte").first().fill("Bruma et ses environs");
+  await page.getByLabel("Nom de la carte").first().fill("Solitude et ses environs");
   await page.getByLabel("Nouvelle image (facultative)").setInputFiles(MAP_IMAGE);
   await expect(page.getByText("Prête : 1600 × 1100 pixels.")).toBeVisible();
   await page.getByRole("button", { name: "Enregistrer la carte" }).click();
   await expect(page.getByText("Carte enregistrée.")).toBeVisible();
-  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma et ses environs"]);
+  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma", "Solitude et ses environs"]);
   await expect(page.getByTestId("carte").getByRole("img", { name: "Carte" })).not.toHaveAttribute("src", src);
 
   // Removed, after saying yes: back to the first map.
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Supprimer la carte" }).click();
   await expect(page).toHaveURL(`${shop}/carte`);
-  await expect(page.getByRole("navigation", { name: "Cartes de la boutique" })).toHaveCount(0);
+  await expect(tabs.getByRole("link")).toHaveText(["Bordeciel", "Bruma"]);
   await expectMapDrawn(page, 3150);
 });
 

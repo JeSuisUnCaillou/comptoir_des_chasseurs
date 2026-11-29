@@ -16,8 +16,11 @@ de Vendeaume, pour un serveur de jeu de rôle.
   worker, son cœur WebAssembly et le français dans `public/ocr/` (non commité)
   avant `next dev` et chaque build : l'app les sert elle-même, sans CDN.
 - Cartes d'une boutique : [Leaflet](https://leafletjs.com) (libre, gratuit), chargé
-  dans le navigateur sur la page Carte seulement. La carte de Bordeciel est celle
-  d'UESP, dans le domaine public (`public/cartes/`) ; les autres vivent dans la base.
+  dans le navigateur sur la page Carte seulement. Les cartes livrées
+  (`public/cartes/`) viennent d'UESP : Bordeciel, sa carte routière, dans le
+  domaine public ; Bruma, la région autour de la ville sur sa carte de Beyond
+  Skyrim (carte : [UESP](https://gamemap.uesp.net/beyond/)). Les autres vivent
+  dans la base.
 - Tests e2e : [Playwright](https://playwright.dev)
 
 Où vit le code (pages, Server Actions, services de `lib/`, domaine pur) :

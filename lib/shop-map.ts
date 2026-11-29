@@ -19,10 +19,13 @@ export const MAP_NAME_MAX = 40;
 /**
  * The maps the app ships in public/cartes/, by the key a shop's map stores in
  * `builtin`. Every shop gets them (migration 0037, and lib/shops.ts when one
- * opens). Bordeciel: UESP's road map (SR-map-Roadmap.png), in the public domain.
+ * opens; migration 0040 for Bruma). Bordeciel: UESP's road map
+ * (SR-map-Roadmap.png), in the public domain. Bruma: the region around it on
+ * UESP's Beyond Skyrim map, which Caillou captured (2026-11-29).
  */
 export const BUILTIN_MAPS = {
   bordeciel: { name: "Bordeciel", src: "/cartes/bordeciel.png", width: 3150, height: 2190 },
+  bruma: { name: "Bruma", src: "/cartes/bruma.jpg", width: 1664, height: 883 },
 } as const;
 
 export type BuiltinMap = keyof typeof BUILTIN_MAPS;

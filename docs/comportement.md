@@ -462,8 +462,10 @@ de la boutique, employés compris, font tout ce qui suit, sur tous les points
 et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 
 - **Plusieurs cartes** : chaque boutique a d'office la carte de **Bordeciel**,
-  la carte routière d'UESP (domaine public, `public/cartes/bordeciel.png`) ;
-  une boutique qui s'ouvre la reçoit aussi. Dès qu'il y en a deux, des
+  la carte routière d'UESP (domaine public, `public/cartes/bordeciel.png`), et
+  celle de **Bruma**, la région autour de la ville sur la carte de Beyond
+  Skyrim d'UESP (`public/cartes/bruma.jpg`) ; une boutique qui s'ouvre les
+  reçoit aussi. Dès qu'il y en a deux, des
   onglets au-dessus de la carte mènent à chacune (`/<boutique>/carte/<n>`) ;
   `/<boutique>/carte` montre la première.
 - **« Nouvelle carte »**, sous la carte : un nom (« Bruma ») et une image,
