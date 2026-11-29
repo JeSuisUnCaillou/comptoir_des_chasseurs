@@ -478,8 +478,12 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
   erreurs ») : on ne peut que la zoomer et la faire glisser. Un clic sur un
-  point montre son nom. **« Modifier la carte »** la déverrouille pour ce qui
-  suit, et « Verrouiller la carte » la referme, avec la fiche ouverte.
+  point montre son nom ; un clic ailleurs dit un instant, à côté du
+  curseur, « La carte est verrouillée ». **« Modifier la carte »** la
+  déverrouille pour ce qui suit, et « Verrouiller la carte » la referme, avec
+  la fiche ouverte. Déverrouillée, elle se verrouille seule (et ferme sa
+  fiche) après 5 minutes sans clic, touche ni molette sur la page (Caillou,
+  2026-11-29 : qui revient sur la carte ne déplace rien sans le vouloir).
 - **Déverrouillée, tout se fait sur la carte**, sans liste ni formulaire dessous, en le
   moins de gestes possible (Caillou, 2026-11-29) :
   - un point est **une créature avec leur nombre, ou un lieu**, jamais les
@@ -519,10 +523,12 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
   carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
   spriggan, riekling, falmer), morts-vivants (draugr, squelette).
-- **« Créatures montrées »** ne garde sur la carte que les points d'une
-  créature ; il ne propose que celles qui ont des points, avec leur nombre.
-  Il revient sur « Toutes » quand un point s'ajoute, et quand la créature
-  choisie n'a plus de point.
+- **« Points montrés »** ne garde sur la carte que les points des créatures
+  et des lieux cochés, autant qu'on veut à la fois (Caillou, 2026-11-29 :
+  « tous les loups et les loups des glaces » pour un parcours de chasse) ;
+  aucun coché, il les montre tous. Il ne propose que ceux qui ont des
+  points, avec leur nombre. Il revient sur « Tous » quand un point s'ajoute ;
+  une créature ou un lieu qui n'a plus de point en sort.
 
 ## Tarifs et Gérer les marchandises
 
