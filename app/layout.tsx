@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { APP_DESCRIPTION, APP_NAME } from "@/lib/link-preview";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/page-previews";
 import { APP_LOGO } from "@/lib/logo";
 import "./globals.css";
 
