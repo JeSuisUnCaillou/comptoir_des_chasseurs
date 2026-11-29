@@ -182,6 +182,7 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   // A click places nothing, a pin opens no card and doesn't move when dragged.
   await clickMap(page, 0.3, 0.3);
   await marker.click();
+  await expect(page.getByTestId("carte").getByText(`${lair} · Ours`, { exact: true })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const before = (await marker.boundingBox())!;
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);

@@ -465,8 +465,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   la carte routière d'UESP (domaine public, `public/cartes/bordeciel.png`), et
   celle de **Bruma**, la région autour de la ville sur la carte de Beyond
   Skyrim d'UESP (`public/cartes/bruma.jpg`) ; une boutique qui s'ouvre les
-  reçoit aussi. Dès qu'il y en a deux, des
-  onglets au-dessus de la carte mènent à chacune (`/<boutique>/carte/<n>`) ;
+  reçoit aussi. Des onglets au-dessus de la carte mènent à chacune (sauf s'il
+  n'en reste qu'une) (`/<boutique>/carte/<n>`) ;
   `/<boutique>/carte` montre la première.
 - **« Nouvelle carte »**, sous la carte : un nom (« Bruma ») et une image,
   que la page réduit à 4096 pixels de côté au plus, en JPEG d'au plus 3,5 Mo.

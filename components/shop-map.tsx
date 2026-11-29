@@ -564,8 +564,10 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       });
       const title = point.title;
       marker.bindTooltip(textElement(title), { direction: "top", offset: [0, -30] });
-      // Locked, a click only shows its name (a phone has no hover).
-      marker.on("click", () => (unlocked ? latest.current.onPointClick(point) : marker.toggleTooltip()));
+      // Locked, a click only shows its name, as Leaflet's tooltip already does on a click (a phone has no hover).
+      marker.on("click", () => {
+        if (unlocked) latest.current.onPointClick(point);
+      });
       marker.on("dragend", () => latest.current.onDrag(point, convert.current.toSpot(marker.getLatLng())));
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
       markers.addLayer(marker);
