@@ -267,6 +267,20 @@
       "when": 1795965347444,
       "tag": "0037_plusieurs-cartes",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795970518298,
+      "tag": "0038_creatures-par-boutique",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795970518854,
+      "tag": "0039_sans-cle-de-creature",
+      "breakpoints": true
     }
   ]
 }

@@ -90,15 +90,17 @@ const CASH_SAMPLES = [
 ];
 
 // Points on the comptoir's map of Bordeciel (shipped with the app, migration
-// 0037): [name, creature key or null, x, y]. Put back once all are removed.
+// 0037): [name, the creature of that name (migration 0038) or null, x, y, how
+// many]. Put back once all are removed.
 const MAP_POINTS = [
-  ["Col des smilodons", "smilodon-des-neiges", 0.62, 0.3],
-  ["Plage aux horqueurs", "horqueur", 0.72, 0.1],
-  ["Tanière de la forêt", "ours", 0.36, 0.75],
-  ["Tertre ancien", "draugr", 0.47, 0.42],
-  ["Clairière aux cerfs", "cervides", 0.42, 0.55],
-  ["Marais aux chaurus", "chaurus", 0.3, 0.27],
+  ["Col des smilodons", "Smilodon des neiges", 0.62, 0.3],
+  ["Plage aux horqueurs", "Horqueur", 0.72, 0.1],
+  ["Tanière de la forêt", "Ours", 0.36, 0.75],
+  ["Tertre ancien", "Draugr", 0.47, 0.42],
+  ["Clairière aux cerfs", "Cervidés", 0.42, 0.55],
+  ["Marais aux chaurus", "Chaurus", 0.3, 0.27],
   ["Camp de chasse", null, 0.56, 0.6],
+  ["", "Mammouth", 0.52, 0.36, 3],
 ];
 
 // A second shop, with categories and goods of its own and a parchment.
@@ -389,10 +391,11 @@ try {
     const [bordeciel] = await tx`select id from shop_maps where shop_id = 1 and builtin = 'bordeciel'`;
     const [{ points }] = await tx`select count(*)::int as points from map_points where map_id = ${bordeciel?.id ?? 0}`;
     if (bordeciel && points === 0) {
-      for (const [name, creature, x, y] of MAP_POINTS) {
+      for (const [name, creature, x, y, quantity = null] of MAP_POINTS) {
         await tx`
-          insert into map_points (shop_id, map_id, name, creature, x, y, member_id)
-          values (1, ${bordeciel.id}, ${name}, ${creature}, ${x}, ${y}, ${memberId})`;
+          insert into map_points (shop_id, map_id, name, creature_id, quantity, x, y, member_id)
+          values (1, ${bordeciel.id}, ${name},
+            (select id from map_creatures where shop_id = 1 and name = ${creature}), ${quantity}, ${x}, ${y}, ${memberId})`;
       }
       console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }

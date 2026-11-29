@@ -2,16 +2,19 @@
 
 import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth/session";
-import { POINT_NAME_MAX } from "@/lib/creatures";
+import { CREATURE_EMOJI_MAX, CREATURE_NAME_MAX, POINT_NAME_MAX } from "@/lib/creatures";
 import { attempt } from "@/lib/errors";
-import { optionalId, optionalText, text } from "@/lib/forms";
+import { optionalId, optionalInt, text } from "@/lib/forms";
 import { shopPath } from "@/lib/paths";
 import { MAP_NAME_MAX } from "@/lib/shop-map";
 import {
+  addCreature,
   addMapPoint,
   addShopMap,
+  removeCreature,
   removeMapPoint,
   removeShopMap,
+  updateCreature,
   updateMapPoint,
   updateShopMap,
 } from "@/lib/shop-maps";
@@ -23,7 +26,9 @@ export type MapState = { ok: boolean; message: string } | null;
 function readPoint(formData: FormData) {
   return {
     name: text(formData, "name", POINT_NAME_MAX + 1),
-    creature: optionalText(formData, "creature", 40),
+    creatureId: optionalId(formData, "creature"),
+    // Empty when nobody counted them; anything else is checked by the service.
+    quantity: optionalInt(formData, "quantity"),
     x: Number(formData.get("x") || NaN),
     y: Number(formData.get("y") || NaN),
   };
@@ -49,7 +54,7 @@ export async function addPoint(_prev: MapState, formData: FormData): Promise<Map
   const result = await attempt(() => addMapPoint(member, mapId, values));
   if (!result.ok) return result;
   revalidateShop();
-  return { ok: true, message: `« ${values.name.trim()} » est sur la carte.` };
+  return { ok: true, message: "Point ajouté." };
 }
 
 /** A member changes a point: its name, creature or place. */
@@ -103,4 +108,43 @@ export async function deleteMap(formData: FormData) {
   if (id) await removeShopMap(member, id);
   revalidateShop();
   redirect(shopPath(member.shop.slug, "/carte"));
+}
+
+/** The creature's fields as the form sent them. */
+function readCreature(formData: FormData) {
+  return {
+    name: text(formData, "name", CREATURE_NAME_MAX + 1),
+    emoji: text(formData, "emoji", CREATURE_EMOJI_MAX * 4),
+    group: text(formData, "group", 40),
+  };
+}
+
+/** A member adds a creature to the shop's list. */
+export async function addCreatureAction(_prev: MapState, formData: FormData): Promise<MapState> {
+  const member = await requireMember();
+  const values = readCreature(formData);
+  const result = await attempt(() => addCreature(member, values));
+  if (!result.ok) return result;
+  revalidateShop();
+  return { ok: true, message: `« ${values.name.trim()} » est dans la liste.` };
+}
+
+/** A member renames a creature, or changes its emoji or group. */
+export async function editCreature(_prev: MapState, formData: FormData): Promise<MapState> {
+  const member = await requireMember();
+  const id = optionalId(formData);
+  if (!id) return { ok: false, message: "Cette créature n'est plus dans la liste." };
+  const result = await attempt(() => updateCreature(member, id, readCreature(formData)));
+  if (!result.ok) return result;
+  revalidateShop();
+  return { ok: true, message: "Créature enregistrée." };
+}
+
+/** A member removes a creature from the list; its points stay, with none. */
+export async function deleteCreature(_prev: MapState, formData: FormData): Promise<MapState> {
+  const member = await requireMember();
+  const id = optionalId(formData);
+  if (id) await removeCreature(member, id);
+  revalidateShop();
+  return { ok: true, message: "Créature retirée de la liste." };
 }

@@ -8,7 +8,7 @@ import { MAP_MAX_BYTES, MAP_MAX_SIDE, MAP_NAME_MAX } from "@/lib/shop-map";
 
 type Chosen = { blob: Blob; width: number; height: number };
 
-function Status({ state }: { state: MapState }) {
+export function Status({ state }: { state: MapState }) {
   if (!state) return null;
   return (
     <p className={`small ${state.ok ? "plus" : "minus"}`} role={state.ok ? "status" : "alert"} style={{ margin: "6px 0 0" }}>
@@ -18,7 +18,7 @@ function Status({ state }: { state: MapState }) {
 }
 
 /** A panel whose content shows once its title is pressed (not a <details>: its hidden content would still take room). */
-function Disclosure({ title, open: initial = false, children }: { title: React.ReactNode; open?: boolean; children: React.ReactNode }) {
+export function Disclosure({ title, open: initial = false, children }: { title: React.ReactNode; open?: boolean; children: React.ReactNode }) {
   const [open, setOpen] = useState(initial);
   return (
     <section className="panel map-tools">

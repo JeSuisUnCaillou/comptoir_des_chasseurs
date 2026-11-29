@@ -1,8 +1,17 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
-import { getDb, schema, type Tx } from "@/lib/db";
-import { creatureOf, POINT_NAME_MAX } from "@/lib/creatures";
+import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
+import {
+  CREATURE_EMOJI_MAX,
+  CREATURE_GROUPS,
+  CREATURE_NAME_MAX,
+  DEFAULT_CREATURES,
+  POINT_NAME_MAX,
+  POINT_QUANTITY_MAX,
+  type Creature,
+  type CreatureGroup,
+} from "@/lib/creatures";
 import { UserError } from "@/lib/errors";
 import { BUILTIN_MAPS, MAP_MAX_BYTES, MAP_MAX_SIDE, MAP_NAME_MAX, type BuiltinMap } from "@/lib/shop-map";
 
@@ -103,35 +112,59 @@ export async function removeShopMap(member: Actor, mapId: number) {
     .where(and(eq(m.id, mapId), eq(m.shopId, member.shopId)));
 }
 
-/** The points of a map of the shop, by name, with their author's name. */
+/** The points of a map of the shop, with their author's name. */
 export async function mapPointList(shopId: number, mapId: number) {
   const p = schema.mapPoints;
   return getDb()
-    .select({ id: p.id, name: p.name, creature: p.creature, x: p.x, y: p.y, author: schema.members.name })
+    .select({
+      id: p.id,
+      name: p.name,
+      creatureId: p.creatureId,
+      quantity: p.quantity,
+      x: p.x,
+      y: p.y,
+      author: schema.members.name,
+    })
     .from(p)
     .innerJoin(schema.members, eq(schema.members.id, p.memberId))
     .where(and(eq(p.shopId, shopId), eq(p.mapId, mapId)))
-    .orderBy(asc(sql`lower(${p.name})`), asc(p.id));
+    .orderBy(asc(p.id));
 }
 
 export type MapPointEntry = Awaited<ReturnType<typeof mapPointList>>[number];
 
-export type MapPointValues = { name: string; creature: string | null; x: number; y: number };
+export type MapPointValues = { name: string; creatureId: number | null; quantity: number | null; x: number; y: number };
 
-/** The point's values as a member typed them, checked; throws UserError when one is wrong. */
-function checked(values: MapPointValues): MapPointValues {
+/**
+ * The point's values as a member typed them, checked; throws UserError when
+ * one is wrong. A point has a name, or a creature with how many of them, or
+ * both; a point with no creature counts none.
+ */
+async function checked(shopId: number, values: MapPointValues): Promise<MapPointValues> {
   const name = values.name.trim();
-  if (!name) throw new UserError("Donne un nom au point.");
+  if (values.creatureId !== null) {
+    if (!Number.isInteger(values.creatureId)) throw new UserError("Choisis une créature de la liste.");
+    const c = schema.mapCreatures;
+    const [creature] = await getDb()
+      .select({ id: c.id })
+      .from(c)
+      .where(and(eq(c.id, values.creatureId), eq(c.shopId, shopId)));
+    if (!creature) throw new UserError("Choisis une créature de la liste.");
+  }
+  if (!name && values.creatureId === null) throw new UserError("Donne un nom au point, ou choisis une créature.");
   if (name.length > POINT_NAME_MAX) throw new UserError(`Le nom dépasse ${POINT_NAME_MAX} caractères.`);
-  if (values.creature !== null && !creatureOf(values.creature)) throw new UserError("Choisis une créature de la liste.");
+  const quantity = values.creatureId === null ? null : values.quantity;
+  if (quantity !== null && !(Number.isInteger(quantity) && quantity >= 1 && quantity <= POINT_QUANTITY_MAX)) {
+    throw new UserError(`Le nombre de créatures va de 1 à ${POINT_QUANTITY_MAX}.`);
+  }
   const inside = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
   if (!inside(values.x) || !inside(values.y)) throw new UserError("Clique sur la carte pour placer le point.");
-  return { ...values, name };
+  return { ...values, name, quantity };
 }
 
 /** Any member puts a point on a map of the shop. */
 export async function addMapPoint(member: Actor, mapId: number, values: MapPointValues) {
-  const point = checked(values);
+  const point = await checked(member.shopId, values);
   const m = schema.shopMaps;
   const [map] = await getDb()
     .select({ id: m.id })
@@ -148,7 +181,7 @@ export async function updateMapPoint(member: Actor, id: number, values: MapPoint
   const p = schema.mapPoints;
   const updated = await getDb()
     .update(p)
-    .set(checked(values))
+    .set(await checked(member.shopId, values))
     .where(and(eq(p.id, id), eq(p.shopId, member.shopId)))
     .returning({ id: p.id });
   if (updated.length === 0) throw new UserError("Ce point n'est plus sur la carte.");
@@ -160,4 +193,83 @@ export async function removeMapPoint(member: Actor, id: number) {
   await getDb()
     .delete(p)
     .where(and(eq(p.id, id), eq(p.shopId, member.shopId)));
+}
+
+/** The shop's creatures by group (in CREATURE_GROUPS' order), then by name, with how many points each classes. */
+export async function creatureList(shopId: number): Promise<(Creature & { points: number })[]> {
+  const c = schema.mapCreatures;
+  const p = schema.mapPoints;
+  const counts = getDb()
+    .select({ creatureId: p.creatureId, points: count().as("points") })
+    .from(p)
+    .where(eq(p.shopId, shopId))
+    .groupBy(p.creatureId)
+    .as("counts");
+  const rows = await getDb()
+    .select({ id: c.id, name: c.name, emoji: c.emoji, group: c.group, points: sql<number>`coalesce(${counts.points}, 0)::int` })
+    .from(c)
+    .leftJoin(counts, eq(counts.creatureId, c.id))
+    .where(eq(c.shopId, shopId))
+    .orderBy(byName(c.name), asc(c.id));
+  const order = (group: string) => CREATURE_GROUPS.indexOf(group as CreatureGroup);
+  return rows
+    .map((row) => ({ ...row, group: row.group as CreatureGroup }))
+    .sort((a, b) => order(a.group) - order(b.group));
+}
+
+/** Gives a shop the list of creatures it starts with (a new shop, inside its opening transaction). */
+export async function insertDefaultCreatures(tx: Tx, shopId: number) {
+  await tx.insert(schema.mapCreatures).values(DEFAULT_CREATURES.map((c) => ({ ...c, shopId })));
+}
+
+export type CreatureValues = { name: string; emoji: string; group: string };
+
+/** A creature's values as a member typed them, checked; throws UserError when one is wrong. */
+function checkedCreature(values: CreatureValues): Omit<Creature, "id"> {
+  const name = values.name.trim();
+  const emoji = values.emoji.trim();
+  if (!name) throw new UserError("Donne un nom à la créature.");
+  if (name.length > CREATURE_NAME_MAX) throw new UserError(`Le nom de la créature dépasse ${CREATURE_NAME_MAX} caractères.`);
+  if (!emoji) throw new UserError("Donne un emoji à la créature.");
+  if ([...emoji].length > CREATURE_EMOJI_MAX) throw new UserError("Un emoji suffit pour la créature.");
+  if (!CREATURE_GROUPS.includes(values.group as CreatureGroup)) throw new UserError("Choisis le groupe de la créature.");
+  return { name, emoji, group: values.group as CreatureGroup };
+}
+
+/** Runs a write of a creature's name, refusing one the shop's list already has. */
+async function claimingName<T>(name: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new UserError(`La liste a déjà une créature « ${name.trim()} ».`);
+    throw error;
+  }
+}
+
+/** Any member adds a creature to the shop's list. */
+export async function addCreature(member: Actor, values: CreatureValues) {
+  const creature = checkedCreature(values);
+  await claimingName(creature.name, () => getDb().insert(schema.mapCreatures).values({ ...creature, shopId: member.shopId }));
+}
+
+/** Any member renames a creature of the shop's list, or changes its emoji or group. */
+export async function updateCreature(member: Actor, id: number, values: CreatureValues) {
+  const creature = checkedCreature(values);
+  const c = schema.mapCreatures;
+  const updated = await claimingName(creature.name, () =>
+    getDb()
+      .update(c)
+      .set(creature)
+      .where(and(eq(c.id, id), eq(c.shopId, member.shopId)))
+      .returning({ id: c.id }),
+  );
+  if (updated.length === 0) throw new UserError("Cette créature n'est plus dans la liste.");
+}
+
+/** Any member removes a creature from the shop's list; its points stay, classed under none. */
+export async function removeCreature(member: Actor, id: number) {
+  const c = schema.mapCreatures;
+  await getDb()
+    .delete(c)
+    .where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
 }

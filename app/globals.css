@@ -3305,6 +3305,13 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-bottom: 10px;
 }
 
+/* Inside the card, which scrolls, the creatures' list pushes the fields down instead of hiding under its edge. */
+.map-card .combobox-list {
+  position: static;
+  max-height: 200px;
+  margin-top: 4px;
+}
+
 .map-card-head {
   display: flex;
   align-items: center;
@@ -3360,10 +3367,90 @@ button.count-read[aria-expanded="true"] .count-chevron {
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 
+/* How many creatures a point counts, on the pin's shoulder. */
+.map-pin-count {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 20px;
+  padding: 1px 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: var(--panel);
+  background: var(--gold);
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
 .map-pin-draft .map-pin-mark,
 .map-pin-moving .map-pin-mark {
   border-color: var(--green);
   color: var(--green);
+}
+
+.creature-group-title {
+  margin: 12px 0 4px;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.creature-list {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.creature-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.creature-line-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Emoji, name and group on one line, the buttons beside them, or below when the panel is narrow. */
+.creature-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.creature-emoji {
+  width: 3.2em;
+  text-align: center;
+}
+
+.creature-name {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+
+.creature-group {
+  flex: 0 1 auto;
+}
+
+.creature-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.creature-new {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid #4b5149;
 }
 
 .map-tools-row {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import {
   COMPTOIR,
@@ -19,8 +19,15 @@ async function clickMap(page: Page, x: number, y: number) {
   await frame.click({ position: { x: box.width * x, y: box.height * y } });
 }
 
-/** The pin of a point on the map, named after it and its creature. */
-const pin = (page: Page, name: string, creature: string) => page.getByRole("button", { name: `${name} (${creature})`, exact: true });
+/** The pin of a point on the map, named as its card is ("Grotte · Ours", "3 × Smilodon"). */
+const pin = (page: Page, title: string) => page.getByRole("button", { name: title, exact: true });
+
+/** Picks a creature in a point's card by typing part of its name, as with a merchandise. */
+async function pickCreature(card: Locator, typed: string, option: string) {
+  await card.getByLabel("Créature").fill(typed);
+  await card.getByRole("option", { name: option, exact: true }).click();
+  await expect(card.getByLabel("Créature")).toHaveValue(option);
+}
 
 /** The map's image, once the browser has drawn it at its full width. */
 async function expectMapDrawn(page: Page, width: number) {
@@ -98,16 +105,16 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   await expect(page.getByRole("button", { name: "Nouveau point" })).toBeVisible();
   await card.getByLabel("Nom du point").fill(spot);
-  await card.getByLabel("Créature").selectOption({ label: "🐅 Smilodon des neiges" });
+  await pickCreature(card, "smilodon des n", "🐅 Smilodon des neiges");
   await card.getByRole("button", { name: "Ajouter le point" }).click();
-  await expect(page.getByRole("status")).toHaveText(`« ${spot} » est sur la carte.`);
+  await expect(page.getByRole("status")).toHaveText(`« ${spot} · Smilodon des neiges » est sur la carte.`);
   await expect(card).toHaveCount(0);
-  const marker = pin(page, spot, "Smilodon des neiges");
+  const marker = pin(page, `${spot} · Smilodon des neiges`);
   await expect(marker).toBeVisible();
 
   // The next new point takes the creature of the last one.
   await clickMap(page, 0.7, 0.7);
-  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature")).toHaveValue("smilodon-des-neiges");
+  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature")).toHaveValue("🐅 Smilodon des neiges");
   await page.getByRole("dialog", { name: "Nouveau point" }).getByRole("button", { name: "Fermer" }).click();
 
   // Dragged elsewhere: saved at once, without opening it.
@@ -116,7 +123,7 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
   await page.mouse.down();
   await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
   await page.mouse.up();
-  await expect(page.getByRole("status")).toHaveText(`« ${spot} » est déplacé.`);
+  await expect(page.getByRole("status")).toHaveText(`« ${spot} · Smilodon des neiges » est déplacé.`);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await expectMapDrawn(page, 1600);
@@ -124,29 +131,131 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
 
   // A click on its pin opens it: renamed and reclassed.
   await marker.click();
-  const editing = page.getByRole("dialog", { name: spot });
-  await expect(editing.getByLabel("Nom du point")).toHaveValue(spot);
+  const editing = page.getByRole("dialog", { name: `${spot} · Smilodon des neiges` });
+  await expect(editing.getByLabel("Nom (facultatif)")).toHaveValue(spot);
   await expect(editing).toContainText("Posé par");
   const renamed = uniqueName("Grotte aux ours");
-  await editing.getByLabel("Nom du point").fill(renamed);
-  await editing.getByLabel("Créature").selectOption({ label: "🐻 Ours des cavernes" });
+  await editing.getByLabel("Nom (facultatif)").fill(renamed);
+  await pickCreature(editing, "cavernes", "🐻 Ours des cavernes");
   await editing.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("status")).toHaveText("Point enregistré.");
-  const moved = pin(page, renamed, "Ours des cavernes");
+  const moved = pin(page, `${renamed} · Ours des cavernes`);
   await expect(moved).toBeVisible();
   expect((await moved.boundingBox())!.x).toBeLessThan(before.x - 40);
 
   // Removed, after saying yes.
-  await pin(page, renamed, "Ours des cavernes").click();
+  await pin(page, `${renamed} · Ours des cavernes`).click();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("dialog", { name: renamed }).getByRole("button", { name: "Supprimer" }).click();
-  await expect(page.getByRole("status")).toHaveText(`« ${renamed} » est retiré de la carte.`);
-  await expect(pin(page, renamed, "Ours des cavernes")).toHaveCount(0);
+  await page.getByRole("dialog", { name: `${renamed} · Ours des cavernes` }).getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${renamed} · Ours des cavernes » est retiré de la carte.`);
+  await expect(pin(page, `${renamed} · Ours des cavernes`)).toHaveCount(0);
 
   // A click beside an open point closes its card without placing a new one.
   await clickMap(page, 0.3, 0.3);
   await page.getByRole("dialog", { name: "Nouveau point" }).getByRole("button", { name: "Fermer" }).click();
   await expect(page.getByRole("button", { name: "Nouveau point" })).toHaveCount(0);
+});
+
+test("un point est une créature avec leur nombre, sans nom, ou un nom sans créature", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des troupeaux"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+
+  // With no creature, the name is what to type, and nothing is counted.
+  await clickMap(page, 0.3, 0.4);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  await expect(card.getByLabel("Nom du point")).toBeFocused();
+  await expect(card.getByLabel("Nombre")).toHaveCount(0);
+
+  // A creature picked: how many is typed straight away, Enter adds it, no name needed.
+  await pickCreature(card, "mamm", "🦣 Mammouth");
+  await expect(card.getByLabel("Nom (facultatif)")).toHaveValue("");
+  await card.getByLabel("Nombre").fill("3");
+  await card.getByLabel("Nombre").press("Enter");
+  await expect(page.getByRole("status")).toHaveText("« 3 × Mammouth » est sur la carte.");
+  const herd = pin(page, "3 × Mammouth");
+  await expect(herd).toBeVisible();
+  await expect(herd).toContainText("3");
+
+  // The next point keeps the creature: one click, the count, Enter.
+  await clickMap(page, 0.6, 0.6);
+  await expect(card.getByLabel("Nombre")).toBeFocused();
+  await card.getByLabel("Nombre").press("Enter");
+  await expect(page.getByRole("status")).toHaveText("« Mammouth » est sur la carte.");
+  await expect(pin(page, "Mammouth")).toBeVisible();
+
+  // Counted again on its card; the count survives a reload.
+  await herd.click();
+  const editing = page.getByRole("dialog", { name: "3 × Mammouth" });
+  await expect(editing.getByLabel("Nombre")).toHaveValue("3");
+  await editing.getByLabel("Nombre").fill("5");
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toHaveText("Point enregistré.");
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await expect(pin(page, "5 × Mammouth")).toContainText("5");
+
+  // Back to no creature: the count goes, and a name is needed.
+  await pin(page, "5 × Mammouth").click();
+  const counted = page.getByRole("dialog", { name: "5 × Mammouth" });
+  await pickCreature(counted, "sans", "📍 Sans créature");
+  await expect(counted.getByLabel("Nombre")).toHaveCount(0);
+  const camp = uniqueName("Campement");
+  await counted.getByLabel("Nom du point").fill(camp);
+  await counted.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, camp)).toBeVisible();
+  await expect(pin(page, camp)).not.toContainText("5");
+});
+
+test("les membres gèrent la liste des créatures de la boutique, et un point garde sa place sans la sienne", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte du bestiaire"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
+
+  // A name the list already has is refused.
+  await page.getByLabel("Emoji de la nouvelle créature").fill("🦭");
+  await page.getByLabel("Nom de la nouvelle créature").fill("horqueur");
+  await page.getByRole("button", { name: "Ajouter la créature" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "La liste a déjà" })).toHaveText("La liste a déjà une créature « horqueur ».");
+
+  // Added, with its emoji and group; the form empties.
+  const beast = uniqueName("Licorne");
+  await page.getByLabel("Emoji de la nouvelle créature").fill("🦄");
+  await page.getByLabel("Nom de la nouvelle créature").fill(beast);
+  await page.getByLabel("Groupe de la nouvelle créature").selectOption("Monstres");
+  await page.getByRole("button", { name: "Ajouter la créature" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${beast} » est dans la liste.`);
+  await expect(page.getByLabel("Nom de la nouvelle créature")).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Monstres" }).getByText(beast)).toBeVisible();
+
+  // At once in the card of a new point.
+  await clickMap(page, 0.4, 0.4);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  await pickCreature(card, beast.slice(0, 8), `🦄 ${beast}`);
+  await card.getByLabel("Nombre").fill("2");
+  await card.getByLabel("Nom (facultatif)").fill("Bois sacré");
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(pin(page, `Bois sacré · 2 × ${beast}`)).toContainText("🦄");
+
+  // Renamed, with another emoji: its point follows.
+  const renamed = uniqueName("Licorne noire");
+  await page.getByRole("button", { name: `Modifier ${beast}` }).click();
+  await page.getByLabel(`Emoji de ${beast}`).fill("🐴");
+  await page.getByLabel(`Nom de ${beast}`).fill(renamed);
+  await page.getByLabel(`Nom de ${beast}`).press("Enter");
+  await expect(pin(page, `Bois sacré · 2 × ${renamed}`)).toContainText("🐴");
+
+  // Removed, after saying yes: its point stays, with no creature.
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Son point reste, sans créature.`);
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: `Supprimer ${renamed}` }).click();
+  await expect(page.getByRole("button", { name: `Modifier ${renamed}` })).toHaveCount(0);
+  await expect(pin(page, "Bois sacré")).toContainText("📍");
 });
 
 test("le filtre ne montre que les points d'une créature", async ({ page }) => {
@@ -155,42 +264,44 @@ test("le filtre ne montre que les points d'une créature", async ({ page }) => {
   const draugr = uniqueName("Tertre ancien");
   const place = uniqueName("Camp de chasse");
   await createMapPoints(GERANT.username, mapId, [
-    [horker, "horqueur", 0.8, 0.2],
-    [draugr, "draugr", 0.4, 0.6],
+    [horker, "Horqueur", 0.8, 0.2],
+    [draugr, "Draugr", 0.4, 0.6],
     [place, null, 0.6, 0.7],
   ]);
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
-  await expect(pin(page, horker, "Horqueur")).toBeVisible();
-  await expect(pin(page, draugr, "Draugr")).toBeVisible();
-  await expect(pin(page, place, "Sans créature")).toBeVisible();
+  await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
+  await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
+  await expect(pin(page, place)).toBeVisible();
 
   const filter = page.getByRole("combobox", { name: "Créatures montrées" });
   await expect(filter.locator("option")).toHaveText(["Toutes (3)", "🦭 Horqueur (1)", "🧟 Draugr (1)", "📍 Sans créature (1)"]);
-  await filter.selectOption("horqueur");
-  await expect(pin(page, horker, "Horqueur")).toBeVisible();
-  await expect(pin(page, draugr, "Draugr")).toHaveCount(0);
-  await expect(pin(page, place, "Sans créature")).toHaveCount(0);
+  await filter.selectOption({ label: "🦭 Horqueur (1)" });
+  await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
+  await expect(pin(page, `${draugr} · Draugr`)).toHaveCount(0);
+  await expect(pin(page, place)).toHaveCount(0);
 
   // A point added under the filter shows, with all the others.
   await clickMap(page, 0.25, 0.75);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   const bear = uniqueName("Tanière");
-  await card.getByLabel("Nom du point").fill(bear);
-  await card.getByLabel("Créature").selectOption({ label: "🐻 Ours" });
+  // Its creature is the filter's, until another is picked.
+  await expect(card.getByLabel("Créature")).toHaveValue("🦭 Horqueur");
+  await pickCreature(card, "ours", "🐻 Ours");
+  await card.getByLabel("Nom (facultatif)").fill(bear);
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(filter).toHaveValue("");
-  await expect(pin(page, bear, "Ours")).toBeVisible();
-  await expect(pin(page, draugr, "Draugr")).toBeVisible();
+  await expect(pin(page, `${bear} · Ours`)).toBeVisible();
+  await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
 
   // Its creature's last point removed, the filter is back on every point.
-  await filter.selectOption("horqueur");
-  await pin(page, horker, "Horqueur").click();
+  await filter.selectOption({ label: "🦭 Horqueur (1)" });
+  await pin(page, `${horker} · Horqueur`).click();
   page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("dialog", { name: horker }).getByRole("button", { name: "Supprimer" }).click();
+  await page.getByRole("dialog", { name: `${horker} · Horqueur` }).getByRole("button", { name: "Supprimer" }).click();
   await expect(filter).toHaveValue("");
-  await expect(pin(page, draugr, "Draugr")).toBeVisible();
+  await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
 });
 
 for (const opened of [false, true]) {
@@ -201,7 +312,7 @@ for (const opened of [false, true]) {
     await loginAsGerant(page);
     await page.goto(`${COMPTOIR}/carte/${mapId}`);
     await expectMapDrawn(page, 1600);
-    const marker = pin(page, gone, "Sans créature");
+    const marker = pin(page, gone);
     if (opened) {
       await marker.click();
       await expect(page.getByRole("dialog", { name: gone })).toBeVisible();

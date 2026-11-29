@@ -14,7 +14,7 @@ fichier à jour dans le même commit.
 - [À régler](#à-régler) : mes septims pas encore en caisse, mon stock à déposer
 - [Annonces](#annonces)
 - [Contacts](#contacts)
-- [Carte](#carte) : les coins de chasse, par créature, sur plusieurs cartes
+- [Carte](#carte) : les lieux notés par les membres, par créature, sur plusieurs cartes
 - [Tarifs et Gérer les marchandises](#tarifs-et-gérer-les-marchandises)
 - [Inventaire](#inventaire)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
@@ -456,7 +456,8 @@ tous), à l'adresse `/<boutique>/contacts`.
 ## Carte
 
 Les cartes de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte ») :
-les coins de chasse et les lieux que ses membres y notent. Tous les membres
+les lieux que ses membres y notent, quelle que soit la boutique (« Les lieux
+notés par les membres de la boutique. »). Tous les membres
 de la boutique, employés compris, font tout ce qui suit, sur tous les points
 et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 
@@ -475,24 +476,35 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Tout se fait sur la carte**, sans liste ni formulaire dessous, en le
   moins de gestes possible (Caillou, 2026-11-29) :
+  - un point est **un nom, ou une créature avec leur nombre**, ou les deux
+    (Caillou, 2026-11-29) : le nom n'est demandé que sans créature, et le
+    nombre (de 1 à 999, facultatif) que pour une créature. Il s'appelle
+    « Grotte », « 3 × Mammouth » ou « Grotte · 3 × Mammouth » ;
   - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
-    par-dessus (sous la carte sur un téléphone), le curseur dans son nom :
-    on tape le nom, Entrée l'ajoute. Sa créature est d'avance celle du
-    filtre, sinon celle du dernier point ajouté. Un autre clic, ou le
-    glisser, déplace le point avant de l'ajouter ;
+    par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
+    celle du filtre, sinon celle du dernier point ajouté ; le curseur est
+    alors dans le nombre, sinon dans le nom, et Entrée l'ajoute. La créature
+    se choisit en tapant une partie de son nom, comme une marchandise. Un
+    autre clic, ou le glisser, déplace le point avant de l'ajouter ;
   - **glisser un point le déplace et l'enregistre aussitôt**, sans ouvrir sa
     fiche (« … est déplacé. ») ;
-  - un clic sur un point ouvre sa fiche : son nom, sa créature, qui l'a posé,
+  - un clic sur un point ouvre sa fiche : sa créature, leur nombre, son nom, qui l'a posé,
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
   - au survol, un point montre son nom.
-- **Les créatures** (`lib/creatures.ts`), par groupe : animaux (cervidés,
-  chèvre, lièvre, renard, loup, loup des glaces, ours, ours des cavernes, ours
-  des neiges, smilodon, smilodon des neiges, smilodon des vallées, horqueur,
-  mammouth, ragnard, vasard, poisson carnassier), monstres (araignée géante,
-  chaurus, troll, troll des glaces, spriggan, riekling, géant, dragon,
-  falmer), morts-vivants (draugr, squelette, vampire), ou « Sans créature ».
-  Chaque point porte sur la carte l'emoji de sa créature.
+- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature),
+  et leur nombre en pastille.
+- **Les créatures** sont une liste par boutique, dans la base
+  (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
+  boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau
+  **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
+  groupe de chacune, ou en retire une après confirmation : ses points restent,
+  sans créature. Une boutique commence avec la liste de `lib/creatures.ts` :
+  animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
+  glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
+  neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
+  carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
+  spriggan, riekling, falmer), morts-vivants (draugr, squelette).
 - **« Créatures montrées »** ne garde sur la carte que les points d'une
   créature ; il ne propose que celles qui ont des points, avec leur nombre.
   Il revient sur « Toutes » quand un point s'ajoute, et quand la créature

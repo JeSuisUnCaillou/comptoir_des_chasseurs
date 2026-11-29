@@ -300,14 +300,15 @@ export async function createMap(name: string) {
   }
 }
 
-/** Puts points on a map of the comptoir straight in the database: [name, creature key or null, x, y]. */
+/** Puts points on a map of the comptoir straight in the database: [name, the comptoir's creature named so or null, x, y]. */
 export async function createMapPoints(username: string, mapId: number, points: [string, string | null, number, number][]) {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     for (const [name, creature, x, y] of points) {
       await sql`
-        insert into map_points (shop_id, map_id, name, creature, x, y, member_id)
-        select 1, ${mapId}, ${name}, ${creature}, ${x}, ${y}, m.id from members m where m.username = ${username.toLowerCase()}`;
+        insert into map_points (shop_id, map_id, name, creature_id, x, y, member_id)
+        select 1, ${mapId}, ${name}, (select id from map_creatures where shop_id = 1 and name = ${creature}), ${x}, ${y}, m.id
+        from members m where m.username = ${username.toLowerCase()}`;
     }
   } finally {
     await sql.end();

@@ -9,7 +9,7 @@ import type { Member, MemberRole, Shop } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
 import { canOpenShop } from "@/lib/policies";
 import { insertDefaultCategory } from "@/lib/categories";
-import { insertBuiltinMaps } from "@/lib/shop-maps";
+import { insertBuiltinMaps, insertDefaultCreatures } from "@/lib/shop-maps";
 import { RESERVED_SLUGS, isComptoir, slugOf, slugify } from "@/lib/paths";
 
 async function shopBySlug(slug: string): Promise<Shop | undefined> {
@@ -99,6 +99,7 @@ export async function insertShop(tx: Tx, name: string): Promise<Shop> {
     const [shop] = await tx.insert(schema.shops).values({ name, slug, setupPending: true }).returning();
     await insertDefaultCategory(tx, shop.id);
     await insertBuiltinMaps(tx, shop.id);
+    await insertDefaultCreatures(tx, shop.id);
     return shop;
   });
 }
@@ -163,6 +164,7 @@ export async function deleteShop(gerant: Pick<Member, "id" | "superAdmin">, shop
     await tx.delete(schema.shopLogos).where(of(schema.shopLogos));
     await tx.delete(schema.mapPoints).where(of(schema.mapPoints));
     await tx.delete(schema.shopMaps).where(of(schema.shopMaps));
+    await tx.delete(schema.mapCreatures).where(of(schema.mapCreatures));
     await tx.delete(schema.shopInvitations).where(of(schema.shopInvitations));
     await tx.delete(schema.shopMembers).where(of(schema.shopMembers));
     await tx.delete(schema.shops).where(eq(schema.shops.id, shop.id));

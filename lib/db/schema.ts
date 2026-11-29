@@ -540,10 +540,31 @@ export const shopMaps = pgTable(
 );
 
 /**
- * A named point on a map of the shop, mostly a hunting spot, classed under a
- * creature of lib/creatures.ts (its key) or none. Its place is a fraction of
- * the image's width (x) and height (y), from its top left corner, so it stays
- * put when the image is uploaded again at another size.
+ * A creature of the shop's list, which its members manage: the points of its
+ * maps are classed under one, shown by its emoji. Its group is one of
+ * CREATURE_GROUPS (lib/creatures.ts).
+ */
+export const mapCreatures = pgTable(
+  "map_creatures",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    name: text("name").notNull(),
+    emoji: text("emoji").notNull(),
+    group: text("group").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("map_creatures_shop_name_idx").on(t.shopId, sql`lower(${t.name})`),
+    check("map_creatures_group_known", sql`${t.group} in ('Animaux', 'Monstres', 'Morts-vivants')`),
+  ],
+);
+
+/**
+ * A point on a map of the shop: a place a member noted, named, or classed
+ * under a creature of the shop with how many of them, or both. Its place is a
+ * fraction of the image's width (x) and height (y), from its top left corner,
+ * so it stays put when the image is uploaded again at another size.
  */
 export const mapPoints = pgTable(
   "map_points",
@@ -554,8 +575,12 @@ export const mapPoints = pgTable(
     mapId: integer("map_id")
       .notNull()
       .references(() => shopMaps.id, { onDelete: "cascade" }),
+    // Empty for a point classed under a creature, which names it.
     name: text("name").notNull(),
-    creature: text("creature"),
+    // None, or none any more once its creature is removed from the list.
+    creatureId: integer("creature_id").references(() => mapCreatures.id, { onDelete: "set null" }),
+    // How many of its creature are there, when someone counted them.
+    quantity: integer("quantity"),
     notes: text("notes").notNull().default(""),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),
@@ -567,8 +592,10 @@ export const mapPoints = pgTable(
   (t) => [
     index("map_points_shop_idx").on(t.shopId),
     index("map_points_map_idx").on(t.mapId),
+    index("map_points_creature_idx").on(t.creatureId),
     check("map_points_x_inside", sql`${t.x} >= 0 and ${t.x} <= 1`),
     check("map_points_y_inside", sql`${t.y} >= 0 and ${t.y} <= 1`),
+    check("map_points_quantity_range", sql`${t.quantity} is null or ${t.quantity} between 1 and 999`),
   ],
 );
 
