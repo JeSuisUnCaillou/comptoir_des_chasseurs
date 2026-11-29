@@ -266,10 +266,24 @@ export async function updateCreature(member: Actor, id: number, values: Creature
   if (updated.length === 0) throw new UserError("Cette créature n'est plus dans la liste.");
 }
 
-/** Any member removes a creature from the shop's list; its points stay, classed under none. */
+/**
+ * Any member removes a creature from the shop's list; its points stay,
+ * classed under none, and those it named take its name.
+ */
 export async function removeCreature(member: Actor, id: number) {
   const c = schema.mapCreatures;
-  await getDb()
-    .delete(c)
-    .where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
+  const p = schema.mapPoints;
+  await getDb().transaction(async (tx) => {
+    const [creature] = await tx
+      .select({ name: c.name })
+      .from(c)
+      .where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
+    if (!creature) return;
+    // A point it named takes its name; then all lose it (on delete set null).
+    await tx
+      .update(p)
+      .set({ name: creature.name, quantity: null })
+      .where(and(eq(p.shopId, member.shopId), eq(p.creatureId, id), eq(p.name, "")));
+    await tx.delete(c).where(eq(c.id, id));
+  });
 }

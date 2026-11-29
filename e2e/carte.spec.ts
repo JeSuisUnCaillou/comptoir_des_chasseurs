@@ -239,6 +239,11 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await card.getByLabel("Nom (facultatif)").fill("Bois sacré");
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(pin(page, `Bois sacré · 2 × ${beast}`)).toContainText("🦄");
+  // And one with no name: the creature names it.
+  await clickMap(page, 0.7, 0.3);
+  await card.getByLabel("Nombre").fill("4");
+  await card.getByLabel("Nombre").press("Enter");
+  await expect(pin(page, `4 × ${beast}`)).toBeVisible();
 
   // Renamed, with another emoji: its point follows.
   const renamed = uniqueName("Licorne noire");
@@ -250,12 +255,16 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
 
   // Removed, after saying yes: its point stays, with no creature.
   page.once("dialog", (dialog) => {
-    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Son point reste, sans créature.`);
+    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Ses 2 points restent, sans créature.`);
     void dialog.accept();
   });
   await page.getByRole("button", { name: `Supprimer ${renamed}` }).click();
   await expect(page.getByRole("button", { name: `Modifier ${renamed}` })).toHaveCount(0);
   await expect(pin(page, "Bois sacré")).toContainText("📍");
+  // The one it named takes its name, and is still saved as any other.
+  await pin(page, renamed).click();
+  await page.getByRole("dialog", { name: renamed }).getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Point enregistré." })).toBeVisible();
 
   // The next new point no longer takes the removed creature.
   await clickMap(page, 0.6, 0.6);
