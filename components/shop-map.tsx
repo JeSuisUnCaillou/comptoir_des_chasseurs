@@ -58,6 +58,8 @@ export function ShopMap({ mapId, image, points }: { mapId: number; image: MapIma
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
   // The creature of the last point added: the next one likely shares it.
   const [lastCreature, setLastCreature] = useState<string | null>(null);
+  // Bumped to draw the pins again from the points, as after a refused move.
+  const [redraw, setRedraw] = useState(0);
 
   // The creatures the map holds, with how many points each, in the order of the list.
   const counts = useMemo(() => {
@@ -86,6 +88,7 @@ export function ShopMap({ mapId, image, points }: { mapId: number; image: MapIma
   useMap(frame, image, {
     points: shown,
     editor,
+    redraw,
     onMapClick: (spot) => {
       setNotice(null);
       // A click beside the point being edited closes its card; otherwise it places (or moves) the new point.
@@ -106,8 +109,14 @@ export function ShopMap({ mapId, image, points }: { mapId: number; image: MapIma
       formData.set("x", String(spot.x));
       formData.set("y", String(spot.y));
       startTransition(async () => {
-        const result = await editPoint(null, formData);
-        setNotice(result?.ok ? { ok: true, message: `« ${point.name} » est déplacé.` } : result);
+        const result = await editPoint(null, formData).catch(() => ({ ok: false, message: "Le point n'a pas pu être déplacé : réessaie." }));
+        if (result?.ok) {
+          setNotice({ ok: true, message: `« ${point.name} » est déplacé.` });
+        } else {
+          setNotice(result);
+          // Refused: its pin goes back where the map still has it.
+          setRedraw((n) => n + 1);
+        }
       });
     },
   });
@@ -163,7 +172,7 @@ export function ShopMap({ mapId, image, points }: { mapId: number; image: MapIma
         {editor?.kind === "edit" && edited && (
           <EditPointCard key={edited.id} point={edited} spot={editor.spot} onDone={done} onClose={() => setEditor(null)} />
         )}
-        {notice && !editor && (
+        {notice && (!editor || !notice.ok) && (
           <p className={`map-notice small${notice.ok ? "" : " minus"}`} role={notice.ok ? "status" : "alert"}>
             {notice.message}
           </p>
@@ -318,6 +327,7 @@ function submitWith(action: (formData: FormData) => void) {
 type MapLayers = {
   points: MapPointView[];
   editor: Editor | null;
+  redraw: number;
   onMapClick: (spot: Spot) => void;
   onPointClick: (point: MapPointView) => void;
   onMove: (spot: Spot) => void;
@@ -392,7 +402,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
   }, [frame, src, width, height]);
 
   // The markers, drawn again when the points or the card change.
-  const { points, editor } = layers;
+  const { points, editor, redraw } = layers;
   useEffect(() => {
     const current = state.current;
     if (!current) return;
@@ -424,7 +434,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", "Nouveau point"));
       markers.addLayer(marker);
     }
-  }, [points, editor, ready]);
+  }, [points, editor, redraw, ready]);
 }
 
 /** A pin on the map showing `emoji`. The emoji come from lib/creatures.ts, never from a member. */
