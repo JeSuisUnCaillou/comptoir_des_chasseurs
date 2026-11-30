@@ -487,17 +487,23 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
   erreurs ») : on ne peut que la zoomer et la faire glisser. Un clic sur un
-  point montre son nom. **« Modifier la carte »** la déverrouille pour ce qui
-  suit, et « Verrouiller la carte » la referme, avec la fiche ouverte.
+  point montre son nom ; un clic ailleurs dit un instant, à côté du
+  curseur, « La carte est verrouillée ». **« Modifier la carte »** la
+  déverrouille pour ce qui suit, et « Verrouiller la carte » la referme, avec
+  la fiche ouverte. Déverrouillée, elle se verrouille seule (et ferme sa
+  fiche) après 5 minutes sans clic, touche ni molette sur la page (Caillou,
+  2026-11-29 : qui revient sur la carte ne déplace rien sans le vouloir).
 - **Déverrouillée, tout se fait sur la carte**, sans liste ni formulaire dessous, en le
   moins de gestes possible (Caillou, 2026-11-29) :
-  - un point est **un nom, ou une créature avec leur nombre**, ou les deux
-    (Caillou, 2026-11-29) : le nom n'est demandé que sans créature, et le
-    nombre (de 1 à 999, facultatif) que pour une créature. Il s'appelle
+  - un point est **une créature avec leur nombre, ou un lieu**, jamais les
+    deux, et peut avoir un nom (Caillou, 2026-11-29) : le nom n'est demandé
+    que sans créature ni lieu, et le nombre (de 1 à 999, facultatif) que pour
+    une créature. Il s'appelle
     « Grotte », « 3 × Mammouth » ou « Grotte · 3 × Mammouth » ;
   - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
     par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
-    celle du filtre, sinon celle du dernier point ajouté ; le curseur est
+    celle du filtre quand une seule créature y est cochée, sinon celle du
+    dernier point ajouté ; le curseur est
     alors dans le nombre, sinon dans le nom, et Entrée l'ajoute. La créature
     se choisit en tapant une partie de son nom, comme une marchandise. Un
     autre clic, ou le glisser, déplace le point avant de l'ajouter ;
@@ -506,9 +512,16 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   - un clic sur un point ouvre sa fiche : sa créature, leur nombre, son nom, qui l'a posé,
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
-  - au survol, un point montre son nom.
-- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature),
-  et leur nombre en pastille.
+  - au survol, un point montre son nom (celui d'un lieu reste affiché).
+- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature)
+  et leur nombre en pastille, ou le symbole de son lieu.
+- **Un point peut être un lieu** (Caillou, 2026-11-29) : il se choisit dans
+  le même champ « Créature ou lieu » que les créatures, sous « Lieux » après
+  elles (grotte, tertre, fort, tour de guet, ville, château, camp, mine,
+  sanctuaire, ruine, repère, maison, ferme, écurie, temple, port ;
+  `lib/places.ts`). Il s'affiche avec le symbole de ce lieu, dans le style de
+  ceux dessinés sur les cartes (redessinés pour l'app), et son nom à côté,
+  sans survol. Un lieu sans nom porte celui de son genre (« Tertre »).
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau
@@ -520,10 +533,12 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
   carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
   spriggan, riekling, falmer), morts-vivants (draugr, squelette).
-- **« Créatures montrées »** ne garde sur la carte que les points d'une
-  créature ; il ne propose que celles qui ont des points, avec leur nombre.
-  Il revient sur « Toutes » quand un point s'ajoute, et quand la créature
-  choisie n'a plus de point.
+- **« Points montrés »** ne garde sur la carte que les points des créatures
+  et des lieux cochés, autant qu'on veut à la fois (Caillou, 2026-11-29 :
+  « tous les loups et les loups des glaces » pour un parcours de chasse) ;
+  aucun coché, il les montre tous. Il ne propose que ceux qui ont des
+  points, avec leur nombre. Il revient sur « Tous » quand un point s'ajoute ;
+  une créature ou un lieu qui n'a plus de point en sort.
 
 ## Tarifs et Gérer les marchandises
 

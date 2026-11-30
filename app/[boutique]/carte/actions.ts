@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requireMember } from "@/lib/auth/session";
 import { CREATURE_EMOJI_MAX, CREATURE_NAME_MAX, POINT_NAME_MAX } from "@/lib/creatures";
 import { attempt } from "@/lib/errors";
-import { optionalId, optionalInt, text } from "@/lib/forms";
+import { optionalId, optionalInt, optionalText, text } from "@/lib/forms";
 import { shopPath } from "@/lib/paths";
 import { MAP_NAME_MAX } from "@/lib/shop-map";
 import {
@@ -29,6 +29,7 @@ function readPoint(formData: FormData) {
     creatureId: optionalId(formData, "creature"),
     // Empty when nobody counted them; anything else is checked by the service.
     quantity: optionalInt(formData, "quantity"),
+    place: optionalText(formData, "place", 40),
     x: Number(formData.get("x") || NaN),
     y: Number(formData.get("y") || NaN),
   };

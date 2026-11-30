@@ -408,6 +408,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await createMapPoints(GERANT.username, mapId, [
     [uniqueName("Tanière des smilodons des neiges au-dessus du col de Vendeaume"), "Smilodon des neiges", 0.4, 0.3],
     [uniqueName("Camp"), null, 0.6, 0.6],
+    [uniqueName("Grotte de la Gorge du Corbeau"), null, 0.5, 0.45, "grotte"],
+    ["", null, 0.52, 0.5, "tertre"],
   ]);
   const pages = [
     COMPTOIR,

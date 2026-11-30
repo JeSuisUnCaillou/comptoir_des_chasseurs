@@ -3,11 +3,14 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { Lock, MapPin, Pencil, Trash2, X } from "lucide-react";
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
 import { Combobox, type Choice } from "@/components/combobox";
+import { MapFilter } from "@/components/map-filter";
+import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
 import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
 import { normalizeName } from "@/lib/game-count";
+import { PLACES, placeOf, placeOfValue, placeValue, type Place } from "@/lib/places";
 
 export type MapImage = { src: string; width: number; height: number };
 export type MapPointView = {
@@ -15,6 +18,7 @@ export type MapPointView = {
   name: string;
   creatureId: number | null;
   quantity: number | null;
+  place: string | null;
   x: number;
   y: number;
   author: string;
@@ -26,16 +30,27 @@ type Spot = { x: number; y: number };
 /** What the card over the map is doing: placing a new point, or editing one. */
 type Editor = { kind: "new"; spot: Spot } | { kind: "edit"; id: number; spot: Spot };
 
-/** The filter value that keeps the points classed under no creature. */
+/** The filter's key for the points that are neither a creature nor a place. */
 const NONE = "aucune";
-/** The filter value that keeps every point. */
-const ALL = "";
 
-/** The field's choice for a point classed under no creature, always at the end of the list. */
+/** The kinds of place, listed after the creatures under their own heading, found by their name with or without accents. */
+const PLACE_CHOICES: Choice<string>[] = PLACES.map((p) => ({
+  id: placeValue(p),
+  name: p.name,
+  group: "Lieux",
+  aliases: [normalizeName(p.name)],
+}));
+
+/** The field's choice for a point that is neither a creature nor a place, always at the end of the list. */
 const NO_CREATURE_CHOICE: Choice<string> = { id: "", name: `${NO_CREATURE.emoji} ${NO_CREATURE.name}` };
 
-/** The creature field, typed into like the merchandise fields: none, or one of the shop's list by group. */
-function CreatureCombobox({
+/**
+ * What a point is, typed into like the merchandise fields: one of the shop's
+ * creatures by group, or a kind of place, or neither. Its value is the
+ * creature's id, or the place's `placeValue`; the form gets them as
+ * `creature` and `place`, one of them empty.
+ */
+function SubjectCombobox({
   id,
   creatures,
   value,
@@ -47,33 +62,40 @@ function CreatureCombobox({
   onChange: (value: string) => void;
 }) {
   const choices = useMemo(
-    () =>
-      creatures.map((c) => ({
+    () => [
+      ...creatures.map((c) => ({
         id: String(c.id),
         name: `${c.emoji} ${c.name}`,
         group: c.group,
         aliases: [normalizeName(c.name)],
       })),
+      ...PLACE_CHOICES,
+    ],
     [creatures],
   );
+  const place = placeOfValue(value)?.key ?? "";
   return (
-    <Combobox
-      id={id}
-      name="creature"
-      choices={choices}
-      extras={[NO_CREATURE_CHOICE]}
-      listLabel="Créatures"
-      emptyText="Aucune créature ne correspond."
-      strayText="Choisis une créature de la liste."
-      value={value}
-      onChange={(key) => onChange(key)}
-    />
+    <>
+      <Combobox
+        id={id}
+        name="subject"
+        choices={choices}
+        extras={[NO_CREATURE_CHOICE]}
+        listLabel="Créatures et lieux"
+        emptyText="Aucune créature ni aucun lieu ne correspond."
+        strayText="Choisis une créature ou un lieu de la liste."
+        value={value}
+        onChange={(key) => onChange(key)}
+      />
+      <input type="hidden" name="creature" value={place ? "" : value} />
+      <input type="hidden" name="place" value={place} />
+    </>
   );
 }
 
 /**
  * A map of the shop: its image, which one zooms and drags, with the points the
- * members put on it and a filter by creature. It opens locked: it only zooms
+ * members put on it and a filter by creature or place. It opens locked: it only zooms
  * and drags, so nothing changes by mistake; « Modifier la carte » unlocks it.
  * Then everything happens on the map: a
  * click places a new point and opens a card to pick its creature and count
@@ -91,11 +113,14 @@ export function ShopMap({
   points: MapPointView[];
   creatures: Creature[];
 }) {
-  const [chosenFilter, setFilter] = useState(ALL);
+  // The kinds of point the filter shows (creatures, places), or none for all of them.
+  const [chosenFilter, setFilter] = useState<string[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
   // Locked, the map only zooms and drags; unlocked, its points are added, moved and changed.
   const [unlocked, setUnlocked] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
+  // Where a click on the locked map was, to say beside it that the map is locked.
+  const [lockedAt, setLockedAt] = useState<{ style: CSSProperties; n: number } | null>(null);
   // The creature of the last point added: the next one likely shares it.
   const [lastCreature, setLastCreature] = useState("");
   // Bumped to draw the pins again from the points, as after a refused move.
@@ -103,25 +128,36 @@ export function ShopMap({
 
   const byId = useMemo(() => new Map(creatures.map((c) => [c.id, c])), [creatures]);
   const creatureOf = (point: MapPointView) => (point.creatureId === null ? undefined : byId.get(point.creatureId));
-  const titleOf = (point: MapPointView) => pointTitle(point, creatureOf(point));
-  // The filter's value for a point: its creature's id, or NONE.
-  const keyOf = (point: MapPointView) => String(creatureOf(point)?.id ?? NONE);
-  // The creatures the map holds, with how many points each, in the order of the list.
+  const titleOf = (point: MapPointView) => pointTitle(point, creatureOf(point), placeOf(point.place));
+  // The filter's key for a point: its creature's id, its place's value, or NONE.
+  const keyOf = (point: MapPointView) => {
+    const place = placeOf(point.place);
+    return place ? placeValue(place) : String(creatureOf(point)?.id ?? NONE);
+  };
+  // The creatures and places the map holds, with how many points each.
   const counts = new Map<string, number>();
   for (const p of points) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
-  // Back to every point once the creature chosen has none left (its last one removed or reclassed).
-  const filter = chosenFilter !== ALL && !counts.has(chosenFilter) ? ALL : chosenFilter;
-  if (filter !== chosenFilter) setFilter(filter);
-  const visible = points.filter((p) => filter === ALL || keyOf(p) === filter);
+  const filterOptions = [
+    ...creatures.map((c) => ({ key: String(c.id), label: `${c.emoji} ${c.name}` })),
+    ...PLACES.map((p) => ({ key: placeValue(p), label: p.name })),
+    { key: NONE, label: `${NO_CREATURE.emoji} ${NO_CREATURE.name}` },
+  ]
+    .filter((o) => counts.has(o.key))
+    .map((o) => ({ ...o, count: counts.get(o.key)! }));
+  // A kind with no point left (its last one removed or reclassed) leaves the filter.
+  const filter = chosenFilter.filter((key) => counts.has(key));
+  if (filter.length !== chosenFilter.length) setFilter(filter);
+  const filterKey = filter.join(" ");
+  const visible = filter.length === 0 ? points : points.filter((p) => filter.includes(keyOf(p)));
   const edited = editor?.kind === "edit" ? points.find((p) => p.id === editor.id) : undefined;
   // The point being edited stays on the map whatever the filter.
   const shown = useMemo(
     () => {
       const list = edited && !visible.includes(edited) ? [...visible, edited] : visible;
-      return list.map((p) => ({ ...p, title: titleOf(p), mark: creatureOf(p) }));
+      return list.map((p) => ({ ...p, title: titleOf(p), mark: creatureOf(p), placeMark: placeOf(p.place) }));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [points, filter, edited, byId],
+    [points, filterKey, edited, byId],
   );
 
   const frame = useRef<HTMLDivElement>(null);
@@ -130,8 +166,22 @@ export function ShopMap({
     editor,
     redraw,
     unlocked,
-    onMapClick: (spot) => {
-      if (!unlocked) return;
+    onMapClick: (spot, at) => {
+      if (!unlocked) {
+        // By the cursor, inside the frame: the point of the message as far along it
+        // as the click is along the frame sits under the cursor; above it near the bottom.
+        const width = frame.current?.clientWidth || 1;
+        const height = frame.current?.clientHeight ?? 0;
+        const style: CSSProperties = {
+          left: at.x,
+          transform: `translateX(-${Math.round((at.x / width) * 100)}%)`,
+          ...(at.y > height - 50 ? { bottom: height - at.y + 14 } : { top: at.y + 14 }),
+        };
+        setLockedAt((last) => ({ style, n: (last?.n ?? 0) + 1 }));
+        return;
+      }
+      // Beside the image, nothing to place.
+      if (!(spot.x > 0 && spot.x < 1 && spot.y > 0 && spot.y < 1)) return;
       setNotice(null);
       // A click beside the point being edited closes its card; otherwise it places (or moves) the new point.
       setEditor((current) => (current?.kind === "edit" ? null : { kind: "new", spot }));
@@ -150,6 +200,7 @@ export function ShopMap({
       formData.set("name", point.name);
       formData.set("creature", point.creatureId === null ? "" : String(point.creatureId));
       formData.set("quantity", point.quantity ? String(point.quantity) : "");
+      formData.set("place", point.place ?? "");
       formData.set("x", String(spot.x));
       formData.set("y", String(spot.y));
       startTransition(async () => {
@@ -166,6 +217,21 @@ export function ShopMap({
         }
       });
     },
+  });
+
+  // Said beside the click for a moment, then gone.
+  useEffect(() => {
+    if (!lockedAt) return;
+    const timer = window.setTimeout(() => setLockedAt(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [lockedAt]);
+
+  // Left unlocked with nothing done on the page for a while, the map locks itself:
+  // a member who comes back to it moves nothing by mistake.
+  useAutoLock(unlocked, () => {
+    setUnlocked(false);
+    setEditor(null);
+    setNotice({ ok: true, message: `Carte verrouillée après ${AUTO_LOCK_MINUTES} minutes sans activité.` });
   });
 
   function done(message: string) {
@@ -188,6 +254,7 @@ export function ShopMap({
             onClick={() => {
               setEditor(null);
               setNotice(null);
+              setLockedAt(null);
               setUnlocked(!unlocked);
             }}
           >
@@ -202,28 +269,7 @@ export function ShopMap({
             )}
           </button>
         </div>
-        <div className="field map-filter">
-          <label htmlFor="map-filter">Créatures montrées</label>
-          <select
-            id="map-filter"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
-          >
-            <option value={ALL}>Toutes ({points.length})</option>
-            {creatures
-              .filter((c) => counts.has(String(c.id)))
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.emoji} {c.name} ({counts.get(String(c.id))})
-                </option>
-              ))}
-            {counts.has(NONE) && (
-              <option value={NONE}>
-                {NO_CREATURE.emoji} {NO_CREATURE.name} ({counts.get(NONE)})
-              </option>
-            )}
-          </select>
-        </div>
+        <MapFilter options={filterOptions} total={points.length} chosen={filter} onChange={setFilter} />
       </div>
       <div className="map-stage">
         <div ref={frame} className="map-frame" data-testid="carte" style={{ aspectRatio: `${image.width} / ${image.height}` }} />
@@ -233,11 +279,13 @@ export function ShopMap({
             spot={editor.spot}
             creatures={creatures}
             // The last creature only while still in the list (another member may have removed it).
-            creature={filter !== ALL && filter !== NONE ? filter : byId.has(Number(lastCreature)) ? lastCreature : ""}
+            creature={
+              filter.length === 1 && byId.has(Number(filter[0])) ? filter[0] : byId.has(Number(lastCreature)) ? lastCreature : ""
+            }
             onDone={(message, creature) => {
               setLastCreature(creature);
               // The new point could be hidden by the filter: show them all.
-              setFilter(ALL);
+              setFilter([]);
               done(message);
             }}
             onClose={() => setEditor(null)}
@@ -253,6 +301,11 @@ export function ShopMap({
             onDone={done}
             onClose={() => setEditor(null)}
           />
+        )}
+        {lockedAt && (
+          <p key={lockedAt.n} className="map-locked-hint small" role="status" style={lockedAt.style}>
+            <Lock size={12} /> La carte est verrouillée
+          </p>
         )}
         {notice && (!editor || !notice.ok) && (
           <p className={`map-notice small${notice.ok ? "" : " minus"}`} role={notice.ok ? "status" : "alert"}>
@@ -287,6 +340,7 @@ function NewPointCard({
       const title = pointTitle(
         { name: String(formData.get("name") ?? "").trim(), quantity: Number(formData.get("quantity")) || null },
         creatures.find((c) => String(c.id) === chosen),
+        placeOf(String(formData.get("place") ?? "")),
       );
       onDone(`« ${title} » est sur la carte.`, chosen);
     }
@@ -348,6 +402,7 @@ function EditPointCard({
           creatures={creatures}
           creature={creatures.some((c) => c.id === point.creatureId) ? String(point.creatureId) : ""}
           quantity={point.quantity}
+          place={placeOf(point.place)?.key ?? ""}
         />
         <p className="small muted map-card-hint">Posé par {point.author}.</p>
         <div className="map-card-actions">
@@ -392,30 +447,35 @@ function PointCard({ title, onClose, children }: { title: string; onClose: () =>
 }
 
 /**
- * A point's creature and how many of them, or its name: the name is needed
- * only for a point with no creature, and is then the field to type in.
+ * What a point is, a creature (and how many of them) or a place, and its
+ * name: the name is needed only for a point that is neither, and is then the
+ * field to type in.
  */
 function PointFields({
   id,
   name,
   creatures,
-  creature: initial,
+  creature,
   quantity,
+  place = "",
 }: {
   id: string;
   name?: string;
   creatures: Creature[];
   creature: string;
   quantity?: number | null;
+  place?: string;
 }) {
-  const [creature, setCreature] = useState(initial);
+  const known = placeOf(place);
+  const [subject, setSubject] = useState(known ? placeValue(known) : creature);
+  const counted = subject !== "" && !placeOfValue(subject);
   return (
     <>
       <div className="field">
-        <label htmlFor={`${id}-creature`}>Créature</label>
-        <CreatureCombobox id={`${id}-creature`} creatures={creatures} value={creature} onChange={setCreature} />
+        <label htmlFor={`${id}-creature`}>Créature ou lieu</label>
+        <SubjectCombobox id={`${id}-creature`} creatures={creatures} value={subject} onChange={setSubject} />
       </div>
-      {creature && (
+      {counted && (
         <div className="field">
           <label htmlFor={`${id}-quantity`}>Nombre</label>
           <input
@@ -432,15 +492,15 @@ function PointFields({
         </div>
       )}
       <div className="field">
-        <label htmlFor={`${id}-name`}>{creature ? "Nom (facultatif)" : "Nom du point"}</label>
+        <label htmlFor={`${id}-name`}>{subject ? "Nom (facultatif)" : "Nom du point"}</label>
         <input
           id={`${id}-name`}
           name="name"
           defaultValue={name}
-          required={!creature}
+          required={!subject}
           maxLength={POINT_NAME_MAX}
           autoComplete="off"
-          autoFocus={!creature}
+          autoFocus={!counted}
         />
       </div>
     </>
@@ -466,14 +526,15 @@ function submitWith(action: (formData: FormData) => void) {
 }
 
 /** A point as drawn: with what it is called and its creature, if any. */
-type DrawnPoint = MapPointView & { title: string; mark: Creature | undefined };
+type DrawnPoint = MapPointView & { title: string; mark: Creature | undefined; placeMark: Place | undefined };
 
 type MapLayers = {
   points: DrawnPoint[];
   editor: Editor | null;
   redraw: number;
   unlocked: boolean;
-  onMapClick: (spot: Spot) => void;
+  /** `spot` may be beside the image; `at`: where the click was, in pixels from the frame's top left corner. */
+  onMapClick: (spot: Spot, at: { x: number; y: number }) => void;
   onPointClick: (point: DrawnPoint) => void;
   onMove: (spot: Spot) => void;
   onDrag: (point: DrawnPoint, spot: Spot) => void;
@@ -533,7 +594,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       resized.observe(el);
       map.on("click", (event: Leaflet.LeafletMouseEvent) => {
         const spot = convert.current.toSpot(event.latlng);
-        if (spot.x > 0 && spot.x < 1 && spot.y > 0 && spot.y < 1) latest.current.onMapClick(spot);
+        latest.current.onMapClick(spot, { x: event.containerPoint.x, y: event.containerPoint.y });
       });
       state.current = { L, map, markers: L.layerGroup().addTo(map) };
       setReady((n) => n + 1);
@@ -556,14 +617,22 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
     for (const point of points) {
       const moving = editor?.kind === "edit" && editor.id === point.id;
       const marker = L.marker(convert.current.toLatLng(moving ? editor.spot : point), {
-        icon: pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
+        icon: point.placeMark
+          ? placeIcon(L, point.placeMark, moving ? "map-place map-place-moving" : "map-place")
+          : pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
         draggable: unlocked,
         keyboard: true,
         riseOnHover: true,
         zIndexOffset: moving ? 1000 : 0,
       });
       const title = point.title;
-      marker.bindTooltip(textElement(title), { direction: "top", offset: [0, -30] });
+      // A place shows its name beside its symbol, as those drawn on the map do; a pin, on hover.
+      marker.bindTooltip(
+        textElement(title),
+        point.placeMark
+          ? { permanent: true, direction: "right", offset: [12, 0], className: "map-place-label" }
+          : { direction: "top", offset: [0, -30] },
+      );
       // Locked, a click only shows its name, as Leaflet's tooltip already does on a click (a phone has no hover).
       marker.on("click", () => {
         if (unlocked) latest.current.onPointClick(point);
@@ -609,4 +678,17 @@ function textElement(text: string) {
 /** A text as HTML that shows it as is. */
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+}
+
+/**
+ * A place's symbol on the map (a place counts no creatures). The symbols are
+ * drawn in lib/places.ts, never typed by a member.
+ */
+function placeIcon(L: typeof Leaflet, place: Place, className: string) {
+  return L.divIcon({
+    className,
+    html: `<span class="map-place-mark">${place.svg}</span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
 }

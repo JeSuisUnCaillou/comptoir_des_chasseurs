@@ -91,7 +91,7 @@ const CASH_SAMPLES = [
 
 // Points on the comptoir's map of Bordeciel (shipped with the app, migration
 // 0037): [name, the creature of that name (migration 0038) or null, x, y, how
-// many]. Put back once all are removed.
+// many, kind of place (lib/places.ts)]. Put back once all are removed.
 const MAP_POINTS = [
   ["Col des smilodons", "Smilodon des neiges", 0.62, 0.3],
   ["Plage aux horqueurs", "Horqueur", 0.72, 0.1],
@@ -101,6 +101,11 @@ const MAP_POINTS = [
   ["Marais aux chaurus", "Chaurus", 0.3, 0.27],
   ["Camp de chasse", null, 0.56, 0.6],
   ["", "Mammouth", 0.52, 0.36, 3],
+];
+// Places, put back whenever Bordeciel has none.
+const MAP_PLACES = [
+  ["Grotte des Os", null, 0.4, 0.33, null, "grotte"],
+  ["", null, 0.58, 0.48, null, "tertre"],
 ];
 
 // A second shop, with categories and goods of its own and a parchment.
@@ -389,13 +394,15 @@ try {
     }
 
     const [bordeciel] = await tx`select id from shop_maps where shop_id = 1 and builtin = 'bordeciel'`;
-    const [{ points }] = await tx`select count(*)::int as points from map_points where map_id = ${bordeciel?.id ?? 0}`;
-    if (bordeciel && points === 0) {
-      for (const [name, creature, x, y, quantity = null] of MAP_POINTS) {
+    const [{ points, places }] = await tx`
+      select count(*)::int as points, count(place)::int as places from map_points where map_id = ${bordeciel?.id ?? 0}`;
+    const examples = [...(points === 0 ? MAP_POINTS : []), ...(places === 0 ? MAP_PLACES : [])];
+    if (bordeciel && examples.length > 0) {
+      for (const [name, creature, x, y, quantity = null, place = null] of examples) {
         await tx`
-          insert into map_points (shop_id, map_id, name, creature_id, quantity, x, y, member_id)
+          insert into map_points (shop_id, map_id, name, creature_id, quantity, place, x, y, member_id)
           values (1, ${bordeciel.id}, ${name},
-            (select id from map_creatures where shop_id = 1 and name = ${creature}), ${quantity}, ${x}, ${y}, ${memberId})`;
+            (select id from map_creatures where shop_id = 1 and name = ${creature}), ${quantity}, ${place}, ${x}, ${y}, ${memberId})`;
       }
       console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }

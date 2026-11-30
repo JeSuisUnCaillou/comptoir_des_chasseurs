@@ -288,6 +288,13 @@
       "when": 1795975282860,
       "tag": "0040_bruma-prechargee",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795986961072,
+      "tag": "0041_lieux-des-points",
+      "breakpoints": true
     }
   ]
 }

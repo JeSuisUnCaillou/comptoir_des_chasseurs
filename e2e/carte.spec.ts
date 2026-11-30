@@ -24,9 +24,9 @@ const pin = (page: Page, title: string) => page.getByRole("button", { name: titl
 
 /** Picks a creature in a point's card by typing part of its name, as with a merchandise. */
 async function pickCreature(card: Locator, typed: string, option: string) {
-  await card.getByLabel("Créature").fill(typed);
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill(typed);
   await card.getByRole("option", { name: option, exact: true }).click();
-  await expect(card.getByLabel("Créature")).toHaveValue(option);
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue(option);
 }
 
 /** Unlocks the map, which opens locked, to add, move and change its points. */
@@ -126,10 +126,12 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
 
   // The next new point takes the creature of the last one.
   await clickMap(page, 0.7, 0.7);
-  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature")).toHaveValue("🐅 Smilodon des neiges");
+  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature ou lieu", { exact: true })).toHaveValue("🐅 Smilodon des neiges");
   await page.getByRole("dialog", { name: "Nouveau point" }).getByRole("button", { name: "Fermer" }).click();
 
   // Dragged elsewhere: saved at once, without opening it.
+  // The mouse reaches only what is on screen: other tests' maps can push the map down.
+  await marker.scrollIntoViewIfNeeded();
   const before = (await marker.boundingBox())!;
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
   await page.mouse.down();
@@ -179,11 +181,16 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await expect(page.getByText(/^Carte verrouillée : zoome/)).toBeVisible();
   const marker = pin(page, `${lair} · Ours`);
 
-  // A click places nothing, a pin opens no card and doesn't move when dragged.
+  // A click places nothing, and says beside it, for a moment, that the map is locked.
   await clickMap(page, 0.3, 0.3);
+  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toHaveCount(0);
+  // A pin opens no card and doesn't move when dragged.
   await marker.click();
   await expect(page.getByTestId("carte").getByText(`${lair} · Ours`, { exact: true })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The mouse reaches only what is on screen: other tests' maps can push the map down.
+  await marker.scrollIntoViewIfNeeded();
   const before = (await marker.boundingBox())!;
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
   await page.mouse.down();
@@ -193,14 +200,70 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await expectMapDrawn(page, 1600);
   await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
 
-  // Unlocked, it changes; locked again, its open card closes.
+  // Beside the image too; by the frame's edge, it stays inside it; unlocking takes it away at once.
+  await clickMap(page, 0.01, 0.5);
+  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toBeVisible();
+  await clickMap(page, 0.98, 0.97);
+  const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
+  const box = (await hint.boundingBox())!;
+  const frame = (await page.getByTestId("carte").boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
   await unlock(page);
+  await expect(hint).toHaveCount(0);
+  // Unlocked, a click beside the image places nothing.
+  await clickMap(page, 0.01, 0.5);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Unlocked, it changes; locked again, its open card closes.
   await marker.click();
   await expect(page.getByRole("dialog", { name: `${lair} · Ours` })).toBeVisible();
   await page.getByRole("button", { name: "Verrouiller la carte" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await clickMap(page, 0.3, 0.3);
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("sur un petit téléphone, le message de carte verrouillée reste dans le cadre où qu'on clique", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte de poche"));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
+  const frame = (await page.getByTestId("carte").boundingBox())!;
+  for (const x of [0.03, 0.4, 0.5, 0.6, 0.97]) {
+    await clickMap(page, x, 0.5);
+    await expect(hint).toBeVisible();
+    const box = (await hint.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
+  }
+});
+
+test("la carte déverrouillée se verrouille seule après cinq minutes sans activité", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte oubliée"));
+  const lair = uniqueName("Repaire");
+  await createMapPoints(GERANT.username, mapId, [[lair, "Ours", 0.5, 0.5]]);
+  await page.clock.install();
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await pin(page, `${lair} · Ours`).click();
+  await expect(page.getByRole("dialog", { name: `${lair} · Ours` })).toBeVisible();
+
+  // Something done on the page puts the lock off again.
+  await page.clock.runFor("04:00");
+  await page.getByRole("dialog", { name: `${lair} · Ours` }).getByLabel("Nom (facultatif)").click();
+  await page.clock.runFor("04:00");
+  await expect(page.getByRole("button", { name: "Verrouiller la carte" })).toBeVisible();
+
+  // Then nothing for five minutes: locked, its card closed.
+  await page.clock.runFor("05:10");
+  await expect(page.getByRole("button", { name: "Modifier la carte" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText("Carte verrouillée après 5 minutes sans activité.");
 });
 
 test("un point est une créature avec leur nombre, sans nom, ou un nom sans créature", async ({ browser }) => {
@@ -319,55 +382,145 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
 
   // The next new point no longer takes the removed creature.
   await clickMap(page, 0.6, 0.6);
-  await expect(card.getByLabel("Créature")).toHaveValue("📍 Sans créature");
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("📍 Sans créature");
   await expect(card.getByLabel("Nom du point")).toBeFocused();
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
 });
 
-test("le filtre ne montre que les points d'une créature", async ({ page }) => {
+test("un membre place un lieu, choisi dans la liste des créatures, avec son symbole et son nom à côté", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des lieux"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+
+  // A named cave: its name shows beside its symbol, without hovering.
+  await clickMap(page, 0.3, 0.4);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  const cave = uniqueName("Grotte des Os");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  // A place counts no creatures.
+  await expect(card.getByLabel("Nombre")).toHaveCount(0);
+  await card.getByLabel("Nom (facultatif)").fill(cave);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est sur la carte.`);
+  const marker = pin(page, cave);
+  await expect(marker.locator("svg")).toBeVisible();
+  await expect(page.getByTestId("carte").getByText(cave, { exact: true })).toBeVisible();
+
+  // A barrow with no name is called after its kind.
+  await clickMap(page, 0.6, 0.6);
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("tertre");
+  await card.getByLabel("Créature ou lieu", { exact: true }).press("Enter");
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(pin(page, "Tertre")).toBeVisible();
+
+  // Its card changes its kind; it stays after a reload.
+  await marker.click();
+  const editing = page.getByRole("dialog", { name: cave });
+  await expect(editing.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Grotte");
+  await editing.getByLabel("Créature ou lieu", { exact: true }).fill("mine");
+  await editing.getByRole("option", { name: "Mine", exact: true }).click();
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await pin(page, cave).click();
+  await expect(page.getByRole("dialog", { name: cave }).getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
+  await page.getByRole("dialog", { name: cave }).getByRole("button", { name: "Fermer" }).click();
+
+  // Dragged elsewhere, it keeps its kind.
+  // The mouse reaches only what is on screen: other tests' maps can push the map down.
+  await marker.scrollIntoViewIfNeeded();
+  const before = (await marker.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est déplacé.`);
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await expect(marker.locator("svg")).toBeVisible();
+
+  // « Sans créature » makes it a plain point again.
+  await marker.click();
+  const plain = page.getByRole("dialog", { name: cave });
+  await expect(plain.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
+  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("sans");
+  await plain.getByRole("option", { name: "📍 Sans créature", exact: true }).click();
+  await plain.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(marker).toContainText("📍");
+  await expect(marker.locator("svg")).toHaveCount(0);
+
+  // A point with no name, creature or place is refused.
+  await clickMap(page, 0.7, 0.3);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(card.getByLabel("Nom du point")).toBeFocused();
+});
+
+test("le filtre montre les points des créatures et des lieux cochés, plusieurs à la fois", async ({ page }) => {
   const mapId = await createMap(uniqueName("Carte filtrée"));
   const horker = uniqueName("Plage aux horqueurs");
   const draugr = uniqueName("Tertre ancien");
   const place = uniqueName("Camp de chasse");
+  const cave = uniqueName("Grotte des Os");
   await createMapPoints(GERANT.username, mapId, [
     [horker, "Horqueur", 0.8, 0.2],
     [draugr, "Draugr", 0.4, 0.6],
     [place, null, 0.6, 0.7],
+    [cave, null, 0.3, 0.3, "grotte"],
   ]);
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
   await unlock(page);
-  await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
-  await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
-  await expect(pin(page, place)).toBeVisible();
+  for (const title of [`${horker} · Horqueur`, `${draugr} · Draugr`, place, cave]) await expect(pin(page, title)).toBeVisible();
 
-  const filter = page.getByRole("combobox", { name: "Créatures montrées" });
-  await expect(filter.locator("option")).toHaveText(["Toutes (3)", "🦭 Horqueur (1)", "🧟 Draugr (1)", "📍 Sans créature (1)"]);
-  await filter.selectOption({ label: "🦭 Horqueur (1)" });
+  const filter = page.getByRole("button", { name: /^Points montrés/ });
+  await expect(filter).toHaveText("Tous (4)");
+  await filter.click();
+  const list = page.getByRole("group", { name: "Points montrés" });
+  await expect(list.locator("label")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Sans créature (1)"]);
+  await list.getByLabel("🦭 Horqueur (1)").check();
+  await expect(filter).toHaveText("🦭 Horqueur (1)");
   await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
   await expect(pin(page, `${draugr} · Draugr`)).toHaveCount(0);
   await expect(pin(page, place)).toHaveCount(0);
+  await expect(pin(page, cave)).toHaveCount(0);
+
+  // Several at once: the horkers and the caves.
+  await list.getByLabel("Grotte (1)").check();
+  await expect(filter).toHaveText("2 choisis (2)");
+  await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
+  await expect(pin(page, cave)).toBeVisible();
+  await expect(pin(page, `${draugr} · Draugr`)).toHaveCount(0);
+  await list.getByLabel("Grotte (1)").uncheck();
+  await page.keyboard.press("Escape");
+  await expect(list).toHaveCount(0);
 
   // A point added under the filter shows, with all the others.
   await clickMap(page, 0.25, 0.75);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   const bear = uniqueName("Tanière");
   // Its creature is the filter's, until another is picked.
-  await expect(card.getByLabel("Créature")).toHaveValue("🦭 Horqueur");
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("🦭 Horqueur");
   await pickCreature(card, "ours", "🐻 Ours");
   await card.getByLabel("Nom (facultatif)").fill(bear);
   await card.getByRole("button", { name: "Ajouter le point" }).click();
-  await expect(filter).toHaveValue("");
+  await expect(filter).toHaveText("Tous (5)");
   await expect(pin(page, `${bear} · Ours`)).toBeVisible();
   await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
 
-  // Its creature's last point removed, the filter is back on every point.
-  await filter.selectOption({ label: "🦭 Horqueur (1)" });
+  // Its creature's last point removed, it leaves the filter: back on every point.
+  await filter.click();
+  await list.getByLabel("🦭 Horqueur (1)").check();
+  await page.keyboard.press("Escape");
   await pin(page, `${horker} · Horqueur`).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("dialog", { name: `${horker} · Horqueur` }).getByRole("button", { name: "Supprimer" }).click();
-  await expect(filter).toHaveValue("");
+  await expect(filter).toHaveText("Tous (4)");
   await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
 });
 
@@ -385,7 +538,9 @@ for (const opened of [false, true]) {
       await marker.click();
       await expect(page.getByRole("dialog", { name: gone })).toBeVisible();
     }
-    const before = (await marker.boundingBox())!;
+    // The mouse reaches only what is on screen: other tests' maps can push the map down.
+  await marker.scrollIntoViewIfNeeded();
+  const before = (await marker.boundingBox())!;
 
     // Someone else removes it meanwhile.
     const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });

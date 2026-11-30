@@ -561,8 +561,9 @@ export const mapCreatures = pgTable(
 );
 
 /**
- * A point on a map of the shop: a place a member noted, named, or classed
- * under a creature of the shop with how many of them, or both. Its place is a
+ * A point on a map of the shop: a place a member noted, classed under a
+ * creature of the shop with how many of them, or marking a kind of place (a
+ * cave…), never both, and named (needed with neither). Its place is a
  * fraction of the image's width (x) and height (y), from its top left corner,
  * so it stays put when the image is uploaded again at another size.
  */
@@ -581,6 +582,8 @@ export const mapPoints = pgTable(
     creatureId: integer("creature_id").references(() => mapCreatures.id, { onDelete: "set null" }),
     // How many of its creature are there, when someone counted them.
     quantity: integer("quantity"),
+    // The kind of place it marks (a cave, a barrow…), a key of PLACES (lib/places.ts), or none.
+    place: text("place"),
     notes: text("notes").notNull().default(""),
     x: doublePrecision("x").notNull(),
     y: doublePrecision("y").notNull(),
