@@ -1,0 +1,22 @@
+ALTER TABLE "announcements" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "contract_lines" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "contracts" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "map_creatures" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "map_points" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "members" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "privileged_groups" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "privileged_prices" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "product_aliases" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "product_categories" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "products" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "settings" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "shop_invitations" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "shop_logos" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "shop_maps" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "shop_members" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "shops" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "stock_movements" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "supplier_offers" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "suppliers" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "transactions" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+ALTER TABLE "week_ends" ENABLE ROW LEVEL SECURITY;

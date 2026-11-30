@@ -295,6 +295,13 @@
       "when": 1795986961072,
       "tag": "0041_lieux-des-points",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796050011625,
+      "tag": "0042_rls-tables-publiques",
+      "breakpoints": true
     }
   ]
 }
