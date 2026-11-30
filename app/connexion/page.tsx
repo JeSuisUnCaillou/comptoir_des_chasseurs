@@ -44,7 +44,7 @@ export default async function Connexion({ searchParams }: Props) {
       <div className="gate-card">
         <BrandMark />
         <h1>
-          Codex <span>Enchanté par Lomone</span>
+          Codex <span>Enchanté par Caillou</span>
         </h1>
         <p className="muted">Stock, achats et ventes de vos boutiques</p>
         <div className="gate-divider" aria-hidden="true">

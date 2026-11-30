@@ -59,7 +59,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           <BrandMark src={logo} />
           <span>
             <div className="brand-name">CODEX</div>
-            <div className="brand-sub">Enchanté par Lomone</div>
+            <div className="brand-sub">Enchanté par Caillou</div>
           </span>
         </Link>
         <div className="eyebrow nav-title">✦ Le registre ✦</div>

@@ -33,7 +33,7 @@ export default async function Boutiques() {
           <BrandMark />
           <span>
             <div className="brand-name">CODEX</div>
-            <div className="brand-sub">Enchanté par Lomone</div>
+            <div className="brand-sub">Enchanté par Caillou</div>
           </span>
         </div>
         <div className="hub-account">
