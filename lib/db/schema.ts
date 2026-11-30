@@ -16,6 +16,11 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+// Every table enables row-level security without any policy: Supabase's public
+// Data API (anon and authenticated roles) then sees nothing, while the app,
+// connected as the tables' owner, is not restricted. A new table must call
+// .enableRLS() too; CI checks it (scripts/check-rls.mjs).
+
 export const memberRole = pgEnum("member_role", ["gerant", "employe", "desactive"]);
 
 /**
@@ -35,7 +40,7 @@ export const shops = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("shops_slug_idx").on(t.slug)],
-);
+).enableRLS();
 
 export type Shop = typeof shops.$inferSelect;
 
@@ -56,7 +61,7 @@ export const shopLogos = pgTable("shop_logos", {
   data: bytea("data").notNull(),
   // Changes with each upload: the image's address carries it, so browsers can cache it for good.
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}).enableRLS();
 
 /**
  * A link the super admin gives someone to become gérant of a shop made for
@@ -84,7 +89,7 @@ export const shopInvitations = pgTable(
     name: text("name"),
   },
   (t) => [uniqueIndex("shop_invitations_token_idx").on(t.token)],
-);
+).enableRLS();
 
 /** Every shop's data belongs to one shop, which every write names. */
 function shopColumn() {
@@ -120,7 +125,7 @@ export const members = pgTable(
     // A Discord account opens one member's account only.
     uniqueIndex("members_discord_id_idx").on(t.discordId),
   ],
-);
+).enableRLS();
 
 export type Member = typeof members.$inferSelect;
 export type MemberRole = (typeof memberRole.enumValues)[number];
@@ -142,7 +147,7 @@ export const shopMembers = pgTable(
     primaryKey({ columns: [t.shopId, t.memberId] }),
     index("shop_members_member_idx").on(t.memberId),
   ],
-);
+).enableRLS();
 
 /**
  * A shop's own category of merchandise, which its gérants rename, add,
@@ -162,7 +167,7 @@ export const productCategories = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("product_categories_shop_name_idx").on(t.shopId, t.name)],
-);
+).enableRLS();
 
 export type Category = typeof productCategories.$inferSelect;
 
@@ -210,7 +215,7 @@ export const products = pgTable(
       sql`${t.buyQty} > 0 and ${t.sellQty} > 0 and ${t.bulkQty} > 0`,
     ),
   ],
-);
+).enableRLS();
 
 /**
  * A group of sellers a shop buys back from at its own prices, such as the
@@ -228,7 +233,7 @@ export const privilegedGroups = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("privileged_groups_shop_name_idx").on(t.shopId, t.name)],
-);
+).enableRLS();
 
 export type PrivilegedGroup = typeof privilegedGroups.$inferSelect;
 
@@ -248,7 +253,7 @@ export const privilegedPrices = pgTable(
     buyPrice: integer("buy_price").notNull(),
   },
   (t) => [primaryKey({ columns: [t.productId, t.groupId] }), index("privileged_prices_group_idx").on(t.groupId)],
-);
+).enableRLS();
 
 export const stockMovements = pgTable("stock_movements", {
   id: serial("id").primaryKey(),
@@ -273,7 +278,7 @@ export const stockMovements = pgTable("stock_movements", {
   // Who last changed its quantity, by hand, after it was written.
   editedAt: timestamp("edited_at", { withTimezone: true }),
   editedBy: integer("edited_by").references(() => members.id),
-});
+}).enableRLS();
 
 /**
  * A name the game shows for a merchandise, such as "Deer Pelt" for "Biche",
@@ -291,7 +296,7 @@ export const productAliases = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.shopId, t.name] }), index("product_aliases_product_idx").on(t.productId)],
-);
+).enableRLS();
 
 /** A shop's numbers, such as the price the blacksmith pays for a leather. */
 export const settings = pgTable(
@@ -302,7 +307,7 @@ export const settings = pgTable(
     value: integer("value").notNull(),
   },
   (t) => [primaryKey({ columns: [t.shopId, t.key] })],
-);
+).enableRLS();
 
 export type Product = typeof products.$inferSelect;
 
@@ -355,7 +360,7 @@ export const transactions = pgTable(
     check("transactions_quantity_positive", sql`${t.quantity} > 0`),
     check("transactions_amount_positive", sql`${t.amount} >= 0`),
   ],
-);
+).enableRLS();
 
 export type Transaction = typeof transactions.$inferSelect;
 export type TransactionKind = (typeof transactionKind.enumValues)[number];
@@ -380,7 +385,7 @@ export const announcements = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("announcements_shop_created_at_idx").on(t.shopId, t.createdAt)],
-);
+).enableRLS();
 
 export type Announcement = typeof announcements.$inferSelect;
 export type AnnouncementPin = (typeof announcementPin.enumValues)[number];
@@ -405,7 +410,7 @@ export const suppliers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("suppliers_shop_name_idx").on(t.shopId, t.name)],
-);
+).enableRLS();
 
 /** Which way an offer goes: the contact sells it to us, or buys it from us. */
 export const offerSide = pgEnum("offer_side", ["sells", "buys"]);
@@ -433,7 +438,7 @@ export const supplierOffers = pgTable(
     check("supplier_offers_price_positive", sql`${t.price} >= 0`),
     check("supplier_offers_qty_positive", sql`${t.qty} > 0`),
   ],
-);
+).enableRLS();
 
 export type Supplier = typeof suppliers.$inferSelect;
 export type SupplierOffer = typeof supplierOffers.$inferSelect;
@@ -454,7 +459,7 @@ export const weekEnds = pgTable(
     declaredAt: timestamp("declared_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("week_ends_shop_declared_at_idx").on(t.shopId, t.declaredAt)],
-);
+).enableRLS();
 
 /**
  * A contract the shop was asked to fill, such as "12 000 cuirs, 60 viandes de
@@ -488,7 +493,7 @@ export const contracts = pgTable(
     index("contracts_shop_idx").on(t.shopId, t.deliveredAt),
     check("contracts_price_positive", sql`${t.price} >= 0`),
   ],
-);
+).enableRLS();
 
 export type Contract = typeof contracts.$inferSelect;
 
@@ -509,7 +514,7 @@ export const contractLines = pgTable(
     uniqueIndex("contract_lines_contract_product_idx").on(t.contractId, t.productId),
     check("contract_lines_quantity_positive", sql`${t.quantity} > 0`),
   ],
-);
+).enableRLS();
 
 /**
  * A map of a shop (§ Carte): a named image its members put points on. Its
@@ -537,7 +542,7 @@ export const shopMaps = pgTable(
     index("shop_maps_shop_idx").on(t.shopId),
     check("shop_maps_has_image", sql`${t.builtin} is not null or ${t.data} is not null`),
   ],
-);
+).enableRLS();
 
 /**
  * A creature of the shop's list, which its members manage: the points of its
@@ -558,7 +563,7 @@ export const mapCreatures = pgTable(
     uniqueIndex("map_creatures_shop_name_idx").on(t.shopId, sql`lower(${t.name})`),
     check("map_creatures_group_known", sql`${t.group} in ('Animaux', 'Monstres', 'Morts-vivants')`),
   ],
-);
+).enableRLS();
 
 /**
  * A point on a map of the shop: a place a member noted, classed under a
@@ -600,6 +605,6 @@ export const mapPoints = pgTable(
     check("map_points_y_inside", sql`${t.y} >= 0 and ${t.y} <= 1`),
     check("map_points_quantity_range", sql`${t.quantity} is null or ${t.quantity} between 1 and 999`),
   ],
-);
+).enableRLS();
 
 export type MapPoint = typeof mapPoints.$inferSelect;

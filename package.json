@@ -11,6 +11,7 @@
     "test:parser": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/game-count.test.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:check-rls": "node scripts/check-rls.mjs",
     "legacy:export": "node scripts/legacy/export.mjs",
     "legacy:import": "node scripts/legacy/import.mjs",
     "test:legacy": "node --test scripts/legacy/legacy.test.mjs",

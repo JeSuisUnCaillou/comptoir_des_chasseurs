@@ -56,6 +56,14 @@ Les migrations et le seed prennent `DATABASE_MIGRATION_URL` avant
 a rangé tout l'existant dans la première, « Le Comptoir Des Chasseurs »
 ([#113](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/113)).
 
+L'app n'utilise pas l'API publique de Supabase (la « Data API », servie avec
+la clé anon) : elle parle à Postgres côté serveur, avec le compte propriétaire
+des tables. Chaque table active donc la row-level security sans aucune règle
+(`.enableRLS()` dans le schéma) : l'API publique n'y voit rien, l'app n'est pas
+bridée. La CI vérifie qu'aucune table ne l'oublie (`npm run db:check-rls`).
+La Data API est en plus désactivée dans les réglages des deux projets
+Supabase (Project Settings → Data API, depuis le 2026-11-30).
+
 Après une modification du schéma :
 
 ```bash
