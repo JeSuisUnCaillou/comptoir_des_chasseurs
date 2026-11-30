@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand";
 import { InvitationSignupForm, JoinShopForm } from "@/components/shop-forms";
@@ -6,9 +7,16 @@ import { RETURN_PARAM, loginUrl } from "@/lib/auth/return-path";
 import { currentAccount } from "@/lib/auth/session";
 import { discordConfigured } from "@/lib/auth/discord";
 import { SPENT, invitationOf } from "@/lib/invitations";
+import { invitationLinkPreview, previewMetadata } from "@/lib/link-preview";
 import { invitationPath } from "@/lib/paths";
 
 export const dynamic = "force-dynamic";
+
+/** The preview of the link where it's pasted (Discord…): the shop it opens. */
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const invitation = await invitationOf((await params).token.slice(0, 100));
+  return invitation ? previewMetadata(await invitationLinkPreview(invitation)) : {};
+}
 
 /**
  * /invitation/<token>: the link the super admin gave someone to run a new

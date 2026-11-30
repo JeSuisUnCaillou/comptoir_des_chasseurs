@@ -32,6 +32,15 @@ fichier à jour dans le même commit.
   et son logo quand elle en a un (sinon celui du Codex) ; hors d'une
   boutique (connexion, Mes boutiques, invitation), « Codex enchanté » et le
   logo du Codex.
+- L'adresse d'une page collée dans Discord (ou un autre site qui montre un
+  aperçu des liens) s'affiche avec le nom de la page et de la boutique
+  (« Carte · Le comptoir des chasseurs »), une phrase qui dit ce qu'est la
+  page, et le logo de la boutique si elle en a un. Le robot de Discord n'est
+  pas connecté : l'aperçu ne dit rien d'autre de la boutique, ni le nom d'un
+  contrat, d'un contact ou d'un membre (une fiche s'annonce comme sa liste).
+  Un lien d'invitation annonce la boutique et le rôle offert, sans le nom de
+  l'invité. Hors d'une boutique, ou pour une boutique qui n'existe pas,
+  l'aperçu est celui du Codex.
 - En haut de chaque page d'une boutique, une notification « À régler » dit
   au membre connecté ce qu'il lui reste à faire : septims à mettre en
   caisse, à en sortir, marchandises à déposer. Un clic mène à sa page

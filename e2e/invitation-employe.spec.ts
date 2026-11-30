@@ -154,3 +154,15 @@ test("le nom donné au lien remplit le formulaire de création de compte", async
   await newcomer.goto(link);
   await expect(newcomer.getByLabel("Nom affiché dans les registres")).toHaveValue(named);
 });
+
+test("un lien d'invitation collé dans Discord annonce la boutique, sans le nom de l'invité", async ({ page, request }) => {
+  await loginAsGerant(page);
+  const named = uniqueName("Invité discret");
+  const link = await createEmployeeLink(page, named);
+  const response = await request.get(link, { headers: { "user-agent": "Mozilla/5.0 (compatible; Discordbot/2.0)" } });
+  const html = await response.text();
+  expect(html).toMatch(/<meta property="og:title" content="Invitation · [^"]+"/);
+  expect(html).toMatch(/<meta property="og:description" content="Une invitation à rejoindre la boutique « [^"]+ » comme employé."/);
+  // The page itself greets the invitee by name; the preview, seen by the whole channel, doesn't.
+  expect(html.match(/<meta [^>]*>/g)!.join("\n")).not.toContain(named);
+});

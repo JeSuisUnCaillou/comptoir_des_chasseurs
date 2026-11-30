@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { cancelPendingDiscord } from "@/app/connexion/actions";
 import { FirstGerantForm, LoginForm } from "@/components/auth-forms";
@@ -5,6 +6,7 @@ import { BrandMark } from "@/components/brand";
 import { discordConfigured, pendingDiscord } from "@/lib/auth/discord";
 import { RETURN_PARAM, safeReturnPath } from "@/lib/auth/return-path";
 import { authConfigured, currentAccount } from "@/lib/auth/session";
+import { previewMetadata, shopLinkPreview } from "@/lib/link-preview";
 import { accountCount, canSignIn } from "@/lib/members";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +16,18 @@ const DISCORD_ERRORS: Record<string, string> = {
   refuse: "Ce compte n'a plus accès à aucune boutique.",
 };
 
-export default async function Connexion({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/**
+ * A link to a shop's page lands here when not signed in, as Discord's robot
+ * is: its preview names that page and its shop rather than the login page.
+ */
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const preview = await shopLinkPreview(safeReturnPath((await searchParams)[RETURN_PARAM]));
+  return preview ? previewMetadata(preview) : {};
+}
+
+export default async function Connexion({ searchParams }: Props) {
   const params = await searchParams;
   const returnPath = safeReturnPath(params[RETURN_PARAM]);
   // Signed in and able to enter a shop: nothing to do here. An account
