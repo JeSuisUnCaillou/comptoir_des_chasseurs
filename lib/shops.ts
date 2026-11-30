@@ -12,7 +12,8 @@ import { insertDefaultCategory } from "@/lib/categories";
 import { insertBuiltinMaps, insertDefaultCreatures } from "@/lib/shop-maps";
 import { RESERVED_SLUGS, isComptoir, slugOf, slugify } from "@/lib/paths";
 
-async function shopBySlug(slug: string): Promise<Shop | undefined> {
+/** The shop at /<slug>, or undefined. */
+export async function shopBySlug(slug: string): Promise<Shop | undefined> {
   const [shop] = await getDb().select().from(schema.shops).where(eq(schema.shops.slug, slug)).limit(1);
   return shop;
 }

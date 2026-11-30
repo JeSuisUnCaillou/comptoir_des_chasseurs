@@ -26,6 +26,7 @@ export default async function globalSetup() {
     await sql`delete from settings where shop_id <> 1`;
     await sql`delete from shop_maps where shop_id <> 1 or builtin is null`;
     await sql`delete from map_creatures where shop_id <> 1`;
+    await sql`delete from shop_logos where shop_id <> 1`;
     await sql`delete from shops where id <> 1`;
     await sql`
       with gerant as (
