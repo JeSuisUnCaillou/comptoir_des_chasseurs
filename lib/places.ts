@@ -115,6 +115,12 @@ export const PLACES: readonly Place[] = [
     // An anchor.
     svg: symbol(`${line("M12 6.5 V20 M8 10 H16 M4 14 Q5 20 12 20 Q19 20 20 14")}<circle cx="12" cy="4.5" r="2.2"/>`),
   },
+  {
+    key: "bateau",
+    name: "Bateau",
+    // A sailing ship: its hull, its mast and two sails.
+    svg: symbol(`${line("M12 16 V2.5", 1.2)}<path d="M13 3.5 L19.5 13.5 H13 Z"/><path d="M11 6 L5 13.5 H11 Z"/><path d="M2 16 H22 L18.5 21 H5.5 Z"/>`),
+  },
 ];
 
 /** The place of `key`, or undefined for none or one no longer listed. */
