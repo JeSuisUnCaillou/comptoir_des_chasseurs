@@ -61,8 +61,8 @@ la clé anon) : elle parle à Postgres côté serveur, avec le compte propriéta
 des tables. Chaque table active donc la row-level security sans aucune règle
 (`.enableRLS()` dans le schéma) : l'API publique n'y voit rien, l'app n'est pas
 bridée. La CI vérifie qu'aucune table ne l'oublie (`npm run db:check-rls`).
-La Data API peut aussi être désactivée dans les réglages des deux projets
-Supabase (Project Settings → Data API).
+La Data API est en plus désactivée dans les réglages des deux projets
+Supabase (Project Settings → Data API, depuis le 2026-11-30).
 
 Après une modification du schéma :
 
