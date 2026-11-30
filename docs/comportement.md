@@ -24,7 +24,7 @@ fichier à jour dans le même commit.
 ## Partout
 
 - L'app s'appelle Codex enchanté (adresse codexomancien.vercel.app). En haut
-  du menu et sur la connexion, le logo et « CODEX », « Enchanté par Lomone »
+  du menu et sur la connexion, le logo et « CODEX », « Enchanté par un caillou »
   en dessous (Lomone est le personnage du
   propriétaire dans le jeu), sur toutes les boutiques. Le logo est celui du
   Codex, sauf dans une boutique qui a téléversé le sien (§ Réglages).
