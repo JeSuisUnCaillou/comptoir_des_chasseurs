@@ -17,6 +17,7 @@ fichier à jour dans le même commit.
 - [Carte](#carte) : les lieux notés par les membres, par créature, sur plusieurs cartes
 - [Tarifs et Gérer les marchandises](#tarifs-et-gérer-les-marchandises)
 - [Inventaire](#inventaire)
+- [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
 - [Rôles et comptes](#rôles-et-comptes)
@@ -42,7 +43,7 @@ fichier à jour dans le même commit.
   l'aperçu est celui du Codex.
 - En haut de chaque page d'une boutique, une notification « À régler » dit
   au membre connecté ce qu'il lui reste à faire : septims à mettre en
-  caisse, à en sortir, marchandises à déposer. Un clic mène à sa page
+  caisse, à en sortir, marchandises à déposer, fabrications en cours. Un clic mène à sa page
   [À régler](#à-régler). Rien à régler : pas de notification. Sur un écran
   étroit, elle passe au-dessus du titre de la page.
 
@@ -424,6 +425,9 @@ inscrit lui-même :
   leurs marchandises (« 3 × Peau de loup, 2 × Cuir »), la date et le
   vendeur. « C'est déposé » retire le rappel de tout l'achat ; le stock ne
   bouge pas, il a bougé à l'achat.
+- **Mes fabrications en cours** : celles qu'il a lancées et pas encore
+  posées (voir [Recettes](#recettes)), avec ce qu'elles doivent donner et un
+  lien « Poser dans l'inventaire » vers la page Recettes.
 
 Rien à régler : chaque partie le dit.
 
@@ -797,7 +801,8 @@ registre](#le-registre)) : « Modifier » et « Annuler » sur un mouvement
 d'une seule marchandise, « Modifier les transactions » et « Tout annuler »
 sur la première ligne d'un mouvement de plusieurs, « Rétablir » ou « Tout
 rétablir » une fois annulé. Les mouvements nés d'un achat ou d'une vente
-n'en ont pas : ils se corrigent par leur ligne du registre.
+n'en ont pas : ils se corrigent par leur ligne du registre. Ceux d'une
+fabrication non plus : ils changent avec elle (voir [Recettes](#recettes)).
 
 - **Annuler** : ce qui est entré ressort du stock, ce qui est sorti y
   revient. Le mouvement reste barré, « Annulée par … », et ne compte plus
@@ -820,11 +825,49 @@ n'en ont pas : ils se corrigent par leur ligne du registre.
 - Recherche par marchandise, qui filtre pendant qu'on tape.
 - Filtres : employé, sens (entrées ou sorties), dates.
 
+## Recettes
+
+Ce que la boutique fabrique, à l'adresse `/<boutique>/recettes`, entre
+Inventaire et Contrats dans le menu. Pas de septims : une fabrication ne
+touche ni la caisse ni le registre, seulement le stock.
+
+- **Une recette** a un nom (unique dans la boutique) et, pour une
+  fabrication, ses **ressources prises** et ses **produits fabriqués** : au
+  moins une marchandise de chaque, avec sa quantité, 25 au plus de chaque
+  côté, une marchandise au plus une fois par côté. Tout membre en crée
+  (« Nouvelle recette »), en modifie et en supprime (« Modifier », sur sa
+  carte). Les lignes restent dans l'ordre où elles ont été écrites.
+- **Les cartes des recettes**, par nom : ce qu'elle prend, avec le stock de
+  chaque ressource (en rouge s'il n'en a pas assez pour une fois), ce
+  qu'elle donne, et « De quoi la faire N fois » (la ressource la plus rare
+  décide) ou « Ressources manquantes ».
+- **Étape 1, « Prendre les ressources »** : sur la carte d'une recette, le
+  membre dit combien de fois (1 d'office, 1 000 au plus). Les ressources
+  sortent du stock, toutes ou aucune, jamais sous zéro (« Pas assez de Cuir :
+  il en faut 12, il en reste 10. »), par des mouvements au motif
+  « Fabrication : <recette> × 3 ». La fabrication est alors *en cours*.
+- **Fabrications en cours**, au-dessus des recettes, de la plus ancienne à
+  la plus récente : qui l'a lancée et quand, ce qu'elle a pris, et un champ
+  par produit, prérempli avec ce que la recette donne pour ce nombre de
+  fois.
+- **Étape 2, « Poser dans l'inventaire »** : tout membre la termine. Les
+  produits entrent dans le stock avec les quantités des champs (0 ou plus :
+  une fabrication peut donner plus ou moins que prévu), par des mouvements
+  au même motif. Elle quitte alors les fabrications en cours.
+- **« Annuler la fabrication »**, pour son auteur ou un gérant, tant
+  qu'elle est en cours : les ressources reviennent au stock, et ses
+  mouvements restent barrés, « Annulée par … ».
+- Une fabrication garde le nom et les produits de sa recette au moment où
+  elle a été lancée : modifier ou supprimer la recette ne la change pas.
+- Les mouvements d'une fabrication sont dans l'historique de l'Inventaire et
+  l'activité de qui les a faits, sans bouton « Modifier » ni « Annuler » :
+  ils changent avec leur fabrication.
+
 ## Contrats
 
 Ce qu'on demande à la boutique (« cette semaine : 12 000 cuirs, 60 viandes
 de worker et 60 peaux de loup »), à l'adresse `/<boutique>/contrats`, entre
-Inventaire et Contacts dans le menu.
+Recettes et Contacts dans le menu.
 
 - Un contrat a un nom, un client, une échéance et un prix facultatifs (les
   septims qu'on nous paiera à la livraison, entier, 0 ou plus), et les

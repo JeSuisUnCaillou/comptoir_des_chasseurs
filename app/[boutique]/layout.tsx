@@ -4,6 +4,7 @@ import {
   Archive,
   ArrowLeftRight,
   Contact,
+  FlaskConical,
   KeyRound,
   LayoutGrid,
   LogOut,
@@ -27,6 +28,7 @@ import { isGerant } from "@/lib/policies";
 import { shopLogoVersion } from "@/lib/shop-logos";
 import { currentShop } from "@/lib/shops";
 import { ToSettleNotice } from "@/components/to-settle-notice";
+import { fabricationCount } from "@/lib/recipes";
 import { pendingTotals, stockReminderCount } from "@/lib/register";
 
 export const dynamic = "force-dynamic";
@@ -43,14 +45,15 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
   const member = await requireMember();
   const gerant = isGerant(member);
   const at = (path: string) => shopPath(member.shop.slug, path);
-  const [logoVersion, mine, stock] = await Promise.all([
+  const [logoVersion, mine, stock, fabrications] = await Promise.all([
     shopLogoVersion(member.shopId),
     // What the member still has to settle, said at the top of every page: septims, merchandise.
     pendingTotals(member.shopId, { memberId: member.id }),
     stockReminderCount(member.shopId, member.id),
+    fabricationCount(member.shopId, member.id),
   ]);
   const logo = shopLogoPath(member.shop.slug, logoVersion);
-  const notice = <ToSettleNotice mine={mine} stock={stock} href={at("/a-regler")} />;
+  const notice = <ToSettleNotice mine={mine} stock={stock} fabrications={fabrications} href={at("/a-regler")} />;
 
   return (
     <div className="shell">
@@ -75,6 +78,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           </NavLink>
           <NavLink href={at("/inventaire")}>
             <Archive size={18} /> Inventaire
+          </NavLink>
+          <NavLink href={at("/recettes")}>
+            <FlaskConical size={18} /> Recettes
           </NavLink>
           <NavLink href={at("/contrats")}>
             <ScrollText size={18} /> Contrats

@@ -68,9 +68,9 @@ export function ActivityTable({
             const cancelled = l.cancelledAt != null;
             const waiting = !cancelled && l.tillPending;
             const settles = kind !== "stock" && waiting && canAct && place.settles;
-            const buttons = canAct && hasLineButtons({ ...l, kind });
+            const buttons = canAct && !l.locked && hasLineButtons({ ...l, kind });
             // Like the register: the whole entry's buttons on its first line.
-            const whole = canAct && place.first && hasEntryButtons({ ...l, kind }, true);
+            const whole = canAct && !l.locked && place.first && hasEntryButtons({ ...l, kind }, true);
             return (
               <tr
                 key={`${l.source}-${l.id}`}
@@ -94,7 +94,7 @@ export function ActivityTable({
                 <td className="cell-actions">
                   {(cancelled || settles || buttons || whole || l.editedBy) && (
                     <div className="row-actions">
-                      {cancelled && <CancelledNote by={l.cancelledBy} beside={canAct} />}
+                      {cancelled && <CancelledNote by={l.cancelledBy} beside={canAct && !l.locked} />}
                       {!cancelled && l.editedBy && <span className="small muted">Modifiée par {l.editedBy}</span>}
                       {settles && <SettleButton id={l.id} kind={kind} entry={l} />}
                       {buttons && <LineButtons line={{ ...l, kind }} shopSlug={shopSlug} back={back} />}

@@ -6,6 +6,7 @@ import {
   createMapPoints,
   createMember,
   createProduct,
+  createRecipe,
   createStockMovement,
   createTransactions,
   GERANT,
@@ -60,6 +61,8 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     ["/contacts", "Contacts"],
     ["/annonces", "Annonces"],
     [`${COMPTOIR}/contrats`, "Contrats"],
+    [`${COMPTOIR}/recettes`, "Recettes"],
+    [`${COMPTOIR}/recettes/nouvelle`, "Nouvelle recette"],
     ["/membres", "Membres"],
     ["/boutiques", "Mes boutiques"],
     ["/mot-de-passe", "Mot de passe"],
@@ -435,6 +438,13 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     [uniqueName("Grotte de la Gorge du Corbeau"), null, 0.5, 0.45, "grotte"],
     ["", null, 0.52, 0.5, "tertre"],
   ]);
+  // A recipe with long names, and a fabrication of it under way: its card on Recettes and on À régler.
+  const recipeId = await createRecipe(
+    uniqueName("Armure de cuir renforcée de la garde de Vendeaume"),
+    [[product, 12], ["Cuir", 1_000]],
+    [[product, 999_999]],
+    { startedBy: GERANT.username, times: 3 },
+  );
   const pages = [
     COMPTOIR,
     `${COMPTOIR}/carte/${mapId}`,
@@ -458,6 +468,9 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/contrats/nouveau`,
     `${COMPTOIR}/contrats/${contractId}`,
     `${COMPTOIR}/contrats/${deliveredId}`,
+    `${COMPTOIR}/recettes`,
+    `${COMPTOIR}/recettes/nouvelle`,
+    `${COMPTOIR}/recettes/${recipeId}`,
     "/membres",
     "/boutiques",
     "/mot-de-passe",

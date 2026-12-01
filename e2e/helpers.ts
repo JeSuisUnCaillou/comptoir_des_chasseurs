@@ -283,6 +283,45 @@ export async function createContract(
   }
 }
 
+/**
+ * Writes a recipe straight in the database, [product name, quantity] taken and
+ * made; with `startedBy`, also a fabrication of it under way by that member
+ * (without its stock movements). Returns the recipe's id.
+ */
+export async function createRecipe(
+  name: string,
+  inputs: [string, number][],
+  outputs: [string, number][],
+  { startedBy = null as string | null, times = 1 } = {},
+) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id }] = await sql`
+      insert into recipes (shop_id, name, member_id) values (1, ${name}, (select min(id) from members)) returning id`;
+    for (const [output, lines] of [[false, inputs], [true, outputs]] as const) {
+      for (const [product, quantity] of lines) {
+        await sql`
+          insert into recipe_lines (recipe_id, product_id, quantity, output)
+          select ${id}, id, ${quantity}, ${output} from products where shop_id = 1 and name = ${product}`;
+      }
+    }
+    if (startedBy) {
+      const [fabrication] = await sql`
+        insert into fabrications (shop_id, recipe_id, name, times, member_id)
+        select 1, ${id}, ${name}, ${times}, id from members where username = ${startedBy.toLowerCase()}
+        returning id`;
+      for (const [product, quantity] of outputs) {
+        await sql`
+          insert into fabrication_products (fabrication_id, product_id, quantity)
+          select ${fabrication.id}, id, ${quantity * times} from products where shop_id = 1 and name = ${product}`;
+      }
+    }
+    return id as number;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** The image of a map drawn for the tests (no game's map): 1600 × 1100 pixels. */
 export const MAP_IMAGE = "e2e/fixtures/carte.jpg";
 
