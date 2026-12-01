@@ -48,14 +48,21 @@ test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, l
   expect(before.total).toMatch(new RegExp(`^${before.value} depuis \\d+ jours?$`));
   const treasuryBefore = await page.getByTestId("tresorerie-actuelle").textContent();
 
-  let question = "";
-  page.once("dialog", (dialog) => {
-    question = dialog.message();
-    return dialog.accept();
-  });
+  // The button opens a window asking when, now by default; cancelling declares nothing.
+  const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
   await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+  await expect(window).toBeVisible();
+  await expect(window.getByLabel("Date et heure de la fin de semaine")).toHaveValue(
+    new RegExp(`^${parisField(0).split("T")[0]}T\\d{2}:\\d{2}$`),
+  );
+  await window.getByRole("button", { name: "Annuler" }).click();
+  await expect(window).toBeHidden();
+  await expect(page.getByTestId("fin-de-semaine")).toContainText("aucune fin de semaine");
+
+  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+  await window.getByRole("button", { name: "Confirmer" }).click();
   await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
-  expect(question).toMatch(/^Déclarer la fin de semaine \?/);
+  await expect(window).toBeHidden();
 
   await expect(page.getByTestId("fin-de-semaine")).toContainText(
     `Depuis la fin de semaine déclarée par ${GERANT.name} le`,
@@ -131,13 +138,17 @@ test("un gérant déclare la fin de semaine à une date et une heure passées", 
   await noWeekEnd();
   const { username } = await newEmployeePage(browser, "brelyna");
   await loginAsGerant(page);
-  page.on("dialog", (dialog) => dialog.accept());
-  const field = page.getByLabel("Le (vide : maintenant)");
-  const declare = page.getByRole("button", { name: "Déclarer la fin de semaine" });
+  const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
+  const field = window.getByLabel("Date et heure de la fin de semaine");
+  /** Opens the window, writes `value` in its field (leaves now when none), and confirms. */
+  async function declareAt(value?: string) {
+    await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+    if (value) await field.fill(value);
+    await window.getByRole("button", { name: "Confirmer" }).click();
+  }
 
   // Not in the future.
-  await field.fill(parisField(1));
-  await declare.click();
+  await declareAt(parisField(1));
   await expect(page.getByRole("alert").filter({ hasText: "dans le futur" })).toHaveText(
     "La fin de semaine ne peut pas être dans le futur.",
   );
@@ -145,8 +156,8 @@ test("un gérant déclare la fin de semaine à une date et une heure passées", 
 
   // Ten days ago: the tiles count from then, and say so.
   const tenDaysAgo = parisField(-10);
-  await field.fill(tenDaysAgo);
-  await declare.click();
+  await window.getByRole("button", { name: "Annuler", exact: true }).click();
+  await declareAt(tenDaysAgo);
   await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
   const [day, hour] = tenDaysAgo.split("T");
   const written = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(
@@ -168,15 +179,14 @@ test("un gérant déclare la fin de semaine à une date et une heure passées", 
   await expect.poll(amount).toBe(before + 7);
 
   // Not before the previous end of the week.
-  await field.fill(parisField(-11));
-  await declare.click();
+  await declareAt(parisField(-11));
   await expect(page.getByRole("alert").filter({ hasText: "doit suivre" })).toContainText(
     "La fin de semaine doit suivre la précédente, du ",
   );
   await expect(page.getByTestId("fin-de-semaine")).toContainText(`le ${written} à ${hour}.`);
 
-  // Left empty, the end of the week is now, as before.
-  await field.fill("");
-  await declare.click();
+  // Left as the window offers it, the end of the week is now.
+  await window.getByRole("button", { name: "Annuler", exact: true }).click();
+  await declareAt();
   await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText("Ventes depuis aujourd'hui");
 });

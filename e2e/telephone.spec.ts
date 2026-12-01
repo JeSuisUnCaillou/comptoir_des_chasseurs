@@ -308,6 +308,30 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
     }
   });
 
+  test("la fenêtre de la fin de semaine tient à toutes les largeurs, ses boutons dedans", async ({ page }) => {
+    await loginAsGerant(page);
+    await page.addStyleTag({ content: ".modal { letter-spacing: 0.08em !important; }" });
+    await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+    const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
+    await expect(window).toBeVisible();
+    for (const width of [320, 360, 390, 600, 1000, 1280, 1600]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expectNoSideScroll(page);
+      const box = (await window.boundingBox())!;
+      expect(box.x, `fenêtre à ${width} px`).toBeGreaterThanOrEqual(8);
+      expect(box.x + box.width, `fenêtre à ${width} px`).toBeLessThanOrEqual(width - 8);
+      for (const control of [
+        window.getByLabel("Date et heure de la fin de semaine"),
+        window.getByRole("button", { name: "Annuler", exact: true }),
+        window.getByRole("button", { name: "Confirmer" }),
+      ]) {
+        const b = (await control.boundingBox())!;
+        expect(b.x + b.width, `fenêtre à ${width} px`).toBeLessThanOrEqual(box.x + box.width);
+      }
+      expect(await touchingBlocks(page), `fenêtre à ${width} px`).toEqual([]);
+    }
+  });
+
   test("une page avec un bouton sous son titre garde le même espace avant son premier cadre", async ({ page }) => {
     await loginAsGerant(page);
     // From the bottom of the page's title block (with its button, beside the
