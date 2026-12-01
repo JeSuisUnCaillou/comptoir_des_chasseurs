@@ -3288,8 +3288,14 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-top: 12px;
 }
 
-.contract-card > form > .btn {
+.recipe-finish > .btn {
   margin-top: 12px;
+}
+
+/* On a card, a button keeps its own size, next to what it changes. */
+.recipe-start .btn-primary,
+.recipe-finish .btn-primary {
+  width: auto;
 }
 
 /* Carte: the shop's maps, their pins, and the card over the map that edits a point. */

@@ -244,7 +244,7 @@ export function FinishFabricationForm({
 }) {
   const [state, action, pending] = useActionState<RecipeFormState, FormData>(finishFabrication, null);
   return (
-    <form onSubmit={keepValues(action)} aria-label={`Poser ${name} dans l'inventaire`}>
+    <form onSubmit={keepValues(action)} className="recipe-finish" aria-label={`Poser ${name} dans l'inventaire`}>
       <input type="hidden" name="id" value={id} />
       <ul className="contract-lines">
         {products.map((p) => {
