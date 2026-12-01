@@ -517,7 +517,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - **Un point peut être un lieu** (Caillou, 2026-11-29) : il se choisit dans
   le même champ « Créature ou lieu » que les créatures, sous « Lieux » après
   elles (grotte, tertre, fort, tour de guet, ville, château, camp, mine,
-  sanctuaire, ruine, repère, maison, ferme, écurie, temple, port ;
+  sanctuaire, ruine, repère, maison, ferme, écurie, temple, port, bateau ;
   `lib/places.ts`). Il s'affiche avec le symbole de ce lieu, dans le style de
   ceux dessinés sur les cartes (redessinés pour l'app), et son nom à côté,
   sans survol. Un lieu sans nom porte celui de son genre (« Tertre »).

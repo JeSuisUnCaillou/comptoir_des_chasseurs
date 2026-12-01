@@ -416,6 +416,14 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(pin(page, "Tertre")).toBeVisible();
 
+  // A ship is a place too, with its own symbol.
+  await clickMap(page, 0.45, 0.7);
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("bat");
+  await card.getByRole("option", { name: "Bateau", exact: true }).click();
+  await expect(card.getByLabel("Nombre")).toHaveCount(0);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(pin(page, "Bateau").locator("svg")).toBeVisible();
+
   // Its card changes its kind; it stays after a reload.
   await marker.click();
   const editing = page.getByRole("dialog", { name: cave });
