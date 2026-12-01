@@ -546,7 +546,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
   neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
   carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
-  spriggan, riekling, falmer), morts-vivants (draugr, squelette).
+  spriggan, riekling, falmer, spectre de glace, atronach de flammes,
+  atronach de givre, atronach de foudre ; ajoutés aux boutiques déjà ouvertes
+  le 2026-12-01, sauf celles qui avaient déjà une créature de ce nom), morts-vivants (draugr, squelette).
 - **« Points montrés »** ne garde sur la carte que les points des créatures
   et des lieux cochés, autant qu'on veut à la fois (Caillou, 2026-11-29 :
   « tous les loups et les loups des glaces » pour un parcours de chasse) ;
