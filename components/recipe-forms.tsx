@@ -125,7 +125,7 @@ function RecipeLines({
   );
 }
 
-/** A recipe's name, the resources it takes and the products it makes, for one fabrication. */
+/** A recipe: the resources it takes and the products it makes, for one fabrication. */
 export function RecipeForm({
   recipe,
   products,

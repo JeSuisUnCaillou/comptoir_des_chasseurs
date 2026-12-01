@@ -103,35 +103,33 @@ async function checkProducts(tx: Tx, shopId: number, lines: RecipeLine[]) {
  */
 export async function saveRecipe(member: Actor, id: number | null, recipe: RecipeInput) {
   const r = schema.recipes;
-  {
-    return await getDb().transaction(async (tx) => {
-      await checkProducts(tx, member.shopId, [...recipe.inputs, ...recipe.outputs]);
-      let recipeId: number;
-      if (id == null) {
-        const [created] = await tx
-          .insert(r)
-          .values({ shopId: member.shopId, memberId: member.id })
-          .returning({ id: r.id });
-        recipeId = created.id;
-      } else {
-        const [updated] = await tx
-          .select({ id: r.id })
-          .from(r)
-          .where(and(eq(r.id, id), eq(r.shopId, member.shopId)))
-          .for("update");
-        if (!updated) throw new UserError("Cette recette n'existe plus.");
-        recipeId = updated.id;
-        await tx.delete(schema.recipeLines).where(eq(schema.recipeLines.recipeId, recipeId));
-      }
-      await tx
-        .insert(schema.recipeLines)
-        .values([
-          ...recipe.inputs.map((l) => ({ recipeId, ...l, output: false })),
-          ...recipe.outputs.map((l) => ({ recipeId, ...l, output: true })),
-        ]);
-      return recipeId;
-    });
-  }
+  return getDb().transaction(async (tx) => {
+    await checkProducts(tx, member.shopId, [...recipe.inputs, ...recipe.outputs]);
+    let recipeId: number;
+    if (id == null) {
+      const [created] = await tx
+        .insert(r)
+        .values({ shopId: member.shopId, memberId: member.id })
+        .returning({ id: r.id });
+      recipeId = created.id;
+    } else {
+      const [updated] = await tx
+        .select({ id: r.id })
+        .from(r)
+        .where(and(eq(r.id, id), eq(r.shopId, member.shopId)))
+        .for("update");
+      if (!updated) throw new UserError("Cette recette n'existe plus.");
+      recipeId = updated.id;
+      await tx.delete(schema.recipeLines).where(eq(schema.recipeLines.recipeId, recipeId));
+    }
+    await tx
+      .insert(schema.recipeLines)
+      .values([
+        ...recipe.inputs.map((l) => ({ recipeId, ...l, output: false })),
+        ...recipe.outputs.map((l) => ({ recipeId, ...l, output: true })),
+      ]);
+    return recipeId;
+  });
 }
 
 /** Deletes a recipe of the shop; its fabrications keep their name and products. Every member may. */
