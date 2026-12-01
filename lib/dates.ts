@@ -92,3 +92,10 @@ export function parisDateTime(raw: string): Date | undefined {
   const guess = wall - offset(wall);
   return new Date(wall - offset(guess));
 }
+
+const parisMinute = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Paris" });
+
+/** "dimanche 29 novembre 2026 à 21:30", at the shops' hour (Europe/Paris). */
+export function formatParisMinute(at: Date) {
+  return parisMinute.format(at);
+}

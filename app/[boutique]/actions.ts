@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidateShop } from "./revalidate";
 import { requireMember } from "@/lib/auth/session";
-import { parisDateTime, parisDateTimeValue } from "@/lib/dates";
+import { parisDateTime } from "@/lib/dates";
 import { attempt } from "@/lib/errors";
 import { shopPath } from "@/lib/paths";
 import { endShopSetup, recordOpeningTill } from "@/lib/shop-setup";
@@ -15,12 +15,8 @@ export type WeekEndState = { ok: boolean; message: string } | null;
 export async function declareWeekEnd(_prev: WeekEndState, formData: FormData): Promise<WeekEndState> {
   const member = await requireMember();
   const raw = String(formData.get("at") ?? "");
-  // Empty, or left at the current minute (the window's default), the end of the week is now, to the second.
-  let at: Date | undefined;
-  if (raw !== "" && raw !== parisDateTimeValue(new Date())) {
-    at = parisDateTime(raw);
-    if (!at) return { ok: false, message: "La date et l'heure ne sont pas valides." };
-  }
+  const at = raw === "" ? undefined : parisDateTime(raw);
+  if (raw !== "" && !at) return { ok: false, message: "La date et l'heure ne sont pas valides." };
   const result = await attempt(() => declare(member, at));
   if (!result.ok) return { ok: false, message: result.message };
   revalidateShop();

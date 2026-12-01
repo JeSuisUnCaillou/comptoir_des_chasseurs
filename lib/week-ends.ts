@@ -1,13 +1,12 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
+import { formatParisMinute } from "@/lib/dates";
 import { getDb, schema } from "@/lib/db";
 import { UserError } from "@/lib/errors";
 import { isGerant } from "@/lib/policies";
 
 export type WeekEnd = { declaredAt: Date; by: string };
-
-const parisMinute = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "short", timeZone: "Europe/Paris" });
 
 /** The shop's latest declared end of the week, with who declared it; null before the first. */
 export async function lastWeekEnd(shopId: number): Promise<WeekEnd | null> {
@@ -24,17 +23,19 @@ export async function lastWeekEnd(shopId: number): Promise<WeekEnd | null> {
 
 /**
  * Ends the shop's week `at` a past instant, now when none: the Grand livre's
- * tiles count again from zero from then. A gérant only; it must follow the
- * previous end of the week.
+ * tiles count again from zero from then. An instant of the last minute (the
+ * window's default, to the minute) is now, to the second. A gérant only; it
+ * must follow the previous end of the week.
  */
-export async function declareWeekEnd(member: Pick<ShopMember, "id" | "role" | "shopId">, at?: Date) {
+export async function declareWeekEnd(member: Pick<ShopMember, "id" | "role" | "shopId">, asked?: Date) {
   if (!isGerant(member)) throw new UserError("Seul un gérant peut déclarer la fin de semaine.");
+  if (asked && asked.getTime() > Date.now()) throw new UserError("La fin de semaine ne peut pas être dans le futur.");
+  const at = asked && Date.now() - asked.getTime() >= 60_000 ? asked : undefined;
   if (at) {
-    if (at.getTime() > Date.now()) throw new UserError("La fin de semaine ne peut pas être dans le futur.");
     const previous = await lastWeekEnd(member.shopId);
     if (previous && at <= previous.declaredAt) {
       throw new UserError(
-        `La fin de semaine doit suivre la précédente, du ${parisMinute.format(previous.declaredAt)}.`,
+        `La fin de semaine doit suivre la précédente, du ${formatParisMinute(previous.declaredAt)}.`,
       );
     }
   }

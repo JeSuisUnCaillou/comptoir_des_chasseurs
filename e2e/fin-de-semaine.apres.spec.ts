@@ -143,6 +143,8 @@ test("un gérant déclare la fin de semaine à une date et une heure passées", 
   /** Opens the window, writes `value` in its field (leaves now when none), and confirms. */
   async function declareAt(value?: string) {
     await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+    // Reopened, the window no longer shows the last refusal.
+    await expect(window.getByRole("alert")).toHaveCount(0);
     if (value) await field.fill(value);
     await window.getByRole("button", { name: "Confirmer" }).click();
   }
