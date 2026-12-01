@@ -3414,6 +3414,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .map-locked-hint {
   position: absolute;
   z-index: 1000;
+  /* As wide as its words; the page caps it at the map's width. */
+  width: max-content;
   margin: 0;
 }
 
@@ -3425,7 +3427,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 4px 8px;
   font: inherit;
   color: inherit;
-  white-space: nowrap;
+  flex-wrap: wrap;
+  text-align: left;
   cursor: pointer;
   background: rgb(31 39 35 / 0.97);
   border: 1px solid var(--gold);

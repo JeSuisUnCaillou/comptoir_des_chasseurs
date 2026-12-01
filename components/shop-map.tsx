@@ -174,11 +174,13 @@ export function ShopMap({
       if (!unlocked) {
         // By the cursor, inside the frame: the point of the message as far along it
         // as the click is along the frame sits under the cursor; above it near the bottom.
+        // No wider than the map, so that it stays inside it wherever the click was.
         const width = frame.current?.clientWidth || 1;
         const height = frame.current?.clientHeight ?? 0;
         const style: CSSProperties = {
-          left: at.x,
-          transform: `translateX(-${Math.round((at.x / width) * 100)}%)`,
+          left: at.x + (frame.current?.clientLeft ?? 0),
+          maxWidth: width,
+          transform: `translateX(-${(at.x / width) * 100}%)`,
           ...(at.y > height - 50 ? { bottom: height - at.y + 14 } : { top: at.y + 14 }),
         };
         setLockedAt((last) => ({ style, n: (last?.n ?? 0) + 1 }));

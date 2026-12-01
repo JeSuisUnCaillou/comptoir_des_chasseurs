@@ -230,6 +230,8 @@ test("sur un petit téléphone, le message de carte verrouillée reste dans le c
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
+  // The CI's fonts are wider than a session's.
+  await page.addStyleTag({ content: "body, button { letter-spacing: 0.08em; }" });
   const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
   const frame = (await page.getByTestId("carte").boundingBox())!;
   for (const x of [0.03, 0.4, 0.5, 0.6, 0.97]) {
