@@ -241,6 +241,29 @@ test("sur un petit téléphone, le message de carte verrouillée reste dans le c
   }
 });
 
+test("un clic sur le message de carte verrouillée la déverrouille", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte à ouvrir"));
+  await page.clock.install();
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await clickMap(page, 0.3, 0.3);
+  const hint = page.getByRole("button", { name: "La carte est verrouillée · Modifier" });
+  await expect(hint).toBeVisible();
+
+  // The pointer on the message keeps it there, however long it takes to click.
+  await hint.hover();
+  await page.clock.runFor(5000);
+  await expect(hint).toBeVisible();
+  await hint.click();
+  await expect(page.getByRole("button", { name: "Verrouiller la carte" })).toBeVisible();
+  await expect(hint).toHaveCount(0);
+
+  // Unlocked, a click on the map places a new point.
+  await clickMap(page, 0.3, 0.3);
+  await expect(page.getByRole("dialog", { name: "Nouveau point" })).toBeVisible();
+});
+
 test("la carte déverrouillée se verrouille seule après cinq minutes sans activité", async ({ page }) => {
   const mapId = await createMap(uniqueName("Carte oubliée"));
   const lair = uniqueName("Repaire");

@@ -498,8 +498,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
   erreurs ») : on ne peut que la zoomer et la faire glisser. Un clic sur un
   point montre son nom ; un clic ailleurs dit un instant, à côté du
-  curseur, « La carte est verrouillée ». **« Modifier la carte »** la
-  déverrouille pour ce qui suit, et « Verrouiller la carte » la referme, avec
+  curseur, « La carte est verrouillée · Modifier » ; un clic sur ce message
+  (Caillou, 2026-12-01), comme **« Modifier la carte »**, la déverrouille
+  pour ce qui suit, et « Verrouiller la carte » la referme, avec
   la fiche ouverte. Déverrouillée, elle se verrouille seule (et ferme sa
   fiche) après 5 minutes sans clic, touche ni molette sur la page (Caillou,
   2026-11-29 : qui revient sur la carte ne déplace rien sans le vouloir).
