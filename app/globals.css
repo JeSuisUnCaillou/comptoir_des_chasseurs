@@ -3635,10 +3635,17 @@ button.count-read[aria-expanded="true"] .count-chevron {
 /* The end of the week: its date and hour field wraps above the button on a narrow screen. */
 .week-end-form {
   flex-wrap: wrap;
+  max-width: 100%;
 }
 
 .week-end-at {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
+  max-width: 100%;
+}
+
+.week-end-at input {
+  max-width: 100%;
 }
