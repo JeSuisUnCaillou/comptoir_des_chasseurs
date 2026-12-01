@@ -5,7 +5,7 @@ import type * as Leaflet from "leaflet";
 import { Lock, MapPin, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
-import { Combobox, type Choice } from "@/components/combobox";
+import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
 import { MapFilter } from "@/components/map-filter";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
 import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
@@ -352,7 +352,7 @@ function NewPointCard({
         <input type="hidden" name="map" value={mapId} />
         <input type="hidden" name="x" value={spot.x} />
         <input type="hidden" name="y" value={spot.y} />
-        <PointFields id="new" creatures={creatures} creature={creature} />
+        <PointFields id="new" creatures={creatures} creature={creature} focusSubject />
         <div className="map-card-actions">
           <button className="btn btn-small" type="submit" disabled={pending}>
             Ajouter le point
@@ -450,6 +450,10 @@ function PointCard({ title, onClose, children }: { title: string; onClose: () =>
  * What a point is, a creature (and how many of them) or a place, and its
  * name: the name is needed only for a point that is neither, and is then the
  * field to type in.
+ *
+ * The focus: on the creature or place first when `focusSubject` (a new point,
+ * whose creature is what one picks first), else on the field to type in, the
+ * count or the name; once a creature or place is picked, on that field.
  */
 function PointFields({
   id,
@@ -458,6 +462,7 @@ function PointFields({
   creature,
   quantity,
   place = "",
+  focusSubject = false,
 }: {
   id: string;
   name?: string;
@@ -465,15 +470,37 @@ function PointFields({
   creature: string;
   quantity?: number | null;
   place?: string;
+  focusSubject?: boolean;
 }) {
   const known = placeOf(place);
   const [subject, setSubject] = useState(known ? placeValue(known) : creature);
   const counted = subject !== "" && !placeOfValue(subject);
+  // Set when a creature or place is picked: the field to type in takes the focus once drawn.
+  const picked = useRef(false);
+  useEffect(() => {
+    if (focusSubject) focusCombobox(`${id}-creature`);
+    else document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus();
+    // On opening only; a pick moves the focus below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!picked.current) return;
+    picked.current = false;
+    document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus();
+  }, [id, subject, counted]);
   return (
     <>
       <div className="field">
         <label htmlFor={`${id}-creature`}>Créature ou lieu</label>
-        <SubjectCombobox id={`${id}-creature`} creatures={creatures} value={subject} onChange={setSubject} />
+        <SubjectCombobox
+          id={`${id}-creature`}
+          creatures={creatures}
+          value={subject}
+          onChange={(value) => {
+            picked.current = true;
+            setSubject(value);
+          }}
+        />
       </div>
       {counted && (
         <div className="field">
@@ -487,7 +514,6 @@ function PointFields({
             max={POINT_QUANTITY_MAX}
             step={1}
             defaultValue={quantity ?? undefined}
-            autoFocus
           />
         </div>
       )}
@@ -500,7 +526,6 @@ function PointFields({
           required={!subject}
           maxLength={POINT_NAME_MAX}
           autoComplete="off"
-          autoFocus={!counted}
         />
       </div>
     </>

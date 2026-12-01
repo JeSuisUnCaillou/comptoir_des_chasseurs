@@ -273,14 +273,17 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   await expectMapDrawn(page, 1600);
   await unlock(page);
 
-  // With no creature, the name is what to type, and nothing is counted.
+  // A new point starts on its creature, the first thing picked; with none, nothing is counted.
   await clickMap(page, 0.3, 0.4);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
-  await expect(card.getByLabel("Nom du point")).toBeFocused();
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
+  await expect(card.getByRole("listbox")).toHaveCount(0);
+  await expect(card.getByLabel("Nom du point")).toBeVisible();
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
 
   // A creature picked: how many is typed straight away, Enter adds it, no name needed.
   await pickCreature(card, "mamm", "🦣 Mammouth");
+  await expect(card.getByLabel("Nombre")).toBeFocused();
   await expect(card.getByLabel("Nom (facultatif)")).toHaveValue("");
   await card.getByLabel("Nombre").fill("3");
   await card.getByLabel("Nombre").press("Enter");
@@ -289,8 +292,11 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   await expect(herd).toBeVisible();
   await expect(herd).toContainText("3");
 
-  // The next point keeps the creature: one click, the count, Enter.
+  // The next point keeps the creature, and still starts on it: Tab, the count, Enter.
   await clickMap(page, 0.6, 0.6);
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("🦣 Mammouth");
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
+  await card.getByLabel("Créature ou lieu", { exact: true }).press("Tab");
   await expect(card.getByLabel("Nombre")).toBeFocused();
   await card.getByLabel("Nombre").press("Enter");
   await expect(page.getByRole("status")).toHaveText("« Mammouth » est sur la carte.");
@@ -383,7 +389,8 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   // The next new point no longer takes the removed creature.
   await clickMap(page, 0.6, 0.6);
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("📍 Sans créature");
-  await expect(card.getByLabel("Nom du point")).toBeFocused();
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
+  await expect(card.getByLabel("Nom du point")).toBeVisible();
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
 });
 
