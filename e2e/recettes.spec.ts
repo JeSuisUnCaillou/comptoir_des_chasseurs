@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ALERT, COMPTOIR, createProduct, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import {
+  ALERT,
+  COMPTOIR,
+  createProduct,
+  createRecipe,
+  loginAsGerant,
+  newEmployeePage,
+  pickProduct,
+  uniqueName,
+} from "./helpers";
 
 /** The « À régler » notice at the top of the page (it is drawn twice, for wide and narrow screens). */
 function notice(page: Page) {
@@ -215,5 +224,44 @@ test("une recette se modifie et se supprime", async ({ browser }) => {
   await page.getByRole("button", { name: "Supprimer la recette" }).click();
   await expect(page.getByRole("heading", { name: "Recettes", level: 1 })).toBeVisible();
   await expect(card(page, renamed)).toHaveCount(0);
+  await page.context().close();
+});
+
+test("une marchandise archivée d'une recette se nomme et se remplace", async ({ browser }) => {
+  const bone = uniqueName("Os de recette");
+  const ash = uniqueName("Cendre de recette");
+  const dust = uniqueName("Poudre d'os");
+  const recipe = dust;
+  await createProduct(bone, { unit: "pièce", stock: 6, category: "Autres ressources", archived: true });
+  await createProduct(ash, { unit: "pièce", stock: 9, category: "Autres ressources" });
+  await createProduct(dust, { unit: "pièce", stock: 0, category: "Autres ressources" });
+  // Written before its resource was archived.
+  await createRecipe([[bone, 2]], [[dust, 1]]);
+  const { page } = await newEmployeePage(browser, "broyeur");
+  await page.goto(`${COMPTOIR}/recettes`);
+
+  // Its card says which merchandise keeps it from being made.
+  const recipeCard = card(page, recipe);
+  await expect(recipeCard).toContainText("Marchandise archivée");
+  await expect(recipeCard.getByRole("list", { name: `Ressources de ${recipe}` })).toContainText(
+    `${bone}2 piècesArchivée : à remplacer`,
+  );
+  await expect(recipeCard).toContainText(`${bone} est archivée : modifie la recette pour la remplacer.`);
+  await recipeCard.getByRole("button", { name: "Prendre les ressources" }).click();
+  await expect(recipeCard.locator(ALERT)).toHaveText(`${bone} est archivée : remplace-la dans la recette.`);
+  await expect(card(page, `Fabrication ${recipe}`)).toHaveCount(0);
+
+  // Its form names it in its line, which waits for another merchandise.
+  await recipeCard.getByRole("link", { name: `Modifier ${recipe}` }).click();
+  const line = page.getByRole("group", { name: "Ressource 1", exact: true });
+  await expect(line).toContainText(`${bone} est archivée : choisis une autre marchandise, ou retire la ligne.`);
+  await expect(line.getByLabel("Marchandise")).toHaveValue("");
+  await expect(line.getByLabel("Quantité")).toHaveValue("2");
+  await pickProduct(line, `${ash} (pièce)`);
+  await expect(line).not.toContainText("est archivée");
+  await page.getByRole("button", { name: "Enregistrer la recette" }).click();
+  await expect(page.getByRole("status")).toContainText("Recette enregistrée.");
+  await expect(card(page, recipe)).toContainText("De quoi la faire 4 fois");
+  await expect(card(page, recipe).getByRole("list", { name: `Ressources de ${recipe}` })).toContainText(ash);
   await page.context().close();
 });

@@ -19,7 +19,14 @@ function Items({
   lines,
   label,
 }: {
-  lines: { productId: number; productName: string; unit: string; quantity: number; stock?: number }[];
+  lines: {
+    productId: number;
+    productName: string;
+    unit: string;
+    quantity: number;
+    stock?: number;
+    archived?: boolean;
+  }[];
   label: string;
 }) {
   return (
@@ -33,10 +40,14 @@ function Items({
               <span className="small muted">{plural(l.unit, l.quantity)}</span>
             </span>
           </div>
-          {l.stock !== undefined && (
-            <span className={`small ${l.stock >= l.quantity ? "muted" : "minus"}`}>
-              {formatNumber(l.stock)} en stock
-            </span>
+          {l.archived ? (
+            <span className="small minus">Archivée : à remplacer</span>
+          ) : (
+            l.stock !== undefined && (
+              <span className={`small ${l.stock >= l.quantity ? "muted" : "minus"}`}>
+                {formatNumber(l.stock)} en stock
+              </span>
+            )
           )}
         </li>
       ))}
@@ -146,7 +157,11 @@ export default async function Recettes({ searchParams }: { searchParams: Promise
               <article key={r.id} className="contract-card" aria-label={r.name}>
                 <div className="contract-card-head">
                   <span className={`badge ${r.possible > 0 ? "badge-green" : "badge-gold"}`}>
-                    {r.possible > 0 ? `De quoi la faire ${formatNumber(r.possible)} fois` : "Ressources manquantes"}
+                    {r.archived.length > 0
+                      ? "Marchandise archivée"
+                      : r.possible > 0
+                        ? `De quoi la faire ${formatNumber(r.possible)} fois`
+                        : "Ressources manquantes"}
                   </span>
                   <Link
                     className="btn btn-small btn-ghost"
@@ -161,7 +176,12 @@ export default async function Recettes({ searchParams }: { searchParams: Promise
                 <Items lines={r.inputs} label={`Ressources de ${r.name}`} />
                 <h4 className="recipe-step">Donne</h4>
                 <Items lines={r.outputs.map(({ stock: _stock, ...l }) => l)} label={`Produits de ${r.name}`} />
-                <StartFabricationForm recipeId={r.id} name={r.name} possible={r.possible} />
+                <StartFabricationForm
+                  recipeId={r.id}
+                  name={r.name}
+                  possible={r.possible}
+                  archived={r.archived[0]}
+                />
               </article>
             ))}
           </div>

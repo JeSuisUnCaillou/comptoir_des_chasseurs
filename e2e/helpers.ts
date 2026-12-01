@@ -117,6 +117,7 @@ export async function createProduct(
     buyQty = 1,
     bulkMin = null,
     bulkPrice = null,
+    archived = false,
   }: {
     /** null: no price, the product is "sans tarif" on that side. */
     buyPrice?: number | null;
@@ -132,13 +133,15 @@ export async function createProduct(
     /** Wholesale: from bulkMin units, sold at bulkPrice each. */
     bulkMin?: number | null;
     bulkPrice?: number | null;
+    /** No longer used: out of the choices, kept where it already is. */
+    archived?: boolean;
   } = {},
 ) {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     await sql`
-      insert into products (shop_id, name, category_id, leather, unit, stock, buy_price, sell_price, buy_qty, bulk_min, bulk_price)
-      select 1, ${name}, id, ${leather}, ${unit}, ${stock}, ${buyPrice}, ${sellPrice}, ${buyQty}, ${bulkMin}, ${bulkPrice}
+      insert into products (shop_id, name, category_id, leather, unit, stock, buy_price, sell_price, buy_qty, bulk_min, bulk_price, archived)
+      select 1, ${name}, id, ${leather}, ${unit}, ${stock}, ${buyPrice}, ${sellPrice}, ${buyQty}, ${bulkMin}, ${bulkPrice}, ${archived}
       from product_categories where shop_id = 1 and name = ${category}`;
   } finally {
     await sql.end();

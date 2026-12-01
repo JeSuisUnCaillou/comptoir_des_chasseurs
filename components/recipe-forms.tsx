@@ -18,7 +18,8 @@ import { plural } from "@/lib/pricing";
 import { FABRICATION_TIMES_MAX, RECIPE_LINES_MAX } from "@/lib/recipe-rules";
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
-type Line = { productId: number; quantity: number };
+/** A line of a recipe; `archived` names the archived merchandise it must replace. */
+type Line = { productId: number | null; quantity: number; archived?: string };
 
 function Status({ state }: { state: RecipeFormState }) {
   if (!state) return null;
@@ -51,10 +52,8 @@ function RecipeLines({
   products: ProductChoice[];
   initial: Line[];
 }) {
-  const start = initial.length > 0 ? initial : [{ productId: null, quantity: 1 }];
-  const [lines, setLines] = useState<{ key: number; productId: number | null; quantity: number | null }[]>(
-    start.map((l, key) => ({ key, ...l })),
-  );
+  const start: Line[] = initial.length > 0 ? initial : [{ productId: null, quantity: 1 }];
+  const [lines, setLines] = useState<(Line & { key: number })[]>(start.map((l, key) => ({ key, ...l })));
   const nextKey = useRef(start.length);
   const choices = products.map((p) => ({ id: p.id, name: `${p.name} (${p.unit})`, aliases: p.aliases }));
   const add = () => {
@@ -81,9 +80,16 @@ function RecipeLines({
                   products={choices}
                   value={line.productId}
                   onChange={(productId) =>
-                    setLines((all) => all.map((l) => (l.key === line.key ? { ...l, productId } : l)))
+                    setLines((all) =>
+                      all.map((l) => (l.key === line.key ? { ...l, productId, archived: undefined } : l)),
+                    )
                   }
                 />
+                {line.archived && (
+                  <p className="small minus" style={{ margin: "4px 0 0" }}>
+                    {line.archived} est archivée : choisis une autre marchandise, ou retire la ligne.
+                  </p>
+                )}
               </div>
               <div className="field">
                 <label htmlFor={`${id}-quantity`}>Quantité</label>
@@ -185,10 +191,13 @@ export function StartFabricationForm({
   recipeId,
   name,
   possible,
+  archived,
 }: {
   recipeId: number;
   name: string;
   possible: number;
+  /** An archived merchandise of the recipe, which keeps it from being made. */
+  archived?: string;
 }) {
   const [state, action, pending] = useActionState<RecipeFormState, FormData>(startFabrication, null);
   const id = `times-${recipeId}`;
@@ -213,7 +222,11 @@ export function StartFabricationForm({
       </button>
       <Status state={state} />
       {possible === 0 && !state && (
-        <p className="small muted recipe-start-note">Pas assez de ressources en stock pour l&apos;instant.</p>
+        <p className="small muted recipe-start-note">
+          {archived
+            ? `${archived} est archivée : modifie la recette pour la remplacer.`
+            : "Pas assez de ressources en stock pour l'instant."}
+        </p>
       )}
     </form>
   );

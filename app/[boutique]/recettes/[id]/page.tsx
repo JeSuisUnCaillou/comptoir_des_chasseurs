@@ -14,8 +14,11 @@ export default async function EditRecipe({ params }: { params: Promise<{ id: str
   if (!Number.isInteger(id)) notFound();
   const [recipe, products] = await Promise.all([recipeOf(member.shopId, id), activeProducts(member.shopId)]);
   if (!recipe) notFound();
-  const pick = (lines: { productId: number; quantity: number }[]) =>
-    lines.map(({ productId, quantity }) => ({ productId, quantity }));
+  // An archived merchandise is not among the choices: its line starts empty, naming it.
+  const pick = (lines: { productId: number; quantity: number; productName: string; archived: boolean }[]) =>
+    lines.map(({ productId, quantity, productName, archived }) =>
+      archived ? { productId: null, quantity, archived: productName } : { productId, quantity },
+    );
   return (
     <>
       <PageHead title={recipe.name}>

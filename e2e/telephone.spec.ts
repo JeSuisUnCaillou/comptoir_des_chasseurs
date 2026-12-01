@@ -444,6 +444,10 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     [[product, 999_999]],
     { startedBy: GERANT.username, times: 3 },
   );
+  // A recipe whose resource has since been archived: its card, and its line waiting for another merchandise.
+  const archived = uniqueName("Corne de mammouth laineux des toundras de Blancherive, archivée");
+  await createProduct(archived, { unit: "corne", category: "Autres ressources", archived: true });
+  const archivedRecipeId = await createRecipe([[archived, 4]], [[product, 1]]);
   const pages = [
     COMPTOIR,
     `${COMPTOIR}/carte/${mapId}`,
@@ -470,6 +474,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/recettes`,
     `${COMPTOIR}/recettes/nouvelle`,
     `${COMPTOIR}/recettes/${recipeId}`,
+    `${COMPTOIR}/recettes/${archivedRecipeId}`,
     "/membres",
     "/boutiques",
     "/mot-de-passe",
