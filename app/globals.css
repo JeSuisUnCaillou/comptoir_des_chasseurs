@@ -3631,3 +3631,14 @@ button.count-read[aria-expanded="true"] .count-chevron {
     margin-top: 10px;
   }
 }
+
+/* The end of the week: its date and hour field wraps above the button on a narrow screen. */
+.week-end-form {
+  flex-wrap: wrap;
+}
+
+.week-end-at {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

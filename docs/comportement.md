@@ -188,6 +188,11 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   confirmation) : les ventes, les rachats, leur solde et la variation de la
   trésorerie repartent de zéro. La caisse, les totaux et le registre ne
   changent pas. Le cadre dit qui a déclaré la dernière et quand.
+  - Un champ date et heure (heure de Paris) la déclare dans le passé, par
+    exemple pour un oubli du dimanche soir : les chiffres comptent les
+    écritures d'après cette date. Vide, elle est déclarée maintenant. Une
+    date dans le futur est refusée, comme une date qui ne suit pas la fin de
+    semaine précédente.
 - Les boutons : Mouvement de caisse, Mouvement de stock, puis, mis en avant à
   droite, Nouvel achat et Nouvelle vente.
 - Sous la caisse, les contrats en cours, en cartes comme sur la page

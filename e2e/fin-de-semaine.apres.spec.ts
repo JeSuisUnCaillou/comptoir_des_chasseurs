@@ -108,3 +108,75 @@ test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, l
   // Other tests' lines of the last days now count too: only the words are sure.
   await expect(employee.getByTestId("tresorerie-semaine")).toHaveText(/ septims? depuis 3 jours$/);
 });
+
+/** The Paris wall clock `days` days from now, as the date and hour field takes it. */
+function parisField(days: number) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Paris",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(new Date(Date.now() + days * 86_400_000))
+      .map((part) => [part.type, part.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+test("un gérant déclare la fin de semaine à une date et une heure passées", async ({ page, browser }) => {
+  await noWeekEnd();
+  const { username } = await newEmployeePage(browser, "brelyna");
+  await loginAsGerant(page);
+  page.on("dialog", (dialog) => dialog.accept());
+  const field = page.getByLabel("Le (vide : maintenant)");
+  const declare = page.getByRole("button", { name: "Déclarer la fin de semaine" });
+
+  // Not in the future.
+  await field.fill(parisField(1));
+  await declare.click();
+  await expect(page.getByRole("alert").filter({ hasText: "dans le futur" })).toHaveText(
+    "La fin de semaine ne peut pas être dans le futur.",
+  );
+  await expect(page.getByTestId("fin-de-semaine")).toContainText("aucune fin de semaine");
+
+  // Ten days ago: the tiles count from then, and say so.
+  const tenDaysAgo = parisField(-10);
+  await field.fill(tenDaysAgo);
+  await declare.click();
+  await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
+  const [day, hour] = tenDaysAgo.split("T");
+  const written = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`),
+  );
+  await expect(page.getByTestId("fin-de-semaine")).toHaveText(
+    `Depuis la fin de semaine déclarée par ${GERANT.name} le ${written} à ${hour}.`,
+  );
+  // ±1 across a change of summer time.
+  await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText(/^Ventes depuis (9|10|11) jours$/);
+
+  // A line written after that date counts in the week; one written before, in the totals only.
+  const amount = async () =>
+    Number(((await page.getByTestId("total-ventes").locator(".stat-value").textContent()) ?? "").replace(/\D/g, ""));
+  const before = await amount();
+  await createTransactions(username, 1, { amount: 7, at: "now() - interval '9 days'" });
+  await createTransactions(username, 1, { amount: 1_000, at: "now() - interval '11 days'" });
+  await page.reload();
+  await expect.poll(amount).toBe(before + 7);
+
+  // Not before the previous end of the week.
+  await field.fill(parisField(-11));
+  await declare.click();
+  await expect(page.getByRole("alert").filter({ hasText: "doit suivre" })).toContainText(
+    "La fin de semaine doit suivre la précédente, du ",
+  );
+  await expect(page.getByTestId("fin-de-semaine")).toContainText(`le ${written} à ${hour}.`);
+
+  // Left empty, the end of the week is now, as before.
+  await field.fill("");
+  await declare.click();
+  await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText("Ventes depuis aujourd'hui");
+});

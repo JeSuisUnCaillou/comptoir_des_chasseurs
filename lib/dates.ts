@@ -66,3 +66,29 @@ const longDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long"
 export function formatDay(day: string) {
   return longDay.format(new Date(`${day}T12:00:00Z`));
 }
+
+const parisParts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Paris",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The Paris wall clock of an instant, as a datetime field writes it: "YYYY-MM-DDTHH:MM". */
+export function parisDateTimeValue(at: Date) {
+  const p = Object.fromEntries(parisParts.formatToParts(at).map((part) => [part.type, part.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** The instant a "YYYY-MM-DDTHH:MM" datetime field stands for in Paris; undefined when it is none. */
+export function parisDateTime(raw: string): Date | undefined {
+  const wall = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw) ? Date.parse(`${raw}:00Z`) : NaN;
+  if (Number.isNaN(wall) || !new Date(wall).toISOString().startsWith(raw)) return undefined;
+  // Paris is UTC+1 or UTC+2: guess, then correct with the offset at the guess.
+  const offset = (t: number) => Date.parse(`${parisDateTimeValue(new Date(t))}:00Z`) - t;
+  const guess = wall - offset(wall);
+  return new Date(wall - offset(guess));
+}
