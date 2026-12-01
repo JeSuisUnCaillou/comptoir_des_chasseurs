@@ -20,9 +20,19 @@ export function canMake(inputs: { quantity: number; stock: number }[]) {
   return Math.min(...inputs.map((l) => Math.floor(l.stock / l.quantity)));
 }
 
+/** What a fabrication is called: « Armure de cuir × 3 », the name alone for once. */
+export function fabricationTitle(name: string, times: number) {
+  return `${name}${times > 1 ? ` × ${times}` : ""}`;
+}
+
 /** The reason of a fabrication's stock movements: « Fabrication : Armure de cuir × 3 ». */
 export function fabricationReason(name: string, times: number) {
-  return `Fabrication : ${name}${times > 1 ? ` × ${times}` : ""}`;
+  return `Fabrication : ${fabricationTitle(name, times)}`;
+}
+
+/** Whether a fabrication may make its recipe that many times. */
+export function isFabricationTimes(times: number) {
+  return Number.isInteger(times) && times >= 1 && times <= FABRICATION_TIMES_MAX;
 }
 
 /**

@@ -7,7 +7,13 @@ import { MAX_QUANTITY } from "@/lib/forms";
 import { canActOn } from "@/lib/policies";
 import { activeIn } from "@/lib/products";
 import { moveStock, shiftStock } from "@/lib/stock";
-import { canMake, fabricationReason, type RecipeLine } from "@/lib/recipe-rules";
+import {
+  FABRICATION_TIMES_MAX,
+  canMake,
+  fabricationReason,
+  isFabricationTimes,
+  type RecipeLine,
+} from "@/lib/recipe-rules";
 
 /**
  * The shop's recipes, and its fabrications: a recipe made some times, whose
@@ -135,6 +141,9 @@ export async function deleteRecipe(shopId: number, id: number) {
  * the products it is to make. Every member may. Returns its id.
  */
 export async function startFabrication(member: Actor, recipeId: number, times: number) {
+  if (!isFabricationTimes(times)) {
+    throw new UserError(`Le nombre de fois doit être un nombre entier entre 1 et ${FABRICATION_TIMES_MAX}.`);
+  }
   const recipe = await recipeOf(member.shopId, recipeId);
   if (!recipe) throw new UserError("Cette recette n'existe plus.");
   for (const line of [...recipe.inputs, ...recipe.outputs]) {
@@ -162,15 +171,13 @@ export async function startFabrication(member: Actor, recipeId: number, times: n
         );
       }
     }
-    await tx
-      .insert(schema.fabricationProducts)
-      .values(
-        recipe.outputs.map((l) => ({
-          fabricationId: fabrication.id,
-          productId: l.productId,
-          quantity: l.quantity * times,
-        })),
-      );
+    await tx.insert(schema.fabricationProducts).values(
+      recipe.outputs.map((l) => ({
+        fabricationId: fabrication.id,
+        productId: l.productId,
+        quantity: l.quantity * times,
+      })),
+    );
     return fabrication.id;
   });
 }
@@ -189,7 +196,6 @@ export async function fabricationsUnderWay(shopId: number, memberId?: number) {
       memberId: f.memberId,
       member: schema.members.name,
       createdAt: f.createdAt,
-      recipeId: f.recipeId,
     })
     .from(f)
     .innerJoin(schema.members, eq(schema.members.id, f.memberId))

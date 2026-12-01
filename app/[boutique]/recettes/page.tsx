@@ -7,6 +7,7 @@ import { param } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
 import { canActOn } from "@/lib/policies";
 import { formatNumber, plural } from "@/lib/pricing";
+import { fabricationTitle } from "@/lib/recipe-rules";
 import { fabricationsUnderWay, shopRecipes } from "@/lib/recipes";
 
 type Search = Record<"recette" | "fabrication", string | string[] | undefined>;
@@ -85,7 +86,7 @@ export default async function Recettes({ searchParams }: { searchParams: Promise
           </div>
           <div className="contract-grid">
             {underWay.map((f) => {
-              const title = `${f.name}${f.times > 1 ? ` × ${f.times}` : ""}`;
+              const title = fabricationTitle(f.name, f.times);
               return (
                 <article key={f.id} className="contract-card" aria-label={`Fabrication ${title}`}>
                   <div className="contract-card-head">

@@ -8,6 +8,7 @@ import { requireMember } from "@/lib/auth/session";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
 import { formatNumber, septims } from "@/lib/pricing";
+import { fabricationTitle } from "@/lib/recipe-rules";
 import { fabricationsUnderWay } from "@/lib/recipes";
 import {
   pendingTotals,
@@ -118,10 +119,7 @@ export default async function ARegler({ searchParams }: { searchParams: Promise<
               return (
                 <li key={f.id} className="deposit-item" data-testid={`fabrication-${f.id}`}>
                   <span>
-                    <strong>
-                      {f.name}
-                      {f.times > 1 ? ` × ${f.times}` : ""}
-                    </strong>
+                    <strong>{fabricationTitle(f.name, f.times)}</strong>
                     <span className="small muted">
                       Lancée le {dateTime.format(f.createdAt)} · à poser : {made}
                     </span>

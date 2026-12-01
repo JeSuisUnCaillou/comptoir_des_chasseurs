@@ -6,7 +6,7 @@ import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
 import { optionalId, text } from "@/lib/forms";
 import { shopPath } from "@/lib/paths";
-import { FABRICATION_TIMES_MAX, RECIPE_NAME_MAX, recipeLines } from "@/lib/recipe-rules";
+import { RECIPE_NAME_MAX, recipeLines } from "@/lib/recipe-rules";
 import {
   cancelFabrication as cancel,
   deleteRecipe as remove,
@@ -49,9 +49,7 @@ export async function startFabrication(_prev: RecipeFormState, formData: FormDat
   const recipeId = optionalId(formData, "recipeId");
   const times = Number(formData.get("times"));
   if (!recipeId) return { ok: false, message: "Recette inconnue." };
-  if (!Number.isInteger(times) || times < 1 || times > FABRICATION_TIMES_MAX) {
-    return { ok: false, message: `Le nombre de fois doit être un nombre entier entre 1 et ${FABRICATION_TIMES_MAX}.` };
-  }
+  // The service says how many times it accepts.
   const result = await attempt(() => start(member, recipeId, times));
   if (!result.ok) return result;
   revalidateShop();
