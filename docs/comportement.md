@@ -509,9 +509,13 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   - un clic sur la carte y pose un nouveau point et ouvre une petite fiche
     par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
     celle du filtre quand une seule créature y est cochée, sinon celle du
-    dernier point ajouté ; le curseur est
-    alors dans le nombre, sinon dans le nom, et Entrée l'ajoute. La créature
-    se choisit en tapant une partie de son nom, comme une marchandise. Un
+    dernier point ajouté ; sans elles, le champ est vide et dit
+    « Sélectionner une créature » (« Sans créature » reste dans
+    sa liste ; Caillou, 2026-12-01). Le curseur est dans « Créature ou lieu », ce
+    qu'on choisit en premier (Caillou, 2026-12-01) : la créature se choisit
+    en tapant une partie de son nom, comme une marchandise, puis le curseur
+    passe au nombre (au nom sans créature) et Entrée l'ajoute ; Tab garde la
+    créature proposée et passe au nombre. Un
     autre clic, ou le glisser, déplace le point avant de l'ajouter ;
   - **glisser un point le déplace et l'enregistre aussitôt**, sans ouvrir sa
     fiche (« … est déplacé. ») ;
