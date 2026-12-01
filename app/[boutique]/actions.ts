@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidateShop } from "./revalidate";
 import { requireMember } from "@/lib/auth/session";
+import { parisDateTime } from "@/lib/dates";
 import { attempt } from "@/lib/errors";
 import { shopPath } from "@/lib/paths";
 import { endShopSetup, recordOpeningTill } from "@/lib/shop-setup";
@@ -10,10 +11,13 @@ import { declareWeekEnd as declare } from "@/lib/week-ends";
 
 export type WeekEndState = { ok: boolean; message: string } | null;
 
-/** Ends the shop's week: the Grand livre's tiles start again from zero. A gérant only. */
-export async function declareWeekEnd(_prev: WeekEndState): Promise<WeekEndState> {
+/** Ends the shop's week, now or at the past date and hour asked: the Grand livre's tiles start again from zero. A gérant only. */
+export async function declareWeekEnd(_prev: WeekEndState, formData: FormData): Promise<WeekEndState> {
   const member = await requireMember();
-  const result = await attempt(() => declare(member));
+  const raw = String(formData.get("at") ?? "");
+  const at = raw === "" ? undefined : parisDateTime(raw);
+  if (raw !== "" && !at) return { ok: false, message: "La date et l'heure ne sont pas valides." };
+  const result = await attempt(() => declare(member, at));
   if (!result.ok) return { ok: false, message: result.message };
   revalidateShop();
   return { ok: true, message: "La fin de semaine est déclarée : les chiffres repartent de zéro." };

@@ -12,15 +12,9 @@ import { canActOn, isGerant } from "@/lib/policies";
 import { shopPath } from "@/lib/paths";
 import { announcementList } from "@/lib/announcements";
 import { openContracts } from "@/lib/contracts";
-import { parisToday } from "@/lib/dates";
+import { formatParisMinute, parisToday } from "@/lib/dates";
 import { registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
-
-const weekEndDate = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "full",
-  timeStyle: "short",
-  timeZone: "Europe/Paris",
-});
 
 export default async function GrandLivre() {
   const member = await requireMember();
@@ -63,7 +57,7 @@ export default async function GrandLivre() {
         <div className="week-end">
           <p className="small muted" data-testid="fin-de-semaine">
             {till.weekEnd
-              ? `Depuis la fin de semaine déclarée par ${till.weekEnd.by} le ${weekEndDate.format(till.weekEnd.declaredAt)}.`
+              ? `Depuis la fin de semaine déclarée par ${till.weekEnd.by} le ${formatParisMinute(till.weekEnd.declaredAt)}.`
               : "Depuis l'ouverture : aucune fin de semaine n'a encore été déclarée."}
           </p>
           {isGerant(member) && <WeekEndButton />}

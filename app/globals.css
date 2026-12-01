@@ -3631,3 +3631,49 @@ button.count-read[aria-expanded="true"] .count-chevron {
     margin-top: 10px;
   }
 }
+
+/* The end of the week's button, with what it said once done. */
+.week-end-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A window over the page (the end of the week's date). */
+.modal {
+  width: min(440px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.modal h2 {
+  margin: 0 0 8px;
+}
+
+.modal p {
+  margin: 0 0 14px;
+}
+
+.modal input {
+  width: 100%;
+}
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Its buttons keep their own width, side by side, stacked only when they lack room. */
+.modal-actions .btn-primary {
+  width: auto;
+}

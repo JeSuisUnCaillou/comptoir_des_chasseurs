@@ -431,6 +431,8 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await editing.getByLabel("Créature ou lieu", { exact: true }).fill("mine");
   await editing.getByRole("option", { name: "Mine", exact: true }).click();
   await editing.getByRole("button", { name: "Enregistrer" }).click();
+  // Saved before the reload, which would otherwise cut it short.
+  await expect(page.getByRole("status").filter({ hasText: "Point enregistré." })).toBeVisible();
   await page.reload();
   await expectMapDrawn(page, 1600);
   await unlock(page);

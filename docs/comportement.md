@@ -184,10 +184,17 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   - les ventes ;
   - les rachats ;
   - le solde ventes − rachats.
-- **Déclarer la fin de semaine** (gérant, en bas du cadre de la caisse, après
-  confirmation) : les ventes, les rachats, leur solde et la variation de la
-  trésorerie repartent de zéro. La caisse, les totaux et le registre ne
-  changent pas. Le cadre dit qui a déclaré la dernière et quand.
+- **Déclarer la fin de semaine** (gérant, en bas du cadre de la caisse) :
+  le bouton ouvre une fenêtre qui demande la date et l'heure de la fin de
+  semaine (heure de Paris), préremplies à maintenant ; « Annuler » la ferme
+  sans rien déclarer, « Confirmer » la déclare. Les ventes, les rachats,
+  leur solde et la variation de la trésorerie repartent de zéro à cette
+  date : ils comptent les écritures inscrites après elle, même si elles
+  l'ont été avant la déclaration (une fin de semaine oubliée le dimanche
+  soir et déclarée le lundi). La caisse, les totaux et le registre ne
+  changent pas. Une date dans le futur est refusée, comme une date qui ne
+  suit pas la fin de semaine précédente ; le refus s'affiche dans la
+  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date.
 - Les boutons : Mouvement de caisse, Mouvement de stock, puis, mis en avant à
   droite, Nouvel achat et Nouvelle vente.
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
