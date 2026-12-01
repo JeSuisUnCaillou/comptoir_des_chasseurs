@@ -276,7 +276,13 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   // A new point starts on its creature, the first thing picked; with none, nothing is counted.
   await clickMap(page, 0.3, 0.4);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
+  // Nothing picked yet: the field says what to pick, « Sans créature » is only in its list.
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("");
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveAttribute(
+    "placeholder",
+    "Sélectionner une créature",
+  );
   await expect(card.getByRole("listbox")).toHaveCount(0);
   await expect(card.getByLabel("Nom du point")).toBeVisible();
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
@@ -388,8 +394,8 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
 
   // The next new point no longer takes the removed creature.
   await clickMap(page, 0.6, 0.6);
-  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("📍 Sans créature");
-  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
+  await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("");
+  await expect(card.getByPlaceholder("Sélectionner une créature")).toBeFocused();
   await expect(card.getByLabel("Nom du point")).toBeVisible();
   await expect(card.getByLabel("Nombre")).toHaveCount(0);
 });

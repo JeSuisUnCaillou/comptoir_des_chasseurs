@@ -58,7 +58,8 @@ function SubjectCombobox({
 }: {
   id: string;
   creatures: Creature[];
-  value: string;
+  /** null: nothing picked yet, the field shows what to do. */
+  value: string | null;
   onChange: (value: string) => void;
 }) {
   const choices = useMemo(
@@ -73,7 +74,7 @@ function SubjectCombobox({
     ],
     [creatures],
   );
-  const place = placeOfValue(value)?.key ?? "";
+  const place = placeOfValue(value ?? "")?.key ?? "";
   return (
     <>
       <Combobox
@@ -84,10 +85,11 @@ function SubjectCombobox({
         listLabel="Créatures et lieux"
         emptyText="Aucune créature ni aucun lieu ne correspond."
         strayText="Choisis une créature ou un lieu de la liste."
+        placeholder="Sélectionner une créature"
         value={value}
         onChange={(key) => onChange(key)}
       />
-      <input type="hidden" name="creature" value={place ? "" : value} />
+      <input type="hidden" name="creature" value={place ? "" : (value ?? "")} />
       <input type="hidden" name="place" value={place} />
     </>
   );
@@ -473,8 +475,12 @@ function PointFields({
   focusSubject?: boolean;
 }) {
   const known = placeOf(place);
-  const [subject, setSubject] = useState(known ? placeValue(known) : creature);
-  const counted = subject !== "" && !placeOfValue(subject);
+  // A new point with no creature to take has nothing picked: the field says what to pick,
+  // where a point saved without one shows « Sans créature ».
+  const [subject, setSubject] = useState<string | null>(
+    known ? placeValue(known) : creature || (focusSubject ? null : ""),
+  );
+  const counted = !!subject && !placeOfValue(subject);
   // Set when a creature or place is picked: the field to type in takes the focus once drawn.
   const picked = useRef(false);
   useEffect(() => {
