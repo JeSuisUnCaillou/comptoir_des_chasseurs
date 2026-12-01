@@ -3219,6 +3219,85 @@ button.count-read[aria-expanded="true"] .count-chevron {
   align-items: flex-start;
 }
 
+/* Recettes: a recipe's resources and products, and its fabrications under way. */
+.recipe-side {
+  border: none;
+  padding: 0;
+  margin: 0 0 20px;
+  min-width: 0;
+}
+
+.recipe-side legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--gold-strong);
+  font-weight: 700;
+}
+
+.recipe-step {
+  margin: 14px 0 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* « Combien de fois » and its button on one line, wrapping on a phone. */
+.recipe-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+.recipe-start .field {
+  margin: 0;
+  width: 140px;
+}
+
+.recipe-start > p {
+  flex-basis: 100%;
+}
+
+.recipe-made {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.recipe-made label {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.recipe-made-qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.recipe-made-qty input {
+  width: 110px;
+}
+
+.contract-card form + .recipe-cancel,
+.recipe-cancel {
+  margin-top: 12px;
+}
+
+.recipe-finish > .btn {
+  margin-top: 12px;
+}
+
+/* On a card, a button keeps its own size, next to what it changes. */
+.recipe-start .btn-primary,
+.recipe-finish .btn-primary {
+  width: auto;
+}
+
 /* Carte: the shop's maps, their pins, and the card over the map that edits a point. */
 .map-tabs {
   display: flex;

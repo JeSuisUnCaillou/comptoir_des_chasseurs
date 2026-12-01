@@ -62,7 +62,7 @@ export function movementEntryKey() {
 export function movementStateColumns() {
   const m = schema.stockMovements;
   const items = (cancelled: boolean) =>
-    sql<string>`case when ${m.transactionId} is null then coalesce((
+    sql<string>`case when ${m.transactionId} is null and ${m.fabricationId} is null then coalesce((
       select string_agg(abs(s.delta) || ' × ' || sp.name, E'\n' order by s.id)
       from stock_movements s join products sp on sp.id = s.product_id
       where s.transaction_id is null and s.member_id = ${m.memberId} and s.created_at = ${m.createdAt}
@@ -92,6 +92,7 @@ export async function recentMovements(
       memberId: schema.stockMovements.memberId,
       productId: schema.stockMovements.productId,
       transactionId: schema.stockMovements.transactionId,
+      fabricationId: schema.stockMovements.fabricationId,
       cancelledAt: schema.stockMovements.cancelledAt,
       cancelledBy: canceller.name,
       editedBy: editor.name,
@@ -128,7 +129,7 @@ export async function moveStock(
   memberId: number,
   reason: string,
   transactionId: number | null = null,
-  { clamp = false }: { clamp?: boolean } = {},
+  { clamp = false, fabricationId = null }: { clamp?: boolean; fabricationId?: number | null } = {},
 ): Promise<MoveResult> {
   if (clamp && delta < 0) {
     const [locked] = await tx
@@ -153,7 +154,7 @@ export async function moveStock(
   if (!updated) return { ok: false, error: "Stock insuffisant pour cette sortie." };
   const [movement] = await tx
     .insert(schema.stockMovements)
-    .values({ shopId, productId, delta, stockAfter: updated.stock, memberId, reason, transactionId })
+    .values({ shopId, productId, delta, stockAfter: updated.stock, memberId, reason, transactionId, fabricationId })
     .returning({ id: schema.stockMovements.id });
   return { ok: true, stock: updated.stock, id: movement.id };
 }
@@ -226,11 +227,15 @@ export async function createStocked(
   }
 }
 
-/** The movements by hand written together with movement `id`: one Mouvement de stock. */
+/**
+ * The movements by hand written together with movement `id`: one Mouvement de
+ * stock. A fabrication's movements are not by hand: they change with it.
+ */
 function sameMovementEntryAs(id: number) {
   const m = schema.stockMovements;
-  return sql`${m.transactionId} is null and (${m.memberId}, ${m.createdAt}) = (
-    select s.member_id, s.created_at from stock_movements s where s.id = ${id} and s.transaction_id is null)`;
+  return sql`${m.transactionId} is null and ${m.fabricationId} is null and (${m.memberId}, ${m.createdAt}) = (
+    select s.member_id, s.created_at from stock_movements s
+    where s.id = ${id} and s.transaction_id is null and s.fabrication_id is null)`;
 }
 
 /**
@@ -265,7 +270,7 @@ type HandMovement = typeof schema.stockMovements.$inferSelect;
  * change of a movement already written. Refuses to go below zero, saying what
  * is left.
  */
-async function shiftStock(tx: Tx, shopId: number, productId: number, delta: number) {
+export async function shiftStock(tx: Tx, shopId: number, productId: number, delta: number) {
   const p = schema.products;
   const [product] = await tx
     .select({ stock: p.stock, name: p.name })
@@ -288,6 +293,7 @@ async function lockMovements(tx: Tx, member: Actor, id: number, whole: boolean, 
       and(
         eq(m.shopId, member.shopId),
         isNull(m.transactionId),
+        isNull(m.fabricationId),
         whole ? sameMovementEntryAs(id) : eq(m.id, id),
         cancelled ? isNotNull(m.cancelledAt) : isNull(m.cancelledAt),
       ),

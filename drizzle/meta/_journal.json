@@ -302,6 +302,20 @@
       "when": 1796050011625,
       "tag": "0042_rls-tables-publiques",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796143106695,
+      "tag": "0043_recettes-fabrication",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796146743810,
+      "tag": "0044_recette-sans-nom",
+      "breakpoints": true
     }
   ]
 }

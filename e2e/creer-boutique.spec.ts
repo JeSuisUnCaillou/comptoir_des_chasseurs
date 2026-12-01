@@ -275,6 +275,15 @@ test("un gérant supprime sa boutique, avec tout ce qu'elle contient", async ({ 
     await sql`insert into shop_invitations (token, shop_id, created_by) values (${uniqueName("jeton")}, ${shopId}, ${memberId})`;
     const [map] = await sql`insert into shop_maps (shop_id, content_type, data, width, height) values (${shopId}, 'image/jpeg', ${Buffer.from([0xff, 0xd8, 0xff])}, 1, 1) returning id`;
     await sql`insert into map_points (shop_id, map_id, name, x, y, member_id) values (${shopId}, ${map.id}, 'Repaire', 0.5, 0.5, ${memberId})`;
+    // A recipe, and a fabrication of it under way that took a resource.
+    const [recipe] = await sql`insert into recipes (shop_id, member_id) values (${shopId}, ${memberId}) returning id`;
+    await sql`insert into recipe_lines (recipe_id, product_id, quantity, output) values (${recipe.id}, ${productId}, 1, false), (${recipe.id}, ${productId}, 1, true)`;
+    const [fabrication] = await sql`
+      insert into fabrications (shop_id, recipe_id, name, times, member_id) values (${shopId}, ${recipe.id}, 'Hydromel épicé', 1, ${memberId}) returning id`;
+    await sql`insert into fabrication_products (fabrication_id, product_id, quantity) values (${fabrication.id}, ${productId}, 1)`;
+    await sql`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, fabrication_id)
+      values (${shopId}, ${productId}, -1, 1, ${memberId}, 'Fabrication : Hydromel épicé', ${fabrication.id})`;
   } finally {
     await sql.end();
   }

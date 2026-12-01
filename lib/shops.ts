@@ -152,7 +152,11 @@ export async function deleteShop(gerant: Pick<Member, "id" | "superAdmin">, shop
     // Contract lines go with their contract (on delete cascade).
     await tx.delete(schema.contracts).where(of(schema.contracts));
     await tx.delete(schema.suppliers).where(of(schema.suppliers));
+    // Recipe lines go with their recipe, a fabrication's products with it
+    // (on delete cascade); its stock movements first, which name it.
+    await tx.delete(schema.recipes).where(of(schema.recipes));
     await tx.delete(schema.stockMovements).where(of(schema.stockMovements));
+    await tx.delete(schema.fabrications).where(of(schema.fabrications));
     await tx.delete(schema.transactions).where(of(schema.transactions));
     await tx.delete(schema.productAliases).where(of(schema.productAliases));
     await tx.delete(schema.products).where(of(schema.products));

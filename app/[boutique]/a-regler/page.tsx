@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DepositButton } from "@/components/deposit-button";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
@@ -7,6 +8,8 @@ import { requireMember } from "@/lib/auth/session";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
 import { formatNumber, septims } from "@/lib/pricing";
+import { fabricationTitle } from "@/lib/recipe-rules";
+import { fabricationsUnderWay } from "@/lib/recipes";
 import {
   pendingTotals,
   registerCount,
@@ -22,7 +25,8 @@ const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyl
 
 /**
  * What the member signed in still has to settle: their entries whose septims
- * are not in the till yet, and their purchases to put in the chest.
+ * are not in the till yet, their purchases to put in the chest, and their
+ * fabrications whose products are still to lay in the stock.
  */
 export default async function ARegler({ searchParams }: { searchParams: Promise<Search> }) {
   const member = await requireMember();
@@ -30,11 +34,12 @@ export default async function ARegler({ searchParams }: { searchParams: Promise<
   const page = pageParam(param((await searchParams).page));
   // Their lines waiting for the till, cancelled ones left out: nothing to settle there.
   const filter: RegisterFilter = { memberId: member.id, tillPending: true, live: true };
-  const [entries, total, waiting, toDeposit] = await Promise.all([
+  const [entries, total, waiting, toDeposit, fabrications] = await Promise.all([
     registerEntries(member.shopId, filter, { limit: PAGE_SIZE, offset: offsetOf(page) }),
     registerCount(member.shopId, filter),
     pendingTotals(member.shopId, filter),
     stockReminders(member.shopId, member.id),
+    fabricationsUnderWay(member.shopId, member.id),
   ]);
   const { deposit, take } = toSettle(waiting);
   // « Tout régler » sits in the card of the side the net falls on.
@@ -96,6 +101,32 @@ export default async function ARegler({ searchParams }: { searchParams: Promise<
                     </span>
                   </span>
                   <DepositButton id={r.id} what={what} />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+      <section className="panel" aria-labelledby="fabrications">
+        <div className="eyebrow">Ressources prises</div>
+        <h2 id="fabrications">Mes fabrications en cours</h2>
+        {fabrications.length === 0 ? (
+          <p className="muted">Aucune fabrication en cours.</p>
+        ) : (
+          <ul className="deposit-list">
+            {fabrications.map((f) => {
+              const made = f.products.map((p) => `${formatNumber(p.quantity)} × ${p.productName}`).join(", ");
+              return (
+                <li key={f.id} className="deposit-item" data-testid={`fabrication-${f.id}`}>
+                  <span>
+                    <strong>{fabricationTitle(f.name, f.times)}</strong>
+                    <span className="small muted">
+                      Lancée le {dateTime.format(f.createdAt)} · à poser : {made}
+                    </span>
+                  </span>
+                  <Link className="btn btn-small" href={shopPath(member.shop.slug, "/recettes")}>
+                    Poser dans l&apos;inventaire
+                  </Link>
                 </li>
               );
             })}

@@ -278,6 +278,9 @@ export const stockMovements = pgTable("stock_movements", {
   // Who last changed its quantity, by hand, after it was written.
   editedAt: timestamp("edited_at", { withTimezone: true }),
   editedBy: integer("edited_by").references(() => members.id),
+  // The fabrication that took (its resources) or laid (its products) these
+  // units. Not a movement by hand: it changes with its fabrication only.
+  fabricationId: integer("fabrication_id").references(() => fabrications.id),
 }).enableRLS();
 
 /**
@@ -608,3 +611,85 @@ export const mapPoints = pgTable(
 ).enableRLS();
 
 export type MapPoint = typeof mapPoints.$inferSelect;
+
+/**
+ * A recipe of the shop: merchandises it takes (its resources) and the ones
+ * it makes (its products), for one fabrication. Every member writes them.
+ * It has no name of its own: it goes by its first product.
+ */
+export const recipes = pgTable("recipes", {
+  id: serial("id").primaryKey(),
+  shopId: shopColumn(),
+  memberId: integer("member_id")
+    .notNull()
+    .references(() => members.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
+
+/** How much of a merchandise a recipe takes (`output` false) or makes (`output` true). */
+export const recipeLines = pgTable(
+  "recipe_lines",
+  {
+    id: serial("id").primaryKey(),
+    recipeId: integer("recipe_id")
+      .notNull()
+      .references(() => recipes.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    quantity: integer("quantity").notNull(),
+    output: boolean("output").notNull(),
+  },
+  (t) => [
+    uniqueIndex("recipe_lines_recipe_product_idx").on(t.recipeId, t.output, t.productId),
+    check("recipe_lines_quantity_positive", sql`${t.quantity} > 0`),
+  ],
+).enableRLS();
+
+/**
+ * A recipe made `times` times by a member, in two steps: its resources left
+ * the stock when it started; its products enter it when it is finished. In
+ * between it is under way. Cancelling it while under way puts its resources
+ * back. Its name and products are kept, so changing or deleting the recipe
+ * leaves it as it was started.
+ */
+export const fabrications = pgTable(
+  "fabrications",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    recipeId: integer("recipe_id").references(() => recipes.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    times: integer("times").notNull(),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    finishedBy: integer("finished_by").references(() => members.id),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledBy: integer("cancelled_by").references(() => members.id),
+  },
+  (t) => [
+    index("fabrications_shop_idx").on(t.shopId, t.finishedAt),
+    check("fabrications_times_positive", sql`${t.times} > 0`),
+  ],
+).enableRLS();
+
+/** The products a fabrication is to make, as its recipe said when it started (all its times). */
+export const fabricationProducts = pgTable(
+  "fabrication_products",
+  {
+    fabricationId: integer("fabrication_id")
+      .notNull()
+      .references(() => fabrications.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.fabricationId, t.productId] }),
+    check("fabrication_products_quantity_positive", sql`${t.quantity} > 0`),
+  ],
+).enableRLS();

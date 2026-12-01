@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 // Fills a fresh preview database so it can be tried right away: Caillou's
-// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, points on the map and
+// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, a recipe, points on the map and
 // purchases and sales of several lines, some waiting for the till. Runs on preview builds
 // only, after the migrations, and only adds what is missing (it never
 // overwrites anything).
@@ -80,6 +80,14 @@ const CONTRACT = {
     ["Venaison", 60],
     ["Loup", 8],
   ],
+};
+// A recipe of the comptoir, to try its two steps: [product name, quantity] taken, then made.
+const RECIPE = {
+  inputs: [
+    ["Cuir", 2],
+    ["Flèches d'acier", 20],
+  ],
+  outputs: [["Kit débutant", 1]],
 };
 const SAMPLE_NOTE = "Exemple d'écriture groupée (preview)";
 const CASH_NOTE = "Exemple de mouvement de caisse pas encore en caisse (preview)";
@@ -254,6 +262,21 @@ try {
           select ${contract.id}, id, ${quantity} from products where shop_id = 1 and name = ${product}`;
       }
       console.log("Contrat d'exemple ajouté.");
+    }
+
+    // Again on each build once the comptoir has no recipe (all deleted).
+    const [{ recipes }] = await tx`select count(*)::int as recipes from recipes where shop_id = 1`;
+    if (recipes === 0) {
+      const [recipe] = await tx`
+        insert into recipes (shop_id, member_id) values (1, ${memberId}) returning id`;
+      for (const [output, lines] of [[false, RECIPE.inputs], [true, RECIPE.outputs]]) {
+        for (const [product, quantity] of lines) {
+          await tx`
+            insert into recipe_lines (recipe_id, product_id, quantity, output)
+            select ${recipe.id}, id, ${quantity}, ${output} from products where shop_id = 1 and name = ${product}`;
+        }
+      }
+      console.log("Recette d'exemple ajoutée.");
     }
 
     // Again on each build once every sample waiting for the till has been settled or cancelled.

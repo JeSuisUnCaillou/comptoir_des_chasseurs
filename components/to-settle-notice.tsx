@@ -5,15 +5,26 @@ import { toSettle, type Till } from "@/lib/register";
 
 /**
  * At the top of every page, for the member signed in: what they still have to
- * settle with the till or the chest, leading to their « À régler » page. Nothing when all is settled.
+ * settle with the till or the chest, and their fabrications under way, leading to their « À régler » page. Nothing when all is settled.
  */
-export function ToSettleNotice({ mine, stock, href }: { mine: Till; stock: number; href: string }) {
+export function ToSettleNotice({
+  mine,
+  stock,
+  fabrications,
+  href,
+}: {
+  mine: Till;
+  stock: number;
+  fabrications: number;
+  href: string;
+}) {
   const { deposit, take } = toSettle(mine);
-  if (deposit + take === 0 && stock === 0) return null;
+  if (deposit + take === 0 && stock === 0 && fabrications === 0) return null;
   const what = [
     deposit > 0 && `${septims(deposit)} à mettre en caisse`,
     take > 0 && `${septims(take)} à sortir de la caisse`,
     stock > 0 && `${stock} marchandise${stock >= 2 ? "s" : ""} à déposer`,
+    fabrications > 0 && `${fabrications} fabrication${fabrications >= 2 ? "s" : ""} en cours`,
   ].filter(Boolean);
   return (
     <Link className="to-settle" href={href} data-testid="a-regler">
