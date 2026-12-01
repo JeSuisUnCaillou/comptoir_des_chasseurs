@@ -858,6 +858,12 @@ touche ni la caisse ni le registre, seulement le stock.
 - **« Annuler la fabrication »**, pour son auteur ou un gérant, tant
   qu'elle est en cours : les ressources reviennent au stock, et ses
   mouvements restent barrés, « Annulée par … ».
+- **Une marchandise archivée** reste dans les recettes qui l'ont, mais les
+  bloque : leur carte dit « Marchandise archivée », sa ligne « Archivée : à
+  remplacer », et « Prendre les ressources » est refusé en la nommant. Dans
+  la recette modifiée, sa ligne arrive vide (les marchandises archivées ne
+  sont pas proposées) avec sa quantité et son nom (« Cuir est archivée :
+  choisis une autre marchandise, ou retire la ligne. »).
 - Une fabrication garde le nom et les produits de sa recette au moment où
   elle a été lancée : modifier ou supprimer la recette ne la change pas.
 - Les mouvements d'une fabrication sont dans l'historique de l'Inventaire et

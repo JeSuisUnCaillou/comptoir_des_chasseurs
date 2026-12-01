@@ -5,13 +5,13 @@ import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
 import { MAX_QUANTITY } from "@/lib/forms";
 import { canActOn } from "@/lib/policies";
-import { activeIn } from "@/lib/products";
 import { moveStock, shiftStock } from "@/lib/stock";
 import {
   FABRICATION_TIMES_MAX,
   canMake,
   fabricationReason,
   isFabricationTimes,
+  archivedMessage,
   recipeName,
   type RecipeLine,
 } from "@/lib/recipe-rules";
@@ -40,6 +40,7 @@ async function linesOf(recipeIds: number[]) {
       productName: p.name,
       unit: p.unit,
       stock: p.stock,
+      archived: p.archived,
     })
     .from(l)
     .innerJoin(p, eq(p.id, l.productId))
@@ -49,12 +50,17 @@ async function linesOf(recipeIds: number[]) {
 
 type Line = Awaited<ReturnType<typeof linesOf>>[number];
 
-/** A recipe with its lines, named after its first product. */
+/**
+ * A recipe with its lines, named after its first product. A recipe with an
+ * archived merchandise cannot be made until it is replaced.
+ */
 function withLines<R extends { id: number }>(recipe: R, lines: Line[]) {
   const own = lines.filter((line) => line.recipeId === recipe.id);
   const inputs = own.filter((line) => !line.output);
   const outputs = own.filter((line) => line.output);
-  return { ...recipe, name: recipeName(outputs), inputs, outputs, possible: canMake(inputs) };
+  const archived = own.filter((line) => line.archived).map((line) => line.productName);
+  const possible = archived.length > 0 ? 0 : canMake(inputs);
+  return { ...recipe, name: recipeName(outputs), inputs, outputs, archived, possible };
 }
 
 /**
@@ -87,14 +93,17 @@ export async function recipeOf(shopId: number, id: number) {
   return withLines(recipe, await linesOf([id]));
 }
 
-/** Refuses a merchandise that is not an active one of the shop. */
+/** Refuses a merchandise that is not an active one of the shop, naming an archived one. */
 async function checkProducts(tx: Tx, shopId: number, lines: RecipeLine[]) {
+  const p = schema.products;
   const ids = [...new Set(lines.map((l) => l.productId))];
   const found = await tx
-    .select({ id: schema.products.id })
-    .from(schema.products)
-    .where(and(inArray(schema.products.id, ids), activeIn(shopId)));
-  if (found.length !== ids.length) throw new UserError("Une des marchandises est inconnue ou archivée.");
+    .select({ name: p.name, archived: p.archived })
+    .from(p)
+    .where(and(inArray(p.id, ids), eq(p.shopId, shopId)));
+  const archived = found.find((product) => product.archived);
+  if (archived) throw new UserError(archivedMessage(archived.name));
+  if (found.length !== ids.length) throw new UserError("Une des marchandises est inconnue.");
 }
 
 /**
@@ -150,6 +159,7 @@ export async function startFabrication(member: Actor, recipeId: number, times: n
   }
   const recipe = await recipeOf(member.shopId, recipeId);
   if (!recipe) throw new UserError("Cette recette n'existe plus.");
+  if (recipe.archived.length > 0) throw new UserError(archivedMessage(recipe.archived[0]));
   for (const line of [...recipe.inputs, ...recipe.outputs]) {
     if (line.quantity * times > MAX_QUANTITY) throw new UserError("C'est trop de fois pour cette recette.");
   }

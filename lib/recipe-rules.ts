@@ -24,6 +24,11 @@ export function canMake(inputs: { quantity: number; stock: number }[]) {
   return Math.min(...inputs.map((l) => Math.floor(l.stock / l.quantity)));
 }
 
+/** Why a recipe holding an archived merchandise is refused. */
+export function archivedMessage(product: string) {
+  return `${product} est archivée : remplace-la dans la recette.`;
+}
+
 /** What a fabrication is called: « Armure de cuir × 3 », the name alone for once. */
 export function fabricationTitle(name: string, times: number) {
   return `${name}${times > 1 ? ` × ${times}` : ""}`;
