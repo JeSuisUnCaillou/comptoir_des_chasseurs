@@ -309,6 +309,13 @@
       "when": 1796143106695,
       "tag": "0043_recettes-fabrication",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796146743810,
+      "tag": "0044_recette-sans-nom",
+      "breakpoints": true
     }
   ]
 }

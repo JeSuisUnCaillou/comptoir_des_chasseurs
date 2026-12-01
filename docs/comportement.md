@@ -831,12 +831,13 @@ Ce que la boutique fabrique, à l'adresse `/<boutique>/recettes`, entre
 Inventaire et Contrats dans le menu. Pas de septims : une fabrication ne
 touche ni la caisse ni le registre, seulement le stock.
 
-- **Une recette** a un nom (unique dans la boutique) et, pour une
-  fabrication, ses **ressources prises** et ses **produits fabriqués** : au
-  moins une marchandise de chaque, avec sa quantité, 25 au plus de chaque
-  côté, une marchandise au plus une fois par côté. Tout membre en crée
-  (« Nouvelle recette »), en modifie et en supprime (« Modifier », sur sa
-  carte). Les lignes restent dans l'ordre où elles ont été écrites.
+- **Une recette** a, pour une fabrication, ses **ressources prises** et ses
+  **produits fabriqués** : au moins une marchandise de chaque, avec sa
+  quantité (1 d'office), 25 au plus de chaque côté, une marchandise au plus
+  une fois par côté. Elle n'a pas de nom à elle : elle porte celui de son
+  premier produit. Tout membre en crée (« Nouvelle recette »), en modifie et
+  en supprime (« Modifier », sur sa carte). Les lignes restent dans l'ordre
+  où elles ont été écrites.
 - **Les cartes des recettes**, par nom : ce qu'elle prend, avec le stock de
   chaque ressource (en rouge s'il n'en a pas assez pour une fois), ce
   qu'elle donne, et « De quoi la faire N fois » (la ressource la plus rare

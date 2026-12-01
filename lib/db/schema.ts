@@ -615,20 +615,16 @@ export type MapPoint = typeof mapPoints.$inferSelect;
 /**
  * A recipe of the shop: merchandises it takes (its resources) and the ones
  * it makes (its products), for one fabrication. Every member writes them.
+ * It has no name of its own: it goes by its first product.
  */
-export const recipes = pgTable(
-  "recipes",
-  {
-    id: serial("id").primaryKey(),
-    shopId: shopColumn(),
-    name: text("name").notNull(),
-    memberId: integer("member_id")
-      .notNull()
-      .references(() => members.id),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [uniqueIndex("recipes_shop_name_idx").on(t.shopId, sql`lower(${t.name})`)],
-).enableRLS();
+export const recipes = pgTable("recipes", {
+  id: serial("id").primaryKey(),
+  shopId: shopColumn(),
+  memberId: integer("member_id")
+    .notNull()
+    .references(() => members.id),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}).enableRLS();
 
 /** How much of a merchandise a recipe takes (`output` false) or makes (`output` true). */
 export const recipeLines = pgTable(

@@ -83,7 +83,6 @@ const CONTRACT = {
 };
 // A recipe of the comptoir, to try its two steps: [product name, quantity] taken, then made.
 const RECIPE = {
-  name: "Kit débutant (exemple)",
   inputs: [
     ["Cuir", 2],
     ["Flèches d'acier", 20],
@@ -269,7 +268,7 @@ try {
     const [{ recipes }] = await tx`select count(*)::int as recipes from recipes where shop_id = 1`;
     if (recipes === 0) {
       const [recipe] = await tx`
-        insert into recipes (shop_id, name, member_id) values (1, ${RECIPE.name}, ${memberId}) returning id`;
+        insert into recipes (shop_id, member_id) values (1, ${memberId}) returning id`;
       for (const [output, lines] of [[false, RECIPE.inputs], [true, RECIPE.outputs]]) {
         for (const [product, quantity] of lines) {
           await tx`

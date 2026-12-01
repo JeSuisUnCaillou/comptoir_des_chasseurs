@@ -15,7 +15,7 @@ import { keepValues } from "@/components/keep-values";
 import { ProductCombobox } from "@/components/product-combobox";
 import { MAX_QUANTITY } from "@/lib/forms";
 import { plural } from "@/lib/pricing";
-import { FABRICATION_TIMES_MAX, RECIPE_LINES_MAX, RECIPE_NAME_MAX } from "@/lib/recipe-rules";
+import { FABRICATION_TIMES_MAX, RECIPE_LINES_MAX } from "@/lib/recipe-rules";
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
 type Line = { productId: number; quantity: number };
@@ -51,7 +51,7 @@ function RecipeLines({
   products: ProductChoice[];
   initial: Line[];
 }) {
-  const start = initial.length > 0 ? initial : [{ productId: null, quantity: null }];
+  const start = initial.length > 0 ? initial : [{ productId: null, quantity: 1 }];
   const [lines, setLines] = useState<{ key: number; productId: number | null; quantity: number | null }[]>(
     start.map((l, key) => ({ key, ...l })),
   );
@@ -59,7 +59,7 @@ function RecipeLines({
   const choices = products.map((p) => ({ id: p.id, name: `${p.name} (${p.unit})`, aliases: p.aliases }));
   const add = () => {
     const key = nextKey.current++;
-    setLines((all) => [...all, { key, productId: null, quantity: null }]);
+    setLines((all) => [...all, { key, productId: null, quantity: 1 }]);
     // Once the new line is drawn, the cursor waits in its merchandise.
     setTimeout(() => focusCombobox(`${field}-${key}-product`));
   };
@@ -130,26 +130,16 @@ export function RecipeForm({
   recipe,
   products,
 }: {
-  recipe?: { id: number; name: string; inputs: Line[]; outputs: Line[] };
+  recipe?: { id: number; inputs: Line[]; outputs: Line[] };
   products: ProductChoice[];
 }) {
   const [state, action, pending] = useActionState<RecipeFormState, FormData>(saveRecipe, null);
   return (
     <form onSubmit={keepValues(action)} aria-label="La recette">
       {recipe && <input type="hidden" name="id" value={recipe.id} />}
-      <div className="field">
-        <label htmlFor="r-name">Nom de la recette</label>
-        <input
-          id="r-name"
-          name="name"
-          required
-          maxLength={RECIPE_NAME_MAX}
-          defaultValue={recipe?.name}
-          placeholder="ex. Armure de cuir"
-        />
-      </div>
       <p className="small muted">
-        Les quantités sont celles d&apos;une fabrication ; on choisit combien de fois en la lançant.
+        La recette porte le nom de son premier produit. Les quantités sont celles d&apos;une fabrication ; on choisit
+        combien de fois en la lançant.
       </p>
       <RecipeLines
         field="input"

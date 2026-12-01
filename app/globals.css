@@ -3221,15 +3221,15 @@ button.count-read[aria-expanded="true"] .count-chevron {
 
 /* Recettes: a recipe's resources and products, and its fabrications under way. */
 .recipe-side {
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 12px 14px 14px;
-  margin: 0 0 16px;
+  border: none;
+  padding: 0;
+  margin: 0 0 20px;
   min-width: 0;
 }
 
 .recipe-side legend {
-  padding: 0 6px;
+  padding: 0;
+  margin-bottom: 8px;
   color: var(--gold-strong);
   font-weight: 700;
 }

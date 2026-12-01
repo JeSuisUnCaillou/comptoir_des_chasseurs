@@ -17,12 +17,11 @@ async function stockOf(page: Page, product: string) {
   return page.getByTestId(`stock-${product}`).getByTestId("stock-value");
 }
 
-/** Writes a recipe from the Recettes page: [product (unit), quantity] taken, then made. */
-async function writeRecipe(page: Page, name: string, inputs: [string, number][], outputs: [string, number][]) {
+/** Writes a recipe from the Recettes page: [product (unit), quantity] taken, then made. It goes by its first product. */
+async function writeRecipe(page: Page, inputs: [string, number][], outputs: [string, number][]) {
   await page.goto(`${COMPTOIR}/recettes`);
   await page.getByRole("link", { name: "Nouvelle recette" }).click();
   await expect(page.getByRole("heading", { name: "Nouvelle recette", level: 1 })).toBeVisible();
-  await page.getByLabel("Nom de la recette").fill(name);
   for (const [side, noun, lines] of [
     ["Ressources prises", "Ressource", inputs],
     ["Produits fabriqués", "Produit", outputs],
@@ -32,6 +31,8 @@ async function writeRecipe(page: Page, name: string, inputs: [string, number][],
       if (i > 0) await group.getByRole("button", { name: /^Ajouter/ }).click();
       const line = group.getByRole("group", { name: `${noun} ${i + 1}`, exact: true });
       await pickProduct(line, product);
+      // A new line asks for 1 by default.
+      await expect(line.getByLabel("Quantité")).toHaveValue("1");
       await line.getByLabel("Quantité").fill(String(quantity));
     }
   }
@@ -43,7 +44,7 @@ test("un employé écrit une recette, prend ses ressources puis pose ce qu'il a 
   const leather = uniqueName("Cuir de recette");
   const iron = uniqueName("Lingot de recette");
   const armor = uniqueName("Armure de recette");
-  const recipe = uniqueName("Armure de cuir");
+  const recipe = armor;
   await createProduct(leather, { unit: "cuir", stock: 10, category: "Autres ressources" });
   await createProduct(iron, { unit: "lingot", stock: 3, category: "Autres ressources" });
   await createProduct(armor, { unit: "pièce", stock: 1, category: "Autres ressources" });
@@ -51,12 +52,21 @@ test("un employé écrit une recette, prend ses ressources puis pose ce qu'il a 
 
   await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Recettes" }).click();
   await expect(page.getByRole("heading", { name: "Recettes", level: 1 })).toBeVisible();
-  await writeRecipe(page, recipe, [[`${leather} (cuir)`, 4], [`${iron} (lingot)`, 1]], [[`${armor} (pièce)`, 1]]);
+  await writeRecipe(
+    page,
+    [
+      [`${leather} (cuir)`, 4],
+      [`${iron} (lingot)`, 1],
+    ],
+    [[`${armor} (pièce)`, 1]],
+  );
 
   // The scarcest resource says how many times it can be made: 10 leathers / 4 = 2.
   const recipeCard = card(page, recipe);
   await expect(recipeCard).toContainText("De quoi la faire 2 fois");
-  await expect(recipeCard.getByRole("list", { name: `Ressources de ${recipe}` })).toContainText(`${leather}4 cuirs10 en stock`);
+  await expect(recipeCard.getByRole("list", { name: `Ressources de ${recipe}` })).toContainText(
+    `${leather}4 cuirs10 en stock`,
+  );
   await expect(recipeCard.getByRole("list", { name: `Produits de ${recipe}` })).toContainText(`${armor}1 pièce`);
 
   // Step 1: its resources leave the stock, twice over.
@@ -98,14 +108,17 @@ test("un employé écrit une recette, prend ses ressources puis pose ce qu'il a 
   await page.context().close();
 });
 
-test("sans assez de ressources rien ne sort, et annuler une fabrication les rend", async ({ browser, page: gerant }) => {
+test("sans assez de ressources rien ne sort, et annuler une fabrication les rend", async ({
+  browser,
+  page: gerant,
+}) => {
   const herb = uniqueName("Herbe de recette");
   const potion = uniqueName("Potion de recette");
-  const recipe = uniqueName("Potion de soin");
+  const recipe = potion;
   await createProduct(herb, { unit: "pièce", stock: 5, category: "Composants alchimiques" });
   await createProduct(potion, { unit: "pièce", stock: 0, category: "Composants alchimiques" });
   const { page } = await newEmployeePage(browser, "alchimiste");
-  await writeRecipe(page, recipe, [[`${herb} (pièce)`, 3]], [[`${potion} (pièce)`, 2]]);
+  await writeRecipe(page, [[`${herb} (pièce)`, 3]], [[`${potion} (pièce)`, 2]]);
 
   const recipeCard = card(page, recipe);
   await recipeCard.getByLabel("Combien de fois").fill("2");
@@ -134,11 +147,11 @@ test("sans assez de ressources rien ne sort, et annuler une fabrication les rend
 test("un membre ne voit pas « Annuler » sur la fabrication d'un autre, mais peut la poser", async ({ browser }) => {
   const wood = uniqueName("Bois de recette");
   const arrow = uniqueName("Flèche de recette");
-  const recipe = uniqueName("Flèches");
+  const recipe = arrow;
   await createProduct(wood, { unit: "pièce", stock: 4, category: "Autres ressources" });
   await createProduct(arrow, { unit: "pièce", stock: 0, category: "Autres ressources" });
   const first = await newEmployeePage(browser, "archer");
-  await writeRecipe(first.page, recipe, [[`${wood} (pièce)`, 1]], [[`${arrow} (pièce)`, 12]]);
+  await writeRecipe(first.page, [[`${wood} (pièce)`, 1]], [[`${arrow} (pièce)`, 12]]);
   await card(first.page, recipe).getByRole("button", { name: "Prendre les ressources" }).click();
   await expect(card(first.page, `Fabrication ${recipe}`)).toBeVisible();
 
@@ -158,31 +171,42 @@ test("une recette se modifie et se supprime", async ({ browser }) => {
   const salt = uniqueName("Sel de recette");
   const meat = uniqueName("Viande de recette");
   const jerky = uniqueName("Viande séchée");
-  const recipe = uniqueName("Séchage");
+  const salted = uniqueName("Viande salée");
+  const recipe = jerky;
   await createProduct(salt, { unit: "pièce", stock: 50, category: "Autres ressources" });
   await createProduct(meat, { unit: "pièce", stock: 50, category: "Viandes et venaison" });
   await createProduct(jerky, { unit: "pièce", stock: 0, category: "Viandes et venaison" });
+  await createProduct(salted, { unit: "pièce", stock: 0, category: "Viandes et venaison" });
   const { page } = await newEmployeePage(browser, "boucher");
-  await writeRecipe(page, recipe, [[`${meat} (pièce)`, 2]], [[`${jerky} (pièce)`, 1]]);
+  await writeRecipe(page, [[`${meat} (pièce)`, 2]], [[`${jerky} (pièce)`, 1]]);
 
-  // A second resource, and another name.
-  await card(page, recipe).getByRole("link", { name: `Modifier ${recipe}` }).click();
+  // A second resource, and a first product written before the other: the recipe takes its name.
+  await card(page, recipe)
+    .getByRole("link", { name: `Modifier ${recipe}` })
+    .click();
   await expect(page.getByRole("heading", { name: recipe, level: 1 })).toBeVisible();
-  const renamed = `${recipe} salé`;
-  await page.getByLabel("Nom de la recette").fill(renamed);
+  const renamed = salted;
   const inputs = page.getByRole("group", { name: "Ressources prises", exact: true });
   await expect(inputs.getByRole("group", { name: "Ressource 1" }).getByLabel("Quantité")).toHaveValue("2");
   await inputs.getByRole("button", { name: "Ajouter une ressource" }).click();
   const second = inputs.getByRole("group", { name: "Ressource 2", exact: true });
   await pickProduct(second, `${salt} (pièce)`);
   await second.getByLabel("Quantité").fill("1");
+  await pickProduct(page.getByRole("group", { name: "Produit 1", exact: true }), `${salted} (pièce)`);
+  const outputs = page.getByRole("group", { name: "Produits fabriqués", exact: true });
+  await outputs.getByRole("button", { name: "Ajouter un produit" }).click();
+  await pickProduct(outputs.getByRole("group", { name: "Produit 2", exact: true }), `${jerky} (pièce)`);
   await page.getByRole("button", { name: "Enregistrer la recette" }).click();
   await expect(page.getByRole("status")).toContainText("Recette enregistrée.");
   await expect(card(page, renamed).getByRole("list", { name: `Ressources de ${renamed}` })).toContainText(salt);
   await expect(card(page, renamed)).toContainText("De quoi la faire 25 fois");
+  await expect(card(page, renamed).getByRole("list", { name: `Produits de ${renamed}` })).toContainText(jerky);
+  await expect(card(page, recipe)).toHaveCount(0);
 
   // The same merchandise twice in its resources is refused.
-  await card(page, renamed).getByRole("link", { name: `Modifier ${renamed}` }).click();
+  await card(page, renamed)
+    .getByRole("link", { name: `Modifier ${renamed}` })
+    .click();
   await pickProduct(page.getByRole("group", { name: "Ressource 2", exact: true }), `${meat} (pièce)`);
   await page.getByRole("button", { name: "Enregistrer la recette" }).click();
   await expect(page.locator(ALERT)).toContainText("Une marchandise est deux fois dans les ressources");

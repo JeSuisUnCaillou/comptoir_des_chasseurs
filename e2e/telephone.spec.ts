@@ -440,7 +440,6 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   ]);
   // A recipe with long names, and a fabrication of it under way: its card on Recettes and on À régler.
   const recipeId = await createRecipe(
-    uniqueName("Armure de cuir renforcée de la garde de Vendeaume"),
     [[product, 12], ["Cuir", 1_000]],
     [[product, 999_999]],
     { startedBy: GERANT.username, times: 3 },

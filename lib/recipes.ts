@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
-import { getDb, byName, isUniqueViolation, schema, type Tx } from "@/lib/db";
+import { getDb, byName, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
 import { MAX_QUANTITY } from "@/lib/forms";
@@ -12,6 +12,7 @@ import {
   canMake,
   fabricationReason,
   isFabricationTimes,
+  recipeName,
   type RecipeLine,
 } from "@/lib/recipe-rules";
 
@@ -23,7 +24,7 @@ import {
 
 type Actor = Pick<ShopMember, "id" | "shopId" | "role">;
 
-export type RecipeInput = { name: string; inputs: RecipeLine[]; outputs: RecipeLine[] };
+export type RecipeInput = { inputs: RecipeLine[]; outputs: RecipeLine[] };
 
 /** The lines of the given recipes in the order they were written, with their merchandise's name, unit and stock now. */
 async function linesOf(recipeIds: number[]) {
@@ -46,20 +47,31 @@ async function linesOf(recipeIds: number[]) {
     .orderBy(asc(l.id));
 }
 
-/** Every recipe of the shop by name, its resources and products against the stock, and how many times it can be made. */
+type Line = Awaited<ReturnType<typeof linesOf>>[number];
+
+/** A recipe with its lines, named after its first product. */
+function withLines<R extends { id: number }>(recipe: R, lines: Line[]) {
+  const own = lines.filter((line) => line.recipeId === recipe.id);
+  const inputs = own.filter((line) => !line.output);
+  const outputs = own.filter((line) => line.output);
+  return { ...recipe, name: recipeName(outputs), inputs, outputs, possible: canMake(inputs) };
+}
+
+/**
+ * Every recipe of the shop, by name, its resources and products against the
+ * stock, and how many times it can be made.
+ */
 export async function shopRecipes(shopId: number) {
   const r = schema.recipes;
   const recipes = await getDb()
-    .select({ id: r.id, name: r.name, memberId: r.memberId })
+    .select({ id: r.id, memberId: r.memberId })
     .from(r)
     .where(eq(r.shopId, shopId))
-    .orderBy(byName(r.name), asc(r.id));
+    .orderBy(asc(r.id));
   const lines = await linesOf(recipes.map((recipe) => recipe.id));
-  return recipes.map((recipe) => {
-    const own = lines.filter((line) => line.recipeId === recipe.id);
-    const inputs = own.filter((line) => !line.output);
-    return { ...recipe, inputs, outputs: own.filter((line) => line.output), possible: canMake(inputs) };
-  });
+  return recipes
+    .map((recipe) => withLines(recipe, lines))
+    .sort((a, b) => a.name.localeCompare(b.name, "fr", { sensitivity: "base" }));
 }
 
 export type ShopRecipe = Awaited<ReturnType<typeof shopRecipes>>[number];
@@ -68,12 +80,11 @@ export type ShopRecipe = Awaited<ReturnType<typeof shopRecipes>>[number];
 export async function recipeOf(shopId: number, id: number) {
   const r = schema.recipes;
   const [recipe] = await getDb()
-    .select({ id: r.id, name: r.name, memberId: r.memberId })
+    .select({ id: r.id, memberId: r.memberId })
     .from(r)
     .where(and(eq(r.id, id), eq(r.shopId, shopId)));
   if (!recipe) return undefined;
-  const lines = await linesOf([id]);
-  return { ...recipe, inputs: lines.filter((l) => !l.output), outputs: lines.filter((l) => l.output) };
+  return withLines(recipe, await linesOf([id]));
 }
 
 /** Refuses a merchandise that is not an active one of the shop. */
@@ -86,30 +97,28 @@ async function checkProducts(tx: Tx, shopId: number, lines: RecipeLine[]) {
   if (found.length !== ids.length) throw new UserError("Une des marchandises est inconnue ou archivée.");
 }
 
-const DUPLICATE_RECIPE = "Une recette porte déjà ce nom.";
-
 /**
- * Writes a new recipe (`id` null) or replaces the name and lines of one of the
- * shop's. Every member may.
+ * Writes a new recipe (`id` null) or replaces the lines of one of the shop's.
+ * Every member may.
  */
 export async function saveRecipe(member: Actor, id: number | null, recipe: RecipeInput) {
   const r = schema.recipes;
-  try {
+  {
     return await getDb().transaction(async (tx) => {
       await checkProducts(tx, member.shopId, [...recipe.inputs, ...recipe.outputs]);
       let recipeId: number;
       if (id == null) {
         const [created] = await tx
           .insert(r)
-          .values({ shopId: member.shopId, name: recipe.name, memberId: member.id })
+          .values({ shopId: member.shopId, memberId: member.id })
           .returning({ id: r.id });
         recipeId = created.id;
       } else {
         const [updated] = await tx
-          .update(r)
-          .set({ name: recipe.name })
+          .select({ id: r.id })
+          .from(r)
           .where(and(eq(r.id, id), eq(r.shopId, member.shopId)))
-          .returning({ id: r.id });
+          .for("update");
         if (!updated) throw new UserError("Cette recette n'existe plus.");
         recipeId = updated.id;
         await tx.delete(schema.recipeLines).where(eq(schema.recipeLines.recipeId, recipeId));
@@ -122,9 +131,6 @@ export async function saveRecipe(member: Actor, id: number | null, recipe: Recip
         ]);
       return recipeId;
     });
-  } catch (error) {
-    if (isUniqueViolation(error)) throw new UserError(DUPLICATE_RECIPE);
-    throw error;
   }
 }
 

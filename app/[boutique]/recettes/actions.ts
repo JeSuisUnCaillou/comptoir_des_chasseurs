@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
-import { optionalId, text } from "@/lib/forms";
+import { optionalId } from "@/lib/forms";
 import { shopPath } from "@/lib/paths";
-import { RECIPE_NAME_MAX, recipeLines } from "@/lib/recipe-rules";
+import { recipeLines } from "@/lib/recipe-rules";
 import {
   cancelFabrication as cancel,
   deleteRecipe as remove,
@@ -22,14 +22,12 @@ export type RecipeFormState = { ok: boolean; message: string; at?: number } | nu
 export async function saveRecipe(_prev: RecipeFormState, formData: FormData): Promise<RecipeFormState> {
   const member = await requireMember();
   const id = optionalId(formData);
-  const name = text(formData, "name", RECIPE_NAME_MAX);
   if (Number.isNaN(id)) return { ok: false, message: "Recette inconnue." };
-  if (!name) return { ok: false, message: "Donne un nom à la recette." };
   const inputs = recipeLines("ressources", formData.getAll("inputId"), formData.getAll("inputQuantity"));
   if (inputs.error != null) return { ok: false, message: inputs.error };
   const outputs = recipeLines("produits", formData.getAll("outputId"), formData.getAll("outputQuantity"));
   if (outputs.error != null) return { ok: false, message: outputs.error };
-  const result = await attempt(() => save(member, id, { name, inputs: inputs.lines, outputs: outputs.lines }));
+  const result = await attempt(() => save(member, id, { inputs: inputs.lines, outputs: outputs.lines }));
   if (!result.ok) return result;
   revalidateShop();
   redirect(shopPath(member.shop.slug, `/recettes?recette=${result.value}`));

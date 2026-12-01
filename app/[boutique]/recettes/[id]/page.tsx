@@ -23,7 +23,7 @@ export default async function EditRecipe({ params }: { params: Promise<{ id: str
       </PageHead>
       <section className="panel" style={{ maxWidth: 760 }}>
         <RecipeForm
-          recipe={{ id: recipe.id, name: recipe.name, inputs: pick(recipe.inputs), outputs: pick(recipe.outputs) }}
+          recipe={{ id: recipe.id, inputs: pick(recipe.inputs), outputs: pick(recipe.outputs) }}
           products={products}
         />
       </section>

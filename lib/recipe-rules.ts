@@ -8,11 +8,15 @@ import { isQuantity } from "@/lib/forms";
 /** A merchandise of a recipe and how much of it, for one fabrication. */
 export type RecipeLine = { productId: number; quantity: number };
 
-export const RECIPE_NAME_MAX = 100;
 /** Resources, or products, of one recipe. */
 export const RECIPE_LINES_MAX = 25;
 /** Times one fabrication may make its recipe. */
 export const FABRICATION_TIMES_MAX = 1000;
+
+/** A recipe goes by its first product (the first written). */
+export function recipeName(outputs: { productName: string }[]) {
+  return outputs[0]?.productName ?? "Recette";
+}
 
 /** How many times the stock lets a recipe be made: the scarcest resource decides. */
 export function canMake(inputs: { quantity: number; stock: number }[]) {
