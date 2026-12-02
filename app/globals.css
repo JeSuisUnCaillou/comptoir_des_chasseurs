@@ -2147,7 +2147,7 @@ tr.fresh td {
     grid-area: footer;
   }
 
-  /* The Grand livre's buttons: two per row instead of one row past the edge. */
+  /* A row of buttons: as many per row as fit, instead of one row past the edge. */
   .move-actions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
@@ -2175,33 +2175,6 @@ tr.fresh td {
   th,
   td {
     padding: 10px 6px;
-  }
-}
-
-/* The Grand livre's four buttons need about 800 px on one line, beside the
-   greeting: in a narrower box (a tablet, a small window, wider fonts) they go
-   two by two, under it, filled column by column so that the last two (achat
-   and vente) stay on the right. */
-.panel-head:has(> .move-actions > :nth-child(3)) {
-  container: move-head / inline-size;
-}
-
-@container move-head (max-width: 1099px) {
-  .move-actions:has(> :nth-child(3)) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto;
-    grid-auto-flow: column;
-    flex: 1 1 100%;
-  }
-}
-
-/* On the smallest phones, two columns are too narrow for « Mouvement »: one per line. */
-@container move-head (max-width: 279px) {
-  .move-actions:has(> :nth-child(3)) {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-    grid-auto-flow: row;
   }
 }
 

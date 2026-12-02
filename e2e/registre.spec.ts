@@ -133,7 +133,7 @@ test("un article hors stock s'inscrit avec son nom", async ({ browser }) => {
   const label = uniqueName("Trophée de dragon");
   const { page } = await newEmployeePage(browser, "j-zargo");
   await page.goto("/achat-vente");
-  await page.getByRole("link", { name: /Nouvelle vente/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /Nouvelle vente/ }).click();
   // The form has a page of its own, without the register.
   await expect(page).toHaveURL(/\/achat-vente\/vente$/);
   await expect(page.getByRole("heading", { name: "Nouvelle vente", level: 1 })).toBeVisible();
@@ -920,6 +920,27 @@ test("une ligne annulée tient sur une ligne, son bouton Rétablir à côté", a
 function septimsValue(text: string) {
   return Number(text.replace(/[^\d−-]/g, "").replace("−", "-"));
 }
+
+test("le serveur refuse un mouvement de caisse à qui n'est plus gérant", async ({ page, browser }) => {
+  const username = uniqueName("hrongar").toLowerCase();
+  const reason = uniqueName("Retrait refusé");
+  await createMember(username, "mot-de-passe", "gerant");
+  const member = await (await browser.newContext()).newPage();
+  await loginAs(member, username, "mot-de-passe");
+  await member.goto("/achat-vente/caisse");
+  const form = member.getByRole("region", { name: "Inscrire un mouvement de caisse" });
+  await form.getByRole("radio", { name: "Sortie d'argent" }).check();
+  await form.getByLabel("Montant (septims)").fill("40");
+  await form.getByLabel("Motif").fill(reason);
+  // Made an employee while the form is open: the action itself refuses.
+  await setRole(username, "employe");
+  await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
+  await expect(member.getByRole("heading", { level: 1, name: "Grand livre" })).toBeVisible();
+  await loginAsGerant(page);
+  await page.goto("/achat-vente?type=caisse");
+  await expect(page.getByRole("heading", { level: 1, name: "Achat / Vente" })).toBeVisible();
+  await expect(page.getByText(reason)).toHaveCount(0);
+});
 
 test("un mouvement de caisse fait entrer ou sortir des septims sans marchandise", async ({ page }) => {
   const reason = uniqueName("Salaires");

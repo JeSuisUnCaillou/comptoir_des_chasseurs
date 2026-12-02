@@ -80,7 +80,7 @@ test("une sortie de stock de plusieurs marchandises s'inscrit entière ou pas du
 
   // From the Inventaire.
   await page.goto("/inventaire");
-  await page.getByRole("link", { name: "Mouvement de stock" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Mouvement de stock" }).click();
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
   await form.getByRole("radio", { name: "Sortie de stock" }).check();
   const first = form.getByRole("group", { name: "Marchandise 1" });
