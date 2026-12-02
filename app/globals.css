@@ -3386,7 +3386,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 0 16px;
+  gap: 12px 16px;
+  margin-bottom: 16px;
 }
 
 .map-help {
@@ -3397,6 +3398,11 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .map-filter {
   position: relative;
   min-width: min(240px, 100%);
+}
+
+/* The head gives the space below: the toggle's bottom is level with the button's. */
+.map-head .map-filter {
+  margin-bottom: 0;
 }
 
 .map-filter-label {
@@ -3517,18 +3523,23 @@ button.count-read[aria-expanded="true"] .count-chevron {
   background: var(--bg);
 }
 
+/* The help above, its button at the left below it: level with the filter's toggle. */
 .map-mode {
   display: flex;
   flex: 1 1 260px;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .map-mode .map-help {
-  flex: 1 1 18em;
+  flex: none;
   margin: 0;
+}
+
+/* The way in to change the map: primary, as wide as its words. */
+.map-unlock {
+  width: auto;
 }
 
 /* Over the map, at its bottom left, above Leaflet's panes and controls. */

@@ -259,21 +259,21 @@ export function ShopMap({
         <div className="map-mode">
           <p className="small muted map-help">
             {unlocked
-              ? "Clique sur la carte pour poser un point, glisse un point pour le déplacer, clique dessus pour le modifier."
-              : "Carte verrouillée : zoome et fais-la glisser. « Modifier la carte » permet d'ajouter, de déplacer ou de changer les points."}
+              ? "Clique pour ajouter ou modifier un point."
+              : "Un lieu manque ou te semble faux ? Corrige-le."}
           </p>
           <button
-            className="btn btn-small"
+            className={unlocked ? "btn" : "btn btn-primary map-unlock"}
             type="button"
             onClick={() => setLock(!unlocked)}
           >
             {unlocked ? (
               <>
-                <Lock size={14} /> Verrouiller la carte
+                <Lock size={16} /> Verrouiller la carte
               </>
             ) : (
               <>
-                <Pencil size={14} /> Modifier la carte
+                <Pencil size={16} /> Modifier la carte
               </>
             )}
           </button>

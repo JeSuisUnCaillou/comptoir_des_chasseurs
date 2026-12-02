@@ -179,7 +179,8 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
-  await expect(page.getByText(/^Carte verrouillée : zoome/)).toBeVisible();
+  await expect(page.getByText("Un lieu manque ou te semble faux ? Corrige-le.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Modifier la carte" })).toBeVisible();
   const marker = pin(page, `${lair} · Ours`);
 
   // A click places nothing, and says beside it, for a moment, that the map is locked.
