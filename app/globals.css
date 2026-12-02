@@ -3436,13 +3436,9 @@ button.count-read[aria-expanded="true"] .count-chevron {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
 }
 
-.map-locked-hint button:hover .map-locked-unlock,
-.map-locked-hint button:focus-visible .map-locked-unlock {
-  text-decoration: underline;
-}
-
 .map-locked-unlock {
   color: var(--gold);
+  text-decoration: underline;
 }
 
 .map-stage {

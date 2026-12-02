@@ -320,7 +320,7 @@ export function ShopMap({
               onMouseEnter={() => setHintHovered(true)}
               onMouseLeave={() => setHintHovered(false)}
             >
-              <Lock size={12} /> La carte est verrouillée · <span className="map-locked-unlock">Modifier</span>
+              <Lock size={12} /> <span className="map-locked-unlock">Déverrouiller la carte</span>
             </button>
           </p>
         )}
