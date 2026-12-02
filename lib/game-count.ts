@@ -124,9 +124,12 @@ function similar(a: string, b: string) {
  * and the lines among them that only `page` read, each with where it goes in
  * `lines`. The two are aligned as the OCR may have read them: a line read
  * otherwise, missed or half cut on one screenshot costs one, a line read
- * alike gains one. The page may start anywhere in what was read, and end
- * before its end when the list was scrolled back up. Two lines alike at
- * least, and twice as many as costs: a single equal line may be chance.
+ * alike gains one; the first line of the page, often cut by the scroll,
+ * may be left out for nothing. The page may start anywhere in what was read, and end
+ * before its end when the list was scrolled back up. Twice as many lines
+ * alike as costs: a single line alike counts only when nothing else differs,
+ * the last line read starting the page (one kept on scrolling, or the second
+ * of two once the first is cut and left out).
  */
 function overlapOf(lines: ReadLine[], page: ReadLine[]) {
   const n = lines.length;
@@ -138,7 +141,7 @@ function overlapOf(lines: ReadLine[], page: ReadLine[]) {
   type Cell = { score: number; alike: number; move: Move };
   const score: Cell[][] = Array.from({ length: n + 1 }, (_, i) =>
     Array.from({ length: m + 1 }, (_, j): Cell => ({
-      score: i === 0 ? -j : j === 0 ? 0 : -Infinity,
+      score: i === 0 ? Math.min(0, 1 - j) : j === 0 ? 0 : -Infinity,
       alike: 0,
       move: i === 0 && j > 0 ? "page" : "start",
     })),
@@ -150,14 +153,14 @@ function overlapOf(lines: ReadLine[], page: ReadLine[]) {
       const alike = same(i - 1, j - 1);
       let cell: Cell = { score: diagonal.score + (alike ? 1 : -1), alike: diagonal.alike + (alike ? 1 : 0), move: "both" };
       cell = better(cell, { score: score[i - 1][j].score - 1, alike: score[i - 1][j].alike, move: "lines" });
-      cell = better(cell, { score: score[i][j - 1].score - 1, alike: score[i][j - 1].alike, move: "page" });
+      cell = better(cell, { score: score[i][j - 1].score - (j === 1 ? 0 : 1), alike: score[i][j - 1].alike, move: "page" });
       score[i][j] = cell;
     }
   }
   let best = { score: 0, alike: 0, i: 0, j: 0 };
   const consider = (i: number, j: number) => {
     const cell = score[i][j];
-    if (cell.alike >= 2 && cell.score * 2 >= cell.alike && (cell.score > best.score || (cell.score === best.score && cell.alike > best.alike))) {
+    if (cell.alike >= 1 && cell.score * 2 >= cell.alike && (cell.score > best.score || (cell.score === best.score && cell.alike > best.alike))) {
       best = { ...cell, i, j };
     }
   };
