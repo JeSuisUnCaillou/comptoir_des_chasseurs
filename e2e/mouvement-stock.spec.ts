@@ -43,10 +43,14 @@ test("un mouvement de stock fait entrer plusieurs marchandises d'un coup, sans s
   await second.getByLabel("Quantité").fill("3");
   await expect(second.getByTestId("stock-dispo")).toHaveText("En stock : 4 cuirs → après : 7");
   // The bin is clickable on its icon only, right next to the quantity.
-  const bin = await second.getByRole("button", { name: "Retirer la marchandise 2" }).boundingBox();
-  const quantity = await second.getByLabel("Quantité").boundingBox();
-  expect(bin!.width).toBeLessThan(40);
-  expect(bin!.x - (quantity!.x + quantity!.width)).toBeLessThan(20);
+  // On a computer and on a phone.
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const bin = await second.getByRole("button", { name: "Retirer la marchandise 2" }).boundingBox();
+    const quantity = await second.getByLabel("Quantité").boundingBox();
+    expect(bin!.width).toBeLessThan(40);
+    expect(bin!.x - (quantity!.x + quantity!.width)).toBeLessThan(20);
+  }
   await form.getByLabel("Motif").fill(reason);
   // No septims anywhere on the form.
   await expect(form).not.toContainText("septim");
