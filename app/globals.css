@@ -1144,6 +1144,16 @@ tr.cancelled td:last-child {
   margin-top: 34px;
 }
 
+/* A line's bin is clickable on its icon only, never across the rest of its grid cell. */
+.tx-remove {
+  justify-self: start;
+}
+
+/* A stock movement line has no amount: the product takes the amount's room. */
+.tx-line-row.no-amount {
+  grid-template-columns: minmax(0, 1fr) 90px auto;
+}
+
 @media (max-width: 600px) {
   .tx-line-row {
     grid-template-columns: 1fr 1fr auto;

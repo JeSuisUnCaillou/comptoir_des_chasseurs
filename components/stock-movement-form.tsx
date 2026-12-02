@@ -94,7 +94,7 @@ export function StockMovementForm({ products }: { products: StockMovementProduct
           const id = `m-${line.key}`;
           return (
             <fieldset key={line.key} className="tx-line" aria-label={`Marchandise ${index + 1}`}>
-              <div className="tx-line-row">
+              <div className="tx-line-row no-amount">
                 <div className="field tx-product">
                   <label htmlFor={`${id}-product`}>Marchandise</label>
                   <ProductCombobox
