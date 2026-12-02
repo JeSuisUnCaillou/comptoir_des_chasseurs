@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { loadEnvConfig } from "@next/env";
+import { TEST_PREVIEW_PUBLIC_KEY } from "./e2e/preview-login-key";
 
 // Same environment as the app (.env.local in development, real env vars in CI).
 loadEnvConfig(process.cwd());
@@ -49,6 +50,8 @@ export default defineConfig({
         DISCORD_CLIENT_SECRET: "comptoir-e2e-secret",
         DISCORD_AUTHORIZE_URL: `${FAKE_DISCORD}/oauth2/authorize`,
         DISCORD_API_URL: `${FAKE_DISCORD}/api`,
+        // Preview sign-in links (e2e/connexion-preview.spec.ts).
+        PREVIEW_LOGIN_PUBLIC_KEY: TEST_PREVIEW_PUBLIC_KEY,
       },
     },
   ],

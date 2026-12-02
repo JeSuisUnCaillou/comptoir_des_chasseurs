@@ -1037,6 +1037,11 @@ Ne comptent pas :
 - Un compte qui ouvre une boutique où il n'a pas de rôle revient à `/` ; un
   employé qui ouvre une page de gérant revient au Grand livre de sa
   boutique.
+- Sur une preview seulement, un lien de connexion signé (voir le README)
+  ouvre la page qu'il nomme déjà connecté, comme le super admin ou comme le
+  compte qu'il désigne. Un lien expiré, mal signé, d'un compte qui ne peut
+  plus entrer, ou ouvert en production, mène à la page de connexion, qui
+  revient ensuite à cette page.
 
 #### Avec Discord
 

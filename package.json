@@ -15,6 +15,8 @@
     "legacy:export": "node scripts/legacy/export.mjs",
     "legacy:import": "node scripts/legacy/import.mjs",
     "test:legacy": "node --test scripts/legacy/legacy.test.mjs",
+    "test:lien-preview": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/preview-login.test.mjs",
+    "preview:lien": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/preview/lien-connexion.mjs",
     "preview:copie-prod": "node scripts/preview/copy-prod.mjs",
     "test:copie-prod": "node --test scripts/preview/copy-prod.test.mjs"
   },

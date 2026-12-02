@@ -187,6 +187,17 @@ consommé ; tant que la base des previews porte une copie de la prod (voir
 README), le seed n'ajoute aucun exemple : dis-le. Dis quelles données regarder (« l'achat de Faendal, trois
 lignes ») ; « met moi de la data pour tester ta feature », 2026-11-11.
 
+Le lien donné **connecte déjà** : Caillou ne veut plus taper d'identifiant
+sur une preview (« Je veux être déjà identifié sur les pages que tu me
+montres », 2026-12-02, #359). Fabrique-le depuis l'adresse de la page :
+`npm run preview:lien -- <adresse de la page>
+--cle=/mnt/project-files/connexion-preview/cle-privee.pem`, et
+`--compte=<identifiant>` pour la montrer comme un employé (sinon, le super
+admin de la preview). Ce lien ouvre la base des previews, copie de la prod, à
+qui l'a pendant quatorze jours : il va dans les réponses du fil, jamais dans
+une PR, une issue ou un commit (le dépôt est public). Sans le
+fichier de clé, donne le lien simple et dis-le.
+
 Quand la demande ne tranche pas, prends sa lecture la plus large : toutes
 les annonces, la vente aussi, les boutiques déjà ouvertes aussi, tous les
 membres (sauf ce que `docs/comportement.md` réserve déjà aux gérants). Une restriction (réservé aux gérants, seulement certains cas) se
