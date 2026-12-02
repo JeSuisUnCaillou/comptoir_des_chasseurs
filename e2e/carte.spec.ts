@@ -33,6 +33,7 @@ async function pickCreature(card: Locator, typed: string, option: string) {
 async function unlock(page: Page) {
   await page.getByRole("button", { name: "Modifier la carte" }).click();
   await expect(page.getByRole("button", { name: "Verrouiller la carte" })).toBeVisible();
+  await expect(page.getByText("Clique pour ajouter ou modifier un point.")).toBeVisible();
 }
 
 /** The map's image, once the browser has drawn it at its full width. */
