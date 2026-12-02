@@ -364,7 +364,8 @@ export function hasPending(waiting: Till) {
 
 type TillSums = Omit<Till, "balance" | "margin">;
 
-function till({ sales, buybacks, inflows, outflows }: TillSums): Till {
+/** A till from its four sums: what it holds and the margin, computed in one place. */
+export function till({ sales, buybacks, inflows, outflows }: TillSums): Till {
   return {
     sales,
     buybacks,
@@ -383,7 +384,7 @@ const TILL_FIELDS: Record<keyof TillSums, TransactionKind> = {
 };
 
 /** Sum of the amounts of one kind, from a date when given. */
-function sumOf(kind: TransactionKind, since?: Date) {
+export function sumOf(kind: TransactionKind, since?: Date) {
   const t = schema.transactions;
   return since
     ? sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = ${kind} and ${t.createdAt} >= ${since.toISOString()}::timestamptz), 0)::int`

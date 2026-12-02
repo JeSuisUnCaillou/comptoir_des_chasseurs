@@ -448,8 +448,10 @@ export type SupplierOffer = typeof supplierOffers.$inferSelect;
 export type OfferSide = (typeof offerSide.enumValues)[number];
 
 /**
- * A gérant declared the end of the week: the Grand livre's tiles count from
- * the shop's latest one. The register itself is untouched.
+ * Obsolete: ends of the week a gérant used to declare by hand. Weeks now run
+ * on their own, Monday to Sunday (lib/weeks.ts); nothing reads this table,
+ * which a later pull request drops (a migration stays compatible with the
+ * code in production).
  */
 export const weekEnds = pgTable(
   "week_ends",

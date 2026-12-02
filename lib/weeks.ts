@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { addDays, parisDay } from "@/lib/dates";
 import { getDb, schema } from "@/lib/db";
-import { entryOf } from "@/lib/register";
+import { entryOf, sumOf, till } from "@/lib/register";
 
 /**
  * The shops' weeks run on their own, Monday 00:00 to Sunday 24:00 in Paris:
@@ -32,11 +32,6 @@ function weekColumn(createdAt: typeof schema.transactions.createdAt | typeof sch
   return sql<string>`to_char(date_trunc('week', ${createdAt} at time zone 'Europe/Paris'), 'YYYY-MM-DD')`;
 }
 
-function sumKind(kind: "vente" | "rachat" | "entree" | "sortie") {
-  const t = schema.transactions;
-  return sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = ${kind}), 0)::int`;
-}
-
 /**
  * The `count` weeks ending with the one starting on `lastMonday`, oldest
  * first, every week there even when nothing was written in it.
@@ -55,10 +50,10 @@ export async function weekHistory(shopId: number, lastMonday: string, count = 12
     db
       .select({
         week,
-        sales: sumKind("vente"),
-        buybacks: sumKind("rachat"),
-        inflows: sumKind("entree"),
-        outflows: sumKind("sortie"),
+        sales: sumOf("vente"),
+        buybacks: sumOf("rachat"),
+        inflows: sumOf("entree"),
+        outflows: sumOf("sortie"),
         salesCount: sql<number>`count(distinct ${entryOf(t)}) filter (where ${t.kind} = 'vente')::int`,
       })
       .from(t)
@@ -90,19 +85,20 @@ export async function weekHistory(shopId: number, lastMonday: string, count = 12
   }
   const byWeek = new Map(money.map((row) => [row.week, row]));
   let treasury = 0;
-  for (const row of money) if (row.week < firstMonday) treasury += row.sales + row.inflows - row.buybacks - row.outflows;
+  for (const row of money) if (row.week < firstMonday) treasury += till(row).balance;
 
   return Array.from({ length: count }, (_, i) => {
     const monday = addDays(firstMonday, 7 * i);
     const row = byWeek.get(monday) ?? { sales: 0, buybacks: 0, inflows: 0, outflows: 0, salesCount: 0 };
-    treasury += row.sales + row.inflows - row.buybacks - row.outflows;
+    const sums = till(row);
+    treasury += sums.balance;
     return {
       monday,
-      sales: row.sales,
-      buybacks: row.buybacks,
-      margin: row.sales - row.buybacks,
-      inflows: row.inflows,
-      outflows: row.outflows,
+      sales: sums.sales,
+      buybacks: sums.buybacks,
+      margin: sums.margin,
+      inflows: sums.inflows,
+      outflows: sums.outflows,
       treasury,
       salesCount: row.salesCount,
       activeMembers: active.get(monday)?.size ?? 0,
