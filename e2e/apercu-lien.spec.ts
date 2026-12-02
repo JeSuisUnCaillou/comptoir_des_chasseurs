@@ -23,7 +23,7 @@ test("une page d'une boutique collée dans Discord : l'aperçu nomme la page et 
 
   const map = await preview(request, `${shop}/carte`);
   expect(map.title).toBe(`Carte · ${name}`);
-  expect(map.description).toBe("Les lieux et les créatures notés par les membres de la boutique.");
+  expect(map.description).toBe("Les lieux et les créatures notés par les membres de la boutique : chacun ajoute ceux qu'il connaît et corrige ceux qui sont faux.");
   expect(map.image).toBeNull(); // The app's mark is an SVG, which Discord doesn't show.
 
   expect((await preview(request, shop)).title).toBe(`Grand livre · ${name}`);

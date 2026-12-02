@@ -24,7 +24,7 @@ export async function MapPage({ chosen }: { chosen?: string }) {
 
   return (
     <>
-      <PageHead title="Carte">Les lieux notés par les membres de la boutique.</PageHead>
+      <PageHead title="Carte">Les lieux notés par les membres de la boutique, et par toi : ajoute ceux que tu connais, et surtout corrige ceux qui te semblent faux. Plus on est nombreux à la tenir, plus elle est juste.</PageHead>
       {maps.length > 1 && (
         <nav className="map-tabs" aria-label="Cartes de la boutique">
           {maps.map((m) => (
