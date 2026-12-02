@@ -6,6 +6,7 @@ import { Pagination } from "@/components/pagination";
 import { RegisterTable } from "@/components/register-table";
 import { TillStat } from "@/components/till-stat";
 import { requireMember } from "@/lib/auth/session";
+import { isGerant } from "@/lib/policies";
 import { shopPath } from "@/lib/paths";
 import { septims } from "@/lib/pricing";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
@@ -91,13 +92,15 @@ export default async function AchatVente({ searchParams }: { searchParams: Promi
             <span className="small muted">Un client nous achète de la marchandise.</span>
           </span>
         </Link>
-        <Link className="big-action" href={`${PATH}/caisse`}>
-          <Wallet size={28} />
-          <span>
-            <strong>Mouvement de caisse</strong>
-            <span className="small muted">Des septims entrent ou sortent, sans marchandise.</span>
-          </span>
-        </Link>
+        {isGerant(member) && (
+          <Link className="big-action" href={`${PATH}/caisse`}>
+            <Wallet size={28} />
+            <span>
+              <strong>Mouvement de caisse</strong>
+              <span className="small muted">Des septims entrent ou sortent, sans marchandise.</span>
+            </span>
+          </Link>
+        )}
       </div>
 
       {first && (

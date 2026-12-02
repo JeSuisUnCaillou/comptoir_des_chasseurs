@@ -53,14 +53,8 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByTestId(cancelled).getByRole("button", { name: /Annuler/ }).click();
   await expect(page.getByTestId(cancelled)).toContainText("Annulée par");
-  // 20 septims brought to the till.
-  await employee.getByRole("link", { name: /Mouvement de caisse/ }).click();
-  const form = employee.getByRole("region", { name: "Inscrire un mouvement de caisse" });
-  await form.getByRole("radio", { name: "Entrée d'argent" }).check();
-  await form.getByLabel("Montant (septims)").fill("20");
-  await form.getByLabel("Motif").fill(reason);
-  await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
-  await expect(employee).toHaveURL(/\/achat-vente\?inscrit=\d+$/);
+  // 20 septims brought to the till, by a cash movement written before only gérants could.
+  await createTransactions(username, 1, { kind: "entree", amount: 20, label: reason, at: "now()" });
 
   await openActivity(page, username);
   // One figure for the till: 12 cashed − 10 paid + 20 brought, the stock left out.

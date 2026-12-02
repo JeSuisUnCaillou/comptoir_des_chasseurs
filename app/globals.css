@@ -260,6 +260,58 @@ h3 {
   text-decoration: underline;
 }
 
+/* The four actions in the header (Mouvement de caisse, Mouvement de stock,
+   Nouvel achat, Nouvelle vente), all alike, after the shop's name. Where the
+   header is short of room, one word each beside the icon. */
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+.topbar-user {
+  white-space: nowrap;
+}
+
+.topbar-action {
+  white-space: nowrap;
+}
+
+.topbar-action svg {
+  flex: none;
+}
+
+.topbar-action .label-short {
+  display: none;
+}
+
+@media (max-width: 1699px) {
+  .topbar-action .label-full {
+    display: none;
+  }
+
+  .topbar-action .label-short {
+    display: inline;
+  }
+}
+
+/* Too narrow for one row: the actions take a row of their own, one column each. */
+@media (min-width: 861px) and (max-width: 1319px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+
+  .topbar-actions {
+    order: 3;
+    flex-basis: 100%;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+
 .content {
   padding: 40px 54px 60px;
   flex: 1;
@@ -1988,13 +2040,14 @@ tr.fresh td {
      one line that scrolls sideways. The sidebar and the main column dissolve
      into the shell's grid to allow it. */
   .shell {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
     grid-template-areas:
       "brand user"
+      "actions actions"
       "nav nav"
       "content content"
       "footer footer";
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto auto 1fr auto;
   }
 
   .sidebar,
@@ -2022,9 +2075,36 @@ tr.fresh td {
   }
 
   .topbar {
+    display: contents;
+  }
+
+  .topbar-user {
     grid-area: user;
     padding: 10px 16px 10px 0;
     background: rgb(20 27 24 / 0.85);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* The actions: a row of their own under the brand, one column each. */
+  .topbar-actions {
+    grid-area: actions;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    margin: 0;
+    padding: 8px 16px;
+    background: rgb(20 27 24 / 0.85);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-action {
+    padding: 8px 6px;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .topbar-user {
+    white-space: normal;
   }
 
   .topbar > .eyebrow {
@@ -2982,20 +3062,20 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin: 0 0 10px;
 }
 
-/* « À régler »: at the top of every page, what the member signed in still has
-   to settle; beside their name on a wide screen, above the page on a narrow one. */
-.topbar-notice {
-  margin-left: auto;
-  min-width: 0;
+/* The narrowest phones: each action's icon above its word. */
+@media (max-width: 419px) {
+  .topbar-action {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
 }
 
-.content-notice {
-  display: none;
-}
-
-.content-notice:empty,
-.topbar-notice:empty {
-  display: none;
+/* « À régler »: at the top of every page, above its title, what the member
+   signed in still has to settle. */
+.content-notice:not(:empty) {
+  margin-bottom: 20px;
 }
 
 .to-settle {
@@ -3028,15 +3108,6 @@ button.count-read[aria-expanded="true"] .count-chevron {
 }
 
 @media (max-width: 860px) {
-  .topbar-notice {
-    display: none;
-  }
-
-  .content-notice:not(:empty) {
-    display: block;
-    margin-bottom: 20px;
-  }
-
   .content-notice .to-settle {
     display: flex;
     border-radius: 10px;

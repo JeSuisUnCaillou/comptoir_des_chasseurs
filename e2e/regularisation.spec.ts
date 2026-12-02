@@ -309,7 +309,7 @@ test("un employé ne compte pas le stock depuis le jeu", async ({ browser }) => 
   const { page } = await newEmployeePage(browser, "frida");
   await page.goto(`${COMPTOIR}/inventaire`);
   // Without the count, the movement is the main button.
-  await expect(page.getByRole("link", { name: "Mouvement de stock" })).toHaveClass(/btn-primary/);
+  await expect(page.getByRole("main").getByRole("link", { name: "Mouvement de stock" })).toHaveClass(/btn-primary/);
   await expect(page.getByRole("link", { name: "Régulariser le stock" })).toHaveCount(0);
   await page.goto(`${COMPTOIR}/inventaire/regularisation`);
   await expect(page.getByRole("heading", { level: 1, name: "Régulariser le stock" })).toHaveCount(0);
@@ -376,7 +376,7 @@ test("pour un gérant, Régulariser le stock est le bouton principal de l'Invent
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/inventaire`);
   const count = page.getByRole("link", { name: "Régulariser le stock" });
-  const move = page.getByRole("link", { name: "Mouvement de stock" });
+  const move = page.getByRole("main").getByRole("link", { name: "Mouvement de stock" });
   await expect(count).toHaveClass(/btn-primary/);
   await expect(move).not.toHaveClass(/btn-primary/);
   expect((await move.boundingBox())!.x).toBeLessThan((await count.boundingBox())!.x);

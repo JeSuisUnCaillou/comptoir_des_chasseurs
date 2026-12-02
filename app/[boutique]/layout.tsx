@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand";
+import { HeaderActions } from "@/components/header-actions";
 import { NavLink } from "@/components/nav-link";
 import { logout } from "@/app/connexion/actions";
 import { requireMember } from "@/lib/auth/session";
@@ -118,7 +119,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           <span className="eyebrow" data-testid="shop-name">
             {member.shop.name}
           </span>
-          <div className="topbar-notice">{notice}</div>
+          <HeaderActions at={at} gerant={gerant} />
           <div className="topbar-user">
             <Link className="topbar-name" href={at(`/membres/${member.id}`)} title="Voir mon activité" data-testid="member-name">
               {member.name}
