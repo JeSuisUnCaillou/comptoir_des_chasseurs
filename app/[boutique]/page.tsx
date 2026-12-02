@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Coins, Megaphone, ScrollText, ShoppingBasket, Wallet } from "lucide-react";
+import { ArrowLeftRight, CalendarRange, Coins, Megaphone, ScrollText, ShoppingBasket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { AnnouncementBoard } from "@/components/announcement-board";
 import { ContractCard } from "@/components/contract-card";
@@ -6,13 +6,12 @@ import { PageHead } from "@/components/page-head";
 import { RegisterTable } from "@/components/register-table";
 import { ShopSetup } from "@/components/shop-setup";
 import { TillOverview } from "@/components/till-overview";
-import { WeekEndButton } from "@/components/week-end-button";
 import { requireMember } from "@/lib/auth/session";
 import { canActOn, isGerant } from "@/lib/policies";
 import { shopPath } from "@/lib/paths";
 import { announcementList } from "@/lib/announcements";
 import { openContracts } from "@/lib/contracts";
-import { formatParisMinute, parisToday } from "@/lib/dates";
+import { formatWeek, parisToday } from "@/lib/dates";
 import { registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
 
@@ -53,14 +52,16 @@ export default async function GrandLivre() {
             </Link>
           </div>
         </div>
-        <TillOverview week={till.week} all={till.all} days={till.days} allDays={till.allDays} />
+        <TillOverview week={till.week} all={till.all} allDays={till.allDays} />
         <div className="week-end">
-          <p className="small muted" data-testid="fin-de-semaine">
-            {till.weekEnd
-              ? `Depuis la fin de semaine déclarée par ${till.weekEnd.by} le ${formatParisMinute(till.weekEnd.declaredAt)}.`
-              : "Depuis l'ouverture : aucune fin de semaine n'a encore été déclarée."}
+          <p className="small muted" data-testid="semaine">
+            Cette semaine : {formatWeek(till.monday)}, du lundi 00:00 au dimanche 24:00.
           </p>
-          {isGerant(member) && <WeekEndButton />}
+          {isGerant(member) && (
+            <Link className="btn btn-small" href={at("/semaines")}>
+              <CalendarRange size={14} /> Bilan de la semaine
+            </Link>
+          )}
         </div>
       </section>
       {contracts.length > 0 && (

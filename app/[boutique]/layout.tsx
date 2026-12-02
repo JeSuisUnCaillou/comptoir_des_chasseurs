@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   Archive,
   ArrowLeftRight,
+  CalendarRange,
   Contact,
   FlaskConical,
   KeyRound,
@@ -94,6 +95,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           <NavLink href={at("/carte")}>
             <MapIcon size={18} /> Carte
           </NavLink>
+          {gerant && (
+            <NavLink href={at("/semaines")}>
+              <CalendarRange size={18} /> Semaines
+            </NavLink>
+          )}
           {gerant && (
             <NavLink href={at("/membres")}>
               <Users size={18} /> Membres

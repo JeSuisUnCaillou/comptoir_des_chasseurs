@@ -331,13 +331,13 @@ test("le grand livre montre la caisse et les dernières écritures", async ({ br
   await page.getByRole("link", { name: "Grand livre" }).click();
   await expect(page.getByTestId("caisse-totale")).toContainText("Trésorerie");
   await expect(page.getByTestId("tresorerie-actuelle")).toHaveText(/^−?\d[\d\s]* septims?$/);
-  await expect(page.getByTestId("tresorerie-semaine")).toContainText(/septims? depuis/);
+  await expect(page.getByTestId("tresorerie-semaine")).toContainText(/septims? cette semaine$/);
   await expect(page.getByTestId("caisse-totale")).not.toContainText("hors achats et ventes");
   await expect(page.getByTestId("caisse-jour")).toHaveCount(0);
   await expect(page.getByTestId("caisse-semaine")).toHaveCount(0);
-  // The figures count from the end of the week, which only a gérant declares.
-  await expect(page.getByTestId("fin-de-semaine")).toContainText("Depuis");
-  await expect(page.getByRole("button", { name: "Déclarer la fin de semaine" })).toHaveCount(0);
+  // The figures count this week, Monday to Sunday; only a gérant is led to its review.
+  await expect(page.getByTestId("semaine")).toContainText("Cette semaine : du ");
+  await expect(page.getByRole("link", { name: "Bilan de la semaine" })).toHaveCount(0);
   await expect(page.getByTestId("registre").getByRole("row").filter({ hasText: product })).toContainText(
     "+16 septims",
   );
@@ -1031,8 +1031,9 @@ test("le grand livre montre la trésorerie, les ventes, les rachats et leur sold
   }
 
   const before = await tiles();
-  await createTransactions(username, 1, { amount: 5_000_000 });
-  await createTransactions(username, 1, { amount: 2_000_000, kind: "rachat" });
+  // Now, not yesterday: on a Monday, yesterday is last week, out of the large figures.
+  await createTransactions(username, 1, { amount: 5_000_000, at: "now()" });
+  await createTransactions(username, 1, { amount: 2_000_000, kind: "rachat", at: "now()" });
   const after = await tiles();
 
   const near = (delta: number, expected: number) => {

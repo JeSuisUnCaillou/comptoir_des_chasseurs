@@ -3,22 +3,20 @@ import type { Till } from "@/lib/register";
 
 /**
  * The four tiles of the till. Sales, buybacks and their margin: in large,
- * since the latest declared end of the week; below, discreet, since the
- * first line of the register. The treasury: in large, the whole till; below, how it moved since
- * the end of the week.
+ * this week, since Monday 00:00 in Paris; below, discreet, since the first
+ * line of the register. The treasury: in large, the whole till; below, how it
+ * moved this week.
  */
 export function TillOverview({
   week,
   all,
-  days,
   allDays,
 }: {
   week: Till;
   all: Till;
-  days: number | null;
   allDays: number | null;
 }) {
-  const since = sinceLabel(days);
+  const since = "cette semaine";
   const total = (amount: number) => (
     <div className="stat-total">
       {septims(amount)} {sinceLabel(allDays)}

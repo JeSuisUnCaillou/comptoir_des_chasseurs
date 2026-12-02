@@ -19,6 +19,7 @@ fichier à jour dans le même commit.
 - [Inventaire](#inventaire)
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
+- [Semaines](#semaines) : le bilan de chaque semaine et leur évolution (gérants)
 - [Activité d'un membre](#activité-dun-membre)
 - [Rôles et comptes](#rôles-et-comptes)
 
@@ -171,31 +172,23 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 
 ## Grand livre
 
-- **Quatre tuiles, depuis la dernière fin de semaine** : en gros, le chiffre
-  depuis la dernière fin de semaine déclarée (depuis l'ouverture avant la
-  première), et son petit titre dit depuis combien de jours il compte
-  (« Ventes depuis 3 jours », « depuis aujourd'hui », « depuis
-  l'ouverture » ; jours du calendrier à l'heure de Paris) ; en petit
-  dessous, le total depuis la première ligne du registre, avec son nombre de
-  jours (« 15 634 septims depuis 152 jours ») :
+- **Quatre tuiles, cette semaine** : les semaines vont toutes seules du
+  lundi 00:00 au dimanche 24:00, à l'heure de Paris, sans rien déclarer
+  (voir [Semaines](#semaines)). En gros, le chiffre de la semaine en cours ;
+  en petit dessous, le total depuis la première ligne du registre, avec son
+  nombre de jours (« 15 634 septims depuis 152 jours » ; jours du
+  calendrier à l'heure de Paris) :
   - la trésorerie, à part : en gros, tout ce qu'il y a en caisse (ventes
     encaissées − achats payés ± mouvements de caisse) ; dessous, en gris, ce
-    que la caisse a gagné ou perdu depuis la fin de semaine (« +16 septims
-    depuis 1 jour »), et rien d'autre ;
+    que la caisse a gagné ou perdu cette semaine (« +16 septims cette
+    semaine »), et rien d'autre ;
   - les ventes ;
   - les rachats ;
   - le solde ventes − rachats.
-- **Déclarer la fin de semaine** (gérant, en bas du cadre de la caisse) :
-  le bouton ouvre une fenêtre qui demande la date et l'heure de la fin de
-  semaine (heure de Paris), préremplies à maintenant ; « Annuler » la ferme
-  sans rien déclarer, « Confirmer » la déclare. Les ventes, les rachats,
-  leur solde et la variation de la trésorerie repartent de zéro à cette
-  date : ils comptent les écritures inscrites après elle, même si elles
-  l'ont été avant la déclaration (une fin de semaine oubliée le dimanche
-  soir et déclarée le lundi). La caisse, les totaux et le registre ne
-  changent pas. Une date dans le futur est refusée, comme une date qui ne
-  suit pas la fin de semaine précédente ; le refus s'affiche dans la
-  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date.
+- Sous les tuiles, la semaine qu'elles comptent (« Cette semaine : du 30
+  novembre au 6 décembre 2026 ») et, pour un gérant, « Bilan de la
+  semaine », qui mène à [Semaines](#semaines). Tous les membres voient les
+  tuiles.
 - Les boutons : Mouvement de caisse, Mouvement de stock, puis, mis en avant à
   droite, Nouvel achat et Nouvelle vente.
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
@@ -942,6 +935,57 @@ Recettes et Contacts dans le menu.
   le refuse. Seuls les gérants disent l'argent reçu, annulent une livraison
   ou suppriment un contrat : la fiche de l'auteur n'a pas ces boutons.
 
+## Semaines
+
+Réservée aux gérants (`/<boutique>/semaines`, « Semaines » dans le menu) :
+les comptes de la boutique semaine par semaine. Une semaine va du lundi
+00:00 au dimanche 24:00, à l'heure de Paris, toute seule ; elle compte les
+écritures inscrites pendant elle, à leur date d'inscription. Une écriture
+*Pas encore en caisse* réglée plus tard compte, une fois réglée, dans la
+semaine où elle a été inscrite.
+
+- **Quelle semaine** : la semaine en cours à l'ouverture ; « Semaine
+  précédente » et « Semaine suivante » (pas au-delà de la semaine en
+  cours), et « Aller à la semaine du » avec une date, pour revenir sur
+  n'importe quelle semaine passée et en faire le bilan en retard.
+  L'adresse garde la semaine (`?semaine=AAAA-MM-JJ`, un jour de la
+  semaine).
+- **Ses chiffres**, en tuiles :
+  - les ventes, avec leur nombre (une écriture de vente compte pour une,
+    quel que soit son nombre de lignes) ;
+  - les rachats ;
+  - le solde ventes − rachats, et son écart avec la semaine d'avant ;
+  - la trésorerie au dimanche soir (« actuelle » pour la semaine en
+    cours), et ce qu'elle a gagné ou perdu sur la semaine ;
+  - les mouvements de caisse : entrés − sortis, et les deux ;
+  - ce qui reste *Pas encore en caisse* parmi les écritures de la
+    semaine : à mettre, à sortir, avec un lien vers elles dans le
+    registre ; sinon « Tout est réglé. ».
+
+  Comme sur le Grand livre, ne comptent pas les lignes annulées ni, sauf
+  dans la dernière tuile, celles *Pas encore en caisse*.
+- **Ventes par personne** : une barre par membre qui a vendu, du plus
+  vendeur au moins vendeur, avec ses septims en caisse et, hachurés, ceux
+  pas encore en caisse.
+- **Mouvements de stock par personne** : pour chaque membre, deux barres,
+  les unités entrées et sorties à la main sur l'Inventaire (chasses,
+  pertes, fabrications…), hors achats et ventes, toutes marchandises
+  confondues. Le nom d'un membre, dans les deux graphes, mène à son
+  [activité](#activité-dun-membre) sur cette semaine.
+- **Les plus vendues** : les cinq marchandises (ou articles hors stock)
+  qui ont rapporté le plus de septims dans la semaine, avec leurs unités,
+  lignes annulées exclues.
+- **Évolution sur 12 semaines**, jusqu'à la semaine regardée, en
+  surbrillance, un petit graphe par indicateur ; un clic sur une barre
+  ouvre sa semaine, et « Voir le tableau » donne les chiffres :
+  - ventes, rachats et leur solde : ce que la boutique gagne ;
+  - la trésorerie en fin de semaine : la santé de la caisse ;
+  - le nombre de ventes : l'affluence, à part du montant ;
+  - les membres actifs (qui ont inscrit une écriture ou bougé le stock à
+    la main) : si la boutique tourne grâce à tous ou à un seul.
+
+Les fins de semaine déclarées à la main avant elle ne servent plus.
+
 ## Activité d'un membre
 
 ### Qui la voit
@@ -1004,8 +1048,8 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire) depuis Membres, ou un lien d'invitation d'employé (« Inviter un employé », avec un nom facultatif) ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
-| **Employé** | les pages de sa boutique, sauf Membres, Gérer les marchandises et Régulariser le stock, et sauf les gestes que les sections ci-dessus réservent aux gérants |
+| **Gérant** | ouvrir les pages Semaines, Membres et Gérer les marchandises ; régulariser le stock ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire) depuis Membres, ou un lien d'invitation d'employé (« Inviter un employé », avec un nom facultatif) ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
+| **Employé** | les pages de sa boutique, sauf Semaines, Membres, Gérer les marchandises et Régulariser le stock, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
 - La page Membres, réservée aux gérants, ne montre que les membres de la
   boutique.

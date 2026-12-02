@@ -3,8 +3,7 @@ import { and, count, desc, eq, gte, inArray, isNull, lt, sql, type AnyColumn, ty
 import { alias } from "drizzle-orm/pg-core";
 import { getDb, schema, type Tx } from "@/lib/db";
 import type { TransactionKind } from "@/lib/db/schema";
-import { daysBetween, parisToday } from "@/lib/dates";
-import { lastWeekEnd } from "@/lib/week-ends";
+import { daysBetween, parisToday, weekOf } from "@/lib/dates";
 
 export type RegisterFilter = {
   kinds?: TransactionKind[];
@@ -428,30 +427,25 @@ async function totalsOf(shopId: number, filter: RegisterFilter, pending: boolean
 }
 
 /**
- * The shop's till since the latest declared end of the week (`week`, the
- * whole register before the first) and since the opening (`all`), with that
- * end of the week. `days` and `allDays` say for how many calendar days in
- * Paris each counts: 0 from today, null before the first end of the week or
- * the first line.
+ * The shop's till this week, since Monday 00:00 in Paris (`week`), and since
+ * the opening (`all`). `allDays` says for how many calendar days in Paris the
+ * latter counts: 0 from today, null before the first line.
  */
 export async function tillSummary(shopId: number, now = new Date()) {
   const t = schema.transactions;
-  const weekEnd = await lastWeekEnd(shopId);
+  const { monday, from } = weekOf(undefined, now);
   const [{ first, ...sums }] = await getDb()
     .select({
-      ...tillColumns("week", weekEnd?.declaredAt),
+      ...tillColumns("week", from),
       ...tillColumns("all"),
       first: sql<Date | null>`min(${t.createdAt})`.mapWith(t.createdAt),
     })
     .from(t)
     .where(and(eq(t.shopId, shopId), ...live()));
-  const daysSince = (from: Date | null | undefined) =>
-    from ? daysBetween(parisToday(from), parisToday(now)) : null;
   return {
     week: tillFrom(sums, "week"),
     all: tillFrom(sums, "all"),
-    weekEnd,
-    days: daysSince(weekEnd?.declaredAt),
-    allDays: daysSince(first),
+    monday,
+    allDays: first ? daysBetween(parisToday(first), parisToday(now)) : null,
   };
 }

@@ -303,35 +303,11 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
         const button = (await main.getByRole("link", { name, exact: true }).boundingBox())!;
         expect(button.x + button.width, `${name} à ${width} px`).toBeLessThanOrEqual(panel.x + panel.width);
       }
-      // The end of the week's button stays in the panel, apart from the tiles above it.
-      const weekEnd = (await main.getByRole("button", { name: "Déclarer la fin de semaine" }).boundingBox())!;
+      // The link to the week's review stays in the panel, apart from the tiles above it.
+      const week = (await main.getByRole("link", { name: "Bilan de la semaine" }).boundingBox())!;
       const tiles = (await main.locator(".till-overview").boundingBox())!;
-      expect(weekEnd.x + weekEnd.width, `fin de semaine à ${width} px`).toBeLessThanOrEqual(panel.x + panel.width);
-      expect(weekEnd.y - (tiles.y + tiles.height), `fin de semaine à ${width} px`).toBeGreaterThanOrEqual(8);
-    }
-  });
-
-  test("la fenêtre de la fin de semaine tient à toutes les largeurs, ses boutons dedans", async ({ page }) => {
-    await loginAsGerant(page);
-    await page.addStyleTag({ content: ".modal { letter-spacing: 0.08em !important; }" });
-    await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
-    const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
-    await expect(window).toBeVisible();
-    for (const width of [320, 360, 390, 600, 1000, 1280, 1600]) {
-      await page.setViewportSize({ width, height: 800 });
-      await expectNoSideScroll(page);
-      const box = (await window.boundingBox())!;
-      expect(box.x, `fenêtre à ${width} px`).toBeGreaterThanOrEqual(8);
-      expect(box.x + box.width, `fenêtre à ${width} px`).toBeLessThanOrEqual(width - 8);
-      for (const control of [
-        window.getByLabel("Date et heure de la fin de semaine"),
-        window.getByRole("button", { name: "Annuler", exact: true }),
-        window.getByRole("button", { name: "Confirmer" }),
-      ]) {
-        const b = (await control.boundingBox())!;
-        expect(b.x + b.width, `fenêtre à ${width} px`).toBeLessThanOrEqual(box.x + box.width);
-      }
-      expect(await touchingBlocks(page), `fenêtre à ${width} px`).toEqual([]);
+      expect(week.x + week.width, `bilan de la semaine à ${width} px`).toBeLessThanOrEqual(panel.x + panel.width);
+      expect(week.y - (tiles.y + tiles.height), `bilan de la semaine à ${width} px`).toBeGreaterThanOrEqual(8);
     }
   });
 
@@ -481,6 +457,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/reglages`,
     `${COMPTOIR}/a-regler`,
     activity,
+    // This week, with the sale of millions and the stock movement above: its charts per person filled.
+    `${COMPTOIR}/semaines`,
   ];
   const widths: number[] = [];
   for (let width = 320; width <= 1600; width += 80) widths.push(width);

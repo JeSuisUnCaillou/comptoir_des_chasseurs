@@ -82,6 +82,8 @@ h3 {
   position: sticky;
   top: 0;
   height: 100vh;
+  /* A window shorter than the menu scrolls it, down to « Changer de boutique ». */
+  overflow-y: auto;
 }
 
 .brand {
@@ -422,7 +424,7 @@ h3 {
   color: var(--muted);
 }
 
-/* Since the opening, below the figure since the end of the week */
+/* Since the opening, below the figure of the week */
 .stat-total {
   margin-top: 8px;
   padding-top: 8px;
@@ -431,7 +433,7 @@ h3 {
   color: var(--muted);
 }
 
-/* Which end of the week the tiles count from, and the gérant's button */
+/* Which week the tiles count, and the gérant's link to its review */
 .week-end {
   display: flex;
   flex-wrap: wrap;
@@ -3725,48 +3727,263 @@ button.count-read[aria-expanded="true"] .count-chevron {
   }
 }
 
-/* The end of the week's button, with what it said once done. */
-.week-end-action {
+/* Semaines: the week looked at, between its two arrows; the date field to jump far back. */
+.week-nav {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.week-nav-title {
+  text-align: center;
+}
+
+.week-nav > .btn {
+  white-space: nowrap;
+}
+
+.week-go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.week-go label {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-/* A window over the page (the end of the week's date). */
-.modal {
-  width: min(440px, calc(100vw - 32px));
-  padding: 20px;
-  border: 1px solid var(--border-gold);
-  border-radius: 10px;
-  background: var(--panel);
+.week-go input {
+  width: auto;
+}
+
+.week-note {
+  margin: 12px 0 0;
+}
+
+@media (max-width: 600px) {
+  /* The title above, the two arrows side by side below it. */
+  .week-nav {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .week-nav-title {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .week-nav > .btn:last-child {
+    justify-self: end;
+  }
+}
+
+/* Two panels side by side when they fit, else stacked. */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr));
+  gap: 0 22px;
+}
+
+/* Bars per member: name and figures on a line, the bar below. */
+.person-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.person-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 4px;
+}
+
+.person-bar-text {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.person-bar {
+  display: flex;
+  /* Apart enough to read as two pieces of one bar (and for the layout sweep). */
+  gap: 4px;
+  height: 10px;
+  margin-top: 4px;
+}
+
+.person-bar-fill {
+  min-width: 3px;
+}
+
+.person-bar-fill:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.is-blue {
+  background: var(--blue);
+}
+
+.is-gold {
+  background: var(--gold);
+}
+
+/* Money still waiting for the till: the same hue, hatched. */
+.is-blue-striped {
+  background: repeating-linear-gradient(45deg, var(--blue) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+
+.chart-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 14px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+.top-sales {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+
+.top-sales li {
+  padding: 4px 0;
+}
+
+.top-sales li span + span {
+  margin-left: 10px;
+}
+
+/* Small charts over twelve weeks, one measure each. */
+.week-trends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.week-trend {
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+}
+
+.week-trend figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 10px;
+}
+
+.week-trend-value {
+  font-family: var(--serif);
+  font-weight: 700;
+  color: var(--gold-strong);
+}
+
+.week-bars {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+}
+
+.week-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-decoration: none;
+  min-width: 0;
+}
+
+.week-bar-plot {
+  position: relative;
+  height: 80px;
+  border-bottom: 1px solid var(--border);
+}
+
+.week-bar-zero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+}
+
+.week-bar-fill {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  min-height: 2px;
+  background: var(--blue);
+  opacity: 0.45;
+  border-radius: 4px 4px 0 0;
+}
+
+.week-bar-fill.is-negative {
+  background: var(--red);
+  border-radius: 0 0 4px 4px;
+}
+
+.week-bar.is-selected .week-bar-fill,
+.week-bar:hover .week-bar-fill {
+  opacity: 1;
+}
+
+.week-bar.is-selected .week-bar-plot {
+  background: rgb(255 255 255 / 0.05);
+}
+
+.week-bar-label {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  /* Wider than its bar: it spills over its neighbours, whose own label is hidden. */
+  overflow: visible;
+  display: flex;
+  justify-content: center;
+}
+
+.week-bar.is-selected .week-bar-label {
   color: var(--text);
 }
 
-.modal::backdrop {
-  background: rgb(0 0 0 / 0.6);
+/* Too narrow for twelve dates: one in two, from the last (the week looked at). */
+@container (max-width: 520px) {
+  .week-bar:nth-child(odd) .week-bar-label {
+    visibility: hidden;
+  }
 }
 
-.modal h2 {
-  margin: 0 0 8px;
+.week-table {
+  margin-top: 16px;
 }
 
-.modal p {
-  margin: 0 0 14px;
-}
-
-.modal input {
-  width: 100%;
-}
-
-.modal-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-/* Its buttons keep their own width, side by side, stacked only when they lack room. */
-.modal-actions .btn-primary {
-  width: auto;
+.week-table summary {
+  cursor: pointer;
+  color: var(--gold);
 }

@@ -36,6 +36,7 @@ const PAGES: Record<string, PagePreview> = {
   "contacts/nouveau": { page: "Nouveau contact", description: "Ajouter un fournisseur ou un client de la boutique." },
   annonces: { page: "Annonces", description: "Les annonces laissées par les membres de la boutique." },
   carte: { page: "Carte", description: "Les lieux et les créatures notés par les membres de la boutique." },
+  semaines: { page: "Semaines", description: "Les comptes de la boutique semaine par semaine." },
   membres: { page: "Membres", description: "Les gérants et les employés de la boutique." },
   "mot-de-passe": { page: "Mon compte", description: "Le mot de passe et la connexion Discord." },
   reglages: { page: "Réglages", description: "Le nom, l'adresse et le logo de la boutique." },

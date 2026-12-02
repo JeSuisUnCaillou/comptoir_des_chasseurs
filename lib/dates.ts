@@ -99,3 +99,40 @@ const parisMinute = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeSt
 export function formatParisMinute(at: Date) {
   return parisMinute.format(at);
 }
+
+/** The "YYYY-MM-DD" day `days` days after another (before when negative). */
+export function addDays(day: string, days: number) {
+  const utc = new Date(`${day}T00:00:00Z`);
+  utc.setUTCDate(utc.getUTCDate() + days);
+  return utc.toISOString().slice(0, 10);
+}
+
+/** The Monday starting the week of a "YYYY-MM-DD" day: the shops' weeks run Monday to Sunday. */
+export function weekStart(day: string) {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}
+
+/**
+ * The week a "?semaine=YYYY-MM-DD" asks for (any of its days), the current
+ * one when it asks for none or for a week still to come: its Monday, and the
+ * instants it runs between in Paris, from Monday 00:00 to the next Monday 00:00.
+ */
+export function weekOf(asked: string | undefined, now = new Date()) {
+  const current = weekStart(parisToday(now));
+  const day = asked && parisDay(asked) ? weekStart(asked) : current;
+  const monday = day > current ? current : day;
+  return { monday, current: monday === current, from: parisDay(monday)!, to: parisDay(monday, 7)! };
+}
+
+const shortDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
+
+/** "du 30 novembre au 6 décembre 2026" for the week starting on a Monday. */
+export function formatWeek(monday: string) {
+  return `du ${shortDay.format(new Date(`${monday}T12:00:00Z`))} au ${formatDay(addDays(monday, 6))}`;
+}
+
+/** "30/11" for a day, to name a week under its bar. */
+export function formatDayShort(day: string) {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+}
