@@ -76,7 +76,7 @@ test("une vente peut dépasser le stock : un avertissement, et le stock s'arrêt
   await createProduct(product, { stock: 2 });
   const { page } = await newEmployeePage(browser, "onmund");
   await page.goto("/achat-vente");
-  await page.getByRole("link", { name: /Nouvelle vente/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /Nouvelle vente/ }).click();
   const form = page.getByRole("region", { name: "Inscrire une vente" });
   await pickProduct(form, product);
   await expect(form.getByTestId("stock-dispo")).toHaveText("En stock : 2 peaux");
@@ -367,6 +367,7 @@ test("les quatre actions sont dans l'en-tête de chaque page, pareilles, le mouv
   }
   // The Grand livre no longer has its own row of buttons.
   await page.goto(COMPTOIR);
+  await expect(page.getByTestId("tresorerie-actuelle")).toBeVisible();
   await expect(page.getByRole("link", { name: /Mouvement de stock/ })).toHaveCount(1);
   // Each opens its page.
   await page.getByRole("link", { name: "Nouvel achat" }).click();
@@ -380,7 +381,7 @@ test("les quatre actions sont dans l'en-tête de chaque page, pareilles, le mouv
   await expect(actions.getByRole("link")).toHaveCount(3);
   for (const [i, name] of names.slice(1).entries()) await expect(actions.getByRole("link").nth(i)).toHaveAccessibleName(name);
   await employee.goto("/achat-vente");
-  await expect(employee.getByRole("link", { name: /Nouvelle vente/ }).first()).toBeVisible();
+  await expect(employee.getByRole("main").getByRole("link", { name: /Nouvelle vente/ })).toBeVisible();
   await expect(employee.getByRole("link", { name: /Mouvement de caisse/ })).toHaveCount(0);
   await employee.goto("/achat-vente/caisse");
   await expect(employee.getByRole("heading", { level: 1, name: "Grand livre" })).toBeVisible();
