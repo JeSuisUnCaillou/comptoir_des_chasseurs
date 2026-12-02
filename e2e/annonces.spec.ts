@@ -10,6 +10,7 @@ import {
   setRole,
   uniqueName,
 } from "./helpers";
+import { LONG_TEXT } from "./textes";
 
 function parchment(page: Page, title: string) {
   return page.getByRole("article", { name: title, exact: true });
@@ -23,6 +24,16 @@ async function pinParchment(page: Page, title: string, body: string, pin = "Cout
   await page.getByRole("radio", { name: pin }).check();
   await page.getByRole("button", { name: "Accrocher le parchemin" }).click();
   await expect(page.getByRole("status")).toHaveText("Le parchemin est accroché au tableau.");
+}
+
+/** Where each parchment on screen is drawn. */
+function parchmentBoxes(page: Page) {
+  return page.locator("article.parchment").evaluateAll((notes) =>
+    notes.map((n) => {
+      const r = n.getBoundingClientRect();
+      return { left: Math.round(r.left), top: r.top, bottom: r.bottom };
+    }),
+  );
 }
 
 /** Opens the page editing the parchment, from the board on screen. */
@@ -268,4 +279,41 @@ test("le serveur refuse de décrocher le parchemin d'un autre à qui n'est plus 
   await page.reload();
   await expect(parchment(page, title)).toBeVisible();
   await expect(page.getByRole("button", { name: `Décrocher « ${title} »` })).toHaveCount(0);
+});
+
+test("un long parchemin se lit en entier, et les courts se rangent sous leurs voisins", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const long = uniqueName("La Marmite Sucrée");
+  const short = uniqueName("Court");
+  await createAnnouncements(GERANT.username, 1, long, LONG_TEXT);
+  await createAnnouncements(GERANT.username, 4, short, "Venaison");
+  await loginAsGerant(page);
+
+  for (const path of ["/annonces", "/"]) {
+    await page.goto(path);
+    // The whole text is on the parchment, with no small box scrolling inside it.
+    const body = parchment(page, `${long} 1`).locator(".parchment-body");
+    await expect(body).toContainText("dernière ligne de l'annonce");
+    expect(await body.evaluate((b) => b.scrollHeight - b.clientHeight), path).toBeLessThanOrEqual(1);
+
+    // A mosaic: in each column, a parchment hangs just under the one above it, whatever its neighbours' heights.
+    await expect
+      .poll(async () => {
+        const boxes = await parchmentBoxes(page);
+        const holes: number[] = [];
+        for (const box of boxes) {
+          const above = boxes
+            .filter((o) => Math.abs(o.left - box.left) < 12 && o.bottom <= box.top + 1)
+            .sort((a, b) => b.bottom - a.bottom)[0];
+          if (above) holes.push(Math.round(box.top - above.bottom));
+        }
+        return Math.max(0, ...holes);
+      }, { message: path })
+      .toBeLessThan(70);
+    // No parchment covers another.
+    const boxes = await parchmentBoxes(page);
+    for (const a of boxes)
+      for (const b of boxes)
+        if (a !== b && Math.abs(a.left - b.left) < 12) expect(a.bottom <= b.top + 1 || b.bottom <= a.top + 1, path).toBe(true);
+  }
 });

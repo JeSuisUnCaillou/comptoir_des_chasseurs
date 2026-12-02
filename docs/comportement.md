@@ -434,7 +434,10 @@ Rien à régler : chaque partie le dit.
 ## Annonces
 
 - Le tableau de la boutique : des parchemins épinglés sur du bois (titre,
-  texte, auteur, date).
+  texte, auteur, date). Chaque parchemin montre son texte en entier, sans
+  cadre qui défile ; ils se rangent en mosaïque selon leur hauteur : sous un
+  parchemin court, le suivant de la colonne se cale juste dessous, à côté
+  d'un long.
 - Chacun en accroche avec « Afficher un parchemin » et choisit ce qui le
   fixe : couteau, hache nordique ou morceau de viande.
 - L'auteur d'une annonce ou un gérant peut la décrocher, ou la modifier

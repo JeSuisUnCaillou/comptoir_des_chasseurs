@@ -1,0 +1,21 @@
+/** A long parchment text, of many lines, like the guild price lists members pin. */
+export const LONG_TEXT = [
+  "Soupe de venaison / Venison stew",
+  "",
+  "Membre de la guilde : 11 septims",
+  "Demande 40+ : 11 septims",
+  "Autres : 13 septims",
+  "",
+  "Ragoût de horqueur",
+  "Membre de la guilde : 14 septims",
+  "Demande 40+ : 14 septims",
+  "Autres : 16 septims",
+  "",
+  "Tourte au lapin, à livrer le samedi soir à la taverne, en caisses de vingt, avec la facture signée par le tavernier.",
+  "",
+  "Brochettes de chèvre",
+  "Membre de la guilde : 9 septims",
+  "Autres : 10 septims",
+  "",
+  "dernière ligne de l'annonce",
+].join("\n");
