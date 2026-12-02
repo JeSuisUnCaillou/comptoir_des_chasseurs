@@ -123,6 +123,8 @@ export function ShopMap({
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
   // Where a click on the locked map was, to say beside it that the map is locked.
   const [lockedAt, setLockedAt] = useState<{ style: CSSProperties; n: number } | null>(null);
+  // The pointer on that message keeps it on screen, to be clicked.
+  const [hintHovered, setHintHovered] = useState(false);
   // The creature of the last point added: the next one likely shares it.
   const [lastCreature, setLastCreature] = useState("");
   // Bumped to draw the pins again from the points, as after a refused move.
@@ -172,11 +174,13 @@ export function ShopMap({
       if (!unlocked) {
         // By the cursor, inside the frame: the point of the message as far along it
         // as the click is along the frame sits under the cursor; above it near the bottom.
+        // No wider than the map, so that it stays inside it wherever the click was.
         const width = frame.current?.clientWidth || 1;
         const height = frame.current?.clientHeight ?? 0;
         const style: CSSProperties = {
-          left: at.x,
-          transform: `translateX(-${Math.round((at.x / width) * 100)}%)`,
+          left: at.x + (frame.current?.clientLeft ?? 0),
+          maxWidth: width,
+          transform: `translateX(-${(at.x / width) * 100}%)`,
           ...(at.y > height - 50 ? { bottom: height - at.y + 14 } : { top: at.y + 14 }),
         };
         setLockedAt((last) => ({ style, n: (last?.n ?? 0) + 1 }));
@@ -221,12 +225,12 @@ export function ShopMap({
     },
   });
 
-  // Said beside the click for a moment, then gone.
+  // Said beside the click for a moment, then gone, unless the pointer is on it.
   useEffect(() => {
-    if (!lockedAt) return;
+    if (!lockedAt || hintHovered) return;
     const timer = window.setTimeout(() => setLockedAt(null), 2000);
     return () => window.clearTimeout(timer);
-  }, [lockedAt]);
+  }, [lockedAt, hintHovered]);
 
   // Left unlocked with nothing done on the page for a while, the map locks itself:
   // a member who comes back to it moves nothing by mistake.
@@ -235,6 +239,14 @@ export function ShopMap({
     setEditor(null);
     setNotice({ ok: true, message: `Carte verrouillée après ${AUTO_LOCK_MINUTES} minutes sans activité.` });
   });
+
+  function setLock(unlock: boolean) {
+    setEditor(null);
+    setNotice(null);
+    setLockedAt(null);
+    setHintHovered(false);
+    setUnlocked(unlock);
+  }
 
   function done(message: string) {
     setEditor(null);
@@ -253,12 +265,7 @@ export function ShopMap({
           <button
             className="btn btn-small"
             type="button"
-            onClick={() => {
-              setEditor(null);
-              setNotice(null);
-              setLockedAt(null);
-              setUnlocked(!unlocked);
-            }}
+            onClick={() => setLock(!unlocked)}
           >
             {unlocked ? (
               <>
@@ -305,8 +312,16 @@ export function ShopMap({
           />
         )}
         {lockedAt && (
+          // A click on the message unlocks the map, as « Modifier la carte » does.
           <p key={lockedAt.n} className="map-locked-hint small" role="status" style={lockedAt.style}>
-            <Lock size={12} /> La carte est verrouillée
+            <button
+              type="button"
+              onClick={() => setLock(true)}
+              onMouseEnter={() => setHintHovered(true)}
+              onMouseLeave={() => setHintHovered(false)}
+            >
+              <Lock size={12} /> <span className="map-locked-unlock">Déverrouiller la carte</span>
+            </button>
           </p>
         )}
         {notice && (!editor || !notice.ok) && (

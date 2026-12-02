@@ -183,8 +183,8 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
 
   // A click places nothing, and says beside it, for a moment, that the map is locked.
   await clickMap(page, 0.3, 0.3);
-  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Déverrouiller la carte" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Déverrouiller la carte" })).toHaveCount(0);
   // A pin opens no card and doesn't move when dragged.
   await marker.click();
   await expect(page.getByTestId("carte").getByText(`${lair} · Ours`, { exact: true })).toBeVisible();
@@ -202,9 +202,9 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
 
   // Beside the image too; by the frame's edge, it stays inside it; unlocking takes it away at once.
   await clickMap(page, 0.01, 0.5);
-  await expect(page.getByRole("status").filter({ hasText: "La carte est verrouillée" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Déverrouiller la carte" })).toBeVisible();
   await clickMap(page, 0.98, 0.97);
-  const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
+  const hint = page.getByRole("status").filter({ hasText: "Déverrouiller la carte" });
   const box = (await hint.boundingBox())!;
   const frame = (await page.getByTestId("carte").boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
@@ -224,13 +224,15 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("sur un petit téléphone, le message de carte verrouillée reste dans le cadre où qu'on clique", async ({ page }) => {
+test("sur un petit téléphone, le lien « Déverrouiller la carte » reste dans le cadre où qu'on clique", async ({ page }) => {
   const mapId = await createMap(uniqueName("Carte de poche"));
   await page.setViewportSize({ width: 320, height: 700 });
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
-  const hint = page.getByRole("status").filter({ hasText: "La carte est verrouillée" });
+  // The CI's fonts are wider than a session's.
+  await page.addStyleTag({ content: "body, button { letter-spacing: 0.08em; }" });
+  const hint = page.getByRole("status").filter({ hasText: "Déverrouiller la carte" });
   const frame = (await page.getByTestId("carte").boundingBox())!;
   for (const x of [0.03, 0.4, 0.5, 0.6, 0.97]) {
     await clickMap(page, x, 0.5);
@@ -239,6 +241,29 @@ test("sur un petit téléphone, le message de carte verrouillée reste dans le c
     expect(box.x).toBeGreaterThanOrEqual(frame.x);
     expect(box.x + box.width).toBeLessThanOrEqual(frame.x + frame.width);
   }
+});
+
+test("sur la carte verrouillée, le lien « Déverrouiller la carte » sous le clic la déverrouille", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte à ouvrir"));
+  await page.clock.install();
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await clickMap(page, 0.3, 0.3);
+  const hint = page.getByRole("button", { name: "Déverrouiller la carte" });
+  await expect(hint).toBeVisible();
+
+  // The pointer on the message keeps it there, however long it takes to click.
+  await hint.hover();
+  await page.clock.runFor(5000);
+  await expect(hint).toBeVisible();
+  await hint.click();
+  await expect(page.getByRole("button", { name: "Verrouiller la carte" })).toBeVisible();
+  await expect(hint).toHaveCount(0);
+
+  // Unlocked, a click on the map places a new point.
+  await clickMap(page, 0.3, 0.3);
+  await expect(page.getByRole("dialog", { name: "Nouveau point" })).toBeVisible();
 });
 
 test("la carte déverrouillée se verrouille seule après cinq minutes sans activité", async ({ page }) => {
