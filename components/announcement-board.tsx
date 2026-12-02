@@ -1,6 +1,7 @@
 import { Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { takeDownAnnouncement } from "@/app/[boutique]/annonces/actions";
+import { MasonryList } from "@/components/masonry-list";
 import { PinIcon } from "@/components/pins";
 import { PINS } from "@/lib/announcement-rules";
 import { canActOn, canEditAnnouncement } from "@/lib/policies";
@@ -14,8 +15,8 @@ const dateTime = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "Europe/Paris",
 });
 
-// A slight, stable tilt per parchment, so the board looks hand-pinned.
-const TILTS = [-1.6, 1.1, -0.6, 1.5, -1.2, 0.7];
+// A slight, stable tilt per parchment, so the board looks hand-pinned yet reads easily.
+const TILTS = [-0.9, 0.6, -0.4, 0.8, -0.6, 0.4];
 
 /** The wooden board with its parchments; `back` is the page showing it, where editing one comes back to. */
 export function AnnouncementBoard({
@@ -33,7 +34,7 @@ export function AnnouncementBoard({
       {announcements.length === 0 ? (
         <p className="board-empty">Le tableau est vide. Accroche le premier parchemin !</p>
       ) : (
-        <ul className="board-notes">
+        <MasonryList className="board-notes">
           {announcements.map((a) => (
             <li key={a.id}>
               <article
@@ -71,7 +72,7 @@ export function AnnouncementBoard({
                 <div className="parchment-rule" aria-hidden="true">
                   ——— ✦ ———
                 </div>
-                <div className="parchment-body" tabIndex={0}>
+                <div className="parchment-body">
                   {a.body}
                 </div>
                 <footer className="parchment-foot">
@@ -81,7 +82,7 @@ export function AnnouncementBoard({
               </article>
             </li>
           ))}
-        </ul>
+        </MasonryList>
       )}
       <div className="board-banner board-banner-foot">⚔ {member.shop.name} ⚔</div>
     </div>

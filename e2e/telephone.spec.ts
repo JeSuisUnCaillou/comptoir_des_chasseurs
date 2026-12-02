@@ -19,6 +19,7 @@ import {
   uniqueName,
 } from "./helpers";
 import { touchingBlocks } from "./blocs";
+import { LONG_TEXT } from "./textes";
 
 // A small phone, as a member who manages the comptoir while playing.
 const PHONE = { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true };
@@ -382,9 +383,9 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
 
   // The gérant's own activity page, where that sale is listed too.
   const activity = (await page.getByTestId("member-name").getAttribute("href"))!;
-  // The page editing a parchment with a long title.
+  // The page editing a parchment with a long title, and a long text on the boards.
   const parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
-  await createAnnouncements(GERANT.username, 1, parchment);
+  await createAnnouncements(GERANT.username, 1, parchment, LONG_TEXT);
   // The Grand livre shows the whole board; the Annonces page could have it past its first page.
   await page.goto(COMPTOIR);
   const edit = (await page.getByRole("link", { name: `Modifier « ${parchment} 1 »` }).getAttribute("href"))!;

@@ -1338,20 +1338,33 @@ tr.fresh td {
   margin: 0;
 }
 
+/* A mosaic: each parchment spans the grid rows its height needs (MasonryList). */
 .board-notes {
+  --masonry-gap: 14px;
   list-style: none;
   margin: 0;
-  padding: 34px 0 0;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: 40px 26px;
+  gap: 6px 26px;
   align-items: start;
+}
+
+.board-notes > li {
+  /* Room for the pin above the parchment. */
+  padding-top: 34px;
+}
+
+.board-notes[data-masonry="on"] {
+  grid-auto-rows: 4px;
+  grid-auto-flow: row dense;
+  row-gap: 0;
 }
 
 .parchment {
   position: relative;
   color: #3a2a17;
-  padding: 34px 20px 16px;
+  padding: 30px 22px 14px;
   border-radius: 2px;
   background:
     radial-gradient(ellipse at 20% 10%, rgb(255 248 225 / 0.7), transparent 55%),
@@ -1415,20 +1428,10 @@ tr.fresh td {
 
 .parchment-body {
   font-family: var(--serif);
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 10.5em;
-  overflow-y: auto;
-  padding-right: 6px;
-  scrollbar-width: thin;
-  scrollbar-color: #8a6a40 transparent;
-}
-
-.parchment-body:focus-visible {
-  outline: 2px solid #8a6a40;
-  outline-offset: 2px;
 }
 
 .parchment-foot {
@@ -1865,7 +1868,7 @@ tr.fresh td {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 18px;
 }
 
