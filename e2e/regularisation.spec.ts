@@ -354,11 +354,11 @@ test("les captures se recollent dans l'ordre de la liste, quels que soient l'ord
   const shop = await shopWithStock({ Biche: 0 });
   await loginAsGerant(page);
   await page.goto(`${shop}/inventaire/regularisation`);
-  // The page says how to take them: one, scroll keeping 3 lines, one more, down to the bottom.
+  // The page says how to take them: one, scroll keeping 1 line, one more, down to the bottom.
   const steps = page.getByRole("list").filter({ hasText: "plein écran" });
   await expect(steps.getByRole("listitem")).toHaveText([
     /^Ouvre le coffre en plein écran/,
-    /gardant au moins 3 lignes/,
+    /gardant au moins 1 ligne de/,
     /jusqu'au bas du coffre/,
   ]);
   await expect(page.getByText("Les lignes vues sur deux captures, là où elles se chevauchent, ne comptent qu'une fois.")).toBeVisible();

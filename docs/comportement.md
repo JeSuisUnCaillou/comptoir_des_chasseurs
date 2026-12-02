@@ -697,7 +697,7 @@ principal pour un employé). Il ouvre sa
 page (`/<slug>/inventaire/regularisation`). Le gérant y donne les captures d'écran
 d'un coffre du jeu (la liste de SkyUI en plein écran, 16:9), prises de haut en
 bas de la liste, triée par nom. La page dit comment les prendre : une capture, défiler en
-gardant au moins 3 lignes de la précédente, une capture, et ainsi de suite
+gardant au moins 1 ligne de la précédente, une capture, et ainsi de suite
 jusqu'au bas du coffre. Elle prévient que personne ne doit vendre ni acheter
 pendant la régularisation : le stock prend les comptes du coffre au moment
 d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
@@ -713,8 +713,12 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
   plus haut quand la liste a été remontée) n'ajoute que ce qui les suit.
   Les deux captures sont alignées ligne à ligne en tolérant les accrocs de
   l'OCR : une ligne lue autrement, coupée en haut de la capture ou manquée
-  sur l'une des deux. Il faut au moins deux lignes communes, et deux fois
-  plus de lignes communes que d'accrocs. Une ligne que seule la seconde a
+  sur l'une des deux. La première ligne de la capture, souvent coupée en
+  faisant défiler, peut être laissée de côté sans compter comme un accroc.
+  Il faut deux fois plus de lignes communes que d'accrocs ; une seule ligne
+  commune suffit quand c'est la dernière lue, sans aucun accroc. Si cette
+  ligne est coupée au point d'être mal lue, rien n'est compté deux fois :
+  la capture n'ajoute que sa lecture abîmée, un objet de plus à ignorer. Une ligne que seule la seconde a
   lue, entre deux lignes communes, prend sa place dans la liste ; quand une
   ligne est lue sur les deux, c'est la lecture de la capture la plus haute
   dans la liste qui reste. Les lignes d'un

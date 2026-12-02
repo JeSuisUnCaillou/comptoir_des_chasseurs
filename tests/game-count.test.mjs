@@ -71,7 +71,7 @@ test("une ligne manquée ou lue autrement dans le chevauchement ne double pas le
   const pages = ARMOIRE.map((page, i) => {
     if (i === 0) return page;
     const changed = page.slice();
-    // Missed by the OCR, where two common lines at least remain: one alone may be chance.
+    // Missed by the OCR, where two common lines at least remain.
     if (overlaps[i] >= 3) changed.splice(1, 1);
     if (changed[2]) changed[2] = { ...changed[2], name: changed[2].name.replace(/[aeo]/, "o") }; // a letter read otherwise
     return changed;
@@ -92,10 +92,28 @@ test("une ligne que la capture d'avant a manquée est reprise de la suivante", (
   );
 });
 
-test("deux captures sans lignes communes ne se recollent pas sur une ligne égale par hasard", () => {
-  const first = parsePage("Cuir (12)\nPeau de loup (4)\nPeau de biche (3)");
-  const second = parsePage("Peau de biche (3)\nPeau de vache (7)\nViande de cheval (2)");
-  assert.deepEqual(stitchPages([first, second]).overlaps, [0, 0]);
+test("les huit captures de l'armoire, en ne gardant qu'une ligne commune, comptent pareil", () => {
+  const { overlaps } = stitchPages(ARMOIRE);
+  const one = ARMOIRE.map((page, i) => (overlaps[i] >= 2 ? page.slice(overlaps[i] - 1) : page));
+  assert.deepEqual(stitchPages(one).overlaps, [0, 1, 1, 1, 1, 1, 1, 1]);
+  assertCounts(one);
+  // That one line cut and read as something else: nothing twice, one more item to ignore.
+  const cut = one.map((page, i) => (i === 0 ? page : [{ name: "u de lapi", count: 1 }, ...page.slice(1)]));
+  assertCounts(cut);
+  assert.deepEqual(sumItems(stitchPages(cut).lines).map((item) => item.name).filter((name) => !counts(one)[name]), ["u de lapi"]);
+});
+
+test("une seule ligne gardée en faisant défiler suffit à recoller deux captures", () => {
+  const first = parsePage("Cuir (12)\nMiel (2)\nPeau de biche (3)\nPeau de loup (4)");
+  const once = (second) => counts([first, parsePage(second)]);
+  // One line kept.
+  assert.deepEqual(stitchPages([first, parsePage("Peau de loup (4)\nPeau de vache (7)")]).overlaps, [0, 1]);
+  assert.equal(once("Peau de loup (4)\nPeau de vache (7)")["Peau de loup"], "4");
+  // Two lines kept, the first cut at the top of the screenshot: read as something else, or not at all.
+  assert.equal(once("u de biche\nPeau de loup (4)\nPeau de vache (7)")["Peau de loup"], "4");
+  assert.equal(once("Peau de loup (4)\nPeau de vache (7)")["Peau de biche"], "3");
+  // A line alike elsewhere than at the cut is chance: the list goes on, nothing is merged.
+  assert.deepEqual(stitchPages([first, parsePage("Miel (2)\nPeau de vache (7)\nViande de cheval (2)")]).overlaps, [0, 0]);
 });
 
 test("l'icône « volé » et ce qui la suit ne font pas partie du nom", () => {
