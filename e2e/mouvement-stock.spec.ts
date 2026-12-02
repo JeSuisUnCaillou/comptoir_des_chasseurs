@@ -29,7 +29,7 @@ test("un mouvement de stock fait entrer plusieurs marchandises d'un coup, sans s
   const reason = uniqueName("Chasse");
   const { page, username } = await newEmployeePage(browser, "chasseur");
 
-  // From the Grand livre, next to the cash movement.
+  // From the header.
   await page.getByRole("link", { name: "Mouvement de stock" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
@@ -89,7 +89,7 @@ test("une sortie de stock de plusieurs marchandises s'inscrit entière ou pas du
 
   // From the Inventaire.
   await page.goto("/inventaire");
-  await page.getByRole("link", { name: "Mouvement de stock" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Mouvement de stock" }).click();
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
   await form.getByRole("radio", { name: "Sortie de stock" }).check();
   const first = form.getByRole("group", { name: "Marchandise 1" });

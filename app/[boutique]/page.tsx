@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Coins, Megaphone, ScrollText, ShoppingBasket, Wallet } from "lucide-react";
+import { Megaphone, ScrollText } from "lucide-react";
 import Link from "next/link";
 import { AnnouncementBoard } from "@/components/announcement-board";
 import { ContractCard } from "@/components/contract-card";
@@ -37,20 +37,6 @@ export default async function GrandLivre() {
           <div>
             <div className="eyebrow">La caisse de la boutique</div>
             <h2>Bonjour, {member.name}</h2>
-          </div>
-          <div className="move-actions">
-            <Link className="btn" href={at("/achat-vente/caisse")}>
-              <Wallet size={16} /> Mouvement de caisse
-            </Link>
-            <Link className="btn" href={at("/inventaire/mouvement")}>
-              <ArrowLeftRight size={16} /> Mouvement de stock
-            </Link>
-            <Link className="btn btn-primary" href={at("/achat-vente/achat")}>
-              <ShoppingBasket size={16} /> Nouvel achat
-            </Link>
-            <Link className="btn btn-primary" href={at("/achat-vente/vente")}>
-              <Coins size={16} /> Nouvelle vente
-            </Link>
           </div>
         </div>
         <TillOverview week={till.week} all={till.all} days={till.days} allDays={till.allDays} />

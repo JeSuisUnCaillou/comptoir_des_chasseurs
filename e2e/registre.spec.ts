@@ -76,7 +76,7 @@ test("une vente peut dépasser le stock : un avertissement, et le stock s'arrêt
   await createProduct(product, { stock: 2 });
   const { page } = await newEmployeePage(browser, "onmund");
   await page.goto("/achat-vente");
-  await page.getByRole("link", { name: /Nouvelle vente/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /Nouvelle vente/ }).click();
   const form = page.getByRole("region", { name: "Inscrire une vente" });
   await pickProduct(form, product);
   await expect(form.getByTestId("stock-dispo")).toHaveText("En stock : 2 peaux");
@@ -133,7 +133,7 @@ test("un article hors stock s'inscrit avec son nom", async ({ browser }) => {
   const label = uniqueName("Trophée de dragon");
   const { page } = await newEmployeePage(browser, "j-zargo");
   await page.goto("/achat-vente");
-  await page.getByRole("link", { name: /Nouvelle vente/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /Nouvelle vente/ }).click();
   // The form has a page of its own, without the register.
   await expect(page).toHaveURL(/\/achat-vente\/vente$/);
   await expect(page.getByRole("heading", { name: "Nouvelle vente", level: 1 })).toBeVisible();
@@ -343,22 +343,49 @@ test("le grand livre montre la caisse et les dernières écritures", async ({ br
   );
 });
 
-test("le grand livre met l'achat et la vente en avant, à droite, pas le mouvement de caisse", async ({ browser }) => {
-  const { page } = await newEmployeePage(browser, "brand-shei");
+test("les quatre actions sont dans l'en-tête de chaque page, pareilles, le mouvement de caisse pour les gérants", async ({
+  page,
+  browser,
+}) => {
+  // Wide enough for one row: under 1320 px the actions take a row of their own.
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await loginAsGerant(page);
+  const names = ["Mouvement de caisse", "Mouvement de stock", "Nouvel achat", "Nouvelle vente"];
+  for (const path of [COMPTOIR, "/tarifs", "/contacts"]) {
+    await page.goto(path);
+    const actions = page.getByRole("navigation", { name: "Inscrire au registre" });
+    // Between the shop's name and the member's name, all alike.
+    const links = actions.getByRole("link");
+    await expect(links).toHaveCount(4);
+    for (const [i, name] of names.entries()) await expect(links.nth(i)).toHaveAccessibleName(name);
+    for (const name of names) await expect(actions.getByRole("link", { name })).not.toHaveClass(/btn-primary/);
+    const shop = (await page.getByTestId("shop-name").boundingBox())!;
+    const member = (await page.getByTestId("member-name").boundingBox())!;
+    const box = (await actions.boundingBox())!;
+    expect(box.x).toBeGreaterThan(shop.x + shop.width);
+    expect(box.x + box.width).toBeLessThan(member.x);
+  }
+  // The Grand livre no longer has its own row of buttons.
   await page.goto(COMPTOIR);
-  await expect(page.getByRole("link", { name: "Nouvel achat" })).toHaveClass(/btn-primary/);
-  await expect(page.getByRole("link", { name: "Nouvelle vente" })).toHaveClass(/btn-primary/);
-  await expect(page.getByRole("link", { name: "Mouvement de caisse" })).not.toHaveClass(/btn-primary/);
-  // Achat and vente sit at the right end of the row, after the two movements.
-  await expect(page.locator(".move-actions").getByRole("link")).toHaveText([
-    "Mouvement de caisse",
-    "Mouvement de stock",
-    "Nouvel achat",
-    "Nouvelle vente",
-  ]);
-  const stock = await page.getByRole("link", { name: "Mouvement de stock" }).boundingBox();
-  const achat = await page.getByRole("link", { name: "Nouvel achat" }).boundingBox();
-  expect(achat!.x).toBeGreaterThan(stock!.x);
+  await expect(page.getByTestId("tresorerie-actuelle")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Mouvement de stock/ })).toHaveCount(1);
+  // Each opens its page.
+  await page.getByRole("link", { name: "Nouvel achat" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Nouvel achat" })).toBeVisible();
+  await page.getByRole("link", { name: "Mouvement de caisse" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mouvement de caisse" })).toBeVisible();
+
+  // An employee has the three others, and no cash movement anywhere.
+  const { page: employee } = await newEmployeePage(browser, "brand-shei");
+  const actions = employee.getByRole("navigation", { name: "Inscrire au registre" });
+  await expect(actions.getByRole("link")).toHaveCount(3);
+  for (const [i, name] of names.slice(1).entries()) await expect(actions.getByRole("link").nth(i)).toHaveAccessibleName(name);
+  await employee.goto("/achat-vente");
+  await expect(employee.getByRole("main").getByRole("link", { name: /Nouvelle vente/ })).toBeVisible();
+  await expect(employee.getByRole("link", { name: /Mouvement de caisse/ })).toHaveCount(0);
+  await employee.goto("/achat-vente/caisse");
+  await expect(employee.getByRole("heading", { level: 1, name: "Grand livre" })).toBeVisible();
+  await expect(employee.getByRole("region", { name: "Inscrire un mouvement de caisse" })).toHaveCount(0);
 });
 
 test("le registre est paginé", async ({ browser }) => {
@@ -895,16 +922,38 @@ function septimsValue(text: string) {
   return Number(text.replace(/[^\d−-]/g, "").replace("−", "-"));
 }
 
-test("un mouvement de caisse fait entrer ou sortir des septims sans marchandise", async ({ browser }) => {
+test("le serveur refuse un mouvement de caisse à qui n'est plus gérant", async ({ page, browser }) => {
+  const username = uniqueName("hrongar").toLowerCase();
+  const reason = uniqueName("Retrait refusé");
+  await createMember(username, "mot-de-passe", "gerant");
+  const member = await (await browser.newContext()).newPage();
+  await loginAs(member, username, "mot-de-passe");
+  await member.goto("/achat-vente/caisse");
+  const form = member.getByRole("region", { name: "Inscrire un mouvement de caisse" });
+  await form.getByRole("radio", { name: "Sortie d'argent" }).check();
+  await form.getByLabel("Montant (septims)").fill("40");
+  await form.getByLabel("Motif").fill(reason);
+  // Made an employee while the form is open: the action itself refuses.
+  await setRole(username, "employe");
+  await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
+  await expect(member.getByRole("heading", { level: 1, name: "Grand livre" })).toBeVisible();
+  await loginAsGerant(page);
+  await page.goto("/achat-vente?type=caisse");
+  await expect(page.getByRole("heading", { level: 1, name: "Achat / Vente" })).toBeVisible();
+  await expect(page.getByText(reason)).toHaveCount(0);
+});
+
+test("un mouvement de caisse fait entrer ou sortir des septims sans marchandise", async ({ page }) => {
   const reason = uniqueName("Salaires");
   const deposit = uniqueName("Apport du gérant");
-  const { page } = await newEmployeePage(browser, "farengar");
+  await loginAsGerant(page);
   // Only this test writes movements: the till of the movements alone is ours to watch.
   const movementsTill = async () =>
     septimsValue((await page.getByTestId("totaux-registre").locator(".stat-value").textContent())!);
   await page.goto("/achat-vente?type=caisse");
   const tillBefore = await movementsTill();
-  await page.getByRole("link", { name: /Mouvement de caisse/ }).click();
+  // The Achat / Vente page's own button.
+  await page.locator(".big-action").filter({ hasText: "Mouvement de caisse" }).click();
   await expect(page).toHaveURL(/\/achat-vente\/caisse$/);
   const form = page.getByRole("region", { name: "Inscrire un mouvement de caisse" });
 
@@ -927,9 +976,9 @@ test("un mouvement de caisse fait entrer ou sortir des septims sans marchandise"
   const row = page.getByTestId("registre").getByRole("row").filter({ hasText: reason });
   await expect(row).toContainText(/Caisse.*—.*−37 septims.*Ralof/);
 
-  // Money in, too, from the Grand livre's button.
+  // Money in, too, from the header's button.
   await page.getByRole("link", { name: "Grand livre" }).click();
-  await page.getByRole("link", { name: /Mouvement de caisse/ }).click();
+  await page.getByRole("navigation", { name: "Inscrire au registre" }).getByRole("link", { name: "Mouvement de caisse" }).click();
   await expect(page).toHaveURL(/\/achat-vente\/caisse$/);
   await form.getByRole("radio", { name: "Entrée d'argent" }).check();
   await form.getByLabel("Montant (septims)").fill("50");

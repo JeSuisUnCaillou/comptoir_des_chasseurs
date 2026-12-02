@@ -89,12 +89,13 @@ export async function recordTransaction(
   redirect(shopPath(member.shop.slug, `/achat-vente?inscrit=${result.value.join(",")}`));
 }
 
-/** Money in or out of the till alone, with no merchandise: wages, the gérant's deposits... */
+/** Money in or out of the till alone, with no merchandise: wages, the gérant's deposits...
+ * Gérants alone. */
 export async function recordCashMovement(
   _prev: TransactionState,
   formData: FormData,
 ): Promise<TransactionState> {
-  const member = await requireMember();
+  const member = await requireMember(["gerant"]);
   const kind = formData.get("kind");
   const amount = Number(formData.get("amount"));
   const label = text(formData, "label", 100);

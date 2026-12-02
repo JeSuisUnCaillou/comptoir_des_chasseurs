@@ -41,11 +41,18 @@ fichier à jour dans le même commit.
   Un lien d'invitation annonce la boutique et le rôle offert, sans le nom de
   l'invité. Hors d'une boutique, ou pour une boutique qui n'existe pas,
   l'aperçu est celui du Codex.
+- Dans l'en-tête de chaque page d'une boutique, entre le nom de la boutique
+  et celui du membre, quatre boutons pareils, aucun mis en avant :
+  **Mouvement de caisse** (gérants seulement), **Mouvement de stock**,
+  **Nouvel achat**, **Nouvelle vente**. Quand l'en-tête manque de place, chacun
+  garde son icône et un mot (« Caisse », « Stock », « Achat », « Vente ») ;
+  plus étroit encore (fenêtre moyenne, téléphone), ils prennent une ligne à
+  eux sous le nom de la boutique et du membre, une colonne chacun.
 - En haut de chaque page d'une boutique, une notification « À régler » dit
   au membre connecté ce qu'il lui reste à faire : septims à mettre en
   caisse, à en sortir, marchandises à déposer, fabrications en cours. Un clic mène à sa page
-  [À régler](#à-régler). Rien à régler : pas de notification. Sur un écran
-  étroit, elle passe au-dessus du titre de la page.
+  [À régler](#à-régler). Rien à régler : pas de notification. Elle est
+  au-dessus du titre de la page, pour laisser l'en-tête aux quatre boutons.
 
 ### Téléphone et petites fenêtres
 
@@ -58,8 +65,8 @@ Sur un écran étroit :
   du membre ;
 - les filtres (opération, employé, dates) passent à un par ligne, champs
   alignés ;
-- les boutons du Grand livre passent deux par deux (achat et vente à
-  droite), puis un par ligne sur les plus petits téléphones.
+- les quatre boutons de l'en-tête tiennent sur une ligne, une colonne
+  chacun, l'icône au-dessus du mot sur les plus petits téléphones.
 
 Dès que leur cadre est trop étroit pour leurs colonnes, quelle que soit la
 fenêtre :
@@ -196,8 +203,6 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   changent pas. Une date dans le futur est refusée, comme une date qui ne
   suit pas la fin de semaine précédente ; le refus s'affiche dans la
   fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date.
-- Les boutons : Mouvement de caisse, Mouvement de stock, puis, mis en avant à
-  droite, Nouvel achat et Nouvelle vente.
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.
@@ -230,7 +235,8 @@ en stock, aucun mouvement de stock).
 ### La page
 
 Trois gros boutons au-dessus du registre : **Nouvel achat**, **Nouvelle
-vente**, **Mouvement de caisse**. Chacun ouvre son formulaire sur sa propre
+vente**, **Mouvement de caisse** (ce dernier pour les gérants seulement).
+Chacun ouvre son formulaire sur sa propre
 page ; l'écriture enregistrée ramène au registre.
 
 ### Le formulaire d'achat ou de vente
@@ -400,7 +406,9 @@ mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
 - Une case « Pas encore mis en caisse » ou « Pas encore sorti de la caisse »,
   comme pour un achat ou une vente (voir [Pas encore en
   caisse](#pas-encore-en-caisse)).
-- Tout membre peut en inscrire.
+- Seuls les gérants en inscrivent : un employé n'a ni le bouton ni la page,
+  et le serveur refuse le geste. Les mouvements qu'un employé a inscrits
+  avant restent au registre et dans son activité.
 - Dans le registre : badge *Caisse* et son propre filtre.
 
 ## À régler
@@ -1011,8 +1019,8 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire) depuis Membres, ou un lien d'invitation d'employé (« Inviter un employé », avec un nom facultatif) ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
-| **Employé** | les pages de sa boutique, sauf Membres, Gérer les marchandises et Régulariser le stock, et sauf les gestes que les sections ci-dessus réservent aux gérants |
+| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire) depuis Membres, ou un lien d'invitation d'employé (« Inviter un employé », avec un nom facultatif) ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
+| **Employé** | les pages de sa boutique, sauf Membres, Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
 - La page Membres, réservée aux gérants, ne montre que les membres de la
   boutique.

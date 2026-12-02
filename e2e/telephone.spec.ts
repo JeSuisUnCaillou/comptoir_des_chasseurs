@@ -81,11 +81,12 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
   await expectNoSideScroll(page);
 });
 
-test("au téléphone, les boutons du Grand livre et le menu tiennent dans l'écran", async ({ page }) => {
+test("au téléphone, les actions de l'en-tête et le menu tiennent dans l'écran", async ({ page }) => {
   await loginAsGerant(page);
   await expectNoSideScroll(page);
+  const actions = page.getByRole("navigation", { name: "Inscrire au registre" });
   for (const name of ["Nouvel achat", "Nouvelle vente", "Mouvement de caisse", "Mouvement de stock"]) {
-    await expect(page.getByRole("main").getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(actions.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
   }
   // The menu is one line that scrolls sideways; the current page's entry is brought into view.
   await page.goto("/membres");
@@ -166,13 +167,8 @@ test("au téléphone, l'activité d'un membre et l'historique du stock se lisent
   await sale.getByRole("button", { name: "Confirmer la vente" }).click();
   await expect(page.getByRole("status").filter({ hasText: product })).toBeVisible();
 
-  await page.goto("/achat-vente/caisse");
-  const cash = page.getByRole("region", { name: "Inscrire un mouvement de caisse" });
-  await cash.getByRole("radio", { name: "Sortie d'argent" }).check();
-  await cash.getByLabel("Montant (septims)").fill("37");
-  await cash.getByLabel("Motif").fill(reason);
-  await cash.getByRole("button", { name: "Inscrire le mouvement" }).click();
-  await expect(page.getByRole("status")).toContainText(reason);
+  // A cash movement of theirs, written before only gérants could.
+  await createTransactions(username, 1, { kind: "sortie", amount: 37, label: reason, at: "now()" });
 
   // The member's own activity: each line whole on screen, with its button.
   await page.getByTestId("member-name").click();
@@ -276,35 +272,40 @@ test("au téléphone, les champs des filtres sont alignés et un bouton de page 
 test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
   test.use({ viewport: { width: 1000, height: 800 }, isMobile: false, hasTouch: false });
 
-  test("les boutons du Grand livre passent deux par deux, sans déborder ni coller aux tuiles", async ({ page }) => {
-    await loginAsGerant(page);
-    await expectNoSideScroll(page);
-    const main = page.getByRole("main");
-    for (const name of ["Nouvel achat", "Nouvelle vente", "Mouvement de caisse", "Mouvement de stock"]) {
-      await expect(main.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
-    }
-    const last = await main.getByRole("link", { name: "Mouvement de stock", exact: true }).boundingBox();
-    const tile = await page.getByTestId("caisse-totale").boundingBox();
-    expect(tile!.y - (last!.y + last!.height)).toBeGreaterThanOrEqual(12);
-  });
-
-  test("avec une police plus large, les boutons du Grand livre tiennent à toutes les largeurs", async ({ page }) => {
+  test("avec une police plus large, les actions de l'en-tête et la fin de semaine tiennent à toutes les largeurs", async ({
+    page,
+  }) => {
     await loginAsGerant(page);
     // Another computer's fonts can be wider than this one's: the buttons must not count on a few pixels.
-    await page.addStyleTag({ content: ".move-actions .btn, .week-end { letter-spacing: 0.08em !important; }" });
+    await page.addStyleTag({
+      content: ".topbar-action, .topbar-name, .topbar > .eyebrow, .week-end { letter-spacing: 0.08em !important; }",
+    });
     const main = page.getByRole("main");
-    const widths = [320, 360, 390, 430, 600, 800, 1000];
-    for (let width = 1100; width <= 1700; width += 40) widths.push(width);
+    const actions = page.getByRole("navigation", { name: "Inscrire au registre" });
+    const names = ["Mouvement de caisse", "Mouvement de stock", "Nouvel achat", "Nouvelle vente"];
+    const widths = [320, 360, 390, 430, 600, 800, 861, 1000];
+    for (let width = 1100; width <= 1900; width += 40) widths.push(width);
+    const apart = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
+      a.x + a.width + 4 <= b.x || b.x + b.width + 4 <= a.x || a.y + a.height + 4 <= b.y || b.y + b.height + 4 <= a.y;
     for (const width of widths) {
       await page.setViewportSize({ width, height: 800 });
       await expectNoSideScroll(page);
-      // Every button stays inside the Grand livre's panel.
-      const panel = (await main.locator(".panel").first().boundingBox())!;
-      for (const name of ["Nouvel achat", "Nouvelle vente", "Mouvement de caisse", "Mouvement de stock"]) {
-        const button = (await main.getByRole("link", { name, exact: true }).boundingBox())!;
-        expect(button.x + button.width, `${name} à ${width} px`).toBeLessThanOrEqual(panel.x + panel.width);
+      // Every action whole on screen, its word not cut, apart from the others and from the names.
+      const boxes = [];
+      for (const name of names) {
+        const link = actions.getByRole("link", { name, exact: true });
+        await expect(link, `${name} à ${width} px`).toBeInViewport({ ratio: 1 });
+        expect(await link.evaluate((el) => el.scrollWidth <= el.clientWidth), `${name} coupé à ${width} px`).toBe(true);
+        boxes.push((await link.boundingBox())!);
+      }
+      const others = [await page.getByTestId("member-name").boundingBox(), await page.getByTestId("shop-name").boundingBox()];
+      for (const [i, box] of boxes.entries()) {
+        for (const other of [...boxes.slice(i + 1), ...others]) {
+          if (other) expect(apart(box, other), `${names[i]} collé à ${width} px`).toBe(true);
+        }
       }
       // The end of the week's button stays in the panel, apart from the tiles above it.
+      const panel = (await main.locator(".panel").first().boundingBox())!;
       const weekEnd = (await main.getByRole("button", { name: "Déclarer la fin de semaine" }).boundingBox())!;
       const tiles = (await main.locator(".till-overview").boundingBox())!;
       expect(weekEnd.x + weekEnd.width, `fin de semaine à ${width} px`).toBeLessThanOrEqual(panel.x + panel.width);

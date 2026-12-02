@@ -6,9 +6,9 @@ import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { hasPending, pendingTotals, tillTotals } from "@/lib/register";
 
-/** /achat-vente/caisse: septims in or out of the till, with no merchandise. */
+/** /achat-vente/caisse: septims in or out of the till, with no merchandise; gérants alone. */
 export default async function MouvementDeCaisse() {
-  const member = await requireMember();
+  const member = await requireMember(["gerant"]);
   const at = (path: string) => shopPath(member.shop.slug, path);
   const [till, waiting] = await Promise.all([tillTotals(member.shopId), pendingTotals(member.shopId)]);
   const anyWaiting = hasPending(waiting);

@@ -197,13 +197,16 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
   // An amount far above what other tests write, so their lines cannot blur the deltas.
   const label = uniqueName("Couronne de jarl");
   const { page: employee } = await newEmployeePage(browser, "balgruuf");
-  const read = async (path: string, locator: (p: Page) => ReturnType<Page["getByTestId"]>) => {
-    await employee.goto(path);
-    return Number(((await locator(employee).textContent()) ?? "").replace(/\D/g, ""));
+  // The Mouvement de caisse page is the gérants'.
+  const gerant = await (await browser.newContext()).newPage();
+  await loginAsGerant(gerant);
+  const read = async (page: Page, path: string, testId: string) => {
+    await page.goto(path);
+    return Number(((await page.getByTestId(testId).textContent()) ?? "").replace(/\D/g, ""));
   };
   const till = async () => ({
-    all: await read("/", (p) => p.getByTestId("tresorerie-actuelle")),
-    page: await read("/achat-vente/caisse", (p) => p.getByTestId("apercu-caisse")),
+    all: await read(employee, "/", "tresorerie-actuelle"),
+    page: await read(gerant, "/achat-vente/caisse", "apercu-caisse"),
   });
   const before = await till();
 
