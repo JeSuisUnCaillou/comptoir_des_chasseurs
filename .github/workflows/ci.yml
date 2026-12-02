@@ -46,6 +46,8 @@ jobs:
         run: npm run test:legacy
       - name: Copie de la prod dans la preview
         run: npm run test:copie-prod
+      - name: Liens de connexion des previews
+        run: npm run test:lien-preview
       - run: npm run build
       # The system packages come from the Ubuntu mirrors, which GitHub sometimes
       # can't reach (2026-11-11): the runner image already has what Chromium

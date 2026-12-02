@@ -146,7 +146,7 @@ Discord (`e2e/fake-discord.mjs`, port 3999) et le donne à l'app.
   étapes) : sur chaque pull request et chaque push sur `main`, `npm run lint`
   (types et sens des imports), cohérence schéma/migrations, tests sans
   navigateur (analyseur de coffre, reprise de l'ancienne app, copie de la
-  prod), build, puis tests e2e Playwright sur un Postgres jetable.
+  prod, liens de connexion des previews), build, puis tests e2e Playwright sur un Postgres jetable.
 - **Déploiement** : Vercel est relié au repo GitHub. Chaque merge sur `main`
   part en production. Les autres branches ne déploient rien d'elles-mêmes
   (`git.deploymentEnabled` dans `vercel.json`) : l'offre Hobby limite à 100
@@ -197,6 +197,26 @@ ni Supabase Auth) et garde ses propres sessions. Pour l'activer :
 
 Sans ces deux variables, le bouton « Se connecter avec Discord » n'apparaît
 pas. Ce que fait la connexion Discord : [docs/comportement.md](docs/comportement.md#connexion).
+
+## Liens de connexion des previews
+
+Sur une preview, `/auth/preview?jeton=…&suite=<page>` ouvre la page déjà
+connecté (`app/auth/preview/route.ts`) : par défaut comme le super admin de la
+base des previews, ou comme le compte que le lien nomme. Le jeton est signé
+par une clé Ed25519 : l'app ne connaît que sa moitié publique, écrite dans
+`lib/auth/preview-login-token.ts` ; la moitié privée reste hors du dépôt,
+dans les fichiers du projet Claude (`connexion-preview/cle-privee.pem`), et
+`npm run preview:lien -- <adresse de la page> --cle=<fichier>` fabrique un
+lien qui vaut quatorze jours (`--jours=` jusqu'à 30, `--compte=<identifiant>`).
+
+En production (`VERCEL_ENV=production`), la route ne connecte jamais personne
+et renvoie à la page de connexion ; sur Vercel, seule la clé du dépôt est
+crue, quelle que soit la variable `PREVIEW_LOGIN_PUBLIC_KEY`, qui ne sert
+qu'aux tests (`npm run test:lien-preview`, `e2e/connexion-preview.spec.ts`).
+Pour changer de clé (fuite d'un lien, par exemple) : générer une paire
+(`openssl genpkey -algorithm ed25519`), remplacer la clé publique dans le
+dépôt et la privée dans les fichiers du projet ; les anciens liens ne marchent
+plus.
 
 ## Ce que fait l'app
 

@@ -24,6 +24,17 @@ export async function accountByUsername(username: string): Promise<Member | unde
   return member;
 }
 
+/** The super admin's account (the oldest, should there be several). */
+export async function superAdminAccount(): Promise<Member | undefined> {
+  const [member] = await getDb()
+    .select()
+    .from(schema.members)
+    .where(eq(schema.members.superAdmin, true))
+    .orderBy(asc(schema.members.id))
+    .limit(1);
+  return member;
+}
+
 export async function accountByDiscordId(discordId: string): Promise<Member | undefined> {
   const [member] = await getDb()
     .select()
