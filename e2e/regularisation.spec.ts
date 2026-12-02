@@ -305,6 +305,21 @@ test("une capture reprise après avoir remonté la liste, avec une ligne coupée
   await expect(review.getByRole("group", { name: /^Northern Hide Gauntlets/ }).getByLabel("Compté")).toHaveValue("3");
 });
 
+test("deux captures qui n'ont gardé qu'une ligne commune se recollent sans la compter deux fois", async ({ page }) => {
+  test.setTimeout(240_000);
+  const shop = await shopWithStock({ Biche: 0 });
+  await loginAsGerant(page);
+  await page.goto(`${shop}/inventaire/regularisation`);
+  // 163u: 163 with its first line, "Mountain Lion Pelt (29)", hidden: only "Mountain Lion Teeth (5)" is still shared with 162.
+  await upload(page, fixtures("162", "163u"));
+  const review = page.getByRole("form", { name: "Relire le comptage" });
+  await expect(review).toBeVisible({ timeout: 180_000 });
+  const counted = (item: string) => review.getByRole("group", { name: item, exact: true }).getByLabel("Compté");
+  await expect(counted("Mountain Lion Teeth")).toHaveValue("6");
+  await expect(counted("Mountain Lion Pelt")).toHaveValue("30");
+  await expect(counted("Patte de lapin crue")).toHaveValue("233");
+});
+
 test("un employé ne compte pas le stock depuis le jeu", async ({ browser }) => {
   const { page } = await newEmployeePage(browser, "frida");
   await page.goto(`${COMPTOIR}/inventaire`);
