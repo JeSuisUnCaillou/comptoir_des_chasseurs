@@ -68,6 +68,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         </Link>
         <div className="eyebrow nav-title">✦ Le registre ✦</div>
         <nav className="nav" aria-label="Menu principal">
+          <NavLink href={at("/carte")}>
+            <MapIcon size={18} /> Carte
+          </NavLink>
           <NavLink href={at("/")} exact>
             <LayoutGrid size={18} /> Grand livre
           </NavLink>
@@ -91,9 +94,6 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           </NavLink>
           <NavLink href={at("/annonces")}>
             <Megaphone size={18} /> Annonces
-          </NavLink>
-          <NavLink href={at("/carte")}>
-            <MapIcon size={18} /> Carte
           </NavLink>
           {gerant && (
             <NavLink href={at("/membres")}>

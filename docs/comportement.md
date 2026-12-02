@@ -485,9 +485,13 @@ tous), à l'adresse `/<boutique>/contacts`.
 
 ## Carte
 
-Les cartes de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte ») :
-les lieux que ses membres y notent, quelle que soit la boutique (« Les lieux
-notés par les membres de la boutique. »). Tous les membres
+Les cartes de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte »,
+en tête du menu, avant « Grand livre » : Caillou la veut en avant,
+2026-12-02) : les lieux que ses membres y notent, quelle que soit la boutique.
+La description invite chacun à ajouter ce qu'il connaît et surtout à corriger
+ce qui lui semble faux (« Les lieux notés par les membres de la boutique, et
+par toi : ajoute ceux que tu connais, et surtout corrige ceux qui te semblent
+faux. Plus on est nombreux à la tenir, plus elle est juste. »). Tous les membres
 de la boutique, employés compris, font tout ce qui suit, sur tous les points
 et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 

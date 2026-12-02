@@ -47,6 +47,7 @@ test("la carte est dans le menu ; chaque boutique a celles de Bordeciel et de Br
   await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Carte" }).click();
   await expect(page).toHaveURL(`${shop}/carte`);
   await expect(page.getByRole("heading", { name: "Carte", level: 1 })).toBeVisible();
+  await expect(page.getByText("ajoute ceux que tu connais, et surtout corrige ceux qui te semblent faux")).toBeVisible();
   await expectMapDrawn(page, 3150);
   await expect(page.getByTestId("carte").getByRole("img", { name: "Carte" })).toHaveAttribute("src", "/cartes/bordeciel.png");
   const tabs = page.getByRole("navigation", { name: "Cartes de la boutique" });
