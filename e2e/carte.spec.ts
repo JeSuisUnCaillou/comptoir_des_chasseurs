@@ -266,6 +266,24 @@ test("la carte déverrouillée se verrouille seule après cinq minutes sans acti
   await expect(page.getByRole("status")).toHaveText("Carte verrouillée après 5 minutes sans activité.");
 });
 
+test("le spectre de glace et les atronachs sont dans la liste des créatures", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des daedra"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await unlock(page);
+
+  await clickMap(page, 0.6, 0.3);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("atronach");
+  for (const atronach of ["🔥 Atronach de flammes", "❄️ Atronach de givre", "⚡ Atronach de foudre"]) {
+    await expect(card.getByRole("option", { name: atronach, exact: true })).toBeVisible();
+  }
+  await pickCreature(card, "spectre", "👻 Spectre de glace");
+  await card.getByLabel("Nombre").fill("2");
+  await card.getByLabel("Nombre").press("Enter");
+  await expect(pin(page, "2 × Spectre de glace")).toBeVisible();
+});
+
 test("un point est une créature avec leur nombre, sans nom, ou un nom sans créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des troupeaux"));
   const { page } = await newEmployeePage(browser, "faendal");

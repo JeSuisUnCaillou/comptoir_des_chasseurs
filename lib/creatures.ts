@@ -11,7 +11,10 @@ export const CREATURE_GROUPS: readonly CreatureGroup[] = ["Animaux", "Monstres",
 
 export type Creature = { id: number; name: string; emoji: string; group: CreatureGroup };
 
-/** The list a shop starts with (a new shop, and those open when the list came). */
+/**
+ * The list a shop starts with (a new shop, and those open when the list came;
+ * migration 0045 added the ice wraith and the atronachs to those).
+ */
 export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Cervidés", emoji: "🦌", group: "Animaux" },
   { name: "Chèvre", emoji: "🐐", group: "Animaux" },
@@ -38,6 +41,10 @@ export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Spriggan", emoji: "🌿", group: "Monstres" },
   { name: "Riekling", emoji: "👺", group: "Monstres" },
   { name: "Falmer", emoji: "👁️", group: "Monstres" },
+  { name: "Spectre de glace", emoji: "👻", group: "Monstres" },
+  { name: "Atronach de flammes", emoji: "🔥", group: "Monstres" },
+  { name: "Atronach de givre", emoji: "❄️", group: "Monstres" },
+  { name: "Atronach de foudre", emoji: "⚡", group: "Monstres" },
   { name: "Draugr", emoji: "🧟", group: "Morts-vivants" },
   { name: "Squelette", emoji: "💀", group: "Morts-vivants" },
 ];
