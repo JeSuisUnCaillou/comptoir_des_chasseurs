@@ -502,8 +502,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   elle s'ouvre en remplissant son cadre (un peu de l'image coupée au bord),
   ou entière quand le cadre est trop loin de sa forme (téléphone en hauteur).
   Au téléphone, elle garde la forme de l'image, sous le menu, jusqu'aux
-  trois quarts de l'écran. Pas de notification « À régler » non plus
-  (Caillou, 2026-12-03 : « ça prend trop de place »). Les panneaux (Réglages de la carte, Nouvelle carte, Créatures)
+  trois quarts de l'écran (sans « À régler » : « ça prend trop de place »,
+  Caillou, 2026-12-03). Les panneaux (Réglages de la carte, Nouvelle carte, Créatures)
   suivent sous la carte : on y descend avec la barre de défilement ou la
   molette hors de la carte.
 - **Plusieurs cartes** : chaque boutique a d'office la carte de **Bordeciel**,
