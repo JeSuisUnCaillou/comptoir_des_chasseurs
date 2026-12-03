@@ -869,6 +869,28 @@ td .inline-form {
   background: rgb(207 174 110 / 0.18);
 }
 
+/* A creature's emoji or a place's symbol before its name, in a slot as wide for all so the names line up. */
+.choice-mark {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 1.5em;
+  height: 1.2em;
+  line-height: 1;
+  vertical-align: -0.2em;
+}
+
+/* As tall as an emoji beside it, white with its dark edge as on the map. */
+.place-symbol {
+  display: flex;
+}
+
+.place-symbol svg {
+  width: 1.5em;
+  height: 1.5em;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+}
+
 .calc-inputs {
   display: grid;
   grid-template-columns: 2fr 1fr;

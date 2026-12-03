@@ -565,6 +565,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   `lib/places.ts`). Il s'affiche avec le symbole de ce lieu, dans le style de
   ceux dessinés sur les cartes (redessinés pour l'app), et son nom à côté,
   sans survol. Un lieu sans nom porte celui de son genre (« Tertre »).
+  Dans la liste du champ comme dans « Points montrés », chaque lieu a son
+  symbole devant son nom, aligné avec les emojis des créatures (Caillou,
+  2026-12-03).
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). Le panneau

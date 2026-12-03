@@ -3,6 +3,7 @@
 import { MapPin, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
+import { PlaceSymbol } from "@/components/choice-mark";
 import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
 import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
 import { normalizeName } from "@/lib/game-count";
@@ -28,12 +29,18 @@ export type Spot = { x: number; y: number };
 const PLACE_CHOICES: Choice<string>[] = PLACES.map((p) => ({
   id: placeValue(p),
   name: p.name,
+  mark: <PlaceSymbol place={p} />,
   group: "Lieux",
   aliases: [normalizeName(p.name)],
 }));
 
 /** The field's choice for a point that is neither a creature nor a place, always at the end of the list. */
-const NO_CREATURE_CHOICE: Choice<string> = { id: "", name: `${NO_CREATURE.emoji} ${NO_CREATURE.name}` };
+const NO_CREATURE_CHOICE: Choice<string> = {
+  id: "",
+  name: `${NO_CREATURE.emoji} ${NO_CREATURE.name}`,
+  mark: NO_CREATURE.emoji,
+  label: NO_CREATURE.name,
+};
 
 /**
  * What a point is, typed into like the merchandise fields: one of the shop's
@@ -58,6 +65,8 @@ function SubjectCombobox({
       ...creatures.map((c) => ({
         id: String(c.id),
         name: `${c.emoji} ${c.name}`,
+        mark: c.emoji,
+        label: c.name,
         group: c.group,
         aliases: [normalizeName(c.name)],
       })),

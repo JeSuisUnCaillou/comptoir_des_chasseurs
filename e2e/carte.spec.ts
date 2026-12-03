@@ -29,6 +29,14 @@ async function pickCreature(card: Locator, typed: string, option: string) {
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue(option);
 }
 
+/** Where the name of an option of the list starts, after its emoji or its symbol. */
+const nameStart = (option: Locator) =>
+  option.evaluate((li) => {
+    const range = document.createRange();
+    range.selectNodeContents(li.lastChild!);
+    return range.getBoundingClientRect().left;
+  });
+
 /** Unlocks the map, which opens locked, to add, move and change its points. */
 async function unlock(page: Page) {
   await page.getByRole("button", { name: "Modifier la carte" }).click();
@@ -515,6 +523,12 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await clickMap(page, 0.3, 0.4);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   const cave = uniqueName("Grotte des Os");
+  // Each place shows its symbol in the list, its name lined up with the creatures'.
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("or");
+  const fort = card.getByRole("option", { name: "Fort", exact: true });
+  const horker = card.getByRole("option", { name: "🦭 Horqueur", exact: true });
+  await expect(fort.locator("svg")).toBeVisible();
+  expect(Math.abs((await nameStart(fort)) - (await nameStart(horker)))).toBeLessThan(1);
   await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
   await card.getByRole("option", { name: "Grotte", exact: true }).click();
   // A place counts no creatures.
@@ -610,6 +624,7 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   await filter.click();
   const list = page.getByRole("group", { name: "Points montrés" });
   await expect(list.locator("label")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Sans créature (1)"]);
+  await expect(list.locator("label").filter({ hasText: "Grotte" }).locator("svg")).toBeVisible();
   await list.getByLabel("🦭 Horqueur (1)").check();
   await expect(filter).toHaveText("🦭 Horqueur (1)");
   await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();

@@ -1,11 +1,23 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { ChoiceMark } from "@/components/choice-mark";
 import { matchesSearch } from "@/lib/product-search";
 
-/** `aliases`: other names the typed text may find it by (a merchandise's game names). */
-export type Choice<T> = { id: T; name: string; group?: string; aliases?: readonly string[] };
+/**
+ * `aliases`: other names the typed text may find it by (a merchandise's game names).
+ * `mark`: shown before `label` in the list (an emoji, a symbol), in a slot as wide
+ * for every choice; the field still shows `name` once picked.
+ */
+export type Choice<T> = {
+  id: T;
+  name: string;
+  group?: string;
+  aliases?: readonly string[];
+  mark?: ReactNode;
+  label?: string;
+};
 
 type Common<T> = {
   id: string;
@@ -220,7 +232,13 @@ export function Combobox<T extends number | string>(props: Picked<T> | Typed<T>)
                 onClick={() => choose(c)}
                 onMouseEnter={() => setActive(i)}
               >
-                {c.name}
+                {c.mark === undefined ? (
+                  c.name
+                ) : (
+                  <>
+                    <ChoiceMark>{c.mark}</ChoiceMark> {c.label ?? c.name}
+                  </>
+                )}
               </li>
             </Fragment>
           ))}

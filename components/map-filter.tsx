@@ -1,7 +1,8 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChoiceMark } from "@/components/choice-mark";
 
 /**
  * Which points the map shows: a button that opens the list of the creatures and
@@ -13,7 +14,8 @@ export function MapFilter({
   chosen,
   onChange,
 }: {
-  options: { key: string; label: string; count: number }[];
+  /** `mark`: the creature's emoji or the place's symbol, before its name. */
+  options: { key: string; mark: ReactNode; label: string; count: number }[];
   total: number;
   chosen: string[];
   onChange: (chosen: string[]) => void;
@@ -37,11 +39,15 @@ export function MapFilter({
   }, [open]);
   const shown = options.filter((o) => chosen.includes(o.key));
   const summary =
-    shown.length === 0
-      ? `Tous (${total})`
-      : shown.length === 1
-        ? `${shown[0].label} (${shown[0].count})`
-        : `${shown.length} choisis (${shown.reduce((n, o) => n + o.count, 0)})`;
+    shown.length === 0 ? (
+      `Tous (${total})`
+    ) : shown.length === 1 ? (
+      <>
+        <ChoiceMark>{shown[0].mark}</ChoiceMark> {shown[0].label} ({shown[0].count})
+      </>
+    ) : (
+      `${shown.length} choisis (${shown.reduce((n, o) => n + o.count, 0)})`
+    );
   return (
     <div className="field map-filter" ref={box}>
       <span className="map-filter-label" id="map-filter-label">
@@ -68,7 +74,9 @@ export function MapFilter({
                   onChange(event.target.checked ? [...chosen, o.key] : chosen.filter((key) => key !== o.key))
                 }
               />
-              {o.label} ({o.count})
+              <span>
+                <ChoiceMark>{o.mark}</ChoiceMark> {o.label} ({o.count})
+              </span>
             </label>
           ))}
           <button className="btn btn-small" type="button" disabled={chosen.length === 0} onClick={() => onChange([])}>
