@@ -99,3 +99,27 @@ test("aucune page ne nomme le serveur ni le jeu", async ({ page }) => {
   await expect(page.locator("body")).not.toContainText(names);
   await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", names);
 });
+
+test("la page de chargement garde la place de la barre de défilement", async ({ playwright, baseURL }) => {
+  // Headless Chromium hides scrollbars by default; show them, as on a desktop.
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 1000 } });
+  await loginAsGerant(page);
+  await page.waitForLoadState("networkidle");
+  const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
+
+  await menuLink(page, "Inventaire").click();
+  await expect(page.getByRole("status")).toContainText("Chargement…");
+  // The loading screen is too short to scroll, yet keeps the scrollbar's room:
+  // otherwise the whole layout widens, then narrows again once the page arrives.
+  const loading = await page.evaluate(() => ({
+    scrolls: document.documentElement.scrollHeight > window.innerHeight,
+    width: document.body.getBoundingClientRect().width,
+  }));
+  expect(loading.scrolls).toBe(false);
+  expect(loading.width).toBeLessThan(1280);
+
+  release();
+  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible();
+  await browser.close();
+});
