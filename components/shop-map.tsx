@@ -9,6 +9,7 @@ import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
 import { NO_CREATURE, pointTitle, type Creature } from "@/lib/creatures";
+import { clusterByDistance } from "@/lib/map-clusters";
 import { PLACES, placeOf, placeValue, type Place } from "@/lib/places";
 
 
@@ -281,6 +282,8 @@ type MapLayers = {
 function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, layers: MapLayers) {
   const state = useRef<{ L: typeof Leaflet; map: Leaflet.Map; markers: Leaflet.LayerGroup } | null>(null);
   const [ready, setReady] = useState(0);
+  // Bumped at the end of each zoom: the points too close to tell apart group again.
+  const [zoomed, setZoomed] = useState(0);
   // The latest handlers, for the listeners set on the map and its markers.
   const latest = useRef(layers);
   useEffect(() => {
@@ -330,6 +333,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
         const spot = convert.current.toSpot(event.latlng);
         latest.current.onMapClick(spot, { x: event.containerPoint.x, y: event.containerPoint.y });
       });
+      map.on("zoomend", () => setZoomed((n) => n + 1));
       state.current = { L, map, markers: L.layerGroup().addTo(map) };
       setReady((n) => n + 1);
     });
@@ -346,11 +350,12 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
   useEffect(() => {
     const current = state.current;
     if (!current) return;
-    const { L, markers } = current;
+    const { L, map, markers } = current;
     markers.clearLayers();
-    for (const point of points) {
-      const moving = editor?.kind === "edit" && editor.id === point.id;
-      const marker = L.marker(convert.current.toLatLng(moving ? editor.spot : point), {
+    const { toLatLng, toSpot } = convert.current;
+
+    function drawPoint(point: DrawnPoint, at: Leaflet.LatLngExpression, moving = false) {
+      const marker = L.marker(at, {
         icon: point.placeMark
           ? placeIcon(L, point.placeMark, moving ? "map-place map-place-moving" : "map-place")
           : pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
@@ -371,10 +376,61 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       marker.on("click", () => {
         if (unlocked) latest.current.onPointClick(point);
       });
-      marker.on("dragend", () => latest.current.onDrag(point, convert.current.toSpot(marker.getLatLng())));
+      marker.on("dragend", () => latest.current.onDrag(point, toSpot(marker.getLatLng())));
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
       markers.addLayer(marker);
     }
+
+    // Points too close to tell apart at this zoom are drawn as one group, as on
+    // the usual online maps: a bubble with how many points it holds, at their
+    // average place, and beside it the icons of what they are. A click zooms in
+    // until they part. At the deepest zoom, those still together spread around
+    // their place, a thin line to where each really is.
+    const zoom = map.getZoom();
+    const deepest = zoom >= map.getMaxZoom();
+    const movingId = editor?.kind === "edit" ? editor.id : null;
+    const located = points
+      .filter((p) => p.id !== movingId)
+      .map((point) => {
+        const at = map.project(toLatLng(point), zoom);
+        return { point, x: at.x, y: at.y };
+      });
+    for (const group of clusterByDistance(located)) {
+      if (group.length === 1) {
+        drawPoint(group[0].point, toLatLng(group[0].point));
+        continue;
+      }
+      const cx = group.reduce((sum, g) => sum + g.x, 0) / group.length;
+      const cy = group.reduce((sum, g) => sum + g.y, 0) / group.length;
+      if (deepest) {
+        const radius = Math.max(30, (group.length * 38) / (2 * Math.PI));
+        group.forEach(({ point }, i) => {
+          const angle = (i * 2 * Math.PI) / group.length - Math.PI / 2;
+          const spread = map.unproject([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)], zoom);
+          markers.addLayer(L.polyline([toLatLng(point), spread], { className: "map-spread-line", interactive: false }));
+          drawPoint(point, spread);
+        });
+        continue;
+      }
+      const members = group.map((g) => g.point);
+      const label = `${members.length} points : ${members.map((p) => p.title).join(", ")}`;
+      const marker = L.marker(map.unproject([cx, cy], zoom), {
+        icon: clusterIcon(L, members),
+        keyboard: true,
+        riseOnHover: true,
+      });
+      marker.bindTooltip(listElement(members.map((p) => p.title)), { direction: "top", offset: [0, -18] });
+      marker.on("click", () => {
+        // As the usual online maps do: in until its points fill the frame, at least one step closer.
+        const bounds = L.latLngBounds(members.map((p) => toLatLng(p)));
+        const fit = map.getBoundsZoom(bounds, false, L.point(80, 80));
+        map.setView(bounds.getCenter(), Math.min(map.getMaxZoom(), Math.max(fit, zoom + 1)));
+      });
+      marker.on("add", () => marker.getElement()?.setAttribute("aria-label", label));
+      markers.addLayer(marker);
+    }
+    const moved = points.find((p) => p.id === movingId);
+    if (moved && editor?.kind === "edit") drawPoint(moved, toLatLng(editor.spot), true);
     if (editor?.kind === "new") {
       const marker = L.marker(convert.current.toLatLng(editor.spot), {
         icon: pinIcon(L, "＋", "map-pin map-pin-draft"),
@@ -385,7 +441,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", "Nouveau point"));
       markers.addLayer(marker);
     }
-  }, [points, editor, redraw, unlocked, ready]);
+  }, [points, editor, redraw, unlocked, ready, zoomed]);
 }
 
 /**
@@ -400,6 +456,53 @@ function pinIcon(L: typeof Leaflet, emoji: string, className: string, quantity?:
     iconSize: [34, 34],
     iconAnchor: [17, 34],
   });
+}
+
+/** At most this many icons beside a group; the others are counted in the last one. */
+const CLUSTER_CELLS = 12;
+
+/**
+ * A group of points: a bubble with how many, and beside it a grid with an icon
+ * per kind of point (a creature, a place, or neither), with how many creatures
+ * the points count, or how many points when there is no count.
+ */
+function clusterIcon(L: typeof Leaflet, points: DrawnPoint[]) {
+  const kinds = new Map<string, { html: string; place: boolean; points: number; quantity: number }>();
+  for (const p of points) {
+    const key = p.placeMark ? `lieu:${p.placeMark.key}` : `creature:${p.mark?.id ?? ""}`;
+    const kind = kinds.get(key) ?? {
+      html: p.placeMark ? p.placeMark.svg : `<span class="map-cluster-emoji">${escapeHtml(p.mark?.emoji ?? NO_CREATURE.emoji)}</span>`,
+      place: !!p.placeMark,
+      points: 0,
+      quantity: 0,
+    };
+    kind.points += 1;
+    kind.quantity += p.quantity ?? 0;
+    kinds.set(key, kind);
+  }
+  const all = [...kinds.values()];
+  const shown = all.length > CLUSTER_CELLS ? all.slice(0, CLUSTER_CELLS - 1) : all;
+  const cells = shown.map((k) => {
+    const count = !k.place && k.quantity > 0 ? String(k.quantity) : k.points > 1 ? `×${k.points}` : "";
+    const badge = count ? `<span class="map-cluster-badge">${count}</span>` : "";
+    return `<span class="map-cluster-cell">${k.html}${badge}</span>`;
+  });
+  if (shown.length < all.length) cells.push(`<span class="map-cluster-cell map-cluster-more">+${all.length - shown.length}</span>`);
+  const columns = Math.min(cells.length, 3);
+  return L.divIcon({
+    className: "map-cluster",
+    html: `<span class="map-cluster-count">${points.length}</span><span class="map-cluster-grid" style="grid-template-columns: repeat(${columns}, 24px)">${cells.join("")}</span>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 16],
+  });
+}
+
+/** Texts members typed, one per line, as an element, so Leaflet never reads them as HTML. */
+function listElement(texts: string[]) {
+  const el = document.createElement("span");
+  el.className = "map-cluster-list";
+  for (const text of texts) el.appendChild(textElement(text));
+  return el;
 }
 
 /** A text a member typed, as an element, so Leaflet never reads it as HTML. */

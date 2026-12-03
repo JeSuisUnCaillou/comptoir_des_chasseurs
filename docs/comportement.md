@@ -547,6 +547,18 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   - au survol, un point montre son nom (celui d'un lieu reste affiché).
 - Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature)
   et leur nombre en pastille, ou le symbole de son lieu.
+- **Les points trop proches pour se distinguer se regroupent** (Caillou,
+  2026-12-03), comme sur les cartes en ligne habituelles : à moins d'une
+  largeur d'épingle l'un de l'autre à l'écran, ils deviennent une bulle dorée
+  qui dit combien de points elle tient, à leur position moyenne, et à côté
+  une grille des icônes de ce qu'ils sont (une par créature ou genre de lieu,
+  douze au plus ; en pastille, le nombre de créatures comptées, sinon « ×2 »
+  pour deux points du même genre). Son survol liste leurs noms. Un clic sur
+  la bulle zoome jusqu'à ce que ses points remplissent la carte ; en zoomant,
+  les groupes se défont dès que leurs points s'écartent, et se refont en
+  dézoomant. Au zoom le plus fort, des points encore ensemble (posés au même
+  endroit) s'écartent en cercle autour de leur place, reliés à elle par un
+  pointillé. Le point qu'on modifie n'entre dans aucun groupe.
 - **Un point peut être un lieu** (Caillou, 2026-11-29) : il se choisit dans
   le même champ « Créature ou lieu » que les créatures, sous « Lieux » après
   elles (grotte, tertre, fort, tour de guet, ville, château, camp, mine,

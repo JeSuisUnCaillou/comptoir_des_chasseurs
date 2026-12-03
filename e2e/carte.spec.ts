@@ -624,3 +624,46 @@ for (const opened of [false, true]) {
     await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
   });
 }
+
+test("dézoomée, la carte regroupe les points trop proches ; un clic sur le groupe zoome jusqu'à les séparer", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte regroupée"));
+  const wolves = uniqueName("Meute");
+  const bears = uniqueName("Tanière");
+  const cave = uniqueName("Grotte des Loups");
+  const far = uniqueName("Plage lointaine");
+  // Three points a few pixels apart at the opening zoom, two of them at the very same place, and one far away.
+  await createMapPoints(GERANT.username, mapId, [
+    [wolves, "Loup", 0.5, 0.5],
+    [bears, "Ours", 0.5, 0.5],
+    [cave, null, 0.505, 0.505, "grotte"],
+    [far, "Horqueur", 0.15, 0.2],
+  ]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+
+  // One group, with how many points it holds and the icon of each kind; the far point stays alone.
+  const group = page.getByRole("button", { name: `3 points : ${wolves} · Loup, ${bears} · Ours, ${cave}` });
+  await expect(group).toBeVisible();
+  await expect(group.getByText("3", { exact: true })).toBeVisible();
+  await expect(group.locator(".map-cluster-cell")).toHaveCount(3);
+  await expect(pin(page, `${far} · Horqueur`)).toBeVisible();
+  for (const title of [`${wolves} · Loup`, `${bears} · Ours`, cave]) await expect(pin(page, title)).toHaveCount(0);
+
+  // A click zooms in until its points fill the frame: the group parts, the two at the same place spread around it.
+  await group.click();
+  for (const title of [`${wolves} · Loup`, `${bears} · Ours`, cave]) await expect(pin(page, title)).toBeVisible();
+  await expect(group).toHaveCount(0);
+  const a = (await pin(page, `${wolves} · Loup`).boundingBox())!;
+  const b = (await pin(page, `${bears} · Ours`).boundingBox())!;
+  expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(20);
+
+  // Zoomed out again, they group again.
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  // Out to the opening view: the button greys out there.
+  await expect(async () => {
+    await zoomOut.click({ timeout: 500 }).catch(() => {});
+    await expect(zoomOut).toHaveAttribute("aria-disabled", "true", { timeout: 500 });
+  }).toPass();
+  await expect(group).toBeVisible();
+});
