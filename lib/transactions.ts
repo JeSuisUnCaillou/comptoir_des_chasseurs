@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
 import { getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { UserError } from "@/lib/errors";
@@ -8,9 +8,16 @@ import { canActOn } from "@/lib/policies";
 import { activeIn, DUPLICATE_MAYBE_ARCHIVED, insertProduct, type ProductIdentity } from "@/lib/products";
 import { splitPrice } from "@/lib/pricing";
 import { moveStock } from "@/lib/stock";
-import { cancelStockDelta, clearStockReminder, sameEntryAs, settleAllPending, settleEntry } from "@/lib/register";
+import {
+  cancelStockDelta,
+  clearStockReminder,
+  sameEntryAs,
+  settleAllPending,
+  settleEntry,
+  stockHeldByLine,
+} from "@/lib/register";
 import { contactNamed, createContactFromTransaction } from "@/lib/suppliers";
-import { isCashKind, lineMessage } from "@/lib/transaction-kinds";
+import { isCashKind, lineMessage, stockDelta } from "@/lib/transaction-kinds";
 
 /** Writing the register: sales, buybacks, cash movements, and undoing them. */
 
@@ -110,7 +117,7 @@ export async function recordLinesIn(
       // A sale goes through even without enough stock: only what is left
       // leaves it, so the stock stops at zero. The movement is written even
       // when nothing leaves, so that cancelling the line knows it.
-      const delta = kind === "vente" ? -quantity : quantity;
+      const delta = stockDelta(kind, quantity);
       const reason = `${kind === "vente" ? "Vente" : "Achat"}${counterparty ? ` · ${counterparty}` : ""}`;
       // Throwing rolls back every line with its movement.
       const moved = await moveStock(tx, member.shopId, productId, delta, member.id, reason, line.id, {
@@ -358,13 +365,9 @@ async function assertDeliversItsContract(tx: Tx, line: Line) {
 async function cancelOne(tx: Tx, member: Actor, line: Line, several: boolean) {
   const t = schema.transactions;
   if (line.productId != null) {
-    const m = schema.stockMovements;
     // What the line holds: a sale may have taken less than it sold.
-    const [{ moved, moves }] = await tx
-      .select({ moved: sql<number>`coalesce(sum(${m.delta}), 0)::int`, moves: sql<number>`count(*)::int` })
-      .from(m)
-      .where(and(eq(m.transactionId, line.id), eq(m.productId, line.productId)));
-    const delta = cancelStockDelta(line.kind, line.quantity, moved, moves);
+    const { stockMoved, stockMoves } = await stockHeldByLine(tx, line.id);
+    const delta = cancelStockDelta(line.kind, line.quantity, stockMoved, stockMoves);
     const reason = `Annulation ${line.kind} n°${line.id}`;
     const result = await moveStock(tx, member.shopId, line.productId, delta, member.id, reason, line.id);
     // A cancelled buyback whose goods are already gone cannot be undone; throwing keeps every line.
@@ -381,7 +384,7 @@ async function restoreOne(tx: Tx, member: Actor, line: Line) {
   const t = schema.transactions;
   if (line.productId != null) {
     // Like writing it again: a sale beyond the stock takes only what is left.
-    const delta = line.kind === "vente" ? -line.quantity : line.quantity;
+    const delta = stockDelta(line.kind, line.quantity);
     const reason = `Rétablissement ${line.kind} n°${line.id}`;
     const result = await moveStock(tx, member.shopId, line.productId, delta, member.id, reason, line.id, {
       clamp: true,

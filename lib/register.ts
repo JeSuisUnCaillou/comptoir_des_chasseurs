@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { getDb, schema, type Tx } from "@/lib/db";
 import type { TransactionKind } from "@/lib/db/schema";
 import { daysBetween, parisToday } from "@/lib/dates";
+import { stockDelta } from "@/lib/transaction-kinds";
 import { lastWeekEnd } from "@/lib/week-ends";
 
 export type RegisterFilter = {
@@ -117,7 +118,9 @@ function conditions(shopId: number, filter: RegisterFilter) {
 
 /**
  * What the line's stock movements moved (their sum) and how many there are,
- * read by `cancelStockDelta`.
+ * read by `cancelStockDelta`. The one place that says which movements belong
+ * to a line: the confirmation reads it as columns of the register, the
+ * cancellation through `stockHeldByLine`, so both announce and do the same.
  */
 export function stockMovedColumns() {
   const m = schema.stockMovements;
@@ -127,6 +130,13 @@ export function stockMovedColumns() {
     stockMoved: sql<number>`(select coalesce(sum(${m.delta}), 0)::int ${of})`,
     stockMoves: sql<number>`(select count(*)::int ${of})`,
   };
+}
+
+/** `stockMovedColumns` for one line, read inside the transaction that cancels it. */
+export async function stockHeldByLine(tx: Tx, lineId: number) {
+  const t = schema.transactions;
+  const [held] = await tx.select(stockMovedColumns()).from(t).where(eq(t.id, lineId));
+  return held ?? { stockMoved: 0, stockMoves: 0 };
 }
 
 /**
@@ -140,7 +150,7 @@ export function stockMovedColumns() {
  * `cancelLines` and by the confirmation that announces it.
  */
 export function cancelStockDelta(kind: TransactionKind, quantity: number, moved: number, moves: number) {
-  const unwritten = moves % 2 === 0 ? (kind === "vente" ? -quantity : quantity) : 0;
+  const unwritten = moves % 2 === 0 ? stockDelta(kind, quantity) : 0;
   return -(moved + unwritten);
 }
 
