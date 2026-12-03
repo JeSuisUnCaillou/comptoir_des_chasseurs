@@ -29,6 +29,11 @@ test("la notification « À régler » mène l'employé à ses septims pas encor
   await expect(notice).toContainText("12 septims à mettre en caisse");
   await colleague.goto("/inventaire");
   await expect(notification(colleague)).toHaveCount(0);
+  // Except on the map, which takes the whole window.
+  await page.goto("/le-comptoir-des-chasseurs/carte");
+  await expect(page.getByRole("heading", { name: "Carte", level: 1 })).toBeVisible();
+  await expect(notification(page)).toHaveCount(0);
+  await page.goBack();
 
   await notice.click();
   await expect(page.getByRole("heading", { name: "À régler", level: 1 })).toBeVisible();

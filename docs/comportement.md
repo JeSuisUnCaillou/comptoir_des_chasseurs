@@ -49,7 +49,7 @@ fichier à jour dans le même commit.
   garde son icône et un mot (« Caisse », « Stock », « Achat », « Vente ») ;
   plus étroit encore (fenêtre moyenne, téléphone), ils prennent une ligne à
   eux sous le nom de la boutique et du membre, une colonne chacun.
-- En haut de chaque page d'une boutique, une notification « À régler » dit
+- En haut de chaque page d'une boutique (sauf la [Carte](#carte)), une notification « À régler » dit
   au membre connecté ce qu'il lui reste à faire : septims à mettre en
   caisse, à en sortir, marchandises à déposer, fabrications en cours. Un clic mène à sa page
   [À régler](#à-régler). Rien à régler : pas de notification. Elle est
@@ -494,15 +494,16 @@ de la boutique, employés compris, font tout ce qui suit, sur tous les points
 et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 
 - **La carte prend toute la fenêtre** (Caillou, 2026-12-03) : la page n'a
-  ni en-tête (nom de la boutique, quatre boutons, membre) ni pied de page.
+  ni en-tête (nom de la boutique, quatre boutons, membre), ni notification
+  « À régler », ni pied de page.
   En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
   « Modifier la carte », la ligne d'aide et « Points montrés » au bout. La
   carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
   elle s'ouvre en remplissant son cadre (un peu de l'image coupée au bord),
   ou entière quand le cadre est trop loin de sa forme (téléphone en hauteur).
   Au téléphone, elle garde la forme de l'image, sous le menu, jusqu'aux
-  trois quarts de l'écran. La notification « À régler » reste au-dessus de
-  la barre. Les panneaux (Réglages de la carte, Nouvelle carte, Créatures)
+  trois quarts de l'écran (sans « À régler » : « ça prend trop de place »,
+  Caillou, 2026-12-03). Les panneaux (Réglages de la carte, Nouvelle carte, Créatures)
   suivent sous la carte : on y descend avec la barre de défilement ou la
   molette hors de la carte.
 - **Plusieurs cartes** : chaque boutique a d'office la carte de **Bordeciel**,

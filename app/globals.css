@@ -3369,7 +3369,7 @@ button.count-read[aria-expanded="true"] .count-chevron {
   gap: 8px;
 }
 
-/* The page takes the whole window: no header nor footer, the map from the menu
+/* The page takes the whole window: no header, « À régler » nor footer, the map from the menu
    to the right and bottom edges of the screen, under a bar with the title, the
    maps' tabs, the button that unlocks it and the filter. The forms (settings,
    new map, creatures) follow below, a scroll away. */
@@ -3386,9 +3386,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 0;
 }
 
-.content:has(.map-page) .content-notice:not(:empty) {
-  margin: 0;
-  padding: 12px 20px 4px;
+.content:has(.map-page) .content-notice {
+  display: none;
 }
 
 .map-page {
