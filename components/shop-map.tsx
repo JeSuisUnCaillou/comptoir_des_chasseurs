@@ -9,7 +9,7 @@ import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
 import { NO_CREATURE, pointTitle, type Creature } from "@/lib/creatures";
-import { clusterByDistance } from "@/lib/map-clusters";
+import { clusterByDistance, spreadAround } from "@/lib/map-clusters";
 import { PLACES, placeOf, placeValue, type Place } from "@/lib/places";
 
 
@@ -395,18 +395,15 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
         const at = map.project(toLatLng(point), zoom);
         return { point, x: at.x, y: at.y };
       });
-    for (const group of clusterByDistance(located)) {
+    for (const { x: cx, y: cy, members: group } of clusterByDistance(located)) {
       if (group.length === 1) {
         drawPoint(group[0].point, toLatLng(group[0].point));
         continue;
       }
-      const cx = group.reduce((sum, g) => sum + g.x, 0) / group.length;
-      const cy = group.reduce((sum, g) => sum + g.y, 0) / group.length;
       if (deepest) {
-        const radius = Math.max(30, (group.length * 38) / (2 * Math.PI));
+        const spots = spreadAround(cx, cy, group.length);
         group.forEach(({ point }, i) => {
-          const angle = (i * 2 * Math.PI) / group.length - Math.PI / 2;
-          const spread = map.unproject([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)], zoom);
+          const spread = map.unproject([spots[i].x, spots[i].y], zoom);
           markers.addLayer(L.polyline([toLatLng(point), spread], { className: "map-spread-line", interactive: false }));
           drawPoint(point, spread);
         });

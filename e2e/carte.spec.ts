@@ -657,13 +657,24 @@ test("dézoomée, la carte regroupe les points trop proches ; un clic sur le gro
   const a = (await pin(page, `${wolves} · Loup`).boundingBox())!;
   const b = (await pin(page, `${bears} · Ours`).boundingBox())!;
   expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(20);
+  // That is the deepest zoom, each tied to its place by a line.
+  await expect(page.getByRole("button", { name: "Zoom in" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByTestId("carte").locator("path.map-spread-line")).toHaveCount(2);
 
-  // Zoomed out again, they group again.
+  // The point being changed stays apart, whatever the zoom.
+  await unlock(page);
+  await pin(page, `${wolves} · Loup`).click();
+  await expect(page.getByRole("dialog", { name: `${wolves} · Loup` })).toBeVisible();
   const zoomOut = page.getByRole("button", { name: "Zoom out" });
   // Out to the opening view: the button greys out there.
   await expect(async () => {
     await zoomOut.click({ timeout: 500 }).catch(() => {});
     await expect(zoomOut).toHaveAttribute("aria-disabled", "true", { timeout: 500 });
   }).toPass();
+  await expect(pin(page, `${wolves} · Loup`)).toBeVisible();
+  await expect(page.getByRole("button", { name: `2 points : ${bears} · Ours, ${cave}` })).toBeVisible();
+
+  // Its card closed, the three group again.
+  await page.getByRole("dialog", { name: `${wolves} · Loup` }).getByRole("button", { name: "Fermer" }).click();
   await expect(group).toBeVisible();
 });
