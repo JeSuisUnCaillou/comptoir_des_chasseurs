@@ -116,8 +116,10 @@ Comment les tests sont écrits :
   vérifie ce qui est à l'écran, pas l'état interne.
 - On attend sur des assertions (`await expect(...)`), jamais sur
   `waitForTimeout`.
-- Une mise en page se regarde de 320 à 1600 px, avec une police un peu
-  élargie : celles de la CI sont plus larges que celles d'une session. On y
+- Une mise en page se regarde de 320 à 1600 px, avec la police de la CI,
+  plus large que celle d'une session : les tests la prennent d'eux-mêmes
+  (`e2e/fonts.conf`), une capture faite à la main la prend avec
+  `FONTCONFIG_FILE=e2e/fonts.conf`. On y
   cherche ce qui déborde et ce qui se colle ; le propriétaire a dû signaler
   six blocs collés ou débordants en quatre jours (2026-11-10 au 13). Le
   balayage des largeurs de `e2e/telephone.spec.ts` échoue sur une page qui
