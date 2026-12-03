@@ -131,6 +131,8 @@ async function write(tx, data, targetTables) {
 
   await ensurePreviewAccounts(tx);
   await tx.unsafe(`create table public."${COPY_MARKER}" (copied_at timestamptz not null default now())`);
+  // Like every public table (README, npm run db:check-rls): no policy, the app connects as owner.
+  await tx.unsafe(`alter table public."${COPY_MARKER}" enable row level security`);
   await tx.unsafe(`insert into public."${COPY_MARKER}" default values`);
 }
 

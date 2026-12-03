@@ -2,7 +2,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { ALERT, COMPTOIR, createMember, loginAs, loginAsGerant, memberRow, uniqueName } from "./helpers";
 
 // "Entrer avec Discord" goes through e2e/fake-discord.mjs, started by playwright.config.ts.
-test.skip(!!process.env.BASE_URL, "Le faux Discord ne tourne qu'avec le serveur local.");
 
 /** In Membres, creates an employé invitation link and returns it. */
 async function createEmployeeLink(page: Page, name?: string) {

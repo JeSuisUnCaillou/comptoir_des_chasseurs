@@ -1,12 +1,35 @@
 import { randomBytes } from "node:crypto";
-// Fills a fresh preview database so it can be tried right away: Caillou's
-// gérant account and a second gérant, some stock, privileged groups, a second shop (La Taverne du Port), a few announcements, the old app's suppliers, a customer (Roy), a contact created by a sale (Ulfgar), an open contract, a recipe, points on the map and
-// purchases and sales of several lines, some waiting for the till. Runs on preview builds
-// only, after the migrations, and only adds what is missing (it never
-// overwrites anything).
+// Fills a fresh preview database so it can be tried right away. This list is
+// the one place that says what the seed adds (README.md points here); keep it
+// in step with the code below. Runs on preview builds only, after the
+// migrations, and only adds what is missing: it never overwrites anything.
+// « Again » marks a sample put back on the next build once it is used up.
+//
+// - Accounts (scripts/preview/accounts.mjs): the gérant Lomone, super admin if
+//   nobody is, and the gérante Aela, same password, never super admin.
+// - In the comptoir's Membres: the employé Faendal, the deactivated Sven (same
+//   password), and an employé invitation link (again once taken).
+// - Stock while none was ever moved; Venaison and Flèches d'acier featured
+//   beside the leather (again while fewer than two are).
+// - Two privileged groups, Citoyens d'Estemarche and Compagnons, with a price
+//   on the leather (again once removed).
+// - « Oeil de smilodon » in the Composants alchimiques (again once emptied).
+// - Three announcements, and the old app's suppliers, while the comptoir has
+//   none of them; the customer Roy (again once deleted); Ulfgar, a contact
+//   created by a sale, with its tag (again once deleted).
+// - Purchases and sales of several lines (Jarl de Vendeaume, Markir, Do'Dran,
+//   Faendal…), some waiting for the till, and two cash movements waiting for
+//   it (again once all are settled or cancelled).
+// - An open contract, « Commande de la semaine (exemple) », partly in stock
+//   (again while none is open); a recipe, Cuir and Flèches d'acier into a Kit
+//   débutant (again while none is left).
+// - On the map of Bordeciel: points with creatures, one with a count, and two
+//   places, a grotte and a tertre (again once all are removed).
+// - A second shop, « La Taverne du Port » (/taverne-du-port), Aela gérante,
+//   with its categories, three merchandises and an announcement.
 //
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts are added. The accounts live in scripts/preview/accounts.mjs.
+// accounts are added: no sample on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
 import { connectionOptions, migrationUrl } from "../lib/db/url.mjs";

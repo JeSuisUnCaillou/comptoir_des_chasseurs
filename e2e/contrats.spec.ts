@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { COMPTOIR, createContract, createProduct, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import { COMPTOIR, copyLine, createContract, createProduct, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
 
 /** A merchandise's line in the form of a new contract. */
 function newLine(page: Page, n: number) {
@@ -289,6 +289,23 @@ test("un nouveau contrat refuse une marchandise demandée deux fois, et peut par
   await page.getByRole("button", { name: "Créer le contrat" }).click();
   await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
   await expect(card(page, contract)).toContainText("Aucune marchandise demandée pour l'instant.");
+});
+
+test("un contrat de plus de 25 marchandises envoyé quand même est refusé", async ({ page }) => {
+  const contract = uniqueName("Commande géante");
+  const hide = uniqueName("Peau de lynx");
+  await createProduct(hide, { stock: 1 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/nouveau`);
+  await page.getByLabel("Nom du contrat").fill(contract);
+  await pickProduct(newLine(page, 1), `${hide} (peau)`);
+  await newLine(page, 1).getByLabel("Quantité demandée").fill("4");
+  // 26 lines, past the 25 the button stops at.
+  await copyLine(newLine(page, 1), 25);
+  await page.getByRole("button", { name: "Créer le contrat" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Un contrat demande au plus 25 marchandises." })).toBeVisible();
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(card(page, contract)).toHaveCount(0);
 });
 
 test("le contrat suit sa vente au registre : une ligne annulée seule, la mise en caisse, l'annulation entière", async ({ page }) => {

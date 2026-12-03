@@ -37,6 +37,14 @@ export function isQuantity(n: number) {
   return Number.isInteger(n) && n >= 1 && n <= MAX_QUANTITY;
 }
 
+/** What a count must be, for its messages: a whole number from 0 to MAX_QUANTITY. */
+export const COUNT_RANGE = "un nombre entier entre 0 et 1 000 000";
+
+/** A count of merchandise, where none is a count too: a whole number from 0 to MAX_QUANTITY. */
+export function isCount(n: number) {
+  return Number.isInteger(n) && n >= 0 && n <= MAX_QUANTITY;
+}
+
 /** The longest name and client a contract keeps. */
 export const CONTRACT_NAME_MAX = 100;
 export const CONTRACT_CLIENT_MAX = 100;

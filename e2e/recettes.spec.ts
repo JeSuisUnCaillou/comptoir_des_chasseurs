@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   ALERT,
   COMPTOIR,
+  copyLine,
   createProduct,
   createRecipe,
   loginAsGerant,
@@ -150,6 +151,37 @@ test("sans assez de ressources rien ne sort, et annuler une fabrication les rend
   await expect(await stockOf(gerant, herb)).toHaveText("5");
   const back = gerant.getByTestId("historique").getByRole("row").filter({ hasText: herb });
   await expect(back.first()).toContainText(`Annulée par`);
+  await page.context().close();
+});
+
+test("une recette de plus de 25 lignes d'un côté, ou plus de 1 000 fabrications d'un coup, est refusée", async ({ browser }) => {
+  const herb = uniqueName("Herbe de recette");
+  const potion = uniqueName("Potion de recette");
+  await createProduct(herb, { unit: "pièce", stock: 5, category: "Composants alchimiques" });
+  await createProduct(potion, { unit: "pièce", stock: 0, category: "Composants alchimiques" });
+  const { page } = await newEmployeePage(browser, "herboriste");
+
+  // 26 resources, past the 25 the button stops at.
+  await page.goto(`${COMPTOIR}/recettes/nouvelle`);
+  const inputs = page.getByRole("group", { name: "Ressources prises", exact: true });
+  const first = inputs.getByRole("group", { name: "Ressource 1", exact: true });
+  await pickProduct(first, `${herb} (pièce)`);
+  await pickProduct(page.getByRole("group", { name: "Produit 1", exact: true }), `${potion} (pièce)`);
+  await copyLine(first, 25);
+  await page.getByRole("button", { name: "Créer la recette" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Pas plus de 25 ressources." })).toBeVisible();
+  await page.goto(`${COMPTOIR}/recettes`);
+  await expect(card(page, potion)).toHaveCount(0);
+
+  // 1 001 times, past the field's 1 000.
+  await writeRecipe(page, [[`${herb} (pièce)`, 1]], [[`${potion} (pièce)`, 1]]);
+  const times = card(page, potion).getByLabel("Combien de fois");
+  await times.evaluate((el) => el.removeAttribute("max"));
+  await times.fill("1001");
+  await card(page, potion).getByRole("button", { name: "Prendre les ressources" }).click();
+  await expect(card(page, potion).locator(ALERT)).toHaveText("Le nombre de fois doit être un nombre entier entre 1 et 1000.");
+  await expect(card(page, `Fabrication ${potion}`)).toHaveCount(0);
+  await expect(await stockOf(page, herb)).toHaveText("5");
   await page.context().close();
 });
 

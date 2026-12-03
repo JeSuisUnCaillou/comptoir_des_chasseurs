@@ -6,6 +6,7 @@ import {
   setPrivilegedPrice,
   createMember,
   COMPTOIR,
+  copyLine,
   createProduct,
   createTransactions,
   loginAs,
@@ -1347,6 +1348,20 @@ test("une écriture tient en 25 marchandises au plus", async ({ browser }) => {
   await expect(add).toBeDisabled();
   await form.getByRole("button", { name: "Retirer la marchandise 25" }).click();
   await expect(add).toBeEnabled();
+});
+
+test("une vente de plus de 25 marchandises envoyée quand même est refusée, et rien ne sort du stock", async ({ browser }) => {
+  const product = uniqueName("Peau de chèvre");
+  await createProduct(product, { stock: 100 });
+  const { page } = await newEmployeePage(browser, "jorunn");
+  await page.goto("/achat-vente/vente");
+  const form = page.getByRole("region", { name: "Inscrire une vente" });
+  await pickProduct(line(form, 1), product);
+  // 26 lines, past the 25 the button stops at.
+  await copyLine(line(form, 1), 25);
+  await form.getByRole("button", { name: "Confirmer la vente" }).click();
+  await expect(form.locator(ALERT)).toHaveText("Pas plus de 25 marchandises à la fois.");
+  await expect(await stockOf(page, product)).toHaveText("100");
 });
 
 test("on passe d'un achat à une vente et retour sans rien retaper", async ({ browser }) => {

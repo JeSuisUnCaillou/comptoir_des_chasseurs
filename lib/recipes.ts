@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { getDb, byName, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
-import { MAX_QUANTITY } from "@/lib/forms";
+import { COUNT_RANGE, MAX_QUANTITY, isCount } from "@/lib/forms";
 import { canActOn } from "@/lib/policies";
 import { moveStock, shiftStock } from "@/lib/stock";
 import {
@@ -300,8 +300,8 @@ export async function finishFabrication(member: Actor, id: number, quantities: M
     const reason = fabricationReason(fabrication.name, fabrication.times);
     for (const product of products) {
       const made = quantities.get(product.productId) ?? product.quantity;
-      if (!Number.isInteger(made) || made < 0 || made > MAX_QUANTITY) {
-        throw new UserError("Une quantité fabriquée doit être un nombre entier entre 0 et 1 000 000.");
+      if (!isCount(made)) {
+        throw new UserError(`Une quantité fabriquée doit être ${COUNT_RANGE}.`);
       }
       if (made === 0) continue;
       const moved = await moveStock(tx, member.shopId, product.productId, made, member.id, reason, null, {
