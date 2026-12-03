@@ -9,6 +9,7 @@ export type CreatureGroup = "Animaux" | "Monstres" | "Morts-vivants";
 
 export const CREATURE_GROUPS: readonly CreatureGroup[] = ["Animaux", "Monstres", "Morts-vivants"];
 
+/** `emoji`: an emoji, or the code of a mark drawn for the app (":troll:", lib/creature-marks.ts). */
 export type Creature = { id: number; name: string; emoji: string; group: CreatureGroup };
 
 /**
@@ -36,8 +37,8 @@ export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Poisson carnassier", emoji: "🐟", group: "Animaux" },
   { name: "Araignée géante", emoji: "🕷️", group: "Monstres" },
   { name: "Chaurus", emoji: "🪲", group: "Monstres" },
-  { name: "Troll", emoji: "👹", group: "Monstres" },
-  { name: "Troll des glaces", emoji: "👹", group: "Monstres" },
+  { name: "Troll", emoji: ":troll:", group: "Monstres" },
+  { name: "Troll des glaces", emoji: ":troll-des-glaces:", group: "Monstres" },
   { name: "Spriggan", emoji: "🌿", group: "Monstres" },
   { name: "Riekling", emoji: "👺", group: "Monstres" },
   { name: "Falmer", emoji: "👁️", group: "Monstres" },

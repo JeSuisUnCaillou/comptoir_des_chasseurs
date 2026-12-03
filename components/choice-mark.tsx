@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { drawnMarkOf } from "@/lib/creature-marks";
 import type { Place } from "@/lib/places";
 
 /**
@@ -8,6 +9,16 @@ import type { Place } from "@/lib/places";
  */
 export function ChoiceMark({ children }: { children: ReactNode }) {
   return <span className="choice-mark">{children}</span>;
+}
+
+/**
+ * A creature's emoji, or the mark drawn for it when its emoji field names one
+ * (":troll:"; its SVG is ours, from lib/creature-marks.ts).
+ */
+export function CreatureMark({ emoji }: { emoji: string }) {
+  const drawn = drawnMarkOf(emoji);
+  if (!drawn) return <>{emoji}</>;
+  return <span className="drawn-mark" aria-hidden="true" dangerouslySetInnerHTML={{ __html: drawn.svg }} />;
 }
 
 /** A place's symbol, as drawn on the map (its SVG is ours, from lib/places.ts). */

@@ -3,6 +3,7 @@
 import { Check, PawPrint, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { addCreatureAction, deleteCreature, editCreature, type MapState } from "@/app/[boutique]/carte/actions";
+import { ChoiceMark, CreatureMark } from "@/components/choice-mark";
 import { Disclosure, Status } from "@/components/map-forms";
 import { CREATURE_EMOJI_MAX, CREATURE_GROUPS, CREATURE_NAME_MAX, type Creature } from "@/lib/creatures";
 
@@ -65,7 +66,10 @@ function CreatureRow({ creature }: { creature: ListedCreature }) {
       ) : (
         <div className="creature-line">
           <span className="creature-line-name">
-            <span aria-hidden="true">{creature.emoji}</span> {creature.name}
+            <ChoiceMark>
+              <CreatureMark emoji={creature.emoji} />
+            </ChoiceMark>{" "}
+            {creature.name}
             {creature.points > 0 && <span className="small muted"> · {creature.points} point{creature.points > 1 ? "s" : ""}</span>}
           </span>
           <button className="icon-btn" type="button" onClick={() => setEditing(true)} aria-label={`Modifier ${creature.name}`} title="Modifier">

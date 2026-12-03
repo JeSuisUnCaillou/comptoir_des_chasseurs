@@ -12,6 +12,7 @@ import {
   type Creature,
   type CreatureGroup,
 } from "@/lib/creatures";
+import { drawnMarkCode, drawnMarkOf } from "@/lib/creature-marks";
 import { UserError } from "@/lib/errors";
 import { placeOf } from "@/lib/places";
 import { BUILTIN_MAPS, MAP_MAX_BYTES, MAP_MAX_SIDE, MAP_NAME_MAX, type BuiltinMap } from "@/lib/shop-map";
@@ -242,10 +243,13 @@ export type CreatureValues = { name: string; emoji: string; group: string };
 /** A creature's values as a member typed them, checked; throws UserError when one is wrong. */
 function checkedCreature(values: CreatureValues): Omit<Creature, "id"> {
   const name = values.name.trim();
-  const emoji = values.emoji.trim();
+  const typed = values.emoji.trim();
+  const drawn = drawnMarkOf(typed);
+  const emoji = drawn ? drawnMarkCode(drawn) : typed;
   if (!name) throw new UserError("Donne un nom à la créature.");
   if (name.length > CREATURE_NAME_MAX) throw new UserError(`Le nom de la créature dépasse ${CREATURE_NAME_MAX} caractères.`);
   if (!emoji) throw new UserError("Donne un emoji à la créature.");
+  if (!drawn && /^:[^:\s]+:$/.test(emoji)) throw new UserError(`Aucun dessin ne s'appelle ${emoji}.`);
   if ([...emoji].length > CREATURE_EMOJI_MAX) throw new UserError("Un emoji suffit pour la créature.");
   if (!CREATURE_GROUPS.includes(values.group as CreatureGroup)) throw new UserError("Choisis le groupe de la créature.");
   return { name, emoji, group: values.group as CreatureGroup };
