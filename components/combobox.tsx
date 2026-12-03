@@ -303,7 +303,13 @@ function ManyCombobox<T extends number | string>({
 
   function pick(i: number) {
     if (matches[i]) toggle(matches[i]);
-    else if (i === matches.length && value.length > 0) onChange([]);
+    else if (i === matches.length && value.length > 0) clear();
+  }
+
+  // The clearing line goes away with what it clears: the highlight goes back to the first line.
+  function clear() {
+    onChange([]);
+    setActive(0);
   }
 
   function close() {
@@ -381,7 +387,7 @@ function ManyCombobox<T extends number | string>({
               aria-selected={false}
               className={`combobox-clear${active === matches.length ? " combobox-active" : ""}`}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onChange([])}
+              onClick={clear}
               onMouseEnter={() => setActive(matches.length)}
             >
               {clearText}

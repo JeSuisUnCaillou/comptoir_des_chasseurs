@@ -665,7 +665,8 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   const place = uniqueName("Camp de chasse");
   const cave = uniqueName("Grotte des Os");
   await createMapPoints(GERANT.username, mapId, [
-    [horker, "Horqueur", 0.8, 0.2],
+    // Low enough to stay clear of the bar over the map, which other tests' map tabs make taller.
+    [horker, "Horqueur", 0.8, 0.5],
     [draugr, "Draugr", 0.4, 0.6],
     [place, null, 0.6, 0.7],
     [cave, null, 0.3, 0.3, "grotte"],
