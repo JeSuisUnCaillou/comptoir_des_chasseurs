@@ -36,6 +36,16 @@ export async function pickProduct(form: Locator, name: string, label = "Marchand
 }
 
 /** The super admin opens a shop from Mes boutiques and lands on its Grand livre; its address is returned. */
+/**
+ * Copies a filled line of a form `copies` times right after it, as a page that
+ * skipped its own limit on lines would send them: to see the server refuse.
+ */
+export async function copyLine(line: Locator, copies: number) {
+  await line.evaluate((el, n) => {
+    for (let i = 0; i < n; i++) el.after(el.cloneNode(true));
+  }, copies);
+}
+
 export async function openShop(page: Page, name: string) {
   await loginAsGerant(page);
   await page.getByRole("link", { name: "Changer de boutique" }).click();

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import {
   ALERT,
+  copyLine,
   createProduct,
   createStockMovement,
   GERANT,
@@ -118,6 +119,24 @@ test("une sortie de stock de plusieurs marchandises s'inscrit entière ou pas du
   // No movement of that hide in the history.
   await page.goto(`/inventaire?q=${encodeURIComponent(hide)}`);
   await expect(page.getByText("Aucun mouvement ne correspond.")).toBeVisible();
+});
+
+test("un mouvement de plus de 25 marchandises envoyé quand même est refusé, et le stock ne bouge pas", async ({ browser }) => {
+  const hide = uniqueName("Peau de chèvre");
+  await createProduct(hide, { stock: 7 });
+  const { page } = await newEmployeePage(browser, "trappeur");
+  await page.goto("/inventaire/mouvement");
+  const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
+  await form.getByRole("radio", { name: "Entrée en stock" }).check();
+  const first = form.getByRole("group", { name: "Marchandise 1" });
+  await pickProduct(first, hide, "Marchandise");
+  await first.getByLabel("Quantité").fill("1");
+  await form.getByLabel("Motif").fill(uniqueName("Chasse"));
+  // 26 lines, past the 25 the button stops at.
+  await copyLine(first, 25);
+  await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
+  await expect(form.locator(ALERT)).toHaveText("Pas plus de 25 marchandises à la fois.");
+  await expect(await stockOf(page, hide)).toHaveText("7");
 });
 
 test("les mouvements d'une vente de plusieurs lignes restent une ligne chacun dans l'historique", async ({ browser }) => {

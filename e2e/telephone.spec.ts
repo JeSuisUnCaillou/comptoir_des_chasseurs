@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  ALERT,
   COMPTOIR,
   createContract,
   createAnnouncements,
@@ -581,6 +582,43 @@ test("au téléphone, inviter un employé et la page du lien ne débordent pas",
   await visitor.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
   await expect(visitor.getByRole("link", { name: "Entrer avec Discord" })).toBeVisible();
   await expectNoSideScroll(visitor);
+});
+
+test("de 320 à 1600 px, la connexion et la page d'un lien d'invitation ne débordent pas et ne collent pas deux blocs", async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/membres`);
+  const section = page.getByRole("region", { name: "Inviter un employé" });
+  await section.getByLabel("Nom de l'employé (facultatif)").fill(uniqueName("Ingrid-Pierre-Brisée"));
+  await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
+  const link = await section.getByLabel("Nouveau lien d'invitation").inputValue();
+
+  // Signed out, as whoever opens these pages.
+  const visitor = await (await browser.newContext()).newPage();
+  const check = async (where: string) => {
+    await visitor.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+    await expectNoSideScroll(visitor);
+    expect(await touchingBlocks(visitor), where).toEqual([]);
+  };
+  for (let width = 320; width <= 1600; width += 80) {
+    await visitor.setViewportSize({ width, height: 900 });
+    await visitor.goto("/connexion");
+    await expect(visitor.getByRole("button", { name: "Se connecter" })).toBeVisible();
+    await check(`/connexion à ${width} px`);
+    // A refused sign-in adds its message under the form.
+    await visitor.getByLabel("Identifiant").fill(GERANT.username);
+    await visitor.getByLabel("Mot de passe").fill("pas-le-bon");
+    await visitor.getByRole("button", { name: "Se connecter" }).click();
+    await expect(visitor.locator(ALERT)).toHaveText("Identifiant ou mot de passe incorrect.");
+    await check(`/connexion refusée à ${width} px`);
+    await visitor.goto(link);
+    await expect(visitor.getByRole("link", { name: "Entrer avec Discord" })).toBeVisible();
+    await check(`l'invitation à ${width} px`);
+  }
+  await visitor.context().close();
 });
 
 test("de 320 à 1600 px, l'initialisation d'une nouvelle boutique ne déborde pas et ses étapes ne se collent pas", async ({ page }) => {
