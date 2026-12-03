@@ -13,7 +13,7 @@
 // for a Supabase address, unless both databases are in Europe.
 import postgres from "postgres";
 import { connectionOptions } from "../../lib/db/url.mjs";
-import { createPrompter } from "../legacy/prompt.mjs";
+import { createPrompter } from "./prompt.mjs";
 import { COPY_MARKER, ensurePreviewAccounts, GERANT } from "./accounts.mjs";
 
 const PHRASE = "écraser la preview";

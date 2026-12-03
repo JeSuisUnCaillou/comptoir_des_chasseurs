@@ -42,8 +42,6 @@ jobs:
         run: npm run db:check-rls
       - name: Analyseur de coffre
         run: npm run test:parser
-      - name: Scripts de reprise de l'ancienne app
-        run: npm run test:legacy
       - name: Copie de la prod dans la preview
         run: npm run test:copie-prod
       - name: Liens de connexion des previews
