@@ -1535,6 +1535,38 @@ tr.fresh td {
   overflow-wrap: anywhere;
 }
 
+/* Past 28 lines, a parchment is rolled up, its last line fading into the paper. */
+.parchment-body.rolled {
+  max-height: calc(28 * 1.5em);
+  overflow: hidden;
+}
+
+.parchment-body.cut {
+  mask-image: linear-gradient(180deg, #000 calc(100% - 4.5em), transparent);
+}
+
+.parchment-unroll {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 6px auto 0;
+  padding: 4px 10px;
+  border: 1px solid rgb(90 60 30 / 0.35);
+  border-radius: 999px;
+  background: rgb(255 248 225 / 0.35);
+  color: #6b4f2e;
+  font-family: var(--serif);
+  font-size: 13px;
+  font-style: italic;
+  cursor: pointer;
+}
+
+.parchment-unroll:hover,
+.parchment-unroll:focus-visible {
+  color: #8e2f2a;
+  border-color: #8e2f2a;
+}
+
 .parchment-foot {
   display: flex;
   flex-direction: column;
