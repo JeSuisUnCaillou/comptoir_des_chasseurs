@@ -18,10 +18,9 @@ export function ToSettleNotice({
   fabrications: number;
   href: string;
 }) {
-  const { deposit, take } = toSettle(mine);
-  if (deposit + take === 0 && stock === 0 && fabrications === 0) return null;
   // One phrase for the septims: the net, on the side it falls (nothing when even).
-  const net = deposit - take;
+  const { net } = toSettle(mine);
+  if (net === 0 && stock === 0 && fabrications === 0) return null;
   const what = [
     net > 0 && `${septims(net)} à mettre en caisse`,
     net < 0 && `${septims(-net)} à sortir de la caisse`,

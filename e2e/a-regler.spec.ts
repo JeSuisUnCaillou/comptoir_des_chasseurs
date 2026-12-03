@@ -219,3 +219,14 @@ test("« Tout régler » dit ce qu'il faut sortir de la caisse quand les achats 
   await expect(septimsPart).toContainText("Rien à régler : tous tes septims sont en caisse.");
   expect(message).toContain("Au total, sortir 10 septims de la caisse.");
 });
+
+test("la notification « À régler » ne vient pas pour des septims qui s'annulent", async ({ browser }) => {
+  const product = uniqueName("Peau de lièvre");
+  await createProduct(product, { stock: 10, sellPrice: 4, buyPrice: 4 });
+  const { page } = await newEmployeePage(browser, "hadvar");
+  await recordPending(page, "vente", product, 1);
+  await expect(notification(page)).toContainText("4 septims à mettre en caisse");
+  await recordPending(page, "achat", product, 1);
+  // 4 in, 4 out: nothing to put in nor take out, so no notification.
+  await expect(notification(page)).toHaveCount(0);
+});
