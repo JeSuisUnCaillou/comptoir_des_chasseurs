@@ -48,6 +48,11 @@ le README et les docs, ce fichier et les skills, les messages de commit, les
 pull requests, les issues et les réponses. Le code (noms, commentaires) est en
 anglais.
 
+Un texte de l'interface est court : une ligne, l'action nommée par son verbe
+(« Déverrouiller la carte », pas « La carte est verrouillée · Modifier »),
+sans phrase qui explique. L'app tutoie ou reste impersonnelle. Il a raccourci
+lui-même deux textes en un jour (« trop claudotique », #345, #362).
+
 ## Suivre le travail dans les issues
 
 Avant de commencer un travail, trouve son issue ou ouvres-en une qui dit quoi
