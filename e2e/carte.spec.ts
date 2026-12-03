@@ -48,7 +48,6 @@ test("la carte est dans le menu ; chaque boutique a celles de Bordeciel et de Br
   await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Carte" }).click();
   await expect(page).toHaveURL(`${shop}/carte`);
   await expect(page.getByRole("heading", { name: "Carte", level: 1 })).toBeVisible();
-  await expect(page.getByText("ajoute ceux que tu connais, et surtout corrige ceux qui te semblent faux")).toBeVisible();
   await expectMapDrawn(page, 3150);
   await expect(page.getByTestId("carte").getByRole("img", { name: "Carte" })).toHaveAttribute("src", "/cartes/bordeciel.png");
   const tabs = page.getByRole("navigation", { name: "Cartes de la boutique" });
@@ -60,6 +59,59 @@ test("la carte est dans le menu ; chaque boutique a celles de Bordeciel et de Br
   await page.goto(`${COMPTOIR}/carte`);
   await expectMapDrawn(page, 3150);
   await expect(tabs.getByRole("link", { name: "Bruma", exact: true })).toBeVisible();
+});
+
+test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le titre, ses onglets et son bouton", async ({ page }) => {
+  await loginAsGerant(page);
+  for (const [width, height] of [
+    [1280, 800],
+    [1700, 1000],
+    [1024, 700],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(`${COMPTOIR}/carte`);
+    await expect(page.getByRole("heading", { name: "Carte", level: 1 })).toBeVisible();
+    // No header on this page: neither its four actions nor the member's name.
+    await expect(page.getByRole("navigation", { name: "Inscrire au registre" })).toBeHidden();
+    await expect(page.getByTestId("member-name")).toBeHidden();
+    // The maps' tabs beside « Modifier la carte », on the title's line.
+    const title = (await page.getByRole("heading", { name: "Carte", level: 1 }).boundingBox())!;
+    const tab = (await page.getByRole("navigation", { name: "Cartes de la boutique" }).getByRole("link", { name: "Bruma" }).boundingBox())!;
+    const unlockButton = (await page.getByRole("button", { name: "Modifier la carte" }).boundingBox())!;
+    const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+    expect(Math.abs(middle(tab) - middle(unlockButton))).toBeLessThan(4);
+    expect(Math.abs(middle(title) - middle(unlockButton))).toBeLessThan(8);
+    expect(unlockButton.x).toBeGreaterThan(tab.x + tab.width);
+    // The map touches the menu, the right edge (its scrollbar) and the bottom of the window, right under that bar.
+    const screen = await page.evaluate(() => ({ width: document.body.getBoundingClientRect().right, height: window.innerHeight }));
+    const menu = (await page.locator(".sidebar").boundingBox())!;
+    const map = (await page.getByTestId("carte").boundingBox())!;
+    expect(Math.round(map.x)).toBe(Math.round(menu.x + menu.width));
+    expect(Math.round(map.x + map.width)).toBe(screen.width);
+    expect(Math.round(map.y + map.height)).toBe(screen.height);
+    const filter = (await page.getByRole("button", { name: /Points montrés/ }).boundingBox())!;
+    expect(map.y).toBeLessThan(Math.max(unlockButton.y + unlockButton.height, filter.y + filter.height) + 20);
+    // It opens filling its frame, the frame's shape being close to the image's.
+    const image = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
+    expect(image.x).toBeLessThanOrEqual(map.x + 1);
+    expect(image.y).toBeLessThanOrEqual(map.y + 1);
+    expect(image.x + image.width).toBeGreaterThanOrEqual(map.x + map.width - 1);
+    expect(image.y + image.height).toBeGreaterThanOrEqual(map.y + map.height - 1);
+    // The forms follow below, a scroll away.
+    await page.getByText("Nouvelle carte").scrollIntoViewIfNeeded();
+    await expect(page.getByText("Nouvelle carte")).toBeInViewport();
+  }
+  // A window far taller than the image is wide: the whole image, inside the frame.
+  await page.setViewportSize({ width: 900, height: 1100 });
+  await page.goto(`${COMPTOIR}/carte`);
+  await expectMapDrawn(page, 3150);
+  const frame = (await page.getByTestId("carte").boundingBox())!;
+  await expect
+    .poll(async () => (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!.height)
+    .toBeLessThan(frame.height - 100);
+  const whole = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
+  expect(whole.x).toBeGreaterThanOrEqual(frame.x - 1);
+  expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
 });
 
 test("une boutique ajoute une carte, la renomme, change son image et la supprime", async ({ page }) => {
@@ -201,7 +253,8 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await page.mouse.up();
   await page.reload();
   await expectMapDrawn(page, 1600);
-  await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
+  // Within a pixel: the map opens at a zoom that fills its frame, not a round one.
+  await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - before.x)).toBeLessThan(2);
 
   // Beside the image too; by the frame's edge, it stays inside it; unlocking takes it away at once.
   await clickMap(page, 0.01, 0.5);
@@ -214,7 +267,12 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   expect(box.y + box.height).toBeLessThanOrEqual(frame.y + frame.height);
   await unlock(page);
   await expect(hint).toHaveCount(0);
-  // Unlocked, a click beside the image places nothing.
+  // Unlocked, a click beside the image places nothing. The map opens filling its frame: zoomed out, the image leaves room beside it.
+  const zoomOut = page.getByRole("button", { name: "Zoom out" });
+  await expect(async () => {
+    await zoomOut.click();
+    await expect(zoomOut).toHaveClass(/leaflet-disabled/, { timeout: 1000 });
+  }).toPass();
   await clickMap(page, 0.01, 0.5);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
@@ -621,6 +679,7 @@ for (const opened of [false, true]) {
     await page.mouse.move(before.x - 80, before.y - 60, { steps: 8 });
     await page.mouse.up();
     await expect(page.getByRole("alert").filter({ hasText: "Ce point n'est plus sur la carte." })).toBeVisible();
-    await expect.poll(async () => Math.round((await marker.boundingBox())!.x)).toBe(Math.round(before.x));
+    // Within a pixel: the map opens at a zoom that fills its frame, not a round one.
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - before.x)).toBeLessThan(2);
   });
 }

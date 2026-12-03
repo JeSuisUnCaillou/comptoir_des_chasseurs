@@ -69,8 +69,8 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     ["/boutiques", "Mes boutiques"],
     ["/mot-de-passe", "Mot de passe"],
     [`${COMPTOIR}/reglages`, "Réglages de la boutique"],
-    [`${COMPTOIR}/a-regler`, "À régler"],
     [`${COMPTOIR}/carte`, "Carte"],
+    [`${COMPTOIR}/a-regler`, "À régler"],
   ];
   for (const [path, title] of pages) {
     await page.goto(path);

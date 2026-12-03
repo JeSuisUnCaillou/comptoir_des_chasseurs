@@ -3367,7 +3367,61 @@ button.count-read[aria-expanded="true"] .count-chevron {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+}
+
+/* The page takes the whole window: no header nor footer, the map from the menu
+   to the right and bottom edges of the screen, under a bar with the title, the
+   maps' tabs, the button that unlocks it and the filter. The forms (settings,
+   new map, creatures) follow below, a scroll away. */
+.shell:has(.map-page) .topbar,
+.shell:has(.map-page) .footer {
+  display: none;
+}
+
+.content:has(.map-page) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: none;
+  padding: 0;
+}
+
+.content:has(.map-page) .content-notice:not(:empty) {
+  margin: 0;
+  padding: 12px 20px 4px;
+}
+
+.map-page {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* As tall as the window leaves it; what follows overflows below, to be scrolled to. */
+.map-page > .map-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.map-page-empty {
+  padding: 24px 20px 0;
+}
+
+.map-page > .map-tools-row {
+  padding: 20px;
+}
+
+.map-title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1;
 }
 
 .map-tab {
@@ -3384,22 +3438,24 @@ button.count-read[aria-expanded="true"] .count-chevron {
   background: rgb(207 174 110 / 0.08);
 }
 
-.map-panel {
-  padding: 18px 20px;
-}
-
 .map-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 16px;
-  margin-bottom: 16px;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 20px;
 }
 
+/* The button that unlocks the map, beside the maps' tabs: as wide as its words. */
+.map-lock {
+  width: auto;
+}
+
+/* Between the button and the filter: on two lines rather than pushing the filter to a line of its own. */
 .map-help {
-  margin: 0 0 16px;
-  flex: 1 1 260px;
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 140px;
 }
 
 .map-filter {
@@ -3407,9 +3463,19 @@ button.count-read[aria-expanded="true"] .count-chevron {
   min-width: min(240px, 100%);
 }
 
-/* The head gives the space below: the toggle's bottom is level with the button's. */
+/* In the bar, its label beside the toggle, at the right end. */
 .map-head .map-filter {
-  margin-bottom: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 0 auto;
+}
+
+.map-head .map-filter-toggle {
+  width: auto;
+  min-width: 160px;
+  padding: 8px 12px;
 }
 
 .map-filter-label {
@@ -3513,40 +3579,46 @@ button.count-read[aria-expanded="true"] .count-chevron {
 
 .map-stage {
   position: relative;
+  flex: 1;
+  min-height: 0;
 }
 
 .map-frame {
-  /* The image's proportions (set by the page), within the window. */
   width: 100%;
-  max-height: min(75vh, 760px);
-  min-height: 340px;
-  border: 1px solid var(--border-gold);
-  border-radius: 4px;
+  height: 100%;
   background: var(--bg);
+}
+
+/* On a phone, the menu above it: the map keeps the image's proportions, and
+   leaves some screen to scroll the page by. */
+@media (max-width: 860px) {
+  .content:has(.map-page) {
+    height: auto;
+  }
+
+  .map-page > .map-panel {
+    height: auto;
+  }
+
+  .map-frame {
+    height: auto;
+    aspect-ratio: var(--map-ratio);
+    min-height: 340px;
+    max-height: 75dvh;
+  }
+
+  .map-head {
+    padding: 10px 16px;
+  }
+
+  .map-page > .map-tools-row {
+    padding: 16px;
+  }
 }
 
 .map-frame.leaflet-container {
   font: inherit;
   background: var(--bg);
-}
-
-/* The help above, its button at the left below it: level with the filter's toggle. */
-.map-mode {
-  display: flex;
-  flex: 1 1 260px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.map-mode .map-help {
-  flex: none;
-  margin: 0;
-}
-
-/* The way in to change the map: primary, as wide as its words. */
-.map-unlock {
-  width: auto;
 }
 
 /* Over the map, at its bottom left, above Leaflet's panes and controls. */
