@@ -114,12 +114,6 @@ dans l'environnement ; sous Windows dans Git Bash, lancer
 `npm run test:copie-prod` (lancé par la CI) joue le script entre deux bases
 jetables.
 
-## Reprendre les données de l'ancienne app
-
-Deux scripts, `scripts/legacy/`, copient les données de l'ancienne app du
-comptoir dans une base de la nouvelle : voir
-[docs/reprise-ancienne-app.md](docs/reprise-ancienne-app.md).
-
 ## Tests
 
 ```bash
@@ -145,8 +139,8 @@ Discord (`e2e/fake-discord.mjs`, port 3999) et le donne à l'app.
 - **CI** (`.github/workflows/ci.yml`, qui fait foi pour la liste des
   étapes) : sur chaque pull request et chaque push sur `main`, `npm run lint`
   (types et sens des imports), cohérence schéma/migrations, tests sans
-  navigateur (analyseur de coffre, reprise de l'ancienne app, copie de la
-  prod, liens de connexion des previews), build, puis tests e2e Playwright sur un Postgres jetable.
+  navigateur (analyseur de coffre, copie de la prod, liens de connexion des
+  previews), build, puis tests e2e Playwright sur un Postgres jetable.
 - **Déploiement** : Vercel est relié au repo GitHub. Chaque merge sur `main`
   part en production. Les autres branches ne déploient rien d'elles-mêmes
   (`git.deploymentEnabled` dans `vercel.json`) : l'offre Hobby limite à 100
