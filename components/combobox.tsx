@@ -28,6 +28,7 @@ type Common<T> = {
   required?: boolean;
   placeholder?: string;
   maxLength?: number;
+  multiple?: false;
 };
 
 /** The field's value is one of the choices, sent by id in a hidden field. */
@@ -51,6 +52,21 @@ type Typed<T> = Common<T> & {
   free: true;
   value: string;
   onChange: (text: string) => void;
+};
+
+/**
+ * The field's value is any number of the choices, ticked in its list (a
+ * filter): the field shows `summary` until something is typed.
+ */
+type Many<T> = Omit<Common<T>, "name" | "required" | "maxLength" | "multiple"> & {
+  multiple: true;
+  value: T[];
+  onChange: (ids: T[]) => void;
+  summary: string;
+  /** Shown when the typed text matches nothing. */
+  emptyText: string;
+  /** The last line of the list, which unticks everything (e.g. "Tout montrer"), while something is ticked. */
+  clearText: string;
 };
 
 // Set by focusCombobox for the focus it gives: the list stays closed until the member types.
@@ -79,9 +95,17 @@ export function focusCombobox(id: string) {
  * and `required` refuses the
  * form while nothing is chosen. With `free`, any text is a value: the
  * choices are suggestions, nothing is highlighted until the arrows move, so
- * Enter on a new name submits the form like a plain field.
+ * Enter on a new name submits the form like a plain field. With `multiple`,
+ * a click or Enter ticks or unticks a choice and the list stays open.
  */
-export function Combobox<T extends number | string>(props: Picked<T> | Typed<T>) {
+export function Combobox<T extends number | string>(props: Picked<T> | Typed<T>): ReactNode;
+export function Combobox<T extends number | string>(props: Many<T>): ReactNode;
+export function Combobox<T extends number | string>(props: Picked<T> | Typed<T> | Many<T>) {
+  if (props.multiple) return <ManyCombobox {...props} />;
+  return <OneCombobox {...props} />;
+}
+
+function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
   const { id, choices, listLabel, name, required, placeholder, maxLength } = props;
   const extras = props.free ? [] : (props.extras ?? []);
   const fallback = props.free ? undefined : extras.find((c) => c.id === props.fallback);
@@ -232,16 +256,137 @@ export function Combobox<T extends number | string>(props: Picked<T> | Typed<T>)
                 onClick={() => choose(c)}
                 onMouseEnter={() => setActive(i)}
               >
-                {c.mark === undefined ? (
-                  c.name
-                ) : (
-                  <>
-                    <ChoiceMark>{c.mark}</ChoiceMark> {c.label ?? c.name}
-                  </>
-                )}
+                <ChoiceText c={c} />
               </li>
             </Fragment>
           ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ChoiceText<T>({ c }: { c: Choice<T> }) {
+  if (c.mark === undefined) return <>{c.name}</>;
+  return (
+    <>
+      <ChoiceMark>{c.mark}</ChoiceMark> {c.label ?? c.name}
+    </>
+  );
+}
+
+function ManyCombobox<T extends number | string>({
+  id,
+  choices,
+  listLabel,
+  placeholder,
+  value,
+  onChange,
+  summary,
+  emptyText,
+  clearText,
+}: Many<T>) {
+  const [text, setText] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const matches = editing ? choices.filter((c) => matchesSearch(text, c.name, c.aliases)) : choices;
+  const listId = `${id}-list`;
+  const clearId = `${listId}-clear`;
+  // The clearing line counts as the last of the list, for the arrows and Enter.
+  const lines = matches.length + (value.length > 0 ? 1 : 0);
+  const optionId = (c: Choice<T>) => `${listId}-${c.id}`;
+
+  function toggle(c: Choice<T>) {
+    onChange(value.includes(c.id) ? value.filter((v) => v !== c.id) : [...value, c.id]);
+  }
+
+  function pick(i: number) {
+    if (matches[i]) toggle(matches[i]);
+    else if (i === matches.length && value.length > 0) onChange([]);
+  }
+
+  function close() {
+    setText("");
+    setEditing(false);
+    setOpen(false);
+  }
+
+  return (
+    <div className="combobox">
+      <input
+        id={id}
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={
+          open ? (matches[active] ? optionId(matches[active]) : active === matches.length ? clearId : undefined) : undefined
+        }
+        autoComplete="off"
+        placeholder={placeholder}
+        value={editing ? text : summary}
+        onFocus={(e) => {
+          e.target.select();
+          setActive(0);
+          if (!quietFocus) setOpen(true);
+        }}
+        // A click opens the list again after Escape closed it, the focus still in the field.
+        onClick={() => setOpen(true)}
+        onBlur={close}
+        onChange={(e) => {
+          setText(e.target.value);
+          setEditing(true);
+          setActive(0);
+          setOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!open) return setOpen(true);
+            const step = e.key === "ArrowDown" ? 1 : -1;
+            setActive((i) => Math.min(Math.max(i + step, 0), Math.max(lines - 1, 0)));
+          } else if (e.key === "Enter") {
+            if (!open) return;
+            e.preventDefault();
+            pick(active);
+          } else if (e.key === "Escape") {
+            close();
+          }
+        }}
+      />
+      {open && (
+        <ul id={listId} role="listbox" aria-multiselectable="true" className="combobox-list" aria-label={listLabel}>
+          {matches.length === 0 && <li className="muted">{emptyText}</li>}
+          {matches.map((c, i) => (
+            <li
+              key={c.id}
+              id={optionId(c)}
+              role="option"
+              aria-selected={value.includes(c.id)}
+              className={i === active ? "combobox-active" : undefined}
+              // Keep the focus in the field, so its blur does not close the list before the click.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => toggle(c)}
+              onMouseEnter={() => setActive(i)}
+            >
+              <span className="combobox-tick" aria-hidden="true" />
+              <ChoiceText c={c} />
+            </li>
+          ))}
+          {value.length > 0 && (
+            <li
+              id={clearId}
+              role="option"
+              aria-selected={false}
+              className={`combobox-clear${active === matches.length ? " combobox-active" : ""}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onChange([])}
+              onMouseEnter={() => setActive(matches.length)}
+            >
+              {clearText}
+            </li>
+          )}
         </ul>
       )}
     </div>

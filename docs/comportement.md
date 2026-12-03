@@ -99,7 +99,8 @@ sur une page du registre.
 | Contrats en cours | l'échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien ; ceux dont l'argent est attendu, du premier livré au dernier ; les contrats payés, du dernier livré au premier ; leurs marchandises par nom |
 
 Les filtres de dates (registre, historique du stock, activité d'un membre)
-sont à l'heure de Paris.
+sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
+se cherche en tapant le nom ; « Tous » le retire.
 
 ## Boutiques
 
@@ -593,8 +594,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   et des lieux cochés, autant qu'on veut à la fois (Caillou, 2026-11-29 :
   « tous les loups et les loups des glaces » pour un parcours de chasse) ;
   aucun coché, il les montre tous. Il ne propose que ceux qui ont des
-  points, avec leur nombre. Il revient sur « Tous » quand un point s'ajoute ;
-  une créature ou un lieu qui n'a plus de point en sort.
+  points, avec leur nombre. Ce qu'on tape dans le champ réduit sa liste ; un
+  clic ou Entrée coche ou décoche, la liste restant ouverte, et « Tout
+  montrer » décoche tout. Il revient sur « Tous » quand
+  un point s'ajoute ; une créature ou un lieu qui n'a plus de point en sort.
 
 ## Tarifs et Gérer les marchandises
 

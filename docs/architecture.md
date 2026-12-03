@@ -52,12 +52,15 @@ compte avec `requireAccount()` plutôt que `requireMember()`.
   base, sinon le service qui lit les données.
 - **Un champ de formulaire** : `lib/forms.ts` (`text`, `optionalText`,
   `optionalInt`, `optionalId`, `checked`).
-- **Un choix dans une liste longue** (marchandise, créature, lieu…) : le
-  champ où l'on tape, `Combobox` (`components/combobox.tsx`), et
-  `ProductField` (`components/product-field.tsx`) pour une marchandise ;
-  jamais un `<select>`, gardé pour les listes courtes (rôle, sens,
-  catégorie). Le propriétaire l'a redemandé quatre fois (2026-11-10, 13, 15
-  et 29).
+- **Un choix dans une liste longue** (marchandise, créature, lieu, membre…),
+  dans un formulaire comme dans un filtre : le champ où l'on tape,
+  `Combobox` (`components/combobox.tsx`), avec `multiple` pour en cocher
+  plusieurs (« Points montrés »), et `ProductField`
+  (`components/product-field.tsx`) pour une marchandise ; jamais un
+  `<select>` ni une liste de cases, gardés pour les listes courtes et fixes
+  (rôle, opération, sens, groupe, catégorie). Un besoin qu'il ne couvre pas
+  se paramètre dans `Combobox`, pas dans une liste à part. Le propriétaire
+  l'a redemandé cinq fois (2026-11-10, 13, 15, 29 et 2026-12-03).
 
 Une règle écrite deux fois, ou du SQL ajouté dans `app/`, est une trouvaille
 pour le relecteur `relecteur-architecte`.
