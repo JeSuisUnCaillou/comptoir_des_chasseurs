@@ -34,6 +34,13 @@ body {
   min-height: 100%;
 }
 
+/* Keep room for the scrollbar even on a page too short to scroll (the loading
+   screen), so the whole layout doesn't shift sideways on every navigation.
+   Phones overlay their scrollbar, so nothing changes there. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: radial-gradient(ellipse at 50% 0%, var(--bg-glow), var(--bg) 60%) fixed, var(--bg);
   color: var(--text);
