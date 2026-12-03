@@ -378,6 +378,62 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   await expect(pin(page, "2 × Spectre de glace")).toBeVisible();
 });
 
+test("les trolls ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des trolls"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+
+  // In the list of the field: the drawing in place of an emoji, the names aligned with the others.
+  await clickMap(page, 0.5, 0.5);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("tr");
+  const troll = card.getByRole("option", { name: "Troll", exact: true });
+  const frost = card.getByRole("option", { name: "Troll des glaces", exact: true });
+  const wraith = card.getByRole("option", { name: "👻 Spectre de glace", exact: true });
+  for (const option of [troll, frost]) {
+    await expect(option.locator("svg")).toBeVisible();
+    await expect(option).not.toContainText("👹");
+  }
+  expect(await nameStart(troll)).toBeCloseTo(await nameStart(wraith), 0);
+  await pickCreature(card, "glaces", "Troll des glaces");
+  await card.getByLabel("Nombre").fill("2");
+  await card.getByLabel("Nombre").press("Enter");
+
+  // On the map and in the filter.
+  const point = pin(page, "2 × Troll des glaces");
+  await expect(point.locator("svg")).toBeVisible();
+  await expect(point).toContainText("2");
+  await page.getByRole("button", { name: /^Points montrés/ }).click();
+  await expect(page.getByRole("group", { name: "Points montrés" }).getByLabel("Troll des glaces (1)")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Points montrés" }).locator("label", { hasText: "Troll des glaces" }).locator("svg")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // A member gives it to a creature by its code, as Discord writes its emojis; an unknown code is refused.
+  await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
+  const beast = uniqueName("Troll des cavernes");
+  await page.getByLabel("Emoji de la nouvelle créature").fill(":dragon:");
+  await page.getByLabel("Nom de la nouvelle créature").fill(beast);
+  await page.getByRole("button", { name: "Ajouter la créature" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "dessin" })).toHaveText("Aucun dessin ne s'appelle :dragon:.");
+  await page.getByLabel("Emoji de la nouvelle créature").fill(":troll-des-glaces:");
+  await page.getByLabel("Groupe de la nouvelle créature").selectOption("Monstres");
+  await page.getByRole("button", { name: "Ajouter la créature" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "dans la liste" })).toHaveText(`« ${beast} » est dans la liste.`);
+  const line = page.getByRole("region", { name: "Monstres" }).getByRole("listitem").filter({ hasText: beast });
+  await expect(line.locator(".creature-line-name svg")).toBeVisible();
+  await expect(line).not.toContainText(":troll");
+
+  // Its drawing kept when it changes group.
+  await page.getByRole("button", { name: `Modifier ${beast}` }).click();
+  await expect(page.getByLabel(`Emoji de ${beast}`)).toHaveValue(":troll-des-glaces:");
+  await page.getByLabel(`Groupe de ${beast}`).selectOption("Animaux");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  const moved = page.getByRole("region", { name: "Animaux" }).getByRole("listitem").filter({ hasText: beast });
+  await expect(moved.locator(".creature-line-name svg")).toBeVisible();
+});
+
 test("un point est une créature avec leur nombre, sans nom, ou un nom sans créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des troupeaux"));
   const { page } = await newEmployeePage(browser, "faendal");

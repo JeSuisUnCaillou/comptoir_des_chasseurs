@@ -5,7 +5,8 @@ import type * as Leaflet from "leaflet";
 import { Lock, Pencil } from "lucide-react";
 import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { editPoint } from "@/app/[boutique]/carte/actions";
-import { PlaceSymbol } from "@/components/choice-mark";
+import { CreatureMark, PlaceSymbol } from "@/components/choice-mark";
+import { drawnMarkOf } from "@/lib/creature-marks";
 import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
@@ -71,7 +72,7 @@ export function ShopMap({
   const counts = new Map<string, number>();
   for (const p of points) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
   const filterOptions = [
-    ...creatures.map((c) => ({ key: String(c.id), mark: c.emoji, label: c.name })),
+    ...creatures.map((c) => ({ key: String(c.id), mark: <CreatureMark emoji={c.emoji} />, label: c.name })),
     ...PLACES.map((p) => ({ key: placeValue(p), mark: <PlaceSymbol place={p} />, label: p.name })),
     { key: NONE, mark: NO_CREATURE.emoji, label: NO_CREATURE.name },
   ]
@@ -414,14 +415,15 @@ function initialZoom(frameWidth: number, frameHeight: number, width: number, hei
 }
 
 /**
- * A pin on the map showing `emoji`, with how many creatures when counted. A
- * member typed the emoji (the shop's creatures), so it is escaped.
+ * A pin on the map showing `emoji`, or the mark drawn for the app it names,
+ * with how many creatures when counted. A member typed the emoji (the shop's
+ * creatures), so it is escaped; a drawn mark's SVG is ours.
  */
 function pinIcon(L: typeof Leaflet, emoji: string, className: string, quantity?: number | null) {
   const count = quantity ? `<span class="map-pin-count">${Math.trunc(Number(quantity))}</span>` : "";
   return L.divIcon({
     className,
-    html: `<span class="map-pin-mark"><span>${escapeHtml(emoji)}</span></span>${count}`,
+    html: `<span class="map-pin-mark"><span>${drawnMarkOf(emoji)?.svg ?? escapeHtml(emoji)}</span></span>${count}`,
     iconSize: [34, 34],
     iconAnchor: [17, 34],
   });
