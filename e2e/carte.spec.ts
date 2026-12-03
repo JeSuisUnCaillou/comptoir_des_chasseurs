@@ -91,10 +91,27 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     expect(Math.round(map.y + map.height)).toBe(screen.height);
     const filter = (await page.getByRole("button", { name: /Points montrés/ }).boundingBox())!;
     expect(map.y).toBeLessThan(Math.max(unlockButton.y + unlockButton.height, filter.y + filter.height) + 20);
+    // It opens filling its frame, the frame's shape being close to the image's.
+    const image = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
+    expect(image.x).toBeLessThanOrEqual(map.x + 1);
+    expect(image.y).toBeLessThanOrEqual(map.y + 1);
+    expect(image.x + image.width).toBeGreaterThanOrEqual(map.x + map.width - 1);
+    expect(image.y + image.height).toBeGreaterThanOrEqual(map.y + map.height - 1);
     // The forms follow below, a scroll away.
     await page.getByText("Nouvelle carte").scrollIntoViewIfNeeded();
     await expect(page.getByText("Nouvelle carte")).toBeInViewport();
   }
+  // A window far taller than the image is wide: the whole image, inside the frame.
+  await page.setViewportSize({ width: 900, height: 1100 });
+  await page.goto(`${COMPTOIR}/carte`);
+  await expectMapDrawn(page, 3150);
+  const frame = (await page.getByTestId("carte").boundingBox())!;
+  await expect
+    .poll(async () => (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!.height)
+    .toBeLessThan(frame.height - 100);
+  const whole = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
+  expect(whole.x).toBeGreaterThanOrEqual(frame.x - 1);
+  expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
 });
 
 test("une boutique ajoute une carte, la renomme, change son image et la supprime", async ({ page }) => {
@@ -663,6 +680,6 @@ for (const opened of [false, true]) {
     await page.mouse.up();
     await expect(page.getByRole("alert").filter({ hasText: "Ce point n'est plus sur la carte." })).toBeVisible();
     // Within a pixel: the map opens at a zoom that fills its frame, not a round one.
-  await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - before.x)).toBeLessThan(2);
+    await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - before.x)).toBeLessThan(2);
   });
 }

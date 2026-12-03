@@ -3414,10 +3414,6 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 24px 20px 0;
 }
 
-.map-page-empty .map-tabs {
-  margin-bottom: 16px;
-}
-
 .map-page > .map-tools-row {
   padding: 20px;
 }
@@ -3624,7 +3620,6 @@ button.count-read[aria-expanded="true"] .count-chevron {
   font: inherit;
   background: var(--bg);
 }
-
 
 /* Over the map, at its bottom left, above Leaflet's panes and controls. */
 .map-card,

@@ -405,7 +405,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
  * filled, cutting off a little of the image, when no more than a third of it
  * falls outside; the whole image otherwise (a tall phone and a wide map).
  */
-export function initialZoom(frameWidth: number, frameHeight: number, width: number, height: number) {
+function initialZoom(frameWidth: number, frameHeight: number, width: number, height: number) {
   const contain = Math.min(frameWidth / width, frameHeight / height);
   const cover = Math.max(frameWidth / width, frameHeight / height);
   const whole = Math.log2(contain);

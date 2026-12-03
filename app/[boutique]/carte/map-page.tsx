@@ -52,7 +52,6 @@ export async function MapPage({ chosen }: { chosen?: string }) {
       ) : (
         <div className="map-page-empty">
           <PageHead title="Carte">Pas encore de carte : ajoute la première ci-dessous.</PageHead>
-          {tabs}
         </div>
       )}
       <div className="map-tools-row">
