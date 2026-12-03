@@ -21,6 +21,11 @@ export function signedAmount(kind: TransactionKind, amount: number) {
   return kind === "vente" || kind === "entree" ? amount : -amount;
 }
 
+/** What a merchandise line does to the stock: a sale takes `quantity` out, a buyback brings it in. */
+export function stockDelta(kind: TransactionKind, quantity: number) {
+  return kind === "vente" ? -quantity : quantity;
+}
+
 /**
  * The cash movement that brings the till from `balance` to the septims
  * counted in the coffer; null when they already match.
