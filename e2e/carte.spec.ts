@@ -646,7 +646,8 @@ test("dézoomée, la carte regroupe les points trop proches ; un clic sur le gro
   const group = page.getByRole("button", { name: `3 points : ${wolves} · Loup, ${bears} · Ours, ${cave}` });
   await expect(group).toBeVisible();
   await expect(group.getByText("3", { exact: true })).toBeVisible();
-  await expect(group.locator(".map-cluster-cell")).toHaveCount(3);
+  // One icon per creature; the cave shows only once alone.
+  await expect(group.locator(".map-cluster-cell")).toHaveText(["🐺", "🐻"]);
   await expect(pin(page, `${far} · Horqueur`)).toBeVisible();
   for (const title of [`${wolves} · Loup`, `${bears} · Ours`, cave]) await expect(pin(page, title)).toHaveCount(0);
 

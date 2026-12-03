@@ -551,9 +551,12 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   2026-12-03), comme sur les cartes en ligne habituelles : à moins d'une
   largeur d'épingle l'un de l'autre à l'écran, ils deviennent une bulle dorée
   qui dit combien de points elle tient, à leur position moyenne, et à côté
-  une grille des icônes de ce qu'ils sont (une par créature ou genre de lieu,
-  douze au plus ; en pastille, le nombre de créatures comptées, sinon « ×2 »
-  pour deux points du même genre). Son survol liste leurs noms. Un clic sur
+  une grille des emojis de leurs créatures (un par créature, 📍 pour les
+  points sans créature ni lieu ; neuf au plus ; en pastille, le nombre de
+  créatures comptées, sinon « ×2 » pour deux points de la même créature),
+  la plus petite possible : une ligne jusqu'à trois, puis carrée (2 × 2 pour
+  quatre). Les lieux n'y sont pas : on ne les voit qu'une fois leur point
+  seul (Caillou, 2026-12-03). Son survol liste les noms de tous ses points. Un clic sur
   la bulle zoome jusqu'à ce que ses points remplissent la carte ; en zoomant,
   les groupes se défont dès que leurs points s'écartent, et se refont en
   dézoomant. Au zoom le plus fort, des points encore ensemble (posés au même

@@ -455,24 +455,22 @@ function pinIcon(L: typeof Leaflet, emoji: string, className: string, quantity?:
   });
 }
 
-/** At most this many icons beside a group; the others are counted in the last one. */
-const CLUSTER_CELLS = 12;
+/** At most this many icons beside a group (three rows of three); the others are counted in the last one. */
+const CLUSTER_CELLS = 9;
 
 /**
  * A group of points: a bubble with how many, and beside it a grid with an icon
- * per kind of point (a creature, a place, or neither), with how many creatures
- * the points count, or how many points when there is no count.
+ * per creature (or 📍 for points that are neither creature nor place), with
+ * how many creatures the points count, or how many points when there is no
+ * count. Places stay out of it: they show only once their point stands alone.
+ * The grid is as small as it can be: one row up to three icons, then square.
  */
 function clusterIcon(L: typeof Leaflet, points: DrawnPoint[]) {
-  const kinds = new Map<string, { html: string; place: boolean; points: number; quantity: number }>();
+  const kinds = new Map<string, { emoji: string; points: number; quantity: number }>();
   for (const p of points) {
-    const key = p.placeMark ? `lieu:${p.placeMark.key}` : `creature:${p.mark?.id ?? ""}`;
-    const kind = kinds.get(key) ?? {
-      html: p.placeMark ? p.placeMark.svg : `<span class="map-cluster-emoji">${escapeHtml(p.mark?.emoji ?? NO_CREATURE.emoji)}</span>`,
-      place: !!p.placeMark,
-      points: 0,
-      quantity: 0,
-    };
+    if (p.placeMark) continue;
+    const key = String(p.mark?.id ?? "");
+    const kind = kinds.get(key) ?? { emoji: p.mark?.emoji ?? NO_CREATURE.emoji, points: 0, quantity: 0 };
     kind.points += 1;
     kind.quantity += p.quantity ?? 0;
     kinds.set(key, kind);
@@ -480,15 +478,18 @@ function clusterIcon(L: typeof Leaflet, points: DrawnPoint[]) {
   const all = [...kinds.values()];
   const shown = all.length > CLUSTER_CELLS ? all.slice(0, CLUSTER_CELLS - 1) : all;
   const cells = shown.map((k) => {
-    const count = !k.place && k.quantity > 0 ? String(k.quantity) : k.points > 1 ? `×${k.points}` : "";
+    const count = k.quantity > 0 ? String(k.quantity) : k.points > 1 ? `×${k.points}` : "";
     const badge = count ? `<span class="map-cluster-badge">${count}</span>` : "";
-    return `<span class="map-cluster-cell">${k.html}${badge}</span>`;
+    return `<span class="map-cluster-cell"><span class="map-cluster-emoji">${escapeHtml(k.emoji)}</span>${badge}</span>`;
   });
   if (shown.length < all.length) cells.push(`<span class="map-cluster-cell map-cluster-more">+${all.length - shown.length}</span>`);
-  const columns = Math.min(cells.length, 3);
+  const columns = cells.length <= 3 ? cells.length : Math.ceil(Math.sqrt(cells.length));
+  const grid = cells.length
+    ? `<span class="map-cluster-grid" style="grid-template-columns: repeat(${columns}, 24px)">${cells.join("")}</span>`
+    : "";
   return L.divIcon({
     className: "map-cluster",
-    html: `<span class="map-cluster-count">${points.length}</span><span class="map-cluster-grid" style="grid-template-columns: repeat(${columns}, 24px)">${cells.join("")}</span>`,
+    html: `<span class="map-cluster-count">${points.length}</span>${grid}`,
     iconSize: [32, 32],
     iconAnchor: [16, 16],
   });
