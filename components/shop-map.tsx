@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import type * as Leaflet from "leaflet";
 import { Lock, Pencil } from "lucide-react";
-import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { editPoint } from "@/app/[boutique]/carte/actions";
 import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
@@ -34,11 +34,14 @@ export function ShopMap({
   image,
   points,
   creatures,
+  heading,
 }: {
   mapId: number;
   image: MapImage;
   points: MapPointView[];
   creatures: Creature[];
+  /** The page's title and its maps' tabs, at the start of the bar above the map. */
+  heading?: ReactNode;
 }) {
   // The kinds of point the filter shows (creatures, places), or none for all of them.
   const [chosenFilter, setFilter] = useState<string[]>([]);
@@ -181,32 +184,35 @@ export function ShopMap({
   return (
     <section className="panel map-panel" aria-label="La carte">
       <div className="map-head">
-        <div className="map-mode">
-          <p className="small muted map-help">
-            {unlocked
-              ? "Clique pour ajouter ou modifier un point."
-              : "Un lieu manque ou te semble faux ? Corrige-le."}
-          </p>
-          <button
-            className={unlocked ? "btn" : "btn btn-primary map-unlock"}
-            type="button"
-            onClick={() => setLock(!unlocked)}
-          >
-            {unlocked ? (
-              <>
-                <Lock size={16} /> Verrouiller la carte
-              </>
-            ) : (
-              <>
-                <Pencil size={16} /> Modifier la carte
-              </>
-            )}
-          </button>
-        </div>
+        {heading}
+        <button
+          className={unlocked ? "btn map-lock" : "btn btn-primary map-lock"}
+          type="button"
+          onClick={() => setLock(!unlocked)}
+        >
+          {unlocked ? (
+            <>
+              <Lock size={16} /> Verrouiller la carte
+            </>
+          ) : (
+            <>
+              <Pencil size={16} /> Modifier la carte
+            </>
+          )}
+        </button>
+        <p className="small muted map-help">
+          {unlocked ? "Clique pour ajouter ou modifier un point." : "Un lieu manque ou te semble faux ? Corrige-le."}
+        </p>
         <MapFilter options={filterOptions} total={points.length} chosen={filter} onChange={setFilter} />
       </div>
       <div className="map-stage">
-        <div ref={frame} className="map-frame" data-testid="carte" style={{ aspectRatio: `${image.width} / ${image.height}` }} />
+        <div
+          ref={frame}
+          className="map-frame"
+          data-testid="carte"
+          // The image's proportions, which the frame keeps on a phone (globals.css).
+          style={{ "--map-ratio": `${image.width} / ${image.height}` } as CSSProperties}
+        />
         {editor?.kind === "new" && (
           <NewPointCard
             mapId={mapId}
@@ -320,9 +326,14 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       });
       made = map;
       L.imageOverlay(src, bounds, { alt: "Carte" }).addTo(map);
-      map.fitBounds(bounds);
-      map.setMinZoom(map.getZoom() - 0.5);
-      map.setMaxZoom(map.getZoom() + 5);
+      // The whole image, or, when the frame's shape is close to it, the frame filled edge to edge (Caillou, 2026-12-03).
+      const fit = initialZoom(el.clientWidth, el.clientHeight, width, height);
+      map.setMinZoom(fit.whole - 0.5);
+      map.setMaxZoom(fit.whole + 5);
+      // Exactly that zoom, not rounded to a quarter: the buttons and the wheel round it afterwards.
+      map.options.zoomSnap = 0;
+      map.setView(bounds.getCenter(), fit.zoom, { animate: false });
+      map.options.zoomSnap = 0.25;
       // The frame changes size with the window: the map follows.
       resized = new ResizeObserver(() => map.invalidateSize());
       resized.observe(el);
@@ -386,6 +397,19 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       markers.addLayer(marker);
     }
   }, [points, editor, redraw, unlocked, ready]);
+}
+
+/**
+ * The zoom showing the whole image in a frame (Leaflet's simple projection: 1
+ * pixel of the image at zoom 0), and the one the map opens at: the frame
+ * filled, cutting off a little of the image, when no more than a third of it
+ * falls outside; the whole image otherwise (a tall phone and a wide map).
+ */
+export function initialZoom(frameWidth: number, frameHeight: number, width: number, height: number) {
+  const contain = Math.min(frameWidth / width, frameHeight / height);
+  const cover = Math.max(frameWidth / width, frameHeight / height);
+  const whole = Math.log2(contain);
+  return { whole, zoom: cover / contain <= 1.5 ? Math.log2(cover) : whole };
 }
 
 /**

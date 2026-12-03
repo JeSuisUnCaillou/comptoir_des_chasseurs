@@ -10,9 +10,9 @@ import { mapImageSrc } from "@/lib/shop-map";
 import { creatureList, mapPointList, shopMapList } from "@/lib/shop-maps";
 
 /**
- * The Carte page of the shop: its maps as tabs, the one chosen (the first when
- * none is), the forms adding a map or changing the one shown, and the
- * shop's list of creatures.
+ * The Carte page of the shop: its title and its maps as tabs in the bar above
+ * the map, the one chosen (the first when none is), then the forms adding a
+ * map or changing the one shown, and the shop's list of creatures.
  */
 export async function MapPage({ chosen }: { chosen?: string }) {
   const member = await requireMember();
@@ -22,18 +22,19 @@ export async function MapPage({ chosen }: { chosen?: string }) {
   const [points, creatures] = await Promise.all([map ? mapPointList(member.shopId, map.id) : [], creatureList(member.shopId)]);
   const at = (path: string) => shopPath(member.shop.slug, path);
 
+  const tabs = maps.length > 1 && (
+    <nav className="map-tabs" aria-label="Cartes de la boutique">
+      {maps.map((m) => (
+        <Link key={m.id} href={at(`/carte/${m.id}`)} className="map-tab" aria-current={m.id === map?.id ? "page" : undefined}>
+          {m.name}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  // The page takes the whole window: no header, the map from the menu to the edges of the screen (see globals.css).
   return (
-    <>
-      <PageHead title="Carte">Les lieux notés par les membres de la boutique, et par toi : ajoute ceux que tu connais, et surtout corrige ceux qui te semblent faux. Plus on est nombreux à la tenir, plus elle est juste.</PageHead>
-      {maps.length > 1 && (
-        <nav className="map-tabs" aria-label="Cartes de la boutique">
-          {maps.map((m) => (
-            <Link key={m.id} href={at(`/carte/${m.id}`)} className="map-tab" aria-current={m.id === map?.id ? "page" : undefined}>
-              {m.name}
-            </Link>
-          ))}
-        </nav>
-      )}
+    <div className="map-page">
       {map ? (
         <ShopMap
           key={map.id}
@@ -41,15 +42,24 @@ export async function MapPage({ chosen }: { chosen?: string }) {
           image={{ src: mapImageSrc(member.shop.slug, map), width: map.width, height: map.height }}
           points={points}
           creatures={creatures}
+          heading={
+            <>
+              <h1 className="map-title">Carte</h1>
+              {tabs}
+            </>
+          }
         />
       ) : (
-        <p className="muted">Pas encore de carte : ajoute la première ci-dessous.</p>
+        <div className="map-page-empty">
+          <PageHead title="Carte">Pas encore de carte : ajoute la première ci-dessous.</PageHead>
+          {tabs}
+        </div>
       )}
       <div className="map-tools-row">
         {map && <MapSettings key={map.id} id={map.id} name={map.name} points={points.length} />}
         <NewMapForm open={!map} />
         <CreatureManager creatures={creatures} />
       </div>
-    </>
+    </div>
   );
 }

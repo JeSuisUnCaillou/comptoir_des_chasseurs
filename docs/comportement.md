@@ -41,7 +41,8 @@ fichier à jour dans le même commit.
   Un lien d'invitation annonce la boutique et le rôle offert, sans le nom de
   l'invité. Hors d'une boutique, ou pour une boutique qui n'existe pas,
   l'aperçu est celui du Codex.
-- Dans l'en-tête de chaque page d'une boutique, entre le nom de la boutique
+- Dans l'en-tête de chaque page d'une boutique (sauf la [Carte](#carte), qui
+  n'en a pas), entre le nom de la boutique
   et celui du membre, quatre boutons pareils, aucun mis en avant :
   **Mouvement de caisse** (gérants seulement), **Mouvement de stock**,
   **Nouvel achat**, **Nouvelle vente**. Quand l'en-tête manque de place, chacun
@@ -488,18 +489,27 @@ tous), à l'adresse `/<boutique>/contacts`.
 Les cartes de la boutique, à l'adresse `/<boutique>/carte` (menu « Carte »,
 en tête du menu, avant « Grand livre » : Caillou la veut en avant,
 2026-12-02) : les lieux que ses membres y notent, quelle que soit la boutique.
-La description invite chacun à ajouter ce qu'il connaît et surtout à corriger
-ce qui lui semble faux (« Les lieux notés par les membres de la boutique, et
-par toi : ajoute ceux que tu connais, et surtout corrige ceux qui te semblent
-faux. Plus on est nombreux à la tenir, plus elle est juste. »). Tous les membres
+Tous les membres
 de la boutique, employés compris, font tout ce qui suit, sur tous les points
 et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 
+- **La carte prend toute la fenêtre** (Caillou, 2026-12-03) : la page n'a
+  ni en-tête (nom de la boutique, quatre boutons, membre) ni pied de page.
+  En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
+  « Modifier la carte », la ligne d'aide et « Points montrés » au bout. La
+  carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
+  elle s'ouvre en remplissant son cadre (un peu de l'image coupée au bord),
+  ou entière quand le cadre est trop loin de sa forme (téléphone en hauteur).
+  Au téléphone, elle garde la forme de l'image, sous le menu, jusqu'aux
+  trois quarts de l'écran. La notification « À régler » reste au-dessus de
+  la barre. Les panneaux (Réglages de la carte, Nouvelle carte, Créatures)
+  suivent sous la carte : on y descend avec la barre de défilement ou la
+  molette hors de la carte.
 - **Plusieurs cartes** : chaque boutique a d'office la carte de **Bordeciel**,
   la carte routière d'UESP (domaine public, `public/cartes/bordeciel.png`), et
   celle de **Bruma**, la région autour de la ville sur la carte de Beyond
   Skyrim d'UESP (`public/cartes/bruma.jpg`) ; une boutique qui s'ouvre les
-  reçoit aussi. Des onglets au-dessus de la carte mènent à chacune (sauf s'il
+  reçoit aussi. Des onglets, dans la barre au-dessus de la carte, mènent à chacune (sauf s'il
   n'en reste qu'une) (`/<boutique>/carte/<n>`) ;
   `/<boutique>/carte` montre la première.
 - **« Nouvelle carte »**, sous la carte : un nom (« Bruma ») et une image,
@@ -511,9 +521,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ses points après confirmation. On revient alors à la première carte.
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
-  erreurs ») : on ne peut que la zoomer et la faire glisser. Au-dessus, une
-  ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») et, dessous à
-  gauche, le gros bouton doré « Modifier la carte » ; déverrouillée, « Clique pour ajouter
+  erreurs ») : on ne peut que la zoomer et la faire glisser. Dans la barre,
+  à côté des onglets, le gros bouton doré « Modifier la carte », puis une
+  ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
   ou modifier un point. » (Caillou, 2026-12-03). Un clic sur un
   point montre son nom ; un clic ailleurs montre un instant, à côté du
   curseur, un lien « Déverrouiller la carte » (Caillou, 2026-12-02) qui,
