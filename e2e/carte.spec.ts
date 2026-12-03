@@ -417,13 +417,21 @@ test("les trolls ont leur dessin, dans la liste, le filtre et sur la carte ; un 
   await page.getByLabel("Nom de la nouvelle créature").fill(beast);
   await page.getByRole("button", { name: "Ajouter la créature" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "dessin" })).toHaveText("Aucun dessin ne s'appelle :dragon:.");
-  await page.getByLabel("Emoji de la nouvelle créature").fill(":troll:");
+  await page.getByLabel("Emoji de la nouvelle créature").fill(":troll-des-glaces:");
   await page.getByLabel("Groupe de la nouvelle créature").selectOption("Monstres");
   await page.getByRole("button", { name: "Ajouter la créature" }).click();
   await expect(page.getByRole("status").filter({ hasText: "dans la liste" })).toHaveText(`« ${beast} » est dans la liste.`);
   const line = page.getByRole("region", { name: "Monstres" }).getByRole("listitem").filter({ hasText: beast });
   await expect(line.locator(".creature-line-name svg")).toBeVisible();
-  await expect(line).not.toContainText(":troll:");
+  await expect(line).not.toContainText(":troll");
+
+  // Its drawing kept when it changes group.
+  await page.getByRole("button", { name: `Modifier ${beast}` }).click();
+  await expect(page.getByLabel(`Emoji de ${beast}`)).toHaveValue(":troll-des-glaces:");
+  await page.getByLabel(`Groupe de ${beast}`).selectOption("Animaux");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  const moved = page.getByRole("region", { name: "Animaux" }).getByRole("listitem").filter({ hasText: beast });
+  await expect(moved.locator(".creature-line-name svg")).toBeVisible();
 });
 
 test("un point est une créature avec leur nombre, sans nom, ou un nom sans créature", async ({ browser }) => {

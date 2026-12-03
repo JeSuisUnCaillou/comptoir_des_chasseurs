@@ -56,8 +56,11 @@ export const NO_CREATURE = { name: "Sans créature", emoji: "📍" } as const;
 /** The longest name a creature keeps. */
 export const CREATURE_NAME_MAX = 40;
 
-/** The longest emoji a creature keeps, in characters (some emoji take several). */
-export const CREATURE_EMOJI_MAX = 16;
+/**
+ * The longest emoji a creature keeps, in characters: some emoji take several,
+ * and the code of a drawn mark more (":troll-des-glaces:", 18).
+ */
+export const CREATURE_EMOJI_MAX = 24;
 
 /** The longest name a point keeps. */
 export const POINT_NAME_MAX = 80;
