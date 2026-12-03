@@ -5,7 +5,7 @@ import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { attempt } from "@/lib/errors";
-import { MAX_QUANTITY, QUANTITY_ERROR, checked, isQuantity, readProductIdentity, readProductPrices, text } from "@/lib/forms";
+import { COUNT_RANGE, QUANTITY_ERROR, checked, isCount, isQuantity, readProductIdentity, readProductPrices, text } from "@/lib/forms";
 import { endShopSetup } from "@/lib/shop-setup";
 import { safeReturnPath } from "@/lib/auth/return-path";
 import {
@@ -136,8 +136,8 @@ export async function recordGameCount(_prev: MoveState, formData: FormData): Pro
     if (productIds[i] === "") continue;
     const counted = counts[i];
     const readName = readNames[i].slice(0, 100);
-    if (!Number.isInteger(counted) || counted < 0 || counted > MAX_QUANTITY) {
-      return { ok: false, message: `${readNames[i]} : le compte doit être un nombre entier entre 0 et 1 000 000.` };
+    if (!isCount(counted)) {
+      return { ok: false, message: `${readNames[i]} : le compte doit être ${COUNT_RANGE}.` };
     }
     if (productIds[i] === NEW_PRODUCT) {
       if (!newNames[i]) return { ok: false, message: `${readNames[i]} : donne un nom à la nouvelle marchandise.` };
