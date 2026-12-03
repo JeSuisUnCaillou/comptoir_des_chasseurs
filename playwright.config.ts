@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 import { loadEnvConfig } from "@next/env";
 import { TEST_PREVIEW_PUBLIC_KEY } from "./e2e/preview-login-key";
@@ -22,6 +25,11 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // The CI's fonts in every session too (e2e/fonts.conf): a layout too tight for them fails here first.
+    // Only on top of the system's fontconfig, which the file includes: without it, no font at all.
+    launchOptions: existsSync("/etc/fonts/fonts.conf")
+      ? { env: { ...process.env, FONTCONFIG_FILE: path.resolve("e2e/fonts.conf") } }
+      : {},
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /\.apres\.spec\.ts$/ },

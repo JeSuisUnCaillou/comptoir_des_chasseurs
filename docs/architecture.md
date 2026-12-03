@@ -52,9 +52,12 @@ compte avec `requireAccount()` plutôt que `requireMember()`.
   base, sinon le service qui lit les données.
 - **Un champ de formulaire** : `lib/forms.ts` (`text`, `optionalText`,
   `optionalInt`, `optionalId`, `checked`).
-- **Un choix de marchandise** à l'écran : `ProductField`
-  (`components/product-field.tsx`), le champ où l'on tape, partout ; le
-  propriétaire l'a redemandé trois fois (2026-11-10, 13 et 15).
+- **Un choix dans une liste longue** (marchandise, créature, lieu…) : le
+  champ où l'on tape, `Combobox` (`components/combobox.tsx`), et
+  `ProductField` (`components/product-field.tsx`) pour une marchandise ;
+  jamais un `<select>`, gardé pour les listes courtes (rôle, sens,
+  catégorie). Le propriétaire l'a redemandé quatre fois (2026-11-10, 13, 15
+  et 29).
 
 Une règle écrite deux fois, ou du SQL ajouté dans `app/`, est une trouvaille
 pour le relecteur `relecteur-architecte`.

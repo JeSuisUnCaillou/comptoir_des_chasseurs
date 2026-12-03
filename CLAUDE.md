@@ -47,6 +47,11 @@ le README et les docs, ce fichier et les skills, les messages de commit, les
 pull requests, les issues et les réponses. Le code (noms, commentaires) est en
 anglais.
 
+Un texte de l'interface est court : une ligne, l'action nommée par son verbe
+(« Déverrouiller la carte », pas « La carte est verrouillée · Modifier »),
+sans phrase qui explique. L'app tutoie ou reste impersonnelle. Il a raccourci
+lui-même deux textes en un jour (« trop claudotique », #345, #362).
+
 ## Suivre le travail dans les issues
 
 Avant de commencer un travail, trouve son issue ou ouvres-en une qui dit quoi
@@ -110,8 +115,10 @@ Comment les tests sont écrits :
   vérifie ce qui est à l'écran, pas l'état interne.
 - On attend sur des assertions (`await expect(...)`), jamais sur
   `waitForTimeout`.
-- Une mise en page se regarde de 320 à 1600 px, avec une police un peu
-  élargie : celles de la CI sont plus larges que celles d'une session. On y
+- Une mise en page se regarde de 320 à 1600 px, avec la police de la CI,
+  plus large que celle d'une session : les tests la prennent d'eux-mêmes
+  (`e2e/fonts.conf`), une capture faite à la main la prend avec
+  `FONTCONFIG_FILE=e2e/fonts.conf`. On y
   cherche ce qui déborde et ce qui se colle ; le propriétaire a dû signaler
   six blocs collés ou débordants en quatre jours (2026-11-10 au 13). Le
   balayage des largeurs de `e2e/telephone.spec.ts` échoue sur une page qui
@@ -203,7 +210,9 @@ membres (sauf ce que `docs/comportement.md` réserve déjà aux gérants). Une r
 demande avant le code par une carte de décision ; l'annoncer dans la
 présentation ne suffit pas, il ne la voit qu'en jouant. Un quart de ses
 remarques élargissait un choix pris seul (#15, #161, #245, #254, #295 ;
-audit du 2026-11-28).
+audit du 2026-11-28). À l'inverse, un choix technique (un seuil, un format,
+une méthode) se tranche seul, sur preuves, sans carte : « c'est toi qui dois
+décider là, pas moi » (#350, 2026-12-02).
 
 ## Ouvrir une pull request pour chaque branche
 
@@ -229,7 +238,9 @@ correctifs. Le reste attend que le propriétaire demande le merge, après avoir
 vu la preview (§ Donner un lien pour essayer) : il peut avoir des retours.
 Dans le doute, ça attend. Ses mots, le 2026-11-10 : « les seules choses que
 tu peux merge tout seul sont la doc, les tests, et le harness, ou les petits
-fixs ». Pas d'auto-merge GitHub : il l'a refusé.
+fixs ». Pas d'auto-merge GitHub : il l'a refusé. Un message de lui qui dit
+seulement « V » (ou « v ») veut dire « valider » : c'est son feu vert
+(2026-12-02).
 
 Pour merger :
 
