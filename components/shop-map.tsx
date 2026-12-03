@@ -5,6 +5,7 @@ import type * as Leaflet from "leaflet";
 import { Lock, Pencil } from "lucide-react";
 import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { editPoint } from "@/app/[boutique]/carte/actions";
+import { PlaceSymbol } from "@/components/choice-mark";
 import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
@@ -70,9 +71,9 @@ export function ShopMap({
   const counts = new Map<string, number>();
   for (const p of points) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
   const filterOptions = [
-    ...creatures.map((c) => ({ key: String(c.id), label: `${c.emoji} ${c.name}` })),
-    ...PLACES.map((p) => ({ key: placeValue(p), label: p.name })),
-    { key: NONE, label: `${NO_CREATURE.emoji} ${NO_CREATURE.name}` },
+    ...creatures.map((c) => ({ key: String(c.id), mark: c.emoji, label: c.name })),
+    ...PLACES.map((p) => ({ key: placeValue(p), mark: <PlaceSymbol place={p} />, label: p.name })),
+    { key: NONE, mark: NO_CREATURE.emoji, label: NO_CREATURE.name },
   ]
     .filter((o) => counts.has(o.key))
     .map((o) => ({ ...o, count: counts.get(o.key)! }));
