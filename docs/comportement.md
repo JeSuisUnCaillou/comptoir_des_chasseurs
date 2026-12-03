@@ -50,8 +50,8 @@ fichier à jour dans le même commit.
   plus étroit encore (fenêtre moyenne, téléphone), ils prennent une ligne à
   eux sous le nom de la boutique et du membre, une colonne chacun.
 - En haut de chaque page d'une boutique (sauf la [Carte](#carte)), une notification « À régler » dit
-  au membre connecté ce qu'il lui reste à faire : septims à mettre en
-  caisse, à en sortir, marchandises à déposer, fabrications en cours. Un clic mène à sa page
+  au membre connecté ce qu'il lui reste à faire : le solde de ses septims en une
+  phrase (« 274 septims à sortir de la caisse », rien s'il est nul), marchandises à déposer, fabrications en cours. Un clic mène à sa page
   [À régler](#à-régler). Rien à régler : pas de notification. Elle est
   au-dessus du titre de la page, pour laisser l'en-tête aux quatre boutons.
 

@@ -283,8 +283,7 @@ export async function settleAllPending(tx: Tx, shopId: number, memberId: number)
     const field = (Object.keys(TILL_FIELDS) as (keyof TillSums)[]).find((f) => TILL_FIELDS[f] === line.kind)!;
     sums[field] += line.amount;
   }
-  const { deposit, take } = toSettle(till(sums));
-  return { lines: settled.length, net: deposit - take };
+  return { lines: settled.length, net: toSettle(till(sums)).net };
 }
 
 /**
@@ -365,7 +364,9 @@ export type Till = {
 
 /** What waiting money asks of its authors: septims to put in the till, septims to take from it. */
 export function toSettle(waiting: Till) {
-  return { deposit: waiting.sales + waiting.inflows, take: waiting.buybacks + waiting.outflows };
+  const deposit = waiting.sales + waiting.inflows;
+  const take = waiting.buybacks + waiting.outflows;
+  return { deposit, take, net: deposit - take };
 }
 
 /** Whether any money is written but waiting for the till (see pendingTotals). */

@@ -186,7 +186,9 @@ test("« Tout régler » donne le solde à mettre en caisse et règle toutes les
   // Reloaded, the new net: 16 in, 5 out.
   await page.reload();
   page.once("dialog", (dialog) => dialog.accept());
-  await expect(notification(page)).toContainText("16 septims à mettre en caisse · 5 septims à sortir de la caisse");
+  // The notification gives only the net, in one phrase.
+  await expect(notification(page)).toContainText("11 septims à mettre en caisse");
+  await expect(notification(page)).not.toContainText("à sortir de la caisse");
   await septimsPart.getByRole("button", { name: "Tout régler : mettre 11 septims en caisse" }).click();
   await expect(septimsPart).toContainText("Rien à régler : tous tes septims sont en caisse.");
   await expect(notification(page)).toHaveCount(0);
@@ -198,6 +200,10 @@ test("« Tout régler » dit ce qu'il faut sortir de la caisse quand les achats 
   const { page } = await newEmployeePage(browser, "jorleif");
   await recordPending(page, "vente", product, 1);
   await recordPending(page, "achat", product, 2);
+
+  // 2 in, 12 out: the notification gives the 10 to take out, in one phrase.
+  await expect(notification(page)).toContainText("10 septims à sortir de la caisse");
+  await expect(notification(page)).not.toContainText("à mettre en caisse");
 
   await page.goto("/le-comptoir-des-chasseurs/a-regler");
   const septimsPart = page.getByRole("region", { name: "Mes septims" });
@@ -212,4 +218,15 @@ test("« Tout régler » dit ce qu'il faut sortir de la caisse quand les achats 
     .click();
   await expect(septimsPart).toContainText("Rien à régler : tous tes septims sont en caisse.");
   expect(message).toContain("Au total, sortir 10 septims de la caisse.");
+});
+
+test("la notification « À régler » ne vient pas pour des septims qui s'annulent", async ({ browser }) => {
+  const product = uniqueName("Peau de lièvre");
+  await createProduct(product, { stock: 10, sellPrice: 4, buyPrice: 4 });
+  const { page } = await newEmployeePage(browser, "hadvar");
+  await recordPending(page, "vente", product, 1);
+  await expect(notification(page)).toContainText("4 septims à mettre en caisse");
+  await recordPending(page, "achat", product, 1);
+  // 4 in, 4 out: nothing to put in nor take out, so no notification.
+  await expect(notification(page)).toHaveCount(0);
 });
