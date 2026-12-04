@@ -78,7 +78,7 @@ function glowingLeaf(x: number, y: number, angle: number, l: number) {
 function spriggan() {
   return (
     `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">` +
-        bothSides(
+    bothSides(
       `<path d="${SPRIGGAN_ANTLER}" fill="none" stroke="${SPRIGGAN_EDGE}" stroke-width="1.7"/>` +
         `<path d="${SPRIGGAN_ANTLER}" fill="none" stroke="${BARK}" stroke-width="0.75"/>`,
     ) +
