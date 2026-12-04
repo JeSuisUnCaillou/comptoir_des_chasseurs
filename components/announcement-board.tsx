@@ -2,6 +2,7 @@ import { Pencil, X } from "lucide-react";
 import Link from "next/link";
 import { takeDownAnnouncement } from "@/app/[boutique]/annonces/actions";
 import { MasonryList } from "@/components/masonry-list";
+import { ParchmentBody } from "@/components/parchment-body";
 import { PinIcon } from "@/components/pins";
 import { PINS } from "@/lib/announcement-rules";
 import { canActOn, canEditAnnouncement } from "@/lib/policies";
@@ -72,9 +73,7 @@ export function AnnouncementBoard({
                 <div className="parchment-rule" aria-hidden="true">
                   ——— ✦ ———
                 </div>
-                <div className="parchment-body">
-                  {a.body}
-                </div>
+                <ParchmentBody text={a.body} title={a.title} />
                 <footer className="parchment-foot">
                   <em>Par {a.author}</em>
                   <time dateTime={a.createdAt.toISOString()}>{dateTime.format(a.createdAt)}</time>

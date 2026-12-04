@@ -281,20 +281,28 @@ test("le serveur refuse de décrocher le parchemin d'un autre à qui n'est plus 
   await expect(page.getByRole("button", { name: `Décrocher « ${title} »` })).toHaveCount(0);
 });
 
-test("un long parchemin se lit en entier, et les courts se rangent sous leurs voisins", async ({ page }) => {
+test("un long parchemin s'enroule et se déroule, et les courts se rangent sous leurs voisins", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const long = uniqueName("La Marmite Sucrée");
   const short = uniqueName("Court");
-  await createAnnouncements(GERANT.username, 1, long, LONG_TEXT);
+  await createAnnouncements(GERANT.username, 1, long, `${LONG_TEXT}\n${LONG_TEXT}\n${LONG_TEXT}\nfin du parchemin`);
   await createAnnouncements(GERANT.username, 4, short, "Venaison");
   await loginAsGerant(page);
 
   for (const path of ["/annonces", "/"]) {
     await page.goto(path);
-    // The whole text is on the parchment, with no small box scrolling inside it.
-    const body = parchment(page, `${long} 1`).locator(".parchment-body");
-    await expect(body).toContainText("dernière ligne de l'annonce");
+    // Rolled up past its maximum height: the end is out of sight until unrolled.
+    const note = parchment(page, `${long} 1`);
+    const body = note.locator(".parchment-body");
+    await expect(note.getByRole("button", { name: `Dérouler « ${long} 1 »` })).toBeVisible();
+    expect(await body.evaluate((b) => b.scrollHeight - b.clientHeight), path).toBeGreaterThan(100);
+    expect((await note.boundingBox())!.height, path).toBeLessThan(950);
+    await expect(parchment(page, `${short} 1`).getByRole("button", { name: /Dérouler/ })).toHaveCount(0);
+
+    await note.getByRole("button", { name: `Dérouler « ${long} 1 »` }).click();
+    await expect(note.getByRole("button", { name: `Enrouler « ${long} 1 »` })).toBeVisible();
     expect(await body.evaluate((b) => b.scrollHeight - b.clientHeight), path).toBeLessThanOrEqual(1);
+    expect((await note.boundingBox())!.height, path).toBeGreaterThan(1000);
 
     // A mosaic: in each column, a parchment hangs just under the one above it, whatever its neighbours' heights.
     await expect
@@ -315,5 +323,10 @@ test("un long parchemin se lit en entier, et les courts se rangent sous leurs vo
     for (const a of boxes)
       for (const b of boxes)
         if (a !== b && Math.abs(a.left - b.left) < 12) expect(a.bottom <= b.top + 1 || b.bottom <= a.top + 1, path).toBe(true);
+
+    // Rolled up again.
+    await note.getByRole("button", { name: `Enrouler « ${long} 1 »` }).click();
+    await expect(note.getByRole("button", { name: `Dérouler « ${long} 1 »` })).toBeVisible();
+    await expect.poll(async () => (await note.boundingBox())!.height, { message: path }).toBeLessThan(950);
   }
 });
