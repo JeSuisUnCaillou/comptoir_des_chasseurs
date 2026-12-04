@@ -35,6 +35,14 @@ export async function pickProduct(form: Locator, name: string, label = "Marchand
   await expect(box).toHaveValue(name);
 }
 
+/** Narrows a filtered list (registre, historique du stock) to a member, typed in the "Employé" field; "Tous" lifts it. */
+export async function pickMember(scope: Locator, name: string) {
+  const box = scope.getByRole("combobox", { name: "Employé", exact: true });
+  await box.fill(name);
+  await scope.getByRole("listbox", { name: "Membres" }).getByRole("option", { name, exact: true }).click();
+  await expect(box).toHaveValue(name);
+}
+
 /**
  * Copies a filled line of a form `copies` times right after it, as a page that
  * skipped its own limit on lines would send them: to see the server refuse.

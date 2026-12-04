@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { ALERT, createProduct, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
+import { ALERT, createProduct, loginAsGerant, newEmployeePage, pickMember, uniqueName } from "./helpers";
 
 async function addProduct(page: Page, name: string) {
   await page.goto("/marchandises");
@@ -150,7 +150,7 @@ test("filtrer l'historique : ce qu'un membre a ajouté la semaine passée", asyn
 
   // Everything this member added over the past week.
   const filters = page.getByRole("form", { name: "Filtrer l'historique" });
-  await filters.getByLabel("Employé").selectOption({ label: employee.username });
+  await pickMember(filters, employee.username);
   await filters.getByLabel("Mouvement").selectOption({ label: "Entrées" });
   await filters.getByLabel("Du").fill(parisDate(-7));
   await filters.getByLabel("Au").fill(parisDate());
@@ -170,7 +170,7 @@ test("filtrer l'historique : ce qu'un membre a ajouté la semaine passée", asyn
   await expect(rows.nth(1)).toContainText("vieille chasse");
 
   // Outputs only.
-  await filters.getByLabel("Employé").selectOption({ label: "Tous" });
+  await pickMember(filters, "Tous");
   await filters.getByLabel("Mouvement").selectOption({ label: "Sorties" });
   await filters.getByRole("button", { name: "Filtrer" }).click();
   await expect(rows).toHaveCount(1);

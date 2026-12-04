@@ -97,7 +97,7 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     expect(Math.round(map.x)).toBe(Math.round(menu.x + menu.width));
     expect(Math.round(map.x + map.width)).toBe(screen.width);
     expect(Math.round(map.y + map.height)).toBe(screen.height);
-    const filter = (await page.getByRole("button", { name: /Points montrés/ }).boundingBox())!;
+    const filter = (await page.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
     expect(map.y).toBeLessThan(Math.max(unlockButton.y + unlockButton.height, filter.y + filter.height) + 20);
     // It opens filling its frame, the frame's shape being close to the image's.
     const image = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
@@ -405,9 +405,10 @@ test("les trolls ont leur dessin, dans la liste, le filtre et sur la carte ; un 
   const point = pin(page, "2 × Troll des glaces");
   await expect(point.locator("svg")).toBeVisible();
   await expect(point).toContainText("2");
-  await page.getByRole("button", { name: /^Points montrés/ }).click();
-  await expect(page.getByRole("group", { name: "Points montrés" }).getByLabel("Troll des glaces (1)")).toBeVisible();
-  await expect(page.getByRole("group", { name: "Points montrés" }).locator("label", { hasText: "Troll des glaces" }).locator("svg")).toBeVisible();
+  await page.getByRole("combobox", { name: "Points montrés" }).click();
+  const frostOption = page.getByRole("listbox", { name: "Points montrés" }).getByRole("option", { name: "Troll des glaces (1)" });
+  await expect(frostOption).toBeVisible();
+  await expect(frostOption.locator("svg")).toBeVisible();
   await page.keyboard.press("Escape");
 
   // A member gives it to a creature by its code, as Discord writes its emojis; an unknown code is refused.
@@ -664,7 +665,8 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   const place = uniqueName("Camp de chasse");
   const cave = uniqueName("Grotte des Os");
   await createMapPoints(GERANT.username, mapId, [
-    [horker, "Horqueur", 0.8, 0.2],
+    // Low enough to stay clear of the bar over the map, which other tests' map tabs make taller.
+    [horker, "Horqueur", 0.8, 0.5],
     [draugr, "Draugr", 0.4, 0.6],
     [place, null, 0.6, 0.7],
     [cave, null, 0.3, 0.3, "grotte"],
@@ -675,26 +677,31 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   await unlock(page);
   for (const title of [`${horker} · Horqueur`, `${draugr} · Draugr`, place, cave]) await expect(pin(page, title)).toBeVisible();
 
-  const filter = page.getByRole("button", { name: /^Points montrés/ });
-  await expect(filter).toHaveText("Tous (4)");
+  const filter = page.getByRole("combobox", { name: "Points montrés" });
+  await expect(filter).toHaveValue("Tous (4)");
   await filter.click();
-  const list = page.getByRole("group", { name: "Points montrés" });
-  await expect(list.locator("label")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Sans créature (1)"]);
-  await expect(list.locator("label").filter({ hasText: "Grotte" }).locator("svg")).toBeVisible();
-  await list.getByLabel("🦭 Horqueur (1)").check();
-  await expect(filter).toHaveText("🦭 Horqueur (1)");
+  const list = page.getByRole("listbox", { name: "Points montrés" });
+  await expect(list.getByRole("option")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Sans créature (1)"]);
+  await expect(list.getByRole("option", { name: "Grotte (1)" }).locator("svg")).toBeVisible();
+  await list.getByRole("option", { name: "🦭 Horqueur (1)" }).click();
+  await expect(list.getByRole("option", { name: "🦭 Horqueur (1)" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(filter).toHaveValue("🦭 Horqueur (1)");
+  await filter.click();
   await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
   await expect(pin(page, `${draugr} · Draugr`)).toHaveCount(0);
   await expect(pin(page, place)).toHaveCount(0);
   await expect(pin(page, cave)).toHaveCount(0);
 
   // Several at once: the horkers and the caves.
-  await list.getByLabel("Grotte (1)").check();
-  await expect(filter).toHaveText("2 choisis (2)");
+  await list.getByRole("option", { name: "Grotte (1)" }).click();
+  await page.keyboard.press("Escape");
+  await expect(filter).toHaveValue("2 choisis (2)");
   await expect(pin(page, `${horker} · Horqueur`)).toBeVisible();
   await expect(pin(page, cave)).toBeVisible();
   await expect(pin(page, `${draugr} · Draugr`)).toHaveCount(0);
-  await list.getByLabel("Grotte (1)").uncheck();
+  await filter.click();
+  await list.getByRole("option", { name: "Grotte (1)" }).click();
   await page.keyboard.press("Escape");
   await expect(list).toHaveCount(0);
 
@@ -707,19 +714,64 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   await pickCreature(card, "ours", "🐻 Ours");
   await card.getByLabel("Nom (facultatif)").fill(bear);
   await card.getByRole("button", { name: "Ajouter le point" }).click();
-  await expect(filter).toHaveText("Tous (5)");
+  await expect(filter).toHaveValue("Tous (5)");
   await expect(pin(page, `${bear} · Ours`)).toBeVisible();
   await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
 
   // Its creature's last point removed, it leaves the filter: back on every point.
   await filter.click();
-  await list.getByLabel("🦭 Horqueur (1)").check();
+  await list.getByRole("option", { name: "🦭 Horqueur (1)" }).click();
   await page.keyboard.press("Escape");
   await pin(page, `${horker} · Horqueur`).click();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("dialog", { name: `${horker} · Horqueur` }).getByRole("button", { name: "Supprimer" }).click();
-  await expect(filter).toHaveText("Tous (4)");
+  await expect(filter).toHaveValue("Tous (4)");
   await expect(pin(page, `${draugr} · Draugr`)).toBeVisible();
+});
+
+test("le filtre se cherche en tapant, Entrée coche ou décoche, « Tout montrer » remet tout", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte cherchée"));
+  const wolf = uniqueName("Tanière des loups");
+  const iceWolf = uniqueName("Col gelé");
+  const bear = uniqueName("Grotte à ours");
+  await createMapPoints(GERANT.username, mapId, [
+    [wolf, "Loup", 0.3, 0.3],
+    [iceWolf, "Loup des glaces", 0.5, 0.5],
+    [bear, "Ours", 0.7, 0.7],
+  ]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+
+  const filter = page.getByRole("combobox", { name: "Points montrés" });
+  const list = page.getByRole("listbox", { name: "Points montrés" });
+  await filter.fill("loup");
+  await expect(list.getByRole("option")).toHaveText(["🐺 Loup (1)", "🐺 Loup des glaces (1)"]);
+  // Both wolves ticked from the same search, the list staying open.
+  await filter.press("Enter");
+  await filter.press("ArrowDown");
+  await filter.press("Enter");
+  await expect(list.getByRole("option", { name: "🐺 Loup des glaces (1)" })).toHaveAttribute("aria-selected", "true");
+  await filter.press("Escape");
+  await expect(filter).toHaveValue("2 choisis (2)");
+  await expect(pin(page, `${wolf} · Loup`)).toBeVisible();
+  await expect(pin(page, `${iceWolf} · Loup des glaces`)).toBeVisible();
+  await expect(pin(page, `${bear} · Ours`)).toHaveCount(0);
+
+  // Enter unticks.
+  await filter.fill("glaces");
+  await filter.press("Enter");
+  await filter.press("Escape");
+  await expect(filter).toHaveValue("🐺 Loup (1)");
+  await expect(pin(page, `${iceWolf} · Loup des glaces`)).toHaveCount(0);
+
+  await filter.fill("dragon");
+  await expect(list.getByText("Aucun point ne correspond.")).toBeVisible();
+  await expect(list.getByRole("option", { name: /Loup|Ours/ })).toHaveCount(0);
+  await list.getByRole("option", { name: "Tout montrer" }).click();
+  await filter.press("Escape");
+  await expect(filter).toHaveValue("Tous (3)");
+  await expect(pin(page, `${bear} · Ours`)).toBeVisible();
 });
 
 for (const opened of [false, true]) {

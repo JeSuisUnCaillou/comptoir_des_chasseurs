@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MemberFilterField } from "@/components/member-filter-field";
 
 /**
  * The GET form of a filtered list: the page's own fields (`children`), then
@@ -38,14 +39,7 @@ export function MemberDateFilters({
           <label className="small muted" htmlFor="f-employe">
             Employé
           </label>
-          <select id="f-employe" name="employe" defaultValue={employe ?? ""}>
-            <option value="">Tous</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+          <MemberFilterField members={members} employe={employe} />
         </>
       )}
       <label className="small muted" htmlFor="f-du">

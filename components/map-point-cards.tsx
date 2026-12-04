@@ -4,7 +4,7 @@ import { MapPin, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
 import { CreatureMark, PlaceSymbol } from "@/components/choice-mark";
-import { drawnMarkOf } from "@/lib/creature-marks";
+import { creatureText, drawnMarkOf } from "@/lib/creature-marks";
 import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
 import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
 import { normalizeName } from "@/lib/game-count";
@@ -65,7 +65,7 @@ function SubjectCombobox({
     () => [
       ...creatures.map((c) => ({
         id: String(c.id),
-        name: drawnMarkOf(c.emoji) ? c.name : `${c.emoji} ${c.name}`,
+        name: creatureText(c),
         mark: <CreatureMark emoji={c.emoji} />,
         label: c.name,
         group: c.group,
