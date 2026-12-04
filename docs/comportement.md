@@ -572,13 +572,15 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). À la place de
   l'emoji, une créature peut porter un dessin de l'app par son code, écrit
-  comme Discord écrit ses emojis : `:troll:` (troll, fourrure brune) et
-  `:troll-des-glaces:` (fourrure blanche), un troll debout aux bras longs et à trois yeux
+  comme Discord écrit ses emojis : `:troll:` (troll, fourrure brune),
+  `:troll-des-glaces:` (fourrure blanche), un troll debout aux bras longs et à trois yeux,
+  et `:spriggan:`, une tête de bois effilée aux bois de cerf et aux yeux
+  jaune-vert, sur un col de branches, dans un essaim de feuilles lumineuses
   (`lib/creature-marks.ts` ; Caillou, 2026-12-03, aucun emoji ne ressemblait
-  aux trolls du jeu). Le dessin s'affiche partout où l'emoji s'afficherait, à
-  sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls de la
+  aux trolls ni aux spriggans du jeu). Le dessin s'affiche partout où l'emoji s'afficherait, à
+  sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls et le spriggan de la
   liste de départ le portent, et ceux des boutiques déjà ouvertes qui
-  avaient encore 👹 l'ont pris. Le panneau
+  avaient encore 👹 ou 🌿 l'ont pris. Le panneau
   **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
   groupe de chacune, ou en retire une après confirmation : ses points restent,
   sans créature, et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
