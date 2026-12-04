@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownToLine, ArrowUpFromLine, Coins, Plus, Vault } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Plus } from "lucide-react";
 import { type ReactNode, useActionState, useState } from "react";
 import { recordCashMovement, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
 import { keepValues } from "@/components/keep-values";
@@ -46,11 +46,11 @@ export function CashMovementForm({ balance, waiting }: { balance: number; waitin
         <legend className="sr-only">Façon d&apos;inscrire</legend>
         <label className={!counting ? "checked" : undefined}>
           <input type="radio" name="mode" value="montant" checked={!counting} onChange={() => choose("montant")} />
-          <Coins size={16} /> Saisir un montant
+          Saisir un montant
         </label>
         <label className={counting ? "checked" : undefined}>
           <input type="radio" name="mode" value="comptage" checked={counting} onChange={() => choose("comptage")} />
-          <Vault size={16} /> Compter le coffre
+          Compter le coffre
         </label>
       </fieldset>
       {counting ? (

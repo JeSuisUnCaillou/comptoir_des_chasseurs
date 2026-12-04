@@ -1792,8 +1792,8 @@ tr.fresh td {
 
 /* Cash movement: type the movement, or count the coffer. */
 .mode-switch {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 8px;
   border: 0;
   padding: 0;
@@ -1802,14 +1802,15 @@ tr.fresh td {
 
 .mode-switch label {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
+  justify-content: center;
+  padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 6px;
   background: var(--panel-2);
   color: var(--muted);
+  text-align: center;
   cursor: pointer;
 }
 
