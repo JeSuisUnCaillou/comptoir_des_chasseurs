@@ -378,7 +378,7 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   await expect(pin(page, "2 × Spectre de glace")).toBeVisible();
 });
 
-test("les trolls ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
+test("les trolls et le spriggan ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des trolls"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
@@ -397,6 +397,10 @@ test("les trolls ont leur dessin, dans la liste, le filtre et sur la carte ; un 
     await expect(option).not.toContainText("👹");
   }
   expect(await nameStart(troll)).toBeCloseTo(await nameStart(wraith), 0);
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("spri");
+  const spriggan = card.getByRole("option", { name: "Spriggan", exact: true });
+  await expect(spriggan.locator("svg")).toBeVisible();
+  await expect(spriggan).not.toContainText("🌿");
   await pickCreature(card, "glaces", "Troll des glaces");
   await card.getByLabel("Nombre").fill("2");
   await card.getByLabel("Nombre").press("Enter");

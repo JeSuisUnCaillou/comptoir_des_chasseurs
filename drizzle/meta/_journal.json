@@ -330,6 +330,13 @@
       "when": 1796319016017,
       "tag": "0046_troll-dessine",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796334803720,
+      "tag": "0047_spriggan-dessine",
+      "breakpoints": true
     }
   ]
 }

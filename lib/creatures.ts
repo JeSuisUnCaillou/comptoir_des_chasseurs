@@ -39,7 +39,7 @@ export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Chaurus", emoji: "🪲", group: "Monstres" },
   { name: "Troll", emoji: ":troll:", group: "Monstres" },
   { name: "Troll des glaces", emoji: ":troll-des-glaces:", group: "Monstres" },
-  { name: "Spriggan", emoji: "🌿", group: "Monstres" },
+  { name: "Spriggan", emoji: ":spriggan:", group: "Monstres" },
   { name: "Riekling", emoji: "👺", group: "Monstres" },
   { name: "Falmer", emoji: "👁️", group: "Monstres" },
   { name: "Spectre de glace", emoji: "👻", group: "Monstres" },
