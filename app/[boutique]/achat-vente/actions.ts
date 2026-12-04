@@ -7,13 +7,13 @@ import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
 import { QUANTITY_ERROR, checked, isQuantity, optionalText, productIdentity, text } from "@/lib/forms";
-import { tillTotals } from "@/lib/register";
-import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, gapToCount, lineMessage } from "@/lib/transaction-kinds";
+import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
 import {
   cancelLines,
   editAmounts,
   markStockDeposited,
   recordCashLine,
+  recordCountedCash,
   recordLines,
   restoreLines,
   settleAllOf,
@@ -97,24 +97,24 @@ export async function recordCashMovement(
   formData: FormData,
 ): Promise<TransactionState> {
   const member = await requireMember(["gerant"]);
-  let kind = formData.get("kind");
-  let amount = Number(formData.get("amount"));
+  const kind = formData.get("kind");
+  const amount = Number(formData.get("amount"));
   const label = text(formData, "label", 100);
   const counterparty = optionalText(formData, "counterparty", 100);
   const notes = optionalText(formData, "notes", 500);
-  let tillPending = checked(formData, "tillPending");
+  const tillPending = checked(formData, "tillPending");
 
-  // Counted in the coffer: the movement is the gap with the till as it is now.
+  // Counted in the coffer: the service turns the count into the movement.
   if (formData.get("mode") === "comptage") {
     const counted = Number(formData.get("counted"));
     if (formData.get("counted") === "" || !Number.isInteger(counted) || counted < 0) {
       return { ok: false, message: "Indique les septims comptés dans le coffre." };
     }
-    const gap = gapToCount((await tillTotals(member.shopId)).balance, counted);
-    if (!gap) return { ok: false, message: "La caisse est juste : rien à inscrire." };
-    kind = gap.kind;
-    amount = gap.amount;
-    tillPending = false;
+    if (!label) return { ok: false, message: "Précise la raison." };
+    const result = await attempt(() => recordCountedCash(member, { counted, label, counterparty, notes }));
+    if (!result.ok) return result;
+    revalidateShop();
+    redirect(shopPath(member.shop.slug, `/achat-vente?inscrit=${result.value}`));
   }
 
   if (kind !== "entree" && kind !== "sortie") {
