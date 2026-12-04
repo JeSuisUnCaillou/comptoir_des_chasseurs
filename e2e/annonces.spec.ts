@@ -26,12 +26,32 @@ async function pinParchment(page: Page, title: string, body: string, pin = "Cout
   await expect(page.getByRole("status")).toHaveText("Le parchemin est accroché au tableau.");
 }
 
-/** Where each parchment on screen is drawn. */
+/**
+ * Opens the page of Annonces that shows a parchment: twelve a page, newest
+ * first, and the other tests' fresh parchments can push it past the first.
+ */
+async function boardPageWith(page: Page, title: string) {
+  const next = page.getByRole("navigation", { name: "Pages des annonces" }).getByRole("link", { name: "Suivant" });
+  for (let n = 1; ; n++) {
+    await page.goto(`/annonces?page=${n}`);
+    await expect(page.getByRole("heading", { name: "Afficher un parchemin" })).toBeVisible();
+    if ((await parchment(page, title).count()) > 0) return;
+    if ((await next.count()) === 0) throw new Error(`Aucun parchemin « ${title} » dans Annonces.`);
+  }
+}
+
+/**
+ * Each parchment's place in the mosaic, untilted: a tilted parchment's bounding
+ * box leans by its height times the sine of its tilt (30 px for an unrolled
+ * one), enough to leave its column. Its list item is never tilted.
+ */
 function parchmentBoxes(page: Page) {
   return page.locator("article.parchment").evaluateAll((notes) =>
     notes.map((n) => {
-      const r = n.getBoundingClientRect();
-      return { left: Math.round(r.left), top: r.top, bottom: r.bottom };
+      const li = n.parentElement!;
+      const r = li.getBoundingClientRect();
+      const top = r.top + parseFloat(getComputedStyle(li).paddingTop);
+      return { left: Math.round(r.left), top, bottom: top + (n as HTMLElement).offsetHeight };
     }),
   );
 }
@@ -290,7 +310,9 @@ test("un long parchemin s'enroule et se déroule, et les courts se rangent sous 
   await loginAsGerant(page);
 
   for (const path of ["/annonces", "/"]) {
-    await page.goto(path);
+    // The Grand livre shows every parchment; Annonces, twelve a page, the other tests' fresh ones first.
+    if (path === "/") await page.goto(path);
+    else await boardPageWith(page, `${long} 1`);
     // Rolled up past its maximum height: the end is out of sight until unrolled.
     const note = parchment(page, `${long} 1`);
     const body = note.locator(".parchment-body");
