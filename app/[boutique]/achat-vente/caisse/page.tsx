@@ -27,13 +27,18 @@ export default async function MouvementDeCaisse() {
       <section className="panel" style={{ maxWidth: 760 }} aria-label="Inscrire un mouvement de caisse">
         <div className="eyebrow">Nouvelle écriture</div>
         <h2>Inscrire un mouvement de caisse</h2>
-        {anyWaiting && (
-          <p className="notice" data-testid="caisse-en-attente">
-            Des écritures ne sont pas encore en caisse. Avant de compter le coffre,{" "}
-            <Link href={at("/achat-vente?type=attente")}>valide ou annule-les</Link> : la caisse ne les compte pas.
-          </p>
-        )}
-        <CashMovementForm balance={till.balance} />
+        <CashMovementForm
+          balance={till.balance}
+          waiting={
+            anyWaiting && (
+              <p className="notice" data-testid="caisse-en-attente">
+                Des écritures ne sont pas encore en caisse.{" "}
+                <Link href={at("/achat-vente?type=attente")}>Valide ou annule-les</Link> avant de compter : la caisse ne
+                les compte pas.
+              </p>
+            )
+          }
+        />
       </section>
     </>
   );
