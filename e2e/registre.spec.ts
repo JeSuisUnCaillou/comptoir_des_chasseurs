@@ -12,6 +12,7 @@ import {
   loginAs,
   loginAsGerant,
   newEmployeePage,
+  pickMember,
   pickProduct,
   setRole,
   uniqueName,
@@ -607,7 +608,7 @@ test("toute une vente de plusieurs lignes s'annule et se rétablit en un clic", 
   await form.getByRole("button", { name: "Confirmer la vente" }).click();
   await expect(page.getByRole("status").filter({ hasText: hide })).toBeVisible();
 
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const filtered = page.url();
@@ -676,7 +677,7 @@ test("un trait discret sépare les lignes d'une même écriture, pas deux écrit
   await pickProduct(line(form, 2), fang);
   await form.getByRole("button", { name: "Confirmer la vente" }).click();
   await expect(page.getByRole("status").filter({ hasText: hide })).toBeVisible();
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const rows = page.getByTestId("registre").locator("tbody tr");
@@ -717,7 +718,7 @@ test("l'auteur d'une vente en modifie les montants : la caisse suit, le stock ne
   await form.getByRole("button", { name: "Confirmer la vente" }).click();
   await expect(page.getByRole("status").filter({ hasText: "16 septims au total" })).toBeVisible();
 
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const filtered = page.url();
@@ -770,7 +771,7 @@ test("annuler une ligne depuis la page Modifier laisse aux autres leurs vrais mo
   await form.getByLabel("Pas encore mis en caisse").uncheck();
   await form.getByRole("button", { name: "Confirmer la vente" }).click();
   await expect(page.getByRole("status").filter({ hasText: "60 septims au total" })).toBeVisible();
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
 
@@ -794,7 +795,7 @@ test("seuls l'auteur et un gérant modifient les montants d'une écriture", asyn
   const { page: other } = await newEmployeePage(browser, "carlotta");
   await other.goto("/achat-vente");
   // Only Hroki's lines, so other tests' lines never push it to another page.
-  await other.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(other.locator("main"), username);
   await other.getByRole("button", { name: "Filtrer" }).click();
   await expect(other).toHaveURL(/employe=\d+/);
   const filtered = other.url();
@@ -839,7 +840,7 @@ test("tout annuler un achat dont une marchandise est déjà vendue ne change auc
   await record(page, "vente", { product: sold, quantity: 8 });
 
   await page.goto("/achat-vente?type=rachat");
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const table = page.getByTestId("registre");
@@ -866,7 +867,7 @@ test("sur un petit téléphone, Tout annuler et Tout rétablir tiennent dans la 
   }
   await form.getByRole("button", { name: "Confirmer la vente" }).click();
   await expect(page.getByRole("status").filter({ hasText: products[0] })).toBeVisible();
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const table = page.getByTestId("registre");
@@ -1109,7 +1110,7 @@ test("le filtre par employé ne garde que ses lignes, page après page", async (
 
   await loginAsGerant(page);
   await page.goto("/achat-vente");
-  await page.getByLabel("Employé").selectOption({ label: thorald });
+  await pickMember(page.locator("main"), thorald);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const table = page.getByTestId("registre");
@@ -1123,7 +1124,7 @@ test("le filtre par employé ne garde que ses lignes, page après page", async (
   await pages.getByRole("link", { name: "Suivant" }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(table.locator("tbody tr")).toHaveCount(2);
-  await expect(page.getByLabel("Employé").locator("option:checked")).toHaveText(thorald);
+  await expect(page.getByRole("combobox", { name: "Employé" })).toHaveValue(thorald);
 
   // It adds up with the other filters.
   await page.getByLabel("Opération").selectOption("rachat");
@@ -1133,14 +1134,14 @@ test("le filtre par employé ne garde que ses lignes, page après page", async (
 
   // Another member's filter shows only their lines.
   await page.getByLabel("Opération").selectOption("");
-  await page.getByLabel("Employé").selectOption({ label: vilkas });
+  await pickMember(page.locator("main"), vilkas);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await expect(table.locator("tbody tr").filter({ hasText: other })).toHaveCount(3);
 
   await page.getByRole("link", { name: "Tout afficher" }).click();
   await expect(page).toHaveURL(/\/achat-vente$/);
-  await expect(page.getByLabel("Employé").locator("option:checked")).toHaveText("Tous");
+  await expect(page.getByRole("combobox", { name: "Employé" })).toHaveValue("Tous");
 });
 
 /** One merchandise of a sale or purchase form, by its number. */
@@ -1241,7 +1242,7 @@ test("une écriture de plusieurs lignes montre son total sous le client, sans le
 
   // Only this member's lines, as a table: one entry, one total, under the seller's name.
   await page.setViewportSize({ width: 2100, height: 900 });
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const table = page.getByTestId("registre");
@@ -1281,7 +1282,7 @@ test("une écriture coupée par la pagination montre son total entier sur chaque
   // 27 lines written at one instant: one entry, cut after the 25th.
   await createTransactions(username, 27, { amount: 2 });
   await page.goto("/achat-vente");
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
   const total = page.getByTestId("registre").getByTestId("total-ecriture").filter({ visible: true });

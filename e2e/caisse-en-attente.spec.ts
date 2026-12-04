@@ -6,6 +6,7 @@ import {
   loginAs,
   loginAsGerant,
   newEmployeePage,
+  pickMember,
   pickProduct,
   setRole,
   uniqueName,
@@ -14,7 +15,7 @@ import {
 /** Shows only this member's lines in the register. */
 async function onlyLinesOf(page: Page, name: string) {
   await page.goto("/achat-vente");
-  await page.getByLabel("Employé").selectOption({ label: name });
+  await pickMember(page.locator("main"), name);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/employe=\d+/);
 }
@@ -107,7 +108,7 @@ test("un gérant dit que les septims d'un achat d'employé sont pris dans la cai
   await loginAsGerant(page);
   await page.goto("/achat-vente");
   await page.getByLabel("Opération").selectOption("Pas encore en caisse");
-  await page.getByLabel("Employé").selectOption({ label: username });
+  await pickMember(page.locator("main"), username);
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/type=attente/);
   const row = page.getByTestId("registre").getByRole("row").filter({ hasText: product });

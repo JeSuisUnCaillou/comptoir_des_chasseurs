@@ -52,6 +52,13 @@ Un texte de l'interface est court : une ligne, l'action nommée par son verbe
 sans phrase qui explique. L'app tutoie ou reste impersonnelle. Il a raccourci
 lui-même deux textes en un jour (« trop claudotique », #345, #362).
 
+Une liste de choix longue se cherche en tapant, dans un formulaire comme
+dans un filtre, avec `Combobox` (`docs/architecture.md`, « Un choix dans une
+liste longue ») : il l'a redemandé cinq fois, la dernière agacé (« Il faut
+que tu arrêtes de faire cet oubli », 2026-12-03, filtre « Points montrés »).
+Avant de pousser un écran, cherche les `<select>` et les listes de cases que
+ton changement ajoute ou allonge.
+
 ## Suivre le travail dans les issues
 
 Avant de commencer un travail, trouve son issue ou ouvres-en une qui dit quoi

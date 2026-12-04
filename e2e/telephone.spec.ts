@@ -385,9 +385,9 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
 
   // The gérant's own activity page, where that sale is listed too.
   const activity = (await page.getByTestId("member-name").getAttribute("href"))!;
-  // The page editing a parchment with a long title, and a long text on the boards.
+  // The page editing a parchment with a long title, and a text long enough to be rolled up on the boards.
   const parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
-  await createAnnouncements(GERANT.username, 1, parchment, LONG_TEXT);
+  await createAnnouncements(GERANT.username, 1, parchment, `${LONG_TEXT}\n${LONG_TEXT}`);
   // The Grand livre shows the whole board; the Annonces page could have it past its first page.
   await page.goto(COMPTOIR);
   const edit = (await page.getByRole("link", { name: `Modifier « ${parchment} 1 »` }).getAttribute("href"))!;
@@ -509,6 +509,16 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
       await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
       await check(`${path} à ${width} px`);
     }
+  }
+
+  // The long parchment unrolled, on the Grand livre's board, at every width.
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(COMPTOIR);
+    await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+    await page.getByRole("button", { name: `Dérouler « ${parchment} 1 »` }).click();
+    await expect(page.getByRole("button", { name: `Enrouler « ${parchment} 1 »` })).toBeVisible();
+    await check(`parchemin déroulé à ${width} px`);
   }
 
   // A sale being written, with two lines, its stock warning and its total, at every width.

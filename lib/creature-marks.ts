@@ -121,3 +121,8 @@ export function drawnMarkOf(emoji: string): DrawnMark | undefined {
   const code = emoji.trim().toLowerCase();
   return DRAWN_MARKS.find((m) => drawnMarkCode(m) === code);
 }
+
+/** A creature as text, in a field: its emoji before its name, or its name alone when its mark is drawn. */
+export function creatureText(creature: { emoji: string; name: string }) {
+  return drawnMarkOf(creature.emoji) ? creature.name : `${creature.emoji} ${creature.name}`;
+}

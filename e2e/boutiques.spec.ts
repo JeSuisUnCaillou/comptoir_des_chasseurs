@@ -80,11 +80,15 @@ test("le comptoir ne montre rien d'une autre boutique", async ({ page }) => {
   await expect(page.getByTestId(`stock-${product}`)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Inventaire", level: 1 })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(product);
-  await expect(page.getByLabel("Employé")).not.toContainText(other.member);
+  await page.getByRole("combobox", { name: "Employé" }).click();
+  await expect(page.getByRole("listbox", { name: "Membres" }).getByRole("option", { name: "Tous", exact: true })).toBeVisible();
+  await expect(page.getByRole("listbox", { name: "Membres" }).getByRole("option", { name: other.member })).toHaveCount(0);
 
   await page.goto("/achat-vente");
   await expect(page.getByText(other.counterparty)).toHaveCount(0);
-  await expect(page.getByLabel("Employé")).not.toContainText(other.member);
+  await page.getByRole("combobox", { name: "Employé" }).click();
+  await expect(page.getByRole("listbox", { name: "Membres" }).getByRole("option", { name: "Tous", exact: true })).toBeVisible();
+  await expect(page.getByRole("listbox", { name: "Membres" }).getByRole("option", { name: other.member })).toHaveCount(0);
 
   await page.goto("/annonces");
   await expect(page.getByText(other.announcement)).toHaveCount(0);
