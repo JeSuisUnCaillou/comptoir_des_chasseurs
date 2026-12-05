@@ -1790,6 +1790,58 @@ tr.fresh td {
   outline-offset: 2px;
 }
 
+/* Cash movement: type the movement, or count the coffer. */
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+.mode-switch label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--muted);
+  text-align: center;
+  cursor: pointer;
+}
+
+.mode-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.mode-switch label.checked {
+  border-color: var(--gold);
+  background: rgba(201, 169, 106, 0.14);
+  color: var(--gold-strong);
+}
+
+.mode-switch label:focus-within {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.count-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gold-strong);
+  font-family: var(--serif);
+  font-size: 18px;
+  margin: 0 0 18px;
+}
+
 /* Suppliers */
 .supplier-grid {
   display: grid;

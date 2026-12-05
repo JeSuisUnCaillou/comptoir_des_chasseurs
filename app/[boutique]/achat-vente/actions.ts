@@ -13,6 +13,7 @@ import {
   editAmounts,
   markStockDeposited,
   recordCashLine,
+  recordCountedCash,
   recordLines,
   restoreLines,
   settleAllOf,
@@ -102,6 +103,19 @@ export async function recordCashMovement(
   const counterparty = optionalText(formData, "counterparty", 100);
   const notes = optionalText(formData, "notes", 500);
   const tillPending = checked(formData, "tillPending");
+
+  // Counted in the coffer: the service turns the count into the movement.
+  if (formData.get("mode") === "comptage") {
+    const counted = Number(formData.get("counted"));
+    if (formData.get("counted") === "" || !Number.isInteger(counted) || counted < 0) {
+      return { ok: false, message: "Indique les septims comptés dans le coffre." };
+    }
+    if (!label) return { ok: false, message: "Précise la raison." };
+    const result = await attempt(() => recordCountedCash(member, { counted, label, counterparty, notes }));
+    if (!result.ok) return result;
+    revalidateShop();
+    redirect(shopPath(member.shop.slug, `/achat-vente?inscrit=${result.value}`));
+  }
 
   if (kind !== "entree" && kind !== "sortie") {
     return { ok: false, message: "Indique si l'argent entre ou sort de la caisse." };

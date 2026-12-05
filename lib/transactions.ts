@@ -17,7 +17,8 @@ import {
   stockHeldByLine,
 } from "@/lib/register";
 import { contactNamed, createContactFromTransaction } from "@/lib/suppliers";
-import { isCashKind, lineMessage, stockDelta } from "@/lib/transaction-kinds";
+import { tillTotals } from "@/lib/register";
+import { gapToCount, isCashKind, lineMessage, stockDelta } from "@/lib/transaction-kinds";
 
 /** Writing the register: sales, buybacks, cash movements, and undoing them. */
 
@@ -152,6 +153,21 @@ export async function recordCashLine(
     .values({ ...values, shopId: member.shopId, productId: null, quantity: 1, memberId: member.id })
     .returning({ id: schema.transactions.id });
   return line.id;
+}
+
+/**
+ * What was counted in the coffer becomes the cash movement that brings the
+ * till to it, from the till as it is now. Counted, the septims are in the
+ * till: never pending. Returns the new line's id.
+ */
+export async function recordCountedCash(
+  member: Actor,
+  values: { counted: number; label: string; counterparty: string | null; notes: string | null },
+) {
+  const { counted, ...rest } = values;
+  const gap = gapToCount((await tillTotals(member.shopId)).balance, counted);
+  if (!gap) throw new UserError("La caisse est juste : rien à inscrire.");
+  return recordCashLine(member, { ...rest, ...gap, tillPending: false });
 }
 
 /**
