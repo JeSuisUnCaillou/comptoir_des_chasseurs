@@ -1,6 +1,6 @@
 /**
  * Marks drawn for the app, for creatures no emoji shows well (a Keizaal troll
- * is no ogre 👹, a spriggan no leaf 🌿). A creature takes one by its code in place of an emoji,
+ * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine). A creature takes one by its code in place of an emoji,
  * written as Discord writes its own emojis (":troll:"). Drawn here, not taken
  * from the game (the repository is public). Pure: usable from client
  * components.
@@ -104,11 +104,51 @@ function spriggan() {
   );
 }
 
+const BRONZE = "#cf8a2c";
+const BRONZE_LIGHT = "#f2bd5a";
+const BRONZE_EDGE = "#3d2510";
+const BRONZE_DARK = "#94591a";
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/** A circle as a path, to cut a hole in a shape (fill-rule evenodd). */
+function circlePath(cx: number, cy: number, r: number) {
+  return `M${round2(cx - r)} ${cy} a${r} ${r} 0 1 0 ${round2(2 * r)} 0 a${r} ${r} 0 1 0 ${round2(-2 * r)} 0 Z`;
+}
+
+/** A gear's outline around (cx, cy): `teeth` tapered teeth between radii `inner` and `outer`. */
+function gearOutline(cx: number, cy: number, teeth: number, inner: number, outer: number) {
+  const step = (Math.PI * 2) / teeth;
+  const corners: [number, number][] = [];
+  for (let i = 0; i < teeth; i++) {
+    const angle = i * step - Math.PI / 2;
+    const base = step / 4;
+    const tip = base * 0.75;
+    corners.push([angle - base, inner], [angle - tip, outer], [angle + tip, outer], [angle + base, inner]);
+  }
+  return "M" + corners.map(([a, r]) => `${round2(cx + r * Math.cos(a))} ${round2(cy + r * Math.sin(a))}`).join(" L") + " Z";
+}
+
+/**
+ * The dwemer machines: two bronze gears meshing, a large one holed in its
+ * middle and a smaller, darker one at its lower right.
+ */
+function dwemerGears() {
+  return (
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">` +
+    `<path d="${gearOutline(9.4, 9.6, 9, 6.4, 8.8)} ${circlePath(9.4, 9.6, 2.2)}" fill="${BRONZE}" fill-rule="evenodd" stroke="${BRONZE_EDGE}" stroke-width="0.9"/>` +
+    `<path d="${circlePath(9.4, 9.6, 4.4)}" fill="none" stroke="${BRONZE_LIGHT}" stroke-width="0.7"/>` +
+    `<path d="${gearOutline(18.2, 18.2, 7, 3.6, 5.4)} ${circlePath(18.2, 18.2, 1.3)}" fill="${BRONZE_DARK}" fill-rule="evenodd" stroke="${BRONZE_EDGE}" stroke-width="0.9"/>` +
+    `</svg>`
+  );
+}
+
 export const DRAWN_MARKS: readonly DrawnMark[] = [
   // The troll of the forests and caves, brown-grey; the frost troll, white.
   { key: "troll", name: "Troll", svg: troll("#8f8270", "#655b4d") },
   { key: "troll-des-glaces", name: "Troll des glaces", svg: troll("#dcd8cf", "#a9a49a") },
   { key: "spriggan", name: "Spriggan", svg: spriggan() },
+  { key: "dwemer", name: "Machines dwemer", svg: dwemerGears() },
 ];
 
 /** How a creature's emoji field names a drawn mark. */
