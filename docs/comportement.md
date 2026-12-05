@@ -578,9 +578,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   `:troll-des-glaces:` (fourrure blanche), un troll debout aux bras longs et à trois yeux,
   `:spriggan:`, une tête de bois effilée aux bois de cerf et aux yeux
   jaune-vert, sur un col de branches, dans un essaim de feuilles lumineuses,
-  et `:dwemer:`, un engrenage de bronze doré à huit dents
+  et `:dwemer:`, deux engrenages de bronze doré qui s'engrènent
   (`lib/creature-marks.ts` ; Caillou, 2026-12-03, aucun emoji ne ressemblait
-  aux trolls ni aux spriggans du jeu ; 2026-12-05, un engrenage aux couleurs
+  aux trolls ni aux spriggans du jeu ; 2026-12-05, des engrenages aux couleurs
   dwemer pour leurs machines). Le dessin s'affiche partout où l'emoji s'afficherait, à
   sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls et le spriggan de la
   liste de départ le portent, et ceux des boutiques déjà ouvertes qui
