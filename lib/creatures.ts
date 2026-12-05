@@ -14,7 +14,8 @@ export type Creature = { id: number; name: string; emoji: string; group: Creatur
 
 /**
  * The list a shop starts with (a new shop, and those open when the list came;
- * migration 0045 added the ice wraith and the atronachs to those).
+ * migration 0045 added the ice wraith and the atronachs to those, 0048 the
+ * dwemer machines).
  */
 export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Cervidés", emoji: "🦌", group: "Animaux" },
@@ -46,6 +47,7 @@ export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Atronach de flammes", emoji: "🔥", group: "Monstres" },
   { name: "Atronach de givre", emoji: "❄️", group: "Monstres" },
   { name: "Atronach de foudre", emoji: "⚡", group: "Monstres" },
+  { name: "Machines dwemer", emoji: ":dwemer:", group: "Monstres" },
   { name: "Draugr", emoji: "🧟", group: "Morts-vivants" },
   { name: "Squelette", emoji: "💀", group: "Morts-vivants" },
 ];
