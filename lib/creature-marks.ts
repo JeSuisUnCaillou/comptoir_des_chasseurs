@@ -1,6 +1,6 @@
 /**
  * Marks drawn for the app, for creatures no emoji shows well (a Keizaal troll
- * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine). A creature takes one by its code in place of an emoji,
+ * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine nor a burnt skeever). A creature takes one by its code in place of an emoji,
  * written as Discord writes its own emojis (":troll:"). Drawn here, not taken
  * from the game (the repository is public). Pure: usable from client
  * components.
@@ -143,12 +143,60 @@ function dwemerGears() {
   );
 }
 
+const CHAR = "#141110";
+const CHAR_EDGE = "#000";
+const EMBER = "#ff6a00";
+const EMBER_LIGHT = "#ffb02e";
+
+/** The skeever in profile, facing left as 🐀 does: its body from the snout, and its tail. */
+const SKEEVER_BODY =
+  "M0.8 15.2 C2.2 13.8 3.8 12.6 5.8 11.8 C8.4 9.6 12.8 8.8 16.4 9.8 C19.6 10.8 21 13.6 20.2 16.2 C19.6 18 17.8 18.6 15.6 18.6 L8 18.6 C5.8 18.6 4.2 17.6 3.2 16.8 C2.2 16.2 1.2 16 0.8 15.2 Z";
+const SKEEVER_TAIL = "M19.6 16 C22.4 16.2 23.6 18.6 22.2 20.6 C21.2 22.2 18.8 22.6 16.8 21.8";
+const EMBER_CRACKS =
+  "M9.6 11.2 L10.6 13 L9.8 14.8 M13 10.2 L13.6 12 L15.4 13 L15 15 M17.8 11.6 L17.2 13.4 L18.8 14.6 M11.6 16 L12.8 17.4 M4 15.4 L5.8 15.8";
+
+/** A flame standing on (x, y), `s` times its size: orange, its heart yellow. */
+function flame(x: number, y: number, s: number) {
+  const at = `transform="translate(${x} ${y}) scale(${s})"`;
+  return (
+    `<path ${at} d="M0 0 C-1.6 -0.4 -2 -2 -1 -3.4 C-0.8 -2.4 -0.2 -2.2 0 -2.6 C-0.2 -3.8 0.4 -5 1.4 -5.6 C1.2 -4.2 2.2 -3.4 2 -1.8 C1.8 -0.6 1.2 0 0 0 Z" fill="#ff7a1a" stroke="#a83200" stroke-width="0.35"/>` +
+    `<path ${at} d="M0.2 -0.4 C-0.6 -0.8 -0.6 -1.8 0 -2.4 C0.2 -1.8 0.6 -1.6 0.8 -2 C1.2 -1.2 1 -0.6 0.2 -0.4 Z" fill="#ffe066"/>`
+  );
+}
+
+/**
+ * The burnt skeever: a rat charred black, seen in profile, cracked with
+ * glowing embers, a red eye, an orange glow around it and two flames on its
+ * back.
+ */
+function burntSkeever() {
+  return (
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">` +
+    `<path d="${SKEEVER_BODY}" fill="none" stroke="${EMBER}" stroke-width="2.6" opacity="0.55"/>` +
+    `<circle cx="7.2" cy="10.8" r="2" fill="none" stroke="${EMBER}" stroke-width="2.4" opacity="0.55"/>` +
+    `<path d="${SKEEVER_TAIL}" fill="none" stroke="${CHAR_EDGE}" stroke-width="1.7"/>` +
+    `<path d="${SKEEVER_TAIL}" fill="none" stroke="#2a2420" stroke-width="0.8"/>` +
+    `<path d="M6.8 18.2 L6.2 20.4 L8 20.4 M14.8 18.2 L14.4 20.4 L16.2 20.4" fill="${CHAR}" stroke="${CHAR_EDGE}" stroke-width="0.7"/>` +
+    `<path d="${SKEEVER_BODY}" fill="${CHAR}" stroke="${CHAR_EDGE}" stroke-width="0.9"/>` +
+    `<circle cx="7.2" cy="10.8" r="1.9" fill="${CHAR}" stroke="${CHAR_EDGE}" stroke-width="0.8"/>` +
+    `<circle cx="7.2" cy="10.9" r="0.95" fill="#3a1a0c"/>` +
+    `<circle cx="0.9" cy="15.2" r="0.6" fill="${CHAR_EDGE}"/>` +
+    `<circle cx="4.6" cy="13.6" r="0.75" fill="#ff4a1a"/>` +
+    `<path d="${EMBER_CRACKS}" fill="none" stroke="${EMBER}" stroke-width="1.1" opacity="0.45"/>` +
+    `<path d="${EMBER_CRACKS}" fill="none" stroke="${EMBER_LIGHT}" stroke-width="0.5"/>` +
+    flame(12.4, 9.6, 0.8) +
+    flame(16.4, 9.8, 0.8) +
+    `</svg>`
+  );
+}
+
 export const DRAWN_MARKS: readonly DrawnMark[] = [
   // The troll of the forests and caves, brown-grey; the frost troll, white.
   { key: "troll", name: "Troll", svg: troll("#8f8270", "#655b4d") },
   { key: "troll-des-glaces", name: "Troll des glaces", svg: troll("#dcd8cf", "#a9a49a") },
   { key: "spriggan", name: "Spriggan", svg: spriggan() },
   { key: "dwemer", name: "Machines dwemer", svg: dwemerGears() },
+  { key: "ragnard-carbonise", name: "Ragnard carbonisé", svg: burntSkeever() },
 ];
 
 /** How a creature's emoji field names a drawn mark. */

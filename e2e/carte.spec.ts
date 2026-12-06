@@ -378,7 +378,7 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   await expect(pin(page, "2 × Spectre de glace")).toBeVisible();
 });
 
-test("les trolls, le spriggan et les machines dwemer ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
+test("les trolls, le spriggan, les machines dwemer et le ragnard carbonisé ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des trolls"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
@@ -405,6 +405,10 @@ test("les trolls, le spriggan et les machines dwemer ont leur dessin, dans la li
   const dwemer = card.getByRole("option", { name: "Machines dwemer", exact: true });
   await expect(dwemer.locator("svg")).toBeVisible();
   await expect(dwemer).not.toContainText(":dwemer:");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("carbon");
+  const burnt = card.getByRole("option", { name: "Ragnard carbonisé", exact: true });
+  await expect(burnt.locator("svg")).toBeVisible();
+  await expect(burnt).not.toContainText(":ragnard-carbonise:");
   await pickCreature(card, "glaces", "Troll des glaces");
   await card.getByLabel("Nombre").fill("2");
   await card.getByLabel("Nombre").press("Enter");
