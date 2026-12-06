@@ -582,8 +582,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   `:spriggan:`, une tête de bois effilée aux bois de cerf et aux yeux
   jaune-vert, sur un col de branches, dans un essaim de feuilles lumineuses,
   `:dwemer:`, deux engrenages de bronze doré qui s'engrènent, et
-  `:ragnard-carbonise:`, un rat calciné de profil, fissuré de braises, deux
-  flammes sur le dos
+  `:ragnard-carbonise:`, le 🐀 de l'appareil passé en noir, bordé de braise,
+  deux petites flammes sur le dos
   (`lib/creature-marks.ts` ; Caillou, 2026-12-03, aucun emoji ne ressemblait
   aux trolls ni aux spriggans du jeu ; 2026-12-05, des engrenages aux couleurs
   dwemer pour leurs machines ; 2026-12-06, le 🐀 brûlé). Le dessin s'affiche partout où l'emoji s'afficherait, à
