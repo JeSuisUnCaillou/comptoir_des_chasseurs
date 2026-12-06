@@ -581,10 +581,12 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   `:troll-des-glaces:` (fourrure blanche), un troll debout aux bras longs et à trois yeux,
   `:spriggan:`, une tête de bois effilée aux bois de cerf et aux yeux
   jaune-vert, sur un col de branches, dans un essaim de feuilles lumineuses,
-  et `:dwemer:`, deux engrenages de bronze doré qui s'engrènent
+  `:dwemer:`, deux engrenages de bronze doré qui s'engrènent, et
+  `:ragnard-carbonise:`, le 🐀 de l'appareil passé en noir, bordé de braise,
+  deux petites flammes sur le dos
   (`lib/creature-marks.ts` ; Caillou, 2026-12-03, aucun emoji ne ressemblait
   aux trolls ni aux spriggans du jeu ; 2026-12-05, des engrenages aux couleurs
-  dwemer pour leurs machines). Le dessin s'affiche partout où l'emoji s'afficherait, à
+  dwemer pour leurs machines ; 2026-12-06, le 🐀 brûlé). Le dessin s'affiche partout où l'emoji s'afficherait, à
   sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls et le spriggan de la
   liste de départ le portent, et ceux des boutiques déjà ouvertes qui
   avaient encore 👹 ou 🌿 l'ont pris. Le panneau
@@ -593,7 +595,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   sans créature, et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
   animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
   glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
-  neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
+  neiges, smilodon des vallées, horqueur, mammouth, ragnard, ragnard
+  carbonisé (ajouté aux boutiques déjà ouvertes le 2026-12-06), vasard, poisson
   carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
   spriggan, riekling, falmer, spectre de glace, atronach de flammes,
   atronach de givre, atronach de foudre ; ajoutés aux boutiques déjà ouvertes

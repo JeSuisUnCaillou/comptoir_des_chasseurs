@@ -1,6 +1,6 @@
 /**
  * Marks drawn for the app, for creatures no emoji shows well (a Keizaal troll
- * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine). A creature takes one by its code in place of an emoji,
+ * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine nor a burnt skeever). A creature takes one by its code in place of an emoji,
  * written as Discord writes its own emojis (":troll:"). Drawn here, not taken
  * from the game (the repository is public). Pure: usable from client
  * components.
@@ -143,12 +143,40 @@ function dwemerGears() {
   );
 }
 
+const EMBER_RIM = "#ff6a00c0";
+
+/** A flame standing on (x, y), `s` times its size: orange, its heart yellow. */
+function flame(x: number, y: number, s: number) {
+  const at = `transform="translate(${x} ${y}) scale(${s})"`;
+  return (
+    `<path ${at} d="M0 0 C-1.6 -0.4 -2 -2 -1 -3.4 C-0.8 -2.4 -0.2 -2.2 0 -2.6 C-0.2 -3.8 0.4 -5 1.4 -5.6 C1.2 -4.2 2.2 -3.4 2 -1.8 C1.8 -0.6 1.2 0 0 0 Z" fill="#ff7a1a" stroke="#a83200" stroke-width="0.35"/>` +
+    `<path ${at} d="M0.2 -0.4 C-0.6 -0.8 -0.6 -1.8 0 -2.4 C0.2 -1.8 0.6 -1.6 0.8 -2 C1.2 -1.2 1 -0.6 0.2 -0.4 Z" fill="#ffe066"/>`
+  );
+}
+
+/**
+ * The burnt skeever: the device's own 🐀, turned black with a rim of embers
+ * (CSS filters, so no id to clash when the mark shows several times), two
+ * small flames on its back.
+ */
+function burntSkeever() {
+  const rim = ["0.35px 0", "-0.35px 0", "0 0.35px", "0 -0.35px"].map((at) => `drop-shadow(${at} 0 ${EMBER_RIM})`).join(" ");
+  return (
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">` +
+    `<text x="12" y="19.5" font-size="18" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif" style="filter: brightness(0.15) ${rim}">🐀</text>` +
+    flame(10.6, 9, 0.55) +
+    flame(14.4, 8.8, 0.55) +
+    `</svg>`
+  );
+}
+
 export const DRAWN_MARKS: readonly DrawnMark[] = [
   // The troll of the forests and caves, brown-grey; the frost troll, white.
   { key: "troll", name: "Troll", svg: troll("#8f8270", "#655b4d") },
   { key: "troll-des-glaces", name: "Troll des glaces", svg: troll("#dcd8cf", "#a9a49a") },
   { key: "spriggan", name: "Spriggan", svg: spriggan() },
   { key: "dwemer", name: "Machines dwemer", svg: dwemerGears() },
+  { key: "ragnard-carbonise", name: "Ragnard carbonisé", svg: burntSkeever() },
 ];
 
 /** How a creature's emoji field names a drawn mark. */
