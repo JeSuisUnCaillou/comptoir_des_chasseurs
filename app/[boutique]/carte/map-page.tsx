@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreatureManager } from "@/components/creature-manager";
@@ -42,6 +43,14 @@ export async function MapPage({ chosen }: { chosen?: string }) {
           image={{ src: mapImageSrc(member.shop.slug, map), width: map.width, height: map.height }}
           points={points}
           creatures={creatures}
+          action={
+            // Back from a hunt, its spoils go into the stock straight from the map.
+            <Link className="btn btn-small map-stock" href={at("/inventaire/mouvement")} title="Mouvement de stock" aria-label="Mouvement de stock">
+              <ArrowLeftRight size={14} />
+              <span className="label-full">Mouvement de stock</span>
+              <span className="label-short">Stock</span>
+            </Link>
+          }
           heading={
             <>
               <h1 className="map-title">Carte</h1>

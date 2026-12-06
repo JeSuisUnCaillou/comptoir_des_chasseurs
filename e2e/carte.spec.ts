@@ -122,6 +122,30 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
   expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
 });
 
+test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la carte", async ({ browser }) => {
+  const { page } = await newEmployeePage(browser, "pisteur");
+  await page.goto(`${COMPTOIR}/carte`);
+  await expectMapDrawn(page, 3150);
+  const bar = page.getByRole("region", { name: "La carte" });
+  const stock = bar.getByRole("link", { name: "Mouvement de stock" });
+  // Between the help and the filter, on a computer and on a phone.
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const help = (await bar.getByText("Un lieu manque ou te semble faux ? Corrige-le.").boundingBox())!;
+    const link = (await stock.boundingBox())!;
+    const filter = (await bar.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
+    expect(link.width).toBeLessThan(220);
+    // After the help on its line or below it, and before the filter on its line or above it.
+    expect(link.x > help.x + help.width || link.y >= help.y + help.height).toBe(true);
+    expect(filter.x > link.x + link.width || filter.y >= link.y + link.height).toBe(true);
+    // « Stock » alone where the bar is short of room, as in the app's header; in full on a phone, on its own line.
+    await expect(stock).toHaveText(width === 1280 ? "Stock" : "Mouvement de stock", { useInnerText: true });
+  }
+  await stock.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Inscrire un mouvement de stock" })).toBeVisible();
+});
+
 test("une boutique ajoute une carte, la renomme, change son image et la supprime", async ({ page }) => {
   const shop = await openShop(page, uniqueName("Cartes de Solitude"));
   await page.goto(`${shop}/carte`);

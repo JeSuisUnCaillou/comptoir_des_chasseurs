@@ -37,6 +37,7 @@ export function ShopMap({
   points,
   creatures,
   heading,
+  action,
 }: {
   mapId: number;
   image: MapImage;
@@ -44,6 +45,8 @@ export function ShopMap({
   creatures: Creature[];
   /** The page's title and its maps' tabs, at the start of the bar above the map. */
   heading?: ReactNode;
+  /** A link out of the map, between the help and the filter (« Mouvement de stock »). */
+  action?: ReactNode;
 }) {
   // The kinds of point the filter shows (creatures, places), or none for all of them.
   const [chosenFilter, setFilter] = useState<string[]>([]);
@@ -210,6 +213,7 @@ export function ShopMap({
         <p className="small muted map-help">
           {unlocked ? "Clique pour ajouter ou modifier un point." : "Un lieu manque ou te semble faux ? Corrige-le."}
         </p>
+        {action}
         <MapFilter options={filterOptions} total={points.length} chosen={filter} onChange={setFilter} />
       </div>
       <div className="map-stage">

@@ -3607,6 +3607,25 @@ button.count-read[aria-expanded="true"] .count-chevron {
   min-width: 140px;
 }
 
+.map-stock {
+  width: auto;
+}
+
+/* « Stock » alone, as in the app's header, where the bar is short of room; in full on a wide screen, and on a phone where it has a line of its own. */
+.map-stock .label-short {
+  display: none;
+}
+
+@media (min-width: 600px) and (max-width: 1699px) {
+  .map-stock .label-full {
+    display: none;
+  }
+
+  .map-stock .label-short {
+    display: inline;
+  }
+}
+
 .map-filter {
   position: relative;
   min-width: min(240px, 100%);

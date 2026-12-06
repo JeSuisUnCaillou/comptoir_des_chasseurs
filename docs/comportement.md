@@ -502,7 +502,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ni en-tête (nom de la boutique, quatre boutons, membre), ni notification
   « À régler », ni pied de page.
   En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
-  « Modifier la carte », la ligne d'aide et « Points montrés » au bout. La
+  « Modifier la carte », la ligne d'aide, un petit bouton « Mouvement de
+  stock » (le même que celui de l'en-tête, pour poser sa récolte au retour de
+  chasse ; « Stock » quand la barre manque de place) et « Points montrés » au
+  bout. La
   carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
   elle s'ouvre en remplissant son cadre (un peu de l'image coupée au bord),
   ou entière quand le cadre est trop loin de sa forme (téléphone en hauteur).
