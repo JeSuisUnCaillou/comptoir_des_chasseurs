@@ -157,15 +157,15 @@ function flame(x: number, y: number, s: number) {
 /**
  * The burnt skeever: the device's own 🐀, turned black with a rim of embers
  * (CSS filters, so no id to clash when the mark shows several times), two
- * small flames on its back.
+ * small flames rising from its back, as if it were burning.
  */
 function burntSkeever() {
   const rim = ["0.35px 0", "-0.35px 0", "0 0.35px", "0 -0.35px"].map((at) => `drop-shadow(${at} 0 ${EMBER_RIM})`).join(" ");
   return (
     `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">` +
     `<text x="12" y="19.5" font-size="18" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif" style="filter: brightness(0.15) ${rim}">🐀</text>` +
-    flame(10.6, 9, 0.55) +
-    flame(14.4, 8.8, 0.55) +
+    flame(12, 10.6, 0.65) +
+    flame(15.8, 11.2, 0.65) +
     `</svg>`
   );
 }
