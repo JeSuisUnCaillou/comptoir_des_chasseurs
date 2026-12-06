@@ -3611,7 +3611,7 @@ button.count-read[aria-expanded="true"] .count-chevron {
   width: auto;
 }
 
-/* « Stock » alone, as in the app's header, where the bar is short of room; in full on a wide screen, and on a phone where it has a line of its own. */
+/* Its labels (components/header-actions.tsx): « Stock » alone where the bar is short of room; in full on a wide screen, and on a phone where it has a line of its own. */
 .map-stock .label-short {
   display: none;
 }
