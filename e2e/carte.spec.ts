@@ -82,14 +82,14 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     // No header on this page: neither its four actions nor the member's name.
     await expect(page.getByRole("navigation", { name: "Inscrire au registre" })).toBeHidden();
     await expect(page.getByTestId("member-name")).toBeHidden();
-    // The maps' tabs beside « Modifier la carte », on the title's line.
+    // The maps' tabs beside « Mouvement de stock », on the title's line.
     const title = (await page.getByRole("heading", { name: "Carte", level: 1 }).boundingBox())!;
     const tab = (await page.getByRole("navigation", { name: "Cartes de la boutique" }).getByRole("link", { name: "Bruma" }).boundingBox())!;
-    const unlockButton = (await page.getByRole("button", { name: "Modifier la carte" }).boundingBox())!;
+    const stockButton = (await page.getByRole("region", { name: "La carte" }).getByRole("link", { name: "Mouvement de stock" }).boundingBox())!;
     const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
-    expect(Math.abs(middle(tab) - middle(unlockButton))).toBeLessThan(4);
-    expect(Math.abs(middle(title) - middle(unlockButton))).toBeLessThan(8);
-    expect(unlockButton.x).toBeGreaterThan(tab.x + tab.width);
+    expect(Math.abs(middle(tab) - middle(stockButton))).toBeLessThan(4);
+    expect(Math.abs(middle(title) - middle(stockButton))).toBeLessThan(8);
+    expect(stockButton.x).toBeGreaterThan(tab.x + tab.width);
     // The map touches the menu, the right edge (its scrollbar) and the bottom of the window, right under that bar.
     const screen = await page.evaluate(() => ({ width: document.body.getBoundingClientRect().right, height: window.innerHeight }));
     const menu = (await page.locator(".sidebar").boundingBox())!;
@@ -98,7 +98,7 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     expect(Math.round(map.x + map.width)).toBe(screen.width);
     expect(Math.round(map.y + map.height)).toBe(screen.height);
     const filter = (await page.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
-    expect(map.y).toBeLessThan(Math.max(unlockButton.y + unlockButton.height, filter.y + filter.height) + 20);
+    expect(map.y).toBeLessThan(Math.max(stockButton.y + stockButton.height, filter.y + filter.height) + 20);
     // It opens filling its frame, the frame's shape being close to the image's.
     const image = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
     expect(image.x).toBeLessThanOrEqual(map.x + 1);
@@ -122,25 +122,36 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
   expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
 });
 
-test("en rentrant de chasse, un membre inscrit sa récolte depuis un bouton par-dessus la carte", async ({ browser }) => {
+test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la carte ; « Modifier la carte » est par-dessus la carte", async ({ browser }) => {
   const { page } = await newEmployeePage(browser, "pisteur");
   await page.goto(`${COMPTOIR}/carte`);
   await expectMapDrawn(page, 3150);
-  const stock = page.getByRole("region", { name: "La carte" }).getByRole("link", { name: "Mouvement de stock" });
-  // Over the map, at its top right, with its whole name, on a computer and on a phone; the bar above keeps one line on a computer.
+  const bar = page.getByRole("region", { name: "La carte" });
+  const stock = bar.getByRole("link", { name: "Mouvement de stock" });
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const map = (await page.getByTestId("carte").boundingBox())!;
     const link = (await stock.boundingBox())!;
+    const help = (await bar.getByText("Un lieu manque ou te semble faux ? Corrige-le.").boundingBox())!;
+    // « Mouvement de stock » in the bar, with its whole name, before the help.
     await expect(stock).toHaveText("Mouvement de stock", { useInnerText: true });
-    expect(link.y).toBeGreaterThan(map.y);
-    expect(link.y + link.height).toBeLessThan(map.y + 60);
-    expect(link.x + link.width).toBeLessThan(map.x + map.width);
-    expect(link.x + link.width).toBeGreaterThan(map.x + map.width - 30);
+    expect(link.y + link.height).toBeLessThanOrEqual(map.y);
+    expect(link.x + link.width < help.x || link.y + link.height <= help.y).toBe(true);
+    // « Modifier la carte » over the map, at its top right.
+    for (const name of ["Modifier la carte", "Verrouiller la carte"]) {
+      const button = page.getByRole("button", { name });
+      if (name === "Verrouiller la carte") await page.getByRole("button", { name: "Modifier la carte" }).click();
+      const box = (await button.boundingBox())!;
+      expect(box.y).toBeGreaterThan(map.y);
+      expect(box.y + box.height).toBeLessThan(map.y + 70);
+      expect(box.x + box.width).toBeLessThan(map.x + map.width);
+      expect(box.x + box.width).toBeGreaterThan(map.x + map.width - 30);
+    }
+    await page.getByRole("button", { name: "Verrouiller la carte" }).click();
     if (width === 1280) {
-      const unlock = (await page.getByRole("button", { name: "Modifier la carte" }).boundingBox())!;
-      const filter = (await page.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
-      expect(Math.abs(filter.y + filter.height / 2 - (unlock.y + unlock.height / 2))).toBeLessThan(4);
+      // The bar keeps one line.
+      const filter = (await bar.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
+      expect(Math.abs(filter.y + filter.height / 2 - (link.y + link.height / 2))).toBeLessThan(4);
     }
   }
   await stock.click();

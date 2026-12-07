@@ -45,7 +45,7 @@ export function ShopMap({
   creatures: Creature[];
   /** The page's title and its maps' tabs, at the start of the bar above the map. */
   heading?: ReactNode;
-  /** A link out of the map, over it at its top right (« Mouvement de stock »). */
+  /** A link out of the map, in the bar after the maps' tabs (« Mouvement de stock »). */
   action?: ReactNode;
 }) {
   // The kinds of point the filter shows (creatures, places), or none for all of them.
@@ -195,6 +195,20 @@ export function ShopMap({
     <section className="panel map-panel" aria-label="La carte">
       <div className="map-head">
         {heading}
+        {action}
+        <p className="small muted map-help">
+          {unlocked ? "Clique pour ajouter ou modifier un point." : "Un lieu manque ou te semble faux ? Corrige-le."}
+        </p>
+        <MapFilter options={filterOptions} total={points.length} chosen={filter} onChange={setFilter} />
+      </div>
+      <div className="map-stage">
+        <div
+          ref={frame}
+          className="map-frame"
+          data-testid="carte"
+          // The image's proportions, which the frame keeps on a phone (globals.css).
+          style={{ "--map-ratio": `${image.width} / ${image.height}` } as CSSProperties}
+        />
         <button
           className={unlocked ? "btn map-lock" : "btn btn-primary map-lock"}
           type="button"
@@ -210,20 +224,6 @@ export function ShopMap({
             </>
           )}
         </button>
-        <p className="small muted map-help">
-          {unlocked ? "Clique pour ajouter ou modifier un point." : "Un lieu manque ou te semble faux ? Corrige-le."}
-        </p>
-        <MapFilter options={filterOptions} total={points.length} chosen={filter} onChange={setFilter} />
-      </div>
-      <div className="map-stage">
-        <div
-          ref={frame}
-          className="map-frame"
-          data-testid="carte"
-          // The image's proportions, which the frame keeps on a phone (globals.css).
-          style={{ "--map-ratio": `${image.width} / ${image.height}` } as CSSProperties}
-        />
-        {action}
         {editor?.kind === "new" && (
           <NewPointCard
             mapId={mapId}

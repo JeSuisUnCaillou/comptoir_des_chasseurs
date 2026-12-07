@@ -502,10 +502,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ni en-tête (nom de la boutique, quatre boutons, membre), ni notification
   « À régler », ni pied de page.
   En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
-  « Modifier la carte », la ligne d'aide et « Points montrés » au bout.
-  Par-dessus la carte, en haut à droite, le bouton « Mouvement de stock » (le
-  même que celui de l'en-tête, pour poser sa récolte au retour de chasse ;
-  pas dans la barre, qui passerait sur deux lignes, Caillou, 2026-12-07). La
+  « Mouvement de stock » (le même que celui de l'en-tête, pour poser sa
+  récolte au retour de chasse), la ligne d'aide et « Points montrés » au bout.
+  La barre tient sur une ligne : « Modifier la carte » est par-dessus la
+  carte, en haut à droite (Caillou, 2026-12-07). La
   carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
   elle s'ouvre en remplissant son cadre (un peu de l'image coupée au bord),
   ou entière quand le cadre est trop loin de sa forme (téléphone en hauteur).
@@ -530,9 +530,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ses points après confirmation. On revient alors à la première carte.
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
-  erreurs ») : on ne peut que la zoomer et la faire glisser. Dans la barre,
-  à côté des onglets, le gros bouton doré « Modifier la carte », puis une
-  ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
+  erreurs ») : on ne peut que la zoomer et la faire glisser. Par-dessus la
+  carte, en haut à droite, le gros bouton doré « Modifier la carte » ; dans la
+  barre, une ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
   ou modifier un point. » (Caillou, 2026-12-03). Un clic sur un
   point montre son nom ; un clic ailleurs montre un instant, à côté du
   curseur, un lien « Déverrouiller la carte » (Caillou, 2026-12-02) qui,
