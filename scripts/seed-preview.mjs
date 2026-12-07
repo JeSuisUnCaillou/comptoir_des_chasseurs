@@ -53,7 +53,6 @@ const STOCK = {
   "Kit débutant": 5,
 };
 
-
 // The comptoir's privileged groups and their price for a leather (the usual one is 4).
 const PRIVILEGED = [
   ["Citoyens d'Estemarche", 5],
