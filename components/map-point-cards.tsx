@@ -253,7 +253,7 @@ function PointFields({
 }) {
   const known = placeOf(place);
   // A new point with no creature to take has nothing picked: the field says what to pick,
-  // where a point saved without one shows « Sans créature ».
+  // where a point saved without one shows « Autre ».
   const [subject, setSubject] = useState<string | null>(
     known ? placeValue(known) : creature || (focusSubject ? null : ""),
   );

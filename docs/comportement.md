@@ -552,7 +552,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
     celle du filtre quand une seule créature y est cochée, sinon celle du
     dernier point ajouté ; sans elles, le champ est vide et dit
-    « Sélectionner une créature » (« Sans créature » reste dans
+    « Sélectionner une créature » (« Autre » reste dans
     sa liste ; Caillou, 2026-12-01). Le curseur est dans « Créature ou lieu », ce
     qu'on choisit en premier (Caillou, 2026-12-01) : la créature se choisit
     en tapant une partie de son nom, comme une marchandise, puis le curseur
@@ -565,7 +565,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
   - au survol, un point montre son nom (celui d'un lieu reste affiché).
-- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature)
+- Chaque point porte sur la carte l'emoji de sa créature (📍 pour « Autre »,
+  le choix d'un point dont la créature n'est pas dans la liste ; il
+  s'appelait « Sans créature », Caillou, 2026-12-07)
   et leur nombre en pastille, ou le symbole de son lieu.
 - **Un point peut être un lieu** (Caillou, 2026-11-29) : il se choisit dans
   le même champ « Créature ou lieu » que les créatures, sous « Lieux » après
@@ -596,7 +598,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   avaient encore 👹 ou 🌿 l'ont pris. Le panneau
   **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
   groupe de chacune, ou en retire une après confirmation : ses points restent,
-  sans créature, et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
+  en « Autre », et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
   animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
   glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
   neiges, smilodon des vallées, horqueur, mammouth, ragnard, ragnard
