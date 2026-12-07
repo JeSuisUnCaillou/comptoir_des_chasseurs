@@ -122,24 +122,26 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
   expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
 });
 
-test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la carte", async ({ browser }) => {
+test("en rentrant de chasse, un membre inscrit sa récolte depuis un bouton par-dessus la carte", async ({ browser }) => {
   const { page } = await newEmployeePage(browser, "pisteur");
   await page.goto(`${COMPTOIR}/carte`);
   await expectMapDrawn(page, 3150);
-  const bar = page.getByRole("region", { name: "La carte" });
-  const stock = bar.getByRole("link", { name: "Mouvement de stock" });
-  // Between the help and the filter, on a computer and on a phone.
+  const stock = page.getByRole("region", { name: "La carte" }).getByRole("link", { name: "Mouvement de stock" });
+  // Over the map, at its top right, with its whole name, on a computer and on a phone; the bar above keeps one line on a computer.
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    const help = (await bar.getByText("Un lieu manque ou te semble faux ? Corrige-le.").boundingBox())!;
+    const map = (await page.getByTestId("carte").boundingBox())!;
     const link = (await stock.boundingBox())!;
-    const filter = (await bar.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
-    expect(link.width).toBeLessThan(220);
-    // After the help on its line or below it, and before the filter on its line or above it.
-    expect(link.x > help.x + help.width || link.y >= help.y + help.height).toBe(true);
-    expect(filter.x > link.x + link.width || filter.y >= link.y + link.height).toBe(true);
-    // « Stock » alone where the bar is short of room, as in the app's header; in full on a phone, on its own line.
-    await expect(stock).toHaveText(width === 1280 ? "Stock" : "Mouvement de stock", { useInnerText: true });
+    await expect(stock).toHaveText("Mouvement de stock", { useInnerText: true });
+    expect(link.y).toBeGreaterThan(map.y);
+    expect(link.y + link.height).toBeLessThan(map.y + 60);
+    expect(link.x + link.width).toBeLessThan(map.x + map.width);
+    expect(link.x + link.width).toBeGreaterThan(map.x + map.width - 30);
+    if (width === 1280) {
+      const unlock = (await page.getByRole("button", { name: "Modifier la carte" }).boundingBox())!;
+      const filter = (await page.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
+      expect(Math.abs(filter.y + filter.height / 2 - (unlock.y + unlock.height / 2))).toBeLessThan(4);
+    }
   }
   await stock.click();
   await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
