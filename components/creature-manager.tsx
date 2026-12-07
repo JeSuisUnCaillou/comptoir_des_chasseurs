@@ -86,8 +86,8 @@ function CreatureRow({ creature }: { creature: ListedCreature }) {
                 creature.points === 0
                   ? ""
                   : creature.points === 1
-                    ? " Son point reste, sans créature."
-                    : ` Ses ${creature.points} points restent, sans créature.`;
+                    ? " Son point passe en « Autre »."
+                    : ` Ses ${creature.points} points passent en « Autre ».`;
               if (!window.confirm(`Retirer « ${creature.name} » de la liste ?${points}`)) return;
               const formData = new FormData();
               formData.set("id", String(creature.id));

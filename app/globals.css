@@ -3493,9 +3493,23 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 10px 20px;
 }
 
-/* The button that unlocks the map, beside the maps' tabs: as wide as its words. */
+/* The button that unlocks the map, over it at its top right, under the point's card and the notices. */
 .map-lock {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 900;
   width: auto;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+
+/* Unlocked, it is not gold: a dark ground keeps it readable over the image. */
+.map-lock:not(.btn-primary) {
+  background: rgb(31 39 35 / 0.97);
+}
+
+.map-lock:not(.btn-primary):hover {
+  background: rgb(46 54 49 / 0.97);
 }
 
 /* Between the button and the filter: on two lines rather than pushing the filter to a line of its own. */
@@ -3503,6 +3517,16 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin: 0;
   flex: 1 1 0;
   min-width: 140px;
+}
+
+/* « Mouvement de stock », beside the maps' tabs: as wide as its words. */
+.map-stock {
+  width: auto;
+}
+
+/* The bar has room for its whole name (components/header-actions.tsx). */
+.map-stock .label-short {
+  display: none;
 }
 
 .map-filter {

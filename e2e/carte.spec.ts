@@ -82,14 +82,14 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     // No header on this page: neither its four actions nor the member's name.
     await expect(page.getByRole("navigation", { name: "Inscrire au registre" })).toBeHidden();
     await expect(page.getByTestId("member-name")).toBeHidden();
-    // The maps' tabs beside « Modifier la carte », on the title's line.
+    // The maps' tabs beside « Mouvement de stock », on the title's line.
     const title = (await page.getByRole("heading", { name: "Carte", level: 1 }).boundingBox())!;
     const tab = (await page.getByRole("navigation", { name: "Cartes de la boutique" }).getByRole("link", { name: "Bruma" }).boundingBox())!;
-    const unlockButton = (await page.getByRole("button", { name: "Modifier la carte" }).boundingBox())!;
+    const stockButton = (await page.getByRole("region", { name: "La carte" }).getByRole("link", { name: "Mouvement de stock" }).boundingBox())!;
     const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
-    expect(Math.abs(middle(tab) - middle(unlockButton))).toBeLessThan(4);
-    expect(Math.abs(middle(title) - middle(unlockButton))).toBeLessThan(8);
-    expect(unlockButton.x).toBeGreaterThan(tab.x + tab.width);
+    expect(Math.abs(middle(tab) - middle(stockButton))).toBeLessThan(4);
+    expect(Math.abs(middle(title) - middle(stockButton))).toBeLessThan(8);
+    expect(stockButton.x).toBeGreaterThan(tab.x + tab.width);
     // The map touches the menu, the right edge (its scrollbar) and the bottom of the window, right under that bar.
     const screen = await page.evaluate(() => ({ width: document.body.getBoundingClientRect().right, height: window.innerHeight }));
     const menu = (await page.locator(".sidebar").boundingBox())!;
@@ -98,7 +98,7 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     expect(Math.round(map.x + map.width)).toBe(screen.width);
     expect(Math.round(map.y + map.height)).toBe(screen.height);
     const filter = (await page.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
-    expect(map.y).toBeLessThan(Math.max(unlockButton.y + unlockButton.height, filter.y + filter.height) + 20);
+    expect(map.y).toBeLessThan(Math.max(stockButton.y + stockButton.height, filter.y + filter.height) + 20);
     // It opens filling its frame, the frame's shape being close to the image's.
     const image = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
     expect(image.x).toBeLessThanOrEqual(map.x + 1);
@@ -120,6 +120,45 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
   const whole = (await page.getByTestId("carte").getByRole("img", { name: "Carte" }).boundingBox())!;
   expect(whole.x).toBeGreaterThanOrEqual(frame.x - 1);
   expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
+});
+
+test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la carte ; « Modifier la carte » est par-dessus la carte", async ({ browser }) => {
+  const { page } = await newEmployeePage(browser, "pisteur");
+  await page.goto(`${COMPTOIR}/carte`);
+  await expectMapDrawn(page, 3150);
+  const bar = page.getByRole("region", { name: "La carte" });
+  const stock = bar.getByRole("link", { name: "Mouvement de stock" });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const map = (await page.getByTestId("carte").boundingBox())!;
+    const link = (await stock.boundingBox())!;
+    const help = (await bar.getByText("Un lieu manque ou te semble faux ? Corrige-le.").boundingBox())!;
+    // « Mouvement de stock » in the bar, with its whole name, before the help.
+    await expect(stock).toHaveText("Mouvement de stock", { useInnerText: true });
+    expect(link.y + link.height).toBeLessThanOrEqual(map.y);
+    expect(link.x + link.width < help.x || link.y + link.height <= help.y).toBe(true);
+    // « Modifier la carte » over the map, at its top right.
+    for (const name of ["Modifier la carte", "Verrouiller la carte"]) {
+      const button = page.getByRole("button", { name });
+      if (name === "Verrouiller la carte") await page.getByRole("button", { name: "Modifier la carte" }).click();
+      const box = (await button.boundingBox())!;
+      expect(box.y).toBeGreaterThan(map.y);
+      expect(box.y + box.height).toBeLessThan(map.y + 50);
+      // Small, as « Mouvement de stock ».
+      expect(box.height).toBeLessThanOrEqual(link.height + 1);
+      expect(box.x + box.width).toBeLessThan(map.x + map.width);
+      expect(box.x + box.width).toBeGreaterThan(map.x + map.width - 30);
+    }
+    await page.getByRole("button", { name: "Verrouiller la carte" }).click();
+    if (width === 1280) {
+      // The bar keeps one line.
+      const filter = (await bar.getByRole("combobox", { name: "Points montrés" }).boundingBox())!;
+      expect(Math.abs(filter.y + filter.height / 2 - (link.y + link.height / 2))).toBeLessThan(4);
+    }
+  }
+  await stock.click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Inscrire un mouvement de stock" })).toBeVisible();
 });
 
 test("une boutique ajoute une carte, la renomme, change son image et la supprime", async ({ page }) => {
@@ -378,7 +417,7 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   await expect(pin(page, "2 × Spectre de glace")).toBeVisible();
 });
 
-test("les trolls, le spriggan et les machines dwemer ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
+test("les trolls, le spriggan, les machines dwemer et le ragnard carbonisé ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des trolls"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
@@ -405,6 +444,10 @@ test("les trolls, le spriggan et les machines dwemer ont leur dessin, dans la li
   const dwemer = card.getByRole("option", { name: "Machines dwemer", exact: true });
   await expect(dwemer.locator("svg")).toBeVisible();
   await expect(dwemer).not.toContainText(":dwemer:");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("carbon");
+  const burnt = card.getByRole("option", { name: "Ragnard carbonisé", exact: true });
+  await expect(burnt.locator("svg")).toBeVisible();
+  await expect(burnt).not.toContainText(":ragnard-carbonise:");
   await pickCreature(card, "glaces", "Troll des glaces");
   await card.getByLabel("Nombre").fill("2");
   await card.getByLabel("Nombre").press("Enter");
@@ -453,7 +496,7 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   // A new point starts on its creature, the first thing picked; with none, nothing is counted.
   await clickMap(page, 0.3, 0.4);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
-  // Nothing picked yet: the field says what to pick, « Sans créature » is only in its list.
+  // Nothing picked yet: the field says what to pick, « Autre » is only in its list.
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("");
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveAttribute(
@@ -500,7 +543,7 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   // Back to no creature: the count goes, and a name is needed.
   await pin(page, "5 × Mammouth").click();
   const counted = page.getByRole("dialog", { name: "5 × Mammouth" });
-  await pickCreature(counted, "sans", "📍 Sans créature");
+  await pickCreature(counted, "autre", "📍 Autre");
   await expect(counted.getByLabel("Nombre")).toHaveCount(0);
   const camp = uniqueName("Campement");
   await counted.getByLabel("Nom du point").fill(camp);
@@ -555,9 +598,9 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await page.getByLabel(`Nom de ${beast}`).press("Enter");
   await expect(pin(page, `Bois sacré · 2 × ${renamed}`)).toContainText("🐴");
 
-  // Removed, after saying yes: its point stays, with no creature.
+  // Removed, after saying yes: its points go to « Autre ».
   page.once("dialog", (dialog) => {
-    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Ses 2 points restent, sans créature.`);
+    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Ses 2 points passent en « Autre ».`);
     void dialog.accept();
   });
   await page.getByRole("button", { name: `Supprimer ${renamed}` }).click();
@@ -650,12 +693,12 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await unlock(page);
   await expect(marker.locator("svg")).toBeVisible();
 
-  // « Sans créature » makes it a plain point again.
+  // « Autre » makes it a plain point again.
   await marker.click();
   const plain = page.getByRole("dialog", { name: cave });
   await expect(plain.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
-  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("sans");
-  await plain.getByRole("option", { name: "📍 Sans créature", exact: true }).click();
+  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("autre");
+  await plain.getByRole("option", { name: "📍 Autre", exact: true }).click();
   await plain.getByRole("button", { name: "Enregistrer" }).click();
   await expect(marker).toContainText("📍");
   await expect(marker.locator("svg")).toHaveCount(0);
@@ -689,7 +732,7 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   await expect(filter).toHaveValue("Tous (4)");
   await filter.click();
   const list = page.getByRole("listbox", { name: "Points montrés" });
-  await expect(list.getByRole("option")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Sans créature (1)"]);
+  await expect(list.getByRole("option")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Autre (1)"]);
   await expect(list.getByRole("option", { name: "Grotte (1)" }).locator("svg")).toBeVisible();
   await list.getByRole("option", { name: "🦭 Horqueur (1)" }).click();
   await expect(list.getByRole("option", { name: "🦭 Horqueur (1)" })).toHaveAttribute("aria-selected", "true");

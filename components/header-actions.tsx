@@ -14,16 +14,41 @@ export function HeaderActions({ at, gerant }: { at: (path: string) => string; ge
       {gerant && (
         <Action href={at("/achat-vente/caisse")} icon={<Wallet size={16} />} label="Mouvement de caisse" short="Caisse" />
       )}
-      <Action href={at("/inventaire/mouvement")} icon={<ArrowLeftRight size={16} />} label="Mouvement de stock" short="Stock" />
+      <StockMovementAction at={at} />
       <Action href={at("/achat-vente/achat")} icon={<ShoppingBasket size={16} />} label="Nouvel achat" short="Achat" />
       <Action href={at("/achat-vente/vente")} icon={<Coins size={16} />} label="Nouvelle vente" short="Vente" />
     </nav>
   );
 }
 
-function Action({ href, icon, label, short }: { href: string; icon: ReactNode; label: string; short: string }) {
+/** « Mouvement de stock », in the header and in the bar of the map (which has no header), styled by `className`. */
+export function StockMovementAction({ at, className }: { at: (path: string) => string; className?: string }) {
   return (
-    <Link className="btn topbar-action" href={href} title={label} aria-label={label}>
+    <Action
+      href={at("/inventaire/mouvement")}
+      icon={<ArrowLeftRight size={16} />}
+      label="Mouvement de stock"
+      short="Stock"
+      className={className}
+    />
+  );
+}
+
+function Action({
+  href,
+  icon,
+  label,
+  short,
+  className = "btn topbar-action",
+}: {
+  href: string;
+  icon: ReactNode;
+  label: string;
+  short: string;
+  className?: string;
+}) {
+  return (
+    <Link className={className} href={href} title={label} aria-label={label}>
       {icon}
       <span className="label-full">{label}</span>
       <span className="label-short">{short}</span>

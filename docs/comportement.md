@@ -378,11 +378,12 @@ mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
   dernière fois. Quand une écriture a au moins deux lignes annulées, un seul
   « Tout rétablir », sur sa première ligne, les rétablit toutes, à la place des
   boutons de chaque ligne.
-- **Modifier les montants** (« Modifier » ou « Modifier les transactions ») :
-  une page avec les septims de chaque ligne de l'écriture (lignes annulées
-  exclues), le total avant et après, et, pour plusieurs lignes, « Tout
-  mettre à 0 ». Seuls les septims changent : le stock, les quantités et le
-  statut *Pas encore en caisse* restent. La caisse, les tuiles et les totaux
+- **Modifier une écriture** (« Modifier » ou « Modifier les transactions ») :
+  une page avec le libellé (le motif pour un mouvement de caisse) et les
+  septims de chaque ligne de l'écriture (lignes annulées exclues), le total
+  avant et après, et, pour plusieurs lignes, « Tout mettre à 0 ». Seuls les
+  libellés et les septims changent : le stock, les quantités, la marchandise
+  et le statut *Pas encore en caisse* restent. La caisse, les tuiles et les totaux
   suivent, puisqu'ils sont recalculés depuis les lignes. Une vente ou un
   achat accepte 0, un mouvement de caisse au moins 1. L'enregistrement
   ramène là d'où l'on vient (le registre, qui confirme le nouveau total, ou
@@ -502,7 +503,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ni en-tête (nom de la boutique, quatre boutons, membre), ni notification
   « À régler », ni pied de page.
   En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
-  « Modifier la carte », la ligne d'aide et « Points montrés » au bout. La
+  « Mouvement de stock » (le même que celui de l'en-tête, pour poser sa
+  récolte au retour de chasse), la ligne d'aide et « Points montrés » au bout.
+  La barre tient sur une ligne : « Modifier la carte » est par-dessus la
+  carte, en haut à droite (Caillou, 2026-12-07). La
   carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
   elle s'ouvre en remplissant son cadre (un peu de l'image coupée au bord),
   ou entière quand le cadre est trop loin de sa forme (téléphone en hauteur).
@@ -527,9 +531,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ses points après confirmation. On revient alors à la première carte.
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
-  erreurs ») : on ne peut que la zoomer et la faire glisser. Dans la barre,
-  à côté des onglets, le gros bouton doré « Modifier la carte », puis une
-  ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
+  erreurs ») : on ne peut que la zoomer et la faire glisser. Par-dessus la
+  carte, en haut à droite, le petit bouton doré « Modifier la carte » ; dans la
+  barre, une ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
   ou modifier un point. » (Caillou, 2026-12-03). Un clic sur un
   point montre son nom ; un clic ailleurs montre un instant, à côté du
   curseur, un lien « Déverrouiller la carte » (Caillou, 2026-12-02) qui,
@@ -548,7 +552,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     par-dessus (sous la carte sur un téléphone). Sa créature est d'avance
     celle du filtre quand une seule créature y est cochée, sinon celle du
     dernier point ajouté ; sans elles, le champ est vide et dit
-    « Sélectionner une créature » (« Sans créature » reste dans
+    « Sélectionner une créature » (« Autre » reste dans
     sa liste ; Caillou, 2026-12-01). Le curseur est dans « Créature ou lieu », ce
     qu'on choisit en premier (Caillou, 2026-12-01) : la créature se choisit
     en tapant une partie de son nom, comme une marchandise, puis le curseur
@@ -561,7 +565,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
   - au survol, un point montre son nom (celui d'un lieu reste affiché).
-- Chaque point porte sur la carte l'emoji de sa créature (📍 sans créature)
+- Chaque point porte sur la carte l'emoji de sa créature (📍 pour « Autre »,
+  le choix d'un point dont la créature n'est pas dans la liste ; il
+  s'appelait « Sans créature », Caillou, 2026-12-07)
   et leur nombre en pastille, ou le symbole de son lieu.
 - **Un point peut être un lieu** (Caillou, 2026-11-29) : il se choisit dans
   le même champ « Créature ou lieu » que les créatures, sous « Lieux » après
@@ -581,19 +587,22 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   `:troll-des-glaces:` (fourrure blanche), un troll debout aux bras longs et à trois yeux,
   `:spriggan:`, une tête de bois effilée aux bois de cerf et aux yeux
   jaune-vert, sur un col de branches, dans un essaim de feuilles lumineuses,
-  et `:dwemer:`, deux engrenages de bronze doré qui s'engrènent
+  `:dwemer:`, deux engrenages de bronze doré qui s'engrènent, et
+  `:ragnard-carbonise:`, le 🐀 de l'appareil passé en noir, bordé de braise,
+  deux petites flammes sur le dos
   (`lib/creature-marks.ts` ; Caillou, 2026-12-03, aucun emoji ne ressemblait
   aux trolls ni aux spriggans du jeu ; 2026-12-05, des engrenages aux couleurs
-  dwemer pour leurs machines). Le dessin s'affiche partout où l'emoji s'afficherait, à
+  dwemer pour leurs machines ; 2026-12-06, le 🐀 brûlé). Le dessin s'affiche partout où l'emoji s'afficherait, à
   sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls et le spriggan de la
   liste de départ le portent, et ceux des boutiques déjà ouvertes qui
   avaient encore 👹 ou 🌿 l'ont pris. Le panneau
   **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
   groupe de chacune, ou en retire une après confirmation : ses points restent,
-  sans créature, et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
+  en « Autre », et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
   animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
   glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
-  neiges, smilodon des vallées, horqueur, mammouth, ragnard, vasard, poisson
+  neiges, smilodon des vallées, horqueur, mammouth, ragnard, ragnard
+  carbonisé (ajouté aux boutiques déjà ouvertes le 2026-12-06), vasard, poisson
   carnassier), monstres (araignée géante, chaurus, troll, troll des glaces,
   spriggan, riekling, falmer, spectre de glace, atronach de flammes,
   atronach de givre, atronach de foudre ; ajoutés aux boutiques déjà ouvertes

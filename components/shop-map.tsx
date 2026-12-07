@@ -37,6 +37,7 @@ export function ShopMap({
   points,
   creatures,
   heading,
+  action,
 }: {
   mapId: number;
   image: MapImage;
@@ -44,6 +45,8 @@ export function ShopMap({
   creatures: Creature[];
   /** The page's title and its maps' tabs, at the start of the bar above the map. */
   heading?: ReactNode;
+  /** A link out of the map, in the bar after the maps' tabs (« Mouvement de stock »). */
+  action?: ReactNode;
 }) {
   // The kinds of point the filter shows (creatures, places), or none for all of them.
   const [chosenFilter, setFilter] = useState<string[]>([]);
@@ -192,21 +195,7 @@ export function ShopMap({
     <section className="panel map-panel" aria-label="La carte">
       <div className="map-head">
         {heading}
-        <button
-          className={unlocked ? "btn map-lock" : "btn btn-primary map-lock"}
-          type="button"
-          onClick={() => setLock(!unlocked)}
-        >
-          {unlocked ? (
-            <>
-              <Lock size={16} /> Verrouiller la carte
-            </>
-          ) : (
-            <>
-              <Pencil size={16} /> Modifier la carte
-            </>
-          )}
-        </button>
+        {action}
         <p className="small muted map-help">
           {unlocked ? "Clique pour ajouter ou modifier un point." : "Un lieu manque ou te semble faux ? Corrige-le."}
         </p>
@@ -220,6 +209,21 @@ export function ShopMap({
           // The image's proportions, which the frame keeps on a phone (globals.css).
           style={{ "--map-ratio": `${image.width} / ${image.height}` } as CSSProperties}
         />
+        <button
+          className={unlocked ? "btn btn-small map-lock" : "btn btn-small btn-primary map-lock"}
+          type="button"
+          onClick={() => setLock(!unlocked)}
+        >
+          {unlocked ? (
+            <>
+              <Lock size={14} /> Verrouiller la carte
+            </>
+          ) : (
+            <>
+              <Pencil size={14} /> Modifier la carte
+            </>
+          )}
+        </button>
         {editor?.kind === "new" && (
           <NewPointCard
             mapId={mapId}

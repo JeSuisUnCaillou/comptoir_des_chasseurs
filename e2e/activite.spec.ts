@@ -174,9 +174,9 @@ test("sur sa page d'activité, un membre modifie et annule ses écritures, et y 
 
   // Its septims: the page comes back here, with the new total.
   await row.getByRole("link", { name: /^Modifier la vente/ }).click();
-  const edit = page.getByRole("region", { name: "Modifier les montants" });
+  const edit = page.getByRole("region", { name: "Modifier l'écriture" });
   await edit.getByLabel(`3 × ${hide} (septims)`).fill("0");
-  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
   await expect(page).toHaveURL(mine);
   await expect(page.getByTestId("total-ventes").locator(".stat-value")).toHaveText("0 septim");
   await expect(row).toContainText("Modifiée par");
