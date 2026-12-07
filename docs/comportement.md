@@ -620,30 +620,22 @@ supprime dans Gérer les marchandises, cinq au plus ; supprimer un groupe
 efface ses prix, après une seconde confirmation.
 
 Chaque marchandise a un prix de rachat par groupe. Vide, le groupe a le prix
-habituel. Les Tarifs les montrent en évidence : une tuile par groupe pour un
-produit phare, une étiquette dorée par groupe dans les tableaux.
+habituel. Les Tarifs les montrent en évidence : une étiquette dorée par
+groupe dans les tableaux.
 
 ### Tarifs (tous les membres)
 
 Dans l'ordre de la page :
 
-1. Les produits phares, choisis par les gérants dans Gérer les marchandises,
-   dans l'ordre qu'ils y ont réglé, à côté du calculateur : une ligne
-   chacun, son nom puis ses prix de rachat et de vente côte à côte (deux par
-   ligne au téléphone) ; pour le cuir, le rachat par le forgeron en plus ;
-   son stock en dernier. Un
-   produit phare archivé n'y est plus (il y revient si on le désarchive).
-   Sans produit phare, le bloc le dit. Pour un gérant, un crayon sur le bloc
-   ouvre le réglage.
-2. Le calculateur, réglé sur le premier produit phare à l'ouverture ; la
-   marchandise se cherche en tapant, parmi toutes celles qui ont un prix.
-3. La grille des prix (« Marchandises ») : une seule recherche par nom,
+1. Le calculateur, réglé sur le cuir de la boutique à l'ouverture (sinon
+   sur la première marchandise) ; la marchandise se cherche en tapant, parmi
+   toutes celles qui ont un prix.
+2. La grille des prix (« Marchandises ») : une seule recherche par nom,
    qui filtre pendant qu'on tape, puis une grille par catégorie de la
    boutique, à son nom (§ Catégories) ; celle des peaux montre la
    transformation et le bénéfice par lot. Au comptoir : Peaux, Viandes et
    venaison, Autres ressources (où va aussi le cuir), Composants
-   alchimiques. Les produits phares y restent aussi, à leur place : leurs
-   lignes en haut ne font que les mettre en avant.
+   alchimiques.
 
 Dans la grille :
 
@@ -669,12 +661,6 @@ Dans la grille :
 
 - S'ouvre par le bouton du même nom sur la page Tarifs.
 - Créer et modifier les marchandises et leurs prix.
-- Choisir les produits phares des Tarifs, parmi les marchandises non
-  archivées : en ajouter un (la marchandise se cherche en tapant ; il passe
-  après les autres), changer l'ordre en le glissant par sa poignée (§ Glisser
-  pour ordonner), le retirer. Le comptoir
-  a gardé le cuir, son produit phare d'avant ; une nouvelle boutique n'en a
-  aucun.
 - Nommer les clients privilégiés de la boutique (§ Clients privilégiés).
 - Régler le prix de rachat du cuir par le forgeron, qui sert au bénéfice des
   peaux.
@@ -683,9 +669,8 @@ Dans la grille :
 
 ### Glisser pour ordonner
 
-Les produits phares et les catégories se rangent de la même façon : on saisit
-la poignée d'une ligne (souris ou doigt) et les autres s'écartent pendant
-qu'on la déplace ; l'ordre s'enregistre quand on la lâche. Au clavier, les
+Les catégories se rangent en glissant : on saisit la poignée d'une ligne
+(souris ou doigt) et les autres s'écartent pendant qu'on la déplace ; l'ordre s'enregistre quand on la lâche. Au clavier, les
 flèches haut et bas sur la poignée la montent ou la descendent d'un cran.
 
 ### Catégories
@@ -705,8 +690,8 @@ flèches haut et bas sur la poignée la montent ou la descendent d'un cran.
   alchimiques. Sa catégorie des peaux le reste même renommée : ses
   marchandises se transforment en cuir par lots (champs « Peaux par lot » et
   « Cuirs obtenus », grille des peaux aux Tarifs, total « Peaux en réserve »).
-  Son Cuir, rangé dans Autres ressources, reste le cuir : rachat par le forgeron
-  sur sa ligne de produit phare, total « Cuirs en réserve ». Ces deux
+  Son Cuir, rangé dans Autres ressources, reste le cuir : choisi d'office
+  dans le calculateur, total « Cuirs en réserve ». Ces deux
   marques ne se règlent pas dans l'app : une autre boutique n'en a pas.
 
 ## Inventaire

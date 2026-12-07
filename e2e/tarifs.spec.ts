@@ -77,10 +77,8 @@ test("une seule recherche pour toutes les grilles, qui ne montre que les catégo
   expect(v.y).toBeLessThan(r.y);
   // The bar takes at least half of the grids' width.
   expect(bar.width).toBeGreaterThanOrEqual(p.width / 2);
-  // Leather and the calculator come first, then the grids.
-  const cuir = (await page.getByRole("region", { name: "Cuir", exact: true }).boundingBox())!;
+  // The calculator comes first, then the grids.
   const calcul = (await page.getByRole("region", { name: "Calculateur des prix" }).boundingBox())!;
-  expect(cuir.y).toBeLessThan(p.y);
   expect(calcul.y).toBeLessThan(p.y);
 
   // A hide: only the Peaux grid stays.
@@ -136,9 +134,11 @@ test("une recherche montre chaque catégorie où elle trouve, et seulement celle
   await expect(ressources).toHaveCount(0);
 });
 
-test("le calculateur a le cuir choisi par défaut", async ({ page }) => {
+test("le calculateur a le cuir choisi par défaut, sans produits phares au-dessus", async ({ page }) => {
   const calc = page.getByTestId("calculateur");
   await expect(calc.getByRole("combobox", { name: "Marchandise" })).toHaveValue("Cuir");
+  await expect(page.getByRole("region", { name: "Produits phares" })).toHaveCount(0);
+  await expect(page.getByText(/produit phare/i)).toHaveCount(0);
 });
 
 test("dans le calculateur, Tab sur un nom qui ne correspond à rien garde la marchandise choisie", async ({ page }) => {
@@ -148,30 +148,6 @@ test("dans le calculateur, Tab sur un nom qui ne correspond à rien garde la mar
   await box.press("Tab");
   // The calculator sends nothing: it shows again the merchandise it computes.
   await expect(box).toHaveValue("Cuir");
-});
-
-test("les produits phares et le calculateur sont côte à côte et finissent à la même hauteur", async ({ page }) => {
-  await page.setViewportSize({ width: 1300, height: 900 });
-  const featured = page.getByRole("region", { name: "Produits phares" });
-  const calcul = page.getByRole("region", { name: "Calculateur des prix" });
-  await expect(page.getByTestId("calculateur")).toBeVisible();
-  const a = (await featured.boundingBox())!;
-  const b = (await calcul.boundingBox())!;
-  expect(a.y).toBeCloseTo(b.y, 0);
-  expect(a.x).toBeLessThan(b.x);
-  expect(a.y + a.height).toBeCloseTo(b.y + b.height, 0);
-});
-
-test("les prix des produits phares ont les couleurs du calculateur : rachat en rouge, vente en vert", async ({ page }) => {
-  const calc = page.getByTestId("calculateur");
-  const red = await calc.getByTestId("calc-rachat").evaluate((e) => getComputedStyle(e).color);
-  const green = await calc.getByTestId("calc-vente").evaluate((e) => getComputedStyle(e).color);
-  expect(red).not.toBe(green);
-  const leather = page.getByRole("region", { name: "Cuir", exact: true });
-  const value = (label: string) => leather.locator(".stat").filter({ hasText: label }).locator(".stat-value");
-  await expect(value("Rachat").first()).toHaveCSS("color", red);
-  await expect(value("Vente")).toHaveCSS("color", green);
-  await expect(value("Rachat par le forgeron")).toHaveCSS("color", green);
 });
 
 test("le choix de la marchandise du calculateur se cherche en tapant", async ({ page }) => {

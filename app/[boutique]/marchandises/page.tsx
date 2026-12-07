@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { FeaturedList } from "@/components/featured-list";
-import { ProductField } from "@/components/product-field";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { pageParam, searchParam } from "@/lib/pagination";
@@ -12,10 +10,10 @@ import { rate, septims } from "@/lib/pricing";
 import { MAX_PRIVILEGED_GROUPS, privilegedGroups } from "@/lib/privileged-groups";
 import { CategoryManager } from "@/components/category-manager";
 import { shopCategories } from "@/lib/categories";
-import { activeProducts, featuredProducts, productPage } from "@/lib/products";
+import { productPage } from "@/lib/products";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { PrivilegedGroupsForm } from "@/components/privileged-groups-form";
-import { saveBlacksmithPrice, saveFeatured } from "./actions";
+import { saveBlacksmithPrice } from "./actions";
 
 type Search = { q?: string | string[]; page?: string | string[] };
 
@@ -25,16 +23,13 @@ export default async function Marchandises({ searchParams }: { searchParams: Pro
   const search = await searchParams;
   const q = searchParam(search.q);
   const page = pageParam(search.page);
-  const [{ products, total }, blacksmith, active, privileged, categories] = await Promise.all([
+  const [{ products, total }, blacksmith, privileged, categories] = await Promise.all([
     productPage(member.shopId, q, page),
     blacksmithLeatherPrice(member.shopId),
-    activeProducts(member.shopId),
     privilegedGroups(member.shopId),
     shopCategories(member.shopId),
   ]);
   const groups = privileged.map(({ id, name }) => ({ id, name }));
-  const featured = featuredProducts(active);
-  const others = active.filter((p) => p.featuredAt == null);
 
   return (
     <>
@@ -49,37 +44,6 @@ export default async function Marchandises({ searchParams }: { searchParams: Pro
           <ProductForm groups={groups} categories={categories} />
         </section>
         <div className="panel-stack">
-          <section className="panel" aria-labelledby="phare">
-            <div className="eyebrow">Réglage</div>
-            <h2 id="phare">Produits phares</h2>
-            <p className="muted">
-              Mis en avant en haut des Tarifs, dans cet ordre ; le premier est choisi d&apos;office dans le
-              calculateur.
-            </p>
-            {featured.length === 0 ? (
-              <p className="muted">Aucun produit phare.</p>
-            ) : (
-              <FeaturedList products={featured.map((p) => ({ id: p.id, name: p.name }))} />
-            )}
-            {others.length > 0 && (
-              // A new form once a product is added, so the field starts empty again.
-              <form action={saveFeatured} className="featured-add" key={featured.map((p) => p.id).join()}>
-                <input type="hidden" name="featured" value="1" />
-                <label htmlFor="phare-ajout">Ajouter un produit phare</label>
-                <div className="inline-form">
-                  <ProductField
-                    id="phare-ajout"
-                    name="productId"
-                    required
-                    products={others.map((p) => ({ id: p.id, name: p.name, aliases: p.aliases }))}
-                  />
-                  <button className="btn btn-small" type="submit">
-                    Ajouter
-                  </button>
-                </div>
-              </form>
-            )}
-          </section>
           <section className="panel" aria-labelledby="privilegies">
             <div className="eyebrow">Réglage</div>
             <h2 id="privilegies">Clients privilégiés</h2>

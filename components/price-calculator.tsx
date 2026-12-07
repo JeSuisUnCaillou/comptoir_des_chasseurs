@@ -26,7 +26,7 @@ function show(total: Total | null) {
   return septims(Math.round(total.value * 10) / 10);
 }
 
-/** `initialId`: the product picked when the page opens (the leather on Tarifs), else the first one. */
+/** `initialId`: the product picked when the page opens (the shop's leather on Tarifs), else the first one. */
 export function PriceCalculator({ products, initialId }: { products: CalcProduct[]; initialId?: number }) {
   const id = useId();
   const [productId, setProductId] = useState(

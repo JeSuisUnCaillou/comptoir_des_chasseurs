@@ -8,11 +8,7 @@ import { attempt } from "@/lib/errors";
 import { GROUP_NAME_MAX, checked, optionalId, optionalInt, readProductIdentity, readProductPrices, text } from "@/lib/forms";
 import { createPrivilegedGroup, deletePrivilegedGroup, renamePrivilegedGroup } from "@/lib/privileged-groups";
 import { addCategory, deleteCategory, renameCategory, setCategoryOrder } from "@/lib/categories";
-import {
-  saveProduct as save,
-  setFeatured,
-  setFeaturedOrder,
-} from "@/lib/products";
+import { saveProduct as save } from "@/lib/products";
 import { setBlacksmithLeatherPrice } from "@/lib/settings";
 
 export type ProductFormState = { error: string } | null;
@@ -41,24 +37,6 @@ export async function saveBlacksmithPrice(formData: FormData) {
   if (!Number.isInteger(value) || value < 0) return;
   await setBlacksmithLeatherPrice(member.shopId, value);
   revalidateShop();
-}
-
-/** A gérant puts a product forward on top of the Tarifs, after the others already there, or takes it back. */
-export async function saveFeatured(formData: FormData) {
-  const member = await requireMember(["gerant"]);
-  const id = optionalInt(formData, "productId");
-  if (id == null || Number.isNaN(id)) return;
-  const result = await attempt(() => setFeatured(member.shopId, id, formData.get("featured") === "1"));
-  if (result.ok) revalidateShop();
-}
-
-/** A gérant puts the featured products in a new order, the whole list at once (dragged in the page). */
-export async function saveFeaturedOrder(ids: number[]): Promise<boolean> {
-  const member = await requireMember(["gerant"]);
-  if (!Array.isArray(ids) || !ids.every((id) => Number.isInteger(id))) return false;
-  const result = await attempt(() => setFeaturedOrder(member.shopId, ids));
-  if (result.ok) revalidateShop();
-  return result.ok;
 }
 
 export type GroupState = { ok: boolean; message: string } | null;

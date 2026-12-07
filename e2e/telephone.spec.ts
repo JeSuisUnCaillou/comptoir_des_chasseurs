@@ -266,7 +266,7 @@ test("au téléphone, les champs des filtres sont alignés et un bouton de page 
   // « Gérer les marchandises » under the title, with room before the first panel.
   await page.goto("/tarifs");
   const button = await page.getByRole("link", { name: "Gérer les marchandises" }).boundingBox();
-  const panel = await page.getByRole("region", { name: "Cuir", exact: true }).boundingBox();
+  const panel = await page.getByRole("region", { name: "Calculateur des prix" }).boundingBox();
   expect(panel!.y - (button!.y + button!.height)).toBeGreaterThanOrEqual(20);
 });
 

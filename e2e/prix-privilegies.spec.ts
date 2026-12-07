@@ -130,8 +130,8 @@ async function newShop(page: Page) {
     await sql`insert into shop_members (shop_id, member_id, role) values (${shop.id}, ${member.id}, 'gerant')`;
     await sql`
       with category as (insert into product_categories (shop_id, name) values (${shop.id}, 'Autres marchandises') returning id)
-      insert into products (shop_id, name, category_id, leather, unit, buy_price, buy_qty, sell_price, featured_at)
-      select ${shop.id}, ${product}, id, true, 'pièce', 3, 1, 6, now() from category`;
+      insert into products (shop_id, name, category_id, leather, unit, buy_price, buy_qty, sell_price)
+      select ${shop.id}, ${product}, id, true, 'pièce', 3, 1, 6 from category`;
   } finally {
     await sql.end();
   }
@@ -178,9 +178,9 @@ test("le gérant nomme ses clients privilégiés, en a plusieurs, et chacun a so
   await expect(page).toHaveURL(new RegExp(`/${slug}/marchandises$`));
 
   await page.goto(`/${slug}/tarifs`);
-  // The leather is a featured product: a tile per group, before the others' price.
-  const tiles = page.getByTestId("rachat-phare-privilegie");
-  await expect(tiles).toHaveText(["Rachat · Citoyens de Vendeaume4 septims", "Rachat · Compagnons5 septims"]);
+  // A golden label per group, under the usual price in the grid.
+  const labels = page.getByRole("row", { name: new RegExp(product) }).locator(".badge-gold");
+  await expect(labels).toHaveText(["Citoyens de Vendeaume : 4 septims / unité", "Compagnons : 5 septims / unité"]);
 
   await page.goto(`/${slug}/achat-vente/achat`);
   const purchase = page.getByRole("region", { name: "Inscrire un achat" });
@@ -207,7 +207,7 @@ test("le gérant nomme ses clients privilégiés, en a plusieurs, et chacun a so
   await panel.getByRole("button", { name: "Supprimer le groupe et ses prix" }).click();
   await expect(panel.getByLabel("Nom du groupe Compagnons")).toHaveCount(0);
   await page.goto(`/${slug}/tarifs`);
-  await expect(tiles).toHaveText(["Rachat · Citoyens de Vendeaume4 septims"]);
+  await expect(labels).toHaveText(["Citoyens de Vendeaume : 4 septims / unité"]);
 });
 
 test("une boutique a cinq clients privilégiés au plus", async ({ page }) => {

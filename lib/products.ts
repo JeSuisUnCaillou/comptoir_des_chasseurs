@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, exists, getTableColumns, ilike, isNotNull, or } from "drizzle-orm";
+import { and, asc, count, eq, exists, getTableColumns, ilike, or } from "drizzle-orm";
 import { byName, containing, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { categoryOf } from "@/lib/categories";
 import { UserError } from "@/lib/errors";
@@ -79,52 +79,12 @@ export function productNameMatches(q: string) {
   )!;
 }
 
-/** The products the Tarifs page puts forward, among the given active ones, in the order gérants set. */
-export function featuredProducts<P extends { id: number; featuredAt: Date | null }>(active: P[]) {
-  return active
-    .filter((p) => p.featuredAt != null)
-    .sort((a, b) => a.featuredAt!.getTime() - b.featuredAt!.getTime() || a.id - b.id);
-}
-
 /**
- * The shop's merchandise that may still be sold, bought, moved or put forward:
+ * The shop's merchandise that may still be sold, bought or moved:
  * of this shop, and not archived. Every write about a merchandise checks it here.
  */
 export function activeIn(shopId: number) {
   return and(eq(schema.products.shopId, shopId), eq(schema.products.archived, false));
-}
-
-/** Puts one of the shop's active products forward on the Tarifs page, after the others, or takes it back. */
-export async function setFeatured(shopId: number, productId: number, featured: boolean) {
-  const [product] = await getDb()
-    .update(schema.products)
-    .set({ featuredAt: featured ? new Date() : null })
-    .where(
-      and(eq(schema.products.id, productId), activeIn(shopId)),
-    )
-    .returning({ id: schema.products.id });
-  if (!product) throw new UserError("Marchandise inconnue.");
-}
-
-/** Puts the shop's featured products in the given order on the Tarifs page: all of them, each once. */
-export async function setFeaturedOrder(shopId: number, ids: number[]) {
-  const p = schema.products;
-  await getDb().transaction(async (tx) => {
-    const rows = await tx
-      .select({ id: p.id, featuredAt: p.featuredAt })
-      .from(p)
-      .where(and(eq(p.shopId, shopId), eq(p.archived, false), isNotNull(p.featuredAt)))
-      .for("update");
-    const featured = new Set(rows.map((r) => r.id));
-    if (ids.length !== featured.size || new Set(ids).size !== ids.length || !ids.every((id) => featured.has(id))) {
-      throw new UserError("La liste des produits phares a changé : recharge la page.");
-    }
-    // The order is the featured date: the earliest one first, then a millisecond apart.
-    const first = Math.min(...rows.map((r) => r.featuredAt!.getTime()));
-    for (const [i, id] of ids.entries()) {
-      await tx.update(p).set({ featuredAt: new Date(first + i) }).where(eq(p.id, id));
-    }
-  });
 }
 
 /** What Gérer les marchandises sets on a merchandise. */

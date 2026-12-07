@@ -185,8 +185,8 @@ export const products = pgTable(
     categoryId: integer("category_id")
       .notNull()
       .references(() => productCategories.id),
-    // The leather the hides turn into: the blacksmith buys it (shown on its
-    // featured line), and the Inventaire counts it apart.
+    // The leather the hides turn into: the blacksmith buys it (the hides'
+    // margin), and the Inventaire counts it apart.
     leather: boolean("leather").notNull().default(false),
     unit: text("unit").notNull().default("pièce"),
     stock: integer("stock").notNull().default(0),
@@ -202,8 +202,8 @@ export const products = pgTable(
     hidesPerBatch: integer("hides_per_batch"),
     leatherPerBatch: integer("leather_per_batch"),
     archived: boolean("archived").notNull().default(false),
-    // When a gérant put it forward on top of the Tarifs, among the featured
-    // products shown in that order. Null: not featured.
+    // Unused since the featured products went (#417): the next PR drops it,
+    // once no code in production reads it.
     featuredAt: timestamp("featured_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
