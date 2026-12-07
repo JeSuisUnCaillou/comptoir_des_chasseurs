@@ -598,7 +598,7 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await page.getByLabel(`Nom de ${beast}`).press("Enter");
   await expect(pin(page, `Bois sacré · 2 × ${renamed}`)).toContainText("🐴");
 
-  // Removed, after saying yes: its point stays, with no creature.
+  // Removed, after saying yes: its points go to « Autre ».
   page.once("dialog", (dialog) => {
     expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Ses 2 points passent en « Autre ».`);
     void dialog.accept();
@@ -697,7 +697,7 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await marker.click();
   const plain = page.getByRole("dialog", { name: cave });
   await expect(plain.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
-  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("sans");
+  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("autre");
   await plain.getByRole("option", { name: "📍 Autre", exact: true }).click();
   await plain.getByRole("button", { name: "Enregistrer" }).click();
   await expect(marker).toContainText("📍");
