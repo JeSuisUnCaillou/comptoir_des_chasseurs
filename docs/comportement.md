@@ -531,7 +531,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - La carte se zoome (boutons, molette, pincement) et se fait glisser.
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
   erreurs ») : on ne peut que la zoomer et la faire glisser. Par-dessus la
-  carte, en haut à droite, le gros bouton doré « Modifier la carte » ; dans la
+  carte, en haut à droite, le petit bouton doré « Modifier la carte » ; dans la
   barre, une ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
   ou modifier un point. » (Caillou, 2026-12-03). Un clic sur un
   point montre son nom ; un clic ailleurs montre un instant, à côté du

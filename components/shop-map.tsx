@@ -210,17 +210,17 @@ export function ShopMap({
           style={{ "--map-ratio": `${image.width} / ${image.height}` } as CSSProperties}
         />
         <button
-          className={unlocked ? "btn map-lock" : "btn btn-primary map-lock"}
+          className={unlocked ? "btn btn-small map-lock" : "btn btn-small btn-primary map-lock"}
           type="button"
           onClick={() => setLock(!unlocked)}
         >
           {unlocked ? (
             <>
-              <Lock size={16} /> Verrouiller la carte
+              <Lock size={14} /> Verrouiller la carte
             </>
           ) : (
             <>
-              <Pencil size={16} /> Modifier la carte
+              <Pencil size={14} /> Modifier la carte
             </>
           )}
         </button>

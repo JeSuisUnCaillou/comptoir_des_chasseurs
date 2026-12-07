@@ -143,7 +143,9 @@ test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la
       if (name === "Verrouiller la carte") await page.getByRole("button", { name: "Modifier la carte" }).click();
       const box = (await button.boundingBox())!;
       expect(box.y).toBeGreaterThan(map.y);
-      expect(box.y + box.height).toBeLessThan(map.y + 70);
+      expect(box.y + box.height).toBeLessThan(map.y + 50);
+      // Small, as « Mouvement de stock ».
+      expect(box.height).toBeLessThanOrEqual(link.height + 1);
       expect(box.x + box.width).toBeLessThan(map.x + map.width);
       expect(box.x + box.width).toBeGreaterThan(map.x + map.width - 30);
     }
