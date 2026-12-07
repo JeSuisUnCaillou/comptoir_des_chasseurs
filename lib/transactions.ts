@@ -225,13 +225,16 @@ export async function markStockDeposited(member: Actor, id: number) {
 
 type Line = typeof schema.transactions.$inferSelect;
 
+/** What a line of an entry may change after it was written. */
+export type LineEdit = { label: string; amount: number };
+
 /**
- * Changes the septims of lines still counted of the entry holding line `id`:
- * `amounts` maps a line's id to its new septims. All of them or none, and the
- * stock does not move. Each changed line keeps who changed it. Gérants, or the
- * member who wrote it.
+ * Changes the label and the septims of lines still counted of the entry
+ * holding line `id`: `edits` maps a line's id to its new label and septims.
+ * All of them or none, and the stock does not move. Each changed line keeps
+ * who changed it. Gérants, or the member who wrote it.
  */
-export async function editAmounts(member: Actor, id: number, amounts: Map<number, number>) {
+export async function editEntryLines(member: Actor, id: number, edits: Map<number, LineEdit>) {
   const t = schema.transactions;
   await getDb().transaction(async (tx) => {
     const lines = await tx
@@ -246,12 +249,18 @@ export async function editAmounts(member: Actor, id: number, amounts: Map<number
       throw new UserError("Seul un gérant peut modifier l'écriture d'un autre membre.");
     }
     const byId = new Map(lines.map((line) => [line.id, line]));
-    for (const lineId of amounts.keys()) {
+    for (const lineId of edits.keys()) {
       if (!byId.has(lineId)) throw new UserError("Une ligne a été annulée entre-temps : recharge la page.");
     }
     for (const [i, line] of lines.entries()) {
-      const amount = amounts.get(line.id);
-      if (amount === undefined || amount === line.amount) continue;
+      const edit = edits.get(line.id);
+      if (edit === undefined) continue;
+      const label = edit.label.trim();
+      const { amount } = edit;
+      if (label === line.label && amount === line.amount) continue;
+      if (label === "" || label.length > 100) {
+        throw new UserError(lineMessage(lines.length, i, "Le libellé doit faire entre 1 et 100 caractères."));
+      }
       const least = isCashKind(line.kind) ? 1 : 0;
       if (!Number.isInteger(amount) || amount < least) {
         throw new UserError(
@@ -262,7 +271,7 @@ export async function editAmounts(member: Actor, id: number, amounts: Map<number
           ),
         );
       }
-      await tx.update(t).set({ amount, editedAt: new Date(), editedBy: member.id }).where(eq(t.id, line.id));
+      await tx.update(t).set({ label, amount, editedAt: new Date(), editedBy: member.id }).where(eq(t.id, line.id));
     }
   });
 }

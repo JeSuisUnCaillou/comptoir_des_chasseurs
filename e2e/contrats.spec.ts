@@ -416,9 +416,9 @@ test("le prix d'un contrat livré se change, et sa vente au registre le suit", a
 
   // A line corrected in the register keeps its septims when the contract is saved at the same price.
   await registre.getByRole("row").filter({ hasText: pelt }).getByRole("link", { name: /^Modifier les transactions/ }).click();
-  const edit = page.getByRole("region", { name: "Modifier les montants" });
+  const edit = page.getByRole("region", { name: "Modifier l'écriture" });
   await edit.getByLabel(`6 × ${pelt} (septims)`).fill("50");
-  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
   await expect(registre.getByRole("row").filter({ hasText: pelt })).toContainText("50 septims");
   await page.goto(`${COMPTOIR}/contrats/${id}`);
   await page.getByLabel("Nom du contrat").fill(`${contract} bis`);

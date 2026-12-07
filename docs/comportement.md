@@ -378,11 +378,12 @@ mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
   dernière fois. Quand une écriture a au moins deux lignes annulées, un seul
   « Tout rétablir », sur sa première ligne, les rétablit toutes, à la place des
   boutons de chaque ligne.
-- **Modifier les montants** (« Modifier » ou « Modifier les transactions ») :
-  une page avec les septims de chaque ligne de l'écriture (lignes annulées
-  exclues), le total avant et après, et, pour plusieurs lignes, « Tout
-  mettre à 0 ». Seuls les septims changent : le stock, les quantités et le
-  statut *Pas encore en caisse* restent. La caisse, les tuiles et les totaux
+- **Modifier une écriture** (« Modifier » ou « Modifier les transactions ») :
+  une page avec le libellé (le motif pour un mouvement de caisse) et les
+  septims de chaque ligne de l'écriture (lignes annulées exclues), le total
+  avant et après, et, pour plusieurs lignes, « Tout mettre à 0 ». Seuls les
+  libellés et les septims changent : le stock, les quantités, la marchandise
+  et le statut *Pas encore en caisse* restent. La caisse, les tuiles et les totaux
   suivent, puisqu'ils sont recalculés depuis les lignes. Une vente ou un
   achat accepte 0, un mouvement de caisse au moins 1. L'enregistrement
   ramène là d'où l'on vient (le registre, qui confirme le nouveau total, ou

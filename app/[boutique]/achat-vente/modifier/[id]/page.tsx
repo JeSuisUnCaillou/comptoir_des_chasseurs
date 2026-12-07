@@ -17,7 +17,7 @@ import { counterpartyLabel } from "@/lib/transaction-kinds";
 
 const dateTime = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
 
-/** /achat-vente/modifier/<id>: the septims of the entry holding line <id>, for its author or a gérant. */
+/** /achat-vente/modifier/<id>: the labels and septims of the entry holding line <id>, for its author or a gérant. */
 export default async function ModifierEcriture({
   params,
   searchParams,
@@ -38,26 +38,26 @@ export default async function ModifierEcriture({
   return (
     <>
       <PageHead title="Modifier une écriture">
-        Seuls les septims changent : le stock ne bouge pas. La caisse et les totaux suivent d&apos;eux-mêmes.
+        Seuls les libellés et les septims changent : le stock ne bouge pas. La caisse et les totaux suivent d&apos;eux-mêmes.
       </PageHead>
       <p>
         <Link className="btn btn-small btn-ghost" href={back ?? shopPath(member.shop.slug, "/achat-vente")}>
           <ArrowLeft size={14} /> {back ? "Retour" : "Retour au registre"}
         </Link>
       </p>
-      <section className="panel" style={{ maxWidth: 760 }} aria-label="Modifier les montants">
+      <section className="panel" style={{ maxWidth: 760 }} aria-label="Modifier l'écriture">
         <div className="eyebrow">
           <OperationBadge kind={first.kind} /> {dateTime.format(first.createdAt)} · {first.member}
         </div>
-        <h2>Modifier les montants</h2>
+        <h2>Libellés et montants</h2>
         {first.counterparty && (
           <p className="small muted">
             {counterpartyLabel(first.kind)} : {first.counterparty}
           </p>
         )}
-        {/* Remounted when a line is cancelled below or its septims change, so its fields match the lines. */}
+        {/* Remounted when a line is cancelled below or its label or septims change, so its fields match the lines. */}
         <EditEntryForm
-          key={lines.map((l) => `${l.id}:${l.amount}`).join(",")}
+          key={lines.map((l) => `${l.id}:${l.amount}:${l.label}`).join(",")}
           id={id}
           back={back}
           kind={first.kind}
