@@ -10,7 +10,7 @@ import { QUANTITY_ERROR, checked, isQuantity, optionalText, productIdentity, tex
 import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
 import {
   cancelLines,
-  editAmounts,
+  editEntryLines,
   markStockDeposited,
   recordCashLine,
   recordCountedCash,
@@ -216,12 +216,14 @@ export async function editEntry(_prev: TransactionState, formData: FormData): Pr
   const id = Number(formData.get("id"));
   const lineIds = formData.getAll("lineId").map(Number);
   const amounts = formData.getAll("amount").map((a) => (String(a).trim() === "" ? NaN : Number(a)));
-  if (!Number.isInteger(id) || lineIds.length === 0 || lineIds.length !== amounts.length) {
+  const labels = formData.getAll("label").map(String);
+  if (!Number.isInteger(id) || lineIds.length === 0 || lineIds.length !== amounts.length || lineIds.length !== labels.length) {
     return { ok: false, message: "Formulaire incomplet, recharge la page." };
   }
   if (lineIds.some((lineId) => !Number.isInteger(lineId))) return { ok: false, message: "Ligne inconnue." };
   // The service says which septims a line accepts.
-  const result = await attempt(() => editAmounts(member, id, new Map(lineIds.map((lineId, i) => [lineId, amounts[i]]))));
+  const edits = new Map(lineIds.map((lineId, i) => [lineId, { label: labels[i], amount: amounts[i] }]));
+  const result = await attempt(() => editEntryLines(member, id, edits));
   if (!result.ok) return result;
   revalidateShop();
   const retour = formData.get("retour");

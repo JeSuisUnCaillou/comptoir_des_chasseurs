@@ -729,12 +729,12 @@ test("l'auteur d'une vente en modifie les montants : la caisse suit, le stock ne
 
   // Everything to zero: the sale stays, its septims no longer count.
   await table.getByRole("link", { name: "Modifier les transactions : les 2 lignes de cette vente" }).click();
-  const edit = page.getByRole("region", { name: "Modifier les montants" });
+  const edit = page.getByRole("region", { name: "Modifier l'écriture" });
   await expect(edit.getByLabel(`2 × ${hide} (septims)`)).toHaveValue("10");
   await expect(edit.getByLabel(`3 × ${fang} (septims)`)).toHaveValue("6");
   await edit.getByRole("button", { name: "Tout mettre à 0" }).click();
   await expect(edit.getByTestId("nouveau-total")).toHaveText("Total : +16 septims → après : 0 septim");
-  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
   await expect(page.getByRole("status")).toHaveText("Écriture modifiée : 0 septim au total.");
   await page.goto(filtered);
   await expect(page.getByTestId("totaux-registre")).toContainText("0 septim");
@@ -750,7 +750,7 @@ test("l'auteur d'une vente en modifie les montants : la caisse suit, le stock ne
   await page.goto(filtered);
   await table.getByRole("link", { name: /^Modifier les transactions/ }).click();
   await edit.getByLabel(`2 × ${hide} (septims)`).fill("7");
-  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
   await expect(page.getByRole("status")).toHaveText("Écriture modifiée : +7 septims au total.");
   await page.goto(filtered);
   await expect(page.getByTestId("totaux-registre")).toContainText("+7 septims");
@@ -776,7 +776,7 @@ test("annuler une ligne depuis la page Modifier laisse aux autres leurs vrais mo
   await expect(page).toHaveURL(/employe=\d+/);
 
   await page.getByTestId("registre").getByRole("link", { name: /^Modifier les transactions/ }).click();
-  const edit = page.getByRole("region", { name: "Modifier les montants" });
+  const edit = page.getByRole("region", { name: "Modifier l'écriture" });
   const one = page.getByRole("region", { name: "Annuler une seule ligne" });
   page.once("dialog", (dialog) => dialog.accept());
   await one.getByRole("listitem").filter({ hasText: a }).getByRole("button", { name: "Annuler" }).click();
@@ -784,7 +784,7 @@ test("annuler une ligne depuis la page Modifier laisse aux autres leurs vrais mo
   await expect(edit.getByLabel(`10 × ${b} (septims)`)).toHaveValue("20");
   await expect(edit.getByLabel(`10 × ${c} (septims)`)).toHaveValue("30");
   await expect(edit.getByTestId("nouveau-total")).toHaveText("Total : +50 septims → après : +50 septims");
-  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
   await expect(page.getByRole("status")).toHaveText("Écriture modifiée : +50 septims au total.");
 });
 
@@ -805,20 +805,57 @@ test("seuls l'auteur et un gérant modifient les montants d'une écriture", asyn
   const id = (await row.getAttribute("data-testid"))!.replace("ligne-", "");
   await other.goto(`/achat-vente/modifier/${id}`);
   await expect(other.getByText("404")).toBeVisible();
-  await expect(other.getByRole("region", { name: "Modifier les montants" })).toHaveCount(0);
+  await expect(other.getByRole("region", { name: "Modifier l'écriture" })).toHaveCount(0);
 
   // The gérant may, and the line says who changed it.
   const gerant = await (await browser.newContext()).newPage();
   await loginAsGerant(gerant);
   await gerant.goto(`/achat-vente/modifier/${id}`);
-  const edit = gerant.getByRole("region", { name: "Modifier les montants" });
+  const edit = gerant.getByRole("region", { name: "Modifier l'écriture" });
   await edit.getByLabel(`1 × ${label} 1 (septims)`).fill("25");
-  await edit.getByRole("button", { name: "Enregistrer les montants" }).click();
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
   await expect(gerant.getByRole("status")).toHaveText("Écriture modifiée : +25 septims.");
   await author.goto(filtered);
   const mine = author.getByTestId("registre").locator("tbody tr").filter({ hasText: label });
   await expect(mine).toContainText("+25 septims");
   await expect(mine).toContainText("Modifiée par Lomone");
+});
+
+test("modifier une écriture change aussi son libellé, ou le motif d'un mouvement de caisse", async ({ browser }) => {
+  const sale = uniqueName("Hydromel de Faendal");
+  const wage = uniqueName("Salaire de Faendal");
+  const { page, username } = await newEmployeePage(browser, "faendal");
+  await createTransactions(username, 1, { amount: 12, label: sale });
+  await createTransactions(username, 1, { amount: 30, label: wage, kind: "entree" });
+  await page.goto("/achat-vente");
+  await pickMember(page.locator("main"), username);
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/employe=\d+/);
+  const filtered = page.url();
+  const rows = page.getByTestId("registre").locator("tbody tr");
+
+  // A sale: its label and its septims together.
+  await rows.filter({ hasText: sale }).getByRole("link", { name: /^Modifier/ }).click();
+  const edit = page.getByRole("region", { name: "Modifier l'écriture" });
+  await expect(edit.getByLabel("Libellé")).toHaveValue(`${sale} 1`);
+  await edit.getByLabel("Libellé").fill(`${sale} épicé`);
+  await expect(edit.getByText(`Avant : ${sale} 1`)).toBeVisible();
+  await edit.getByLabel(`1 × ${sale} 1 (septims)`).fill("15");
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
+  await expect(page.getByRole("status")).toHaveText("Écriture modifiée : +15 septims.");
+  await page.goto(filtered);
+  const renamed = rows.filter({ hasText: `${sale} épicé` });
+  await expect(renamed).toContainText("+15 septims");
+  await expect(renamed).toContainText(`Modifiée par ${username}`);
+  await expect(rows.filter({ hasText: `${sale} 1` })).toHaveCount(0);
+
+  // A cash movement: its reason only, the septims stay.
+  await rows.filter({ hasText: wage }).getByRole("link", { name: /^Modifier/ }).click();
+  await edit.getByLabel("Motif").fill(`${wage} de la semaine`);
+  await edit.getByRole("button", { name: "Enregistrer l'écriture" }).click();
+  await expect(page.getByRole("status")).toHaveText("Écriture modifiée : +30 septims.");
+  await page.goto(filtered);
+  await expect(rows.filter({ hasText: `${wage} de la semaine` })).toContainText("+30 septims");
 });
 
 test("tout annuler un achat dont une marchandise est déjà vendue ne change aucune ligne", async ({ browser }) => {
