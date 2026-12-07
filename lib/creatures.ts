@@ -54,7 +54,7 @@ export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
 ];
 
 /** The mark of a point classed under no creature (or one since removed). */
-export const NO_CREATURE = { name: "Sans créature", emoji: "📍" } as const;
+export const NO_CREATURE = { name: "Autre", emoji: "📍" } as const;
 
 /** The longest name a creature keeps. */
 export const CREATURE_NAME_MAX = 40;

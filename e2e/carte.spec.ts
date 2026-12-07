@@ -496,7 +496,7 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   // A new point starts on its creature, the first thing picked; with none, nothing is counted.
   await clickMap(page, 0.3, 0.4);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
-  // Nothing picked yet: the field says what to pick, « Sans créature » is only in its list.
+  // Nothing picked yet: the field says what to pick, « Autre » is only in its list.
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("");
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toHaveAttribute(
@@ -543,7 +543,7 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   // Back to no creature: the count goes, and a name is needed.
   await pin(page, "5 × Mammouth").click();
   const counted = page.getByRole("dialog", { name: "5 × Mammouth" });
-  await pickCreature(counted, "sans", "📍 Sans créature");
+  await pickCreature(counted, "autre", "📍 Autre");
   await expect(counted.getByLabel("Nombre")).toHaveCount(0);
   const camp = uniqueName("Campement");
   await counted.getByLabel("Nom du point").fill(camp);
@@ -598,9 +598,9 @@ test("les membres gèrent la liste des créatures de la boutique, et un point ga
   await page.getByLabel(`Nom de ${beast}`).press("Enter");
   await expect(pin(page, `Bois sacré · 2 × ${renamed}`)).toContainText("🐴");
 
-  // Removed, after saying yes: its point stays, with no creature.
+  // Removed, after saying yes: its points go to « Autre ».
   page.once("dialog", (dialog) => {
-    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Ses 2 points restent, sans créature.`);
+    expect(dialog.message()).toBe(`Retirer « ${renamed} » de la liste ? Ses 2 points passent en « Autre ».`);
     void dialog.accept();
   });
   await page.getByRole("button", { name: `Supprimer ${renamed}` }).click();
@@ -693,12 +693,12 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await unlock(page);
   await expect(marker.locator("svg")).toBeVisible();
 
-  // « Sans créature » makes it a plain point again.
+  // « Autre » makes it a plain point again.
   await marker.click();
   const plain = page.getByRole("dialog", { name: cave });
   await expect(plain.getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Mine");
-  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("sans");
-  await plain.getByRole("option", { name: "📍 Sans créature", exact: true }).click();
+  await plain.getByLabel("Créature ou lieu", { exact: true }).fill("autre");
+  await plain.getByRole("option", { name: "📍 Autre", exact: true }).click();
   await plain.getByRole("button", { name: "Enregistrer" }).click();
   await expect(marker).toContainText("📍");
   await expect(marker.locator("svg")).toHaveCount(0);
@@ -732,7 +732,7 @@ test("le filtre montre les points des créatures et des lieux cochés, plusieurs
   await expect(filter).toHaveValue("Tous (4)");
   await filter.click();
   const list = page.getByRole("listbox", { name: "Points montrés" });
-  await expect(list.getByRole("option")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Sans créature (1)"]);
+  await expect(list.getByRole("option")).toHaveText(["🦭 Horqueur (1)", "🧟 Draugr (1)", "Grotte (1)", "📍 Autre (1)"]);
   await expect(list.getByRole("option", { name: "Grotte (1)" }).locator("svg")).toBeVisible();
   await list.getByRole("option", { name: "🦭 Horqueur (1)" }).click();
   await expect(list.getByRole("option", { name: "🦭 Horqueur (1)" })).toHaveAttribute("aria-selected", "true");
