@@ -369,9 +369,12 @@ test("un contrat sans prix livré est payé d'emblée, un sans marchandise ne se
   await expect(page.getByRole("region", { name: "Livrés, argent attendu" }).getByRole("article", { name: free })).toHaveCount(0);
 
   await page.goto(`${COMPTOIR}/contrats/${emptyId}`);
-  await page.getByLabel("Prix (septims)").fill("100000001");
+  const price = page.getByLabel("Prix (septims)");
+  await expect(price).toHaveAttribute("max", "100000000");
+  await price.evaluate((el) => el.removeAttribute("max"));
+  await price.fill("100000001");
   await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Le prix doit être un nombre entier de septims" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Le prix doit être un nombre entier entre 0 et 100 000 000 septims." })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Livrer les marchandises" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ce contrat ne demande aucune marchandise : rien à livrer." })).toBeVisible();
