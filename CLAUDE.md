@@ -56,8 +56,9 @@ Une liste de choix longue se cherche en tapant, dans un formulaire comme
 dans un filtre, avec `Combobox` (`docs/architecture.md`, « Un choix dans une
 liste longue ») : il l'a redemandé cinq fois, la dernière agacé (« Il faut
 que tu arrêtes de faire cet oubli », 2026-12-03, filtre « Points montrés »).
-Avant de pousser un écran, cherche les `<select>` et les listes de cases que
-ton changement ajoute ou allonge.
+Le balayage des largeurs (`e2e/telephone.spec.ts`) refuse un `<select>` ou
+une liste de cases de plus de dix choix sur les pages qu'il ouvre ; une liste
+qui n'apparaît qu'au clic lui échappe.
 
 ## Suivre le travail dans les issues
 
