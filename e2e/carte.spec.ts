@@ -82,10 +82,10 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
     // No header on this page: neither its four actions nor the member's name.
     await expect(page.getByRole("navigation", { name: "Inscrire au registre" })).toBeHidden();
     await expect(page.getByTestId("member-name")).toBeHidden();
-    // The maps' tabs beside « Mouvement de stock », on the title's line.
+    // The maps' tabs beside « Déposer du stock », on the title's line.
     const title = (await page.getByRole("heading", { name: "Carte", level: 1 }).boundingBox())!;
     const tab = (await page.getByRole("navigation", { name: "Cartes de la boutique" }).getByRole("link", { name: "Bruma" }).boundingBox())!;
-    const stockButton = (await page.getByRole("region", { name: "La carte" }).getByRole("link", { name: "Mouvement de stock" }).boundingBox())!;
+    const stockButton = (await page.getByRole("region", { name: "La carte" }).getByRole("link", { name: "Déposer du stock" }).boundingBox())!;
     const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
     expect(Math.abs(middle(tab) - middle(stockButton))).toBeLessThan(4);
     expect(Math.abs(middle(title) - middle(stockButton))).toBeLessThan(8);
@@ -122,19 +122,19 @@ test("la carte prend toute la fenêtre, du menu aux bords de l'écran, sous le t
   expect(whole.x + whole.width).toBeLessThanOrEqual(frame.x + frame.width + 1);
 });
 
-test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la carte ; « Modifier la carte » est par-dessus la carte", async ({ browser }) => {
+test("en rentrant de chasse, un membre dépose sa récolte depuis la barre de la carte, en entrée de stock ; « Modifier la carte » est par-dessus la carte", async ({ browser }) => {
   const { page } = await newEmployeePage(browser, "pisteur");
   await page.goto(`${COMPTOIR}/carte`);
   await expectMapDrawn(page, 3150);
   const bar = page.getByRole("region", { name: "La carte" });
-  const stock = bar.getByRole("link", { name: "Mouvement de stock" });
+  const stock = bar.getByRole("link", { name: "Déposer du stock" });
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     const map = (await page.getByTestId("carte").boundingBox())!;
     const link = (await stock.boundingBox())!;
     const help = (await bar.getByText("Un lieu manque ou te semble faux ? Corrige-le.").boundingBox())!;
-    // « Mouvement de stock » in the bar, with its whole name, before the help.
-    await expect(stock).toHaveText("Mouvement de stock", { useInnerText: true });
+    // « Déposer du stock » in the bar, with its whole name, before the help.
+    await expect(stock).toHaveText("Déposer du stock", { useInnerText: true });
     expect(link.y + link.height).toBeLessThanOrEqual(map.y);
     expect(link.x + link.width < help.x || link.y + link.height <= help.y).toBe(true);
     // « Modifier la carte » over the map, at its top right.
@@ -142,9 +142,11 @@ test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la
       const button = page.getByRole("button", { name });
       if (name === "Verrouiller la carte") await page.getByRole("button", { name: "Modifier la carte" }).click();
       const box = (await button.boundingBox())!;
+      // Unlocking changes the help, not the height of the bar: the map stays put.
+      expect((await page.getByTestId("carte").boundingBox())!.y).toBe(map.y);
       expect(box.y).toBeGreaterThan(map.y);
       expect(box.y + box.height).toBeLessThan(map.y + 50);
-      // Small, as « Mouvement de stock ».
+      // Small, as « Déposer du stock ».
       expect(box.height).toBeLessThanOrEqual(link.height + 1);
       expect(box.x + box.width).toBeLessThan(map.x + map.width);
       expect(box.x + box.width).toBeGreaterThan(map.x + map.width - 30);
@@ -158,7 +160,10 @@ test("en rentrant de chasse, un membre inscrit sa récolte depuis la barre de la
   }
   await stock.click();
   await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Inscrire un mouvement de stock" })).toBeVisible();
+  // The spoils come in: « Déposer du stock » is already picked.
+  const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
+  await expect(form.getByRole("radio", { name: "Déposer du stock" })).toBeChecked();
+  await expect(form.getByRole("radio", { name: "Sortir du stock" })).not.toBeChecked();
 });
 
 test("une boutique ajoute une carte, la renomme, change son image et la supprime", async ({ page }) => {

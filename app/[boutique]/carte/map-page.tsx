@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { StockMovementAction } from "@/components/header-actions";
+import { DepositStockAction } from "@/components/header-actions";
 import { CreatureManager } from "@/components/creature-manager";
 import { MapSettings, NewMapForm } from "@/components/map-forms";
 import { PageHead } from "@/components/page-head";
@@ -45,7 +45,7 @@ export async function MapPage({ chosen }: { chosen?: string }) {
           creatures={creatures}
           action={
             // Back from a hunt, its spoils go into the stock straight from the map.
-            <StockMovementAction at={at} className="btn btn-small map-stock" />
+            <DepositStockAction at={at} className="btn btn-small map-stock" />
           }
           heading={
             <>

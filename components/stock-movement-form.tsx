@@ -26,9 +26,16 @@ function newLine(key: number): Line {
  * Several merchandises in or out of stock at once, with one reason and no
  * septims. Each line shows the stock it has now, and what it will have after.
  */
-export function StockMovementForm({ products }: { products: StockMovementProduct[] }) {
+export function StockMovementForm({
+  products,
+  initialDirection = "",
+}: {
+  products: StockMovementProduct[];
+  /** The direction already picked when the form opens (« Déposer du stock » of the map: in). */
+  initialDirection?: "in" | "";
+}) {
   const [state, action, pending] = useActionState<MoveState, FormData>(recordStockMovement, null);
-  const [direction, setDirection] = useState<"in" | "out" | "">("");
+  const [direction, setDirection] = useState<"in" | "out" | "">(initialDirection);
   const [lines, setLines] = useState<Line[]>([newLine(0)]);
   const nextKey = useRef(1);
 
@@ -73,7 +80,7 @@ export function StockMovementForm({ products }: { products: StockMovementProduct
             checked={direction === "in"}
             onChange={() => setDirection("in")}
           />
-          <ArrowDownToLine size={20} /> Entrée en stock
+          <ArrowDownToLine size={20} /> Déposer du stock
         </label>
         <label className={direction === "out" ? "checked" : undefined}>
           <input
@@ -83,7 +90,7 @@ export function StockMovementForm({ products }: { products: StockMovementProduct
             checked={direction === "out"}
             onChange={() => setDirection("out")}
           />
-          <ArrowUpFromLine size={20} /> Sortie de stock
+          <ArrowUpFromLine size={20} /> Sortir du stock
         </label>
       </fieldset>
       <div className="tx-lines">
@@ -93,7 +100,7 @@ export function StockMovementForm({ products }: { products: StockMovementProduct
           const after = product && direction ? product.stock + (direction === "in" ? qty : -qty) : null;
           const id = `m-${line.key}`;
           return (
-            <fieldset key={line.key} className="tx-line" aria-label={`Marchandise ${index + 1}`}>
+            <fieldset key={line.key} className="tx-line tx-line-plain" aria-label={`Marchandise ${index + 1}`}>
               <div className="tx-line-row no-amount">
                 <div className="field tx-product">
                   <label htmlFor={`${id}-product`}>Marchandise</label>

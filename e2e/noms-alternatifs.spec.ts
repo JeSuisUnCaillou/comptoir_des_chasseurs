@@ -62,7 +62,7 @@ test("une marchandise se trouve partout par le nom du jeu que la boutique a rete
   // A stock movement picks Biche by its game name.
   await page.goto(`${shop}/inventaire/mouvement`);
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
-  await form.getByRole("radio", { name: "Entrée en stock" }).check();
+  await form.getByRole("radio", { name: "Déposer du stock" }).check();
   const line = form.getByRole("group", { name: "Marchandise 1" });
   await typeAndFindBiche(line, "Deer");
   await line.getByRole("option", { name: "Biche", exact: true }).click();
