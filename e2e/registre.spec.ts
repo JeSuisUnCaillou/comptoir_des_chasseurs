@@ -345,6 +345,14 @@ test("le grand livre montre la caisse et les dernières écritures", async ({ br
   );
 });
 
+test("le grand livre montre les 25 dernières écritures", async ({ browser }) => {
+  const { page, username } = await newEmployeePage(browser, "brelyna");
+  // More than 25 entries in the shop, whatever the other tests write.
+  await createTransactions(username, 30, { at: "now()" });
+  await page.goto(COMPTOIR);
+  await expect(page.getByTestId("registre").locator('[data-testid^="ligne-"]')).toHaveCount(25);
+});
+
 test("les quatre actions sont dans l'en-tête de chaque page, pareilles, le mouvement de caisse pour les gérants", async ({
   page,
   browser,

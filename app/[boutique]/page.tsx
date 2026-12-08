@@ -21,7 +21,7 @@ export default async function GrandLivre() {
   const at = (path: string) => shopPath(member.shop.slug, path);
   const [till, recent, announcements, contracts, setup] = await Promise.all([
     tillSummary(member.shopId),
-    registerEntries(member.shopId, {}, { limit: 10 }),
+    registerEntries(member.shopId, {}, { limit: 25 }),
     announcementList(member.shopId),
     openContracts(member.shopId),
     // A new shop with nothing in stock is offered to its gérants to set up.

@@ -209,7 +209,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
-- Les dernières écritures.
+- Les 25 dernières écritures.
 
 ### Initialiser une nouvelle boutique
 
