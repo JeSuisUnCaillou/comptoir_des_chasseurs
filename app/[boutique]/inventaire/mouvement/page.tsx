@@ -1,14 +1,19 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { STOCK_IN } from "@/components/header-actions";
 import { PageHead } from "@/components/page-head";
 import { StockMovementForm } from "@/components/stock-movement-form";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { activeProducts } from "@/lib/products";
 
-/** /<slug>/inventaire/mouvement: several merchandises in or out of stock at once, with no septims. */
-export default async function MouvementDeStock() {
+/**
+ * /<slug>/inventaire/mouvement: several merchandises in or out of stock at once, with no septims.
+ * `?sens=entree` opens it on « Déposer du stock ».
+ */
+export default async function MouvementDeStock({ searchParams }: { searchParams: Promise<{ sens?: string }> }) {
   const member = await requireMember();
+  const { sens } = await searchParams;
   const products = await activeProducts(member.shopId);
 
   return (
@@ -26,6 +31,7 @@ export default async function MouvementDeStock() {
         <div className="eyebrow">Nouveau mouvement</div>
         <h2>Inscrire un mouvement de stock</h2>
         <StockMovementForm
+          initialDirection={sens === STOCK_IN ? "in" : ""}
           products={products.map(({ id, name, aliases, categoryId, categoryName, categoryPosition, unit, stock }) => ({ id, name, aliases, categoryId, categoryName, categoryPosition, unit, stock }))}
         />
       </section>

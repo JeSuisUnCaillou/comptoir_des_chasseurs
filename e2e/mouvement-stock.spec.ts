@@ -34,7 +34,7 @@ test("un mouvement de stock fait entrer plusieurs marchandises d'un coup, sans s
   await page.getByRole("link", { name: "Mouvement de stock" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
-  await form.getByRole("radio", { name: "Entrée en stock" }).check();
+  await form.getByRole("radio", { name: "Déposer du stock" }).check();
   const first = form.getByRole("group", { name: "Marchandise 1" });
   await pickProduct(first, hide, "Marchandise");
   await first.getByLabel("Quantité").fill("5");
@@ -51,6 +51,11 @@ test("un mouvement de stock fait entrer plusieurs marchandises d'un coup, sans s
     const quantity = await second.getByLabel("Quantité").boundingBox();
     expect(bin!.width).toBeLessThan(40);
     expect(bin!.x - (quantity!.x + quantity!.width)).toBeLessThan(20);
+    // No frame around a line: the merchandise starts at the left edge of the reason, and has no border.
+    const picker = (await second.getByRole("combobox").boundingBox())!;
+    const reasonBox = (await form.getByLabel("Motif").boundingBox())!;
+    expect(Math.abs(picker.x - reasonBox.x)).toBeLessThan(1);
+    await expect(second).toHaveCSS("border-top-width", "0px");
   }
   await form.getByLabel("Motif").fill(reason);
   // No septims anywhere on the form.
@@ -92,7 +97,7 @@ test("une sortie de stock de plusieurs marchandises s'inscrit entière ou pas du
   await page.goto("/inventaire");
   await page.getByRole("main").getByRole("link", { name: "Mouvement de stock" }).click();
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
-  await form.getByRole("radio", { name: "Sortie de stock" }).check();
+  await form.getByRole("radio", { name: "Sortir du stock" }).check();
   const first = form.getByRole("group", { name: "Marchandise 1" });
   await pickProduct(first, hide, "Marchandise");
   await first.getByLabel("Quantité").fill("1");
@@ -127,7 +132,7 @@ test("un mouvement de plus de 25 marchandises envoyé quand même est refusé, e
   const { page } = await newEmployeePage(browser, "trappeur");
   await page.goto("/inventaire/mouvement");
   const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
-  await form.getByRole("radio", { name: "Entrée en stock" }).check();
+  await form.getByRole("radio", { name: "Déposer du stock" }).check();
   const first = form.getByRole("group", { name: "Marchandise 1" });
   await pickProduct(first, hide, "Marchandise");
   await first.getByLabel("Quantité").fill("1");
@@ -198,7 +203,7 @@ test("dans le choix d'une marchandise, Tab prend le premier résultat, ou garde 
   await box.press("Tab");
   await expect(box).toHaveValue("zzzz introuvable");
   expect(await box.evaluate((el: HTMLInputElement) => el.validationMessage)).toBe("Choisis une marchandise de la liste.");
-  await form.getByRole("radio", { name: "Entrée en stock" }).check();
+  await form.getByRole("radio", { name: "Déposer du stock" }).check();
   await form.getByLabel("Motif").fill("Essai");
   await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
   await expect(page).toHaveURL(/\/inventaire\/mouvement$/);

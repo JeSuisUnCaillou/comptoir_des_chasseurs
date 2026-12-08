@@ -252,7 +252,7 @@ export async function setOwnPassword(memberId: number, passwordHash: string) {
   await getDb().update(schema.members).set({ passwordHash }).where(eq(schema.members.id, memberId));
 }
 
-/** One page of the shop's accounts, by name, deactivated ones last, with their role there. */
+/** One page of the shop's accounts, with their role there: gérants, then employés, then deactivated ones, each by name. */
 export async function shopMemberPage(shopId: number, page: number) {
   const m = schema.members;
   const sm = schema.shopMembers;
@@ -263,7 +263,7 @@ export async function shopMemberPage(shopId: number, page: number) {
       .from(m)
       .innerJoin(sm, eq(sm.memberId, m.id))
       .where(inShop)
-      .orderBy(sql`${sm.role} = 'desactive'`, byName(m.name), asc(m.id))
+      .orderBy(sql`${sm.role} = 'desactive'`, sql`${sm.role} <> 'gerant'`, byName(m.name), asc(m.id))
       .limit(PAGE_SIZE)
       .offset(offsetOf(page)),
     getDb().select({ total: count() }).from(sm).where(inShop),
