@@ -14,7 +14,7 @@ import type { CategorizedProduct } from "@/lib/products";
 import { keepValues } from "@/components/keep-values";
 import { useShopPath } from "@/components/use-shop-path";
 import { DRAFT_PARAM, encodeDraft, type TransactionDraft } from "@/lib/transaction-draft";
-import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE as OTHER } from "@/lib/transaction-kinds";
+import { LABEL_MAX, MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE as OTHER } from "@/lib/transaction-kinds";
 import { appliedRate, buyTotal, plural, rate, sellTotal, septims, type Total } from "@/lib/pricing";
 
 export type TransactionProduct = Pick<
@@ -352,7 +352,7 @@ export function TransactionForm({
                         id={`${id}-label`}
                         name="label"
                         required
-                        maxLength={100}
+                        maxLength={LABEL_MAX}
                         value={line.label}
                         onChange={(ev) => update(line.key, { label: ev.target.value })}
                       />
@@ -386,7 +386,7 @@ export function TransactionForm({
                     id={`${id}-label`}
                     name="label"
                     required
-                    maxLength={100}
+                    maxLength={LABEL_MAX}
                     value={line.label}
                     onChange={(ev) => update(line.key, { label: ev.target.value })}
                   />
