@@ -85,6 +85,12 @@ fenêtre :
 | Cartes du stock | 24 |
 | Annonces, contacts, contrats payés | 12 |
 
+Chaque pagination a « Précédent », « Suivant » et un lien par numéro de
+page, la page en cours en surbrillance ; au-delà de 7 pages, la première, la
+dernière, la page en cours et ses voisines, des points de suspension entre
+elles (« 1 … 4 5 6 … 10 »). Au téléphone, les flèches perdent leur mot et
+la barre tient sur une ligne dès 320 px.
+
 Une écriture d'achat ou de vente porte au plus 25 marchandises, pour tenir
 sur une page du registre.
 

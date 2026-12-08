@@ -25,3 +25,15 @@ export function pageCount(total: number, size = PAGE_SIZE) {
 export function offsetOf(page: number, size = PAGE_SIZE) {
   return (page - 1) * size;
 }
+
+/**
+ * The page numbers a pagination shows, with "gap" for an ellipsis: every page
+ * up to 7, else always 7 slots (first, last, the current page and its
+ * neighbours), so the bar keeps its width from one page to the next.
+ */
+export function pageItems(current: number, pages: number): (number | "gap")[] {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, "gap", pages];
+  if (current >= pages - 3) return [1, "gap", pages - 4, pages - 3, pages - 2, pages - 1, pages];
+  return [1, "gap", current - 1, current, current + 1, "gap", pages];
+}
