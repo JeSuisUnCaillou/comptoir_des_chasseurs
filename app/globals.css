@@ -1237,6 +1237,13 @@ tr.cancelled td:last-child {
   min-width: 0;
 }
 
+/* A stock movement line: no frame, level with the rest of the form (Caillou, 2026-12-08). */
+.tx-line.tx-line-plain {
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+
 .tx-line .field {
   margin-bottom: 10px;
   min-width: 0;
@@ -3568,6 +3575,15 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin: 0;
   flex: 1 1 0;
   min-width: 140px;
+  display: grid;
+}
+
+.map-help > span {
+  grid-area: 1 / 1;
+}
+
+.map-help-off {
+  visibility: hidden;
 }
 
 /* « Mouvement de stock », beside the maps' tabs: as wide as its words. */

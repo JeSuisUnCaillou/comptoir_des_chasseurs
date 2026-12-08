@@ -513,8 +513,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ni en-tête (nom de la boutique, quatre boutons, membre), ni notification
   « À régler », ni pied de page.
   En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
-  « Mouvement de stock » (le même que celui de l'en-tête, pour poser sa
-  récolte au retour de chasse), la ligne d'aide et « Points montrés » au bout.
+  « Déposer du stock » (pour poser sa récolte au retour de chasse : il ouvre
+  le [Mouvement de stock](#mouvement-de-stock) avec « Déposer du stock » déjà choisi,
+  Caillou, 2026-12-08), la ligne d'aide et « Points montrés » au bout.
   La barre tient sur une ligne : « Modifier la carte » est par-dessus la
   carte, en haut à droite (Caillou, 2026-12-07). La
   carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
@@ -733,8 +734,10 @@ Le bouton « Mouvement de stock » (ici et sur le Grand livre) ouvre son
 formulaire sur sa propre page. Il fait entrer ou sortir des marchandises,
 sans septims :
 
-- le sens ;
-- une marchandise par ligne, avec sa quantité et son stock après le
+- le sens, « Déposer du stock » ou « Sortir du stock » (Caillou, 2026-12-08 ;
+  déjà « Déposer du stock » quand on vient de la carte) ;
+- une marchandise par ligne, sans cadre, alignée sur le reste du formulaire
+  (Caillou, 2026-12-08), avec sa quantité et son stock après le
   mouvement (« Ajouter une marchandise », qui met le curseur dans la nouvelle ligne
   comme pour un achat, la corbeille, 25 au plus) ;
 - un motif commun.
