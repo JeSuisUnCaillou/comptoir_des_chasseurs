@@ -126,6 +126,14 @@ export async function saveProduct(
   }
 }
 
+/** Archives a merchandise of the shop, or brings it back. */
+export async function setProductArchived(shopId: number, id: number, archived: boolean) {
+  await getDb()
+    .update(schema.products)
+    .set({ archived })
+    .where(and(eq(schema.products.id, id), eq(schema.products.shopId, shopId)));
+}
+
 /** The shop's archived merchandises, by name: Gérer les marchandises lists them to bring one back. */
 export async function archivedProducts(shopId: number) {
   return getDb()

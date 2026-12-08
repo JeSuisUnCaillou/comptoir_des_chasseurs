@@ -10,7 +10,7 @@ import { shopCategories } from "@/lib/categories";
 import { archivedProducts } from "@/lib/products";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { PrivilegedGroupsForm } from "@/components/privileged-groups-form";
-import { saveBlacksmithPrice } from "./actions";
+import { restoreProduct, saveBlacksmithPrice } from "./actions";
 
 export default async function Marchandises() {
   const member = await requireMember(["gerant"]);
@@ -97,9 +97,15 @@ export default async function Marchandises() {
                     </td>
                     <td data-label="Catégorie">{p.categoryName}</td>
                     <td className="stack-aside">
-                      <Link className="btn btn-small" href={at(`/marchandises/${p.id}`)} aria-label={`Modifier ${p.name}`}>
-                        Modifier
-                      </Link>
+                      <form action={restoreProduct} className="row-actions">
+                        <input type="hidden" name="id" value={p.id} />
+                        <button className="btn btn-small" type="submit" aria-label={`Restaurer ${p.name}`}>
+                          Restaurer
+                        </button>
+                        <Link className="btn btn-small" href={at(`/marchandises/${p.id}`)} aria-label={`Modifier ${p.name}`}>
+                          Modifier
+                        </Link>
+                      </form>
                     </td>
                   </tr>
                 ))}

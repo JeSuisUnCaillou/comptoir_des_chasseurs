@@ -647,8 +647,12 @@ une ligne dorée par groupe (« Rachat · Citoyens d'Estemarche »).
   peaux.
 - Gérer les catégories (§ Catégories).
 - En dernier, s'il y en a, les marchandises archivées, par nom, avec leur
-  catégorie et « Modifier » : c'est là qu'on en désarchive une.
+  catégorie, « Restaurer », qui la ramène d'un clic, et « Modifier ».
   L'enregistrer ramène à Gérer les marchandises.
+- Le formulaire d'une marchandise a, à côté d'« Enregistrer la
+  marchandise », « Archiver » (« Restaurer » si elle l'est), qui enregistre
+  aussi ce qui a été tapé. Archivée, elle quitte la page Marchandises et les
+  choix d'Achat/Vente.
 
 ### Glisser pour ordonner
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Archive, ArchiveRestore } from "lucide-react";
 import { useActionState, useState } from "react";
 import { saveProduct, type ProductFormState } from "@/app/[boutique]/marchandises/actions";
 import type { Product } from "@/lib/db/schema";
@@ -42,21 +43,25 @@ export function ProductForm({
 
       <ProductPriceFields id="f" hides={hides} product={product} groups={groups} />
 
-      {product && (
-        <label className="check">
-          <input type="checkbox" name="archived" defaultChecked={product.archived} /> Ne plus utiliser (cachée
-          de la page Marchandises)
-        </label>
-      )}
+      {product?.archived && <input type="hidden" name="archived" value="on" />}
 
       {state?.error && (
         <p className="notice error" role="alert">
           {state.error}
         </p>
       )}
-      <button className="btn btn-primary" type="submit" disabled={pending} style={{ marginTop: 18 }}>
-        {product ? "Enregistrer la marchandise" : "Ajouter la marchandise"}
-      </button>
+      <div className="move-actions" style={{ marginTop: 18 }}>
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          {product ? "Enregistrer la marchandise" : "Ajouter la marchandise"}
+        </button>
+        {/* Saves what was typed too, and hides the merchandise from the Marchandises page and the choices, or brings it back. */}
+        {product && (
+          <button className="btn" type="submit" name="archive" value={product.archived ? "0" : "1"} disabled={pending}>
+            {product.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+            {product.archived ? "Restaurer" : "Archiver"}
+          </button>
+        )}
+      </div>
     </form>
   );
 }
