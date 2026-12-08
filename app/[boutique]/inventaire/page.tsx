@@ -184,10 +184,6 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
       </section>
 
       <section className="panel" aria-labelledby="stock-titre">
-        <div className="panel-head">
-          <h2 id="stock-titre">Stock et prix</h2>
-          <span className="small muted">{products.length} marchandise{products.length > 1 ? "s" : ""}</span>
-        </div>
         <StockBoard
           canManage={isGerant(member)}
           groups={groups.map(({ id, name }) => ({ id, name }))}

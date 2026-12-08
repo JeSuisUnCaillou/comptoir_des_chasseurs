@@ -997,12 +997,8 @@ th.num {
   margin-top: 0;
 }
 
-.stock-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: flex-end;
-  margin: 12px 0;
+.stock-count {
+  margin: 10px 0 4px;
 }
 
 /* Marchandises: one short line per merchandise (name, stock, prices), its sheet under it. */
@@ -1018,8 +1014,9 @@ th.num {
   align-items: center;
 }
 
+/* Its first label starts where the names do, past the gold bar's room. */
 .stock-head {
-  padding: 0 8px 6px;
+  padding: 0 8px 6px 17px;
   border-bottom: 1px solid var(--border);
   font-size: 13px;
   color: var(--muted);
@@ -1060,7 +1057,7 @@ th.num {
   flex: 1;
   min-width: 0;
   margin: 4px 0;
-  padding: 6px 8px 6px 5px;
+  padding: 6px 8px 6px 14px;
   background: none;
   border: 0;
   color: inherit;
@@ -1104,7 +1101,7 @@ th.num {
 .stock-sheet {
   display: grid;
   gap: 12px;
-  padding: 2px 8px 14px 5px;
+  padding: 2px 8px 14px 14px;
 }
 
 .stock-facts {

@@ -694,15 +694,16 @@ peaux ni cuir).
 
 ### Stock et prix
 
-Une recherche par nom (et par les noms du jeu, § Régulariser le stock), qui filtre
-pendant qu'on tape, et un filtre par catégorie. Puis une liste par
+Le bouton « Nouvelle marchandise » (§ Nouvelle marchandise) sur la ligne
+du titre. Une recherche par nom (et par les noms du jeu, § Régulariser le
+stock), qui filtre pendant qu'on tape, et un filtre par catégorie, puis le
+nombre de marchandises qu'ils laissent. Puis une liste par
 catégorie de la boutique, à son nom, dans son ordre ; une recherche ne montre
 que les catégories où elle trouve ; si elle ne trouve rien, un seul « Aucune
 marchandise ne correspond. ». Toutes les marchandises non archivées sont
 listées, avec ou sans prix.
 
-- Chaque marchandise est une ligne courte : son nom, son stock (avec
-  « Rupture » à zéro), son rachat et sa vente (« — » sans prix ; au
+- Chaque marchandise est une ligne courte : son nom, son stock, son rachat et sa vente (« — » sans prix ; au
   téléphone, les deux prix sous le nom, chacun nommé). Un prix pour un lot
   le dit (« 1 septim / 4 unités »).
 - Toucher la ligne ouvre sa fiche dessous, un second toucher la ferme. La
@@ -720,7 +721,8 @@ listées, avec ou sans prix.
   Vente) : un clic du plus petit au plus grand (de A à Z pour les noms), le
   suivant dans l'autre sens, toutes les catégories ensemble. Les prix se
   comparent à l'unité (2 septims pour 4 unités avant 1 septim l'unité) ; un
-  prix vide reste en bas dans les deux sens. Au téléphone, les en-têtes sont
+  prix vide reste en bas dans les deux sens. L'en-tête cliqué reste à sa
+  place à l'écran. Au téléphone, les en-têtes sont
   des boutons au-dessus de la liste. Le tri ne dure que le temps de la page.
 
 ### Mouvement de stock

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Minus, PackagePlus, Pencil, Plus } from "lucide-react";
-import { useActionState, useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useActionState, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { recordMovement, type MoveState } from "@/app/[boutique]/inventaire/actions";
 import { formatNumber, plural } from "@/lib/pricing";
 import { matchesSearch } from "@/lib/product-search";
@@ -93,7 +93,6 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
           <span className="stock-qty">
             <strong data-testid="stock-value">{formatNumber(item.stock)}</strong>{" "}
             <span className="small muted">{plural(item.unit, item.stock)}</span>
-            {item.stock === 0 && <span className="badge badge-red">Rupture</span>}
           </span>
           <span className="stock-price minus" data-label="Rachat">
             {item.buy ?? "—"}
@@ -236,15 +235,31 @@ export function StockBoard({
     setOpened((s) => withOrWithout(s, itemId, !open));
     setClosed((s) => withOrWithout(s, itemId, open));
   }
-  function sortBy(key: SortKey) {
+  // The header clicked stays where it was on the screen while every list reorders around it.
+  const anchor = useRef<{ el: HTMLElement; top: number } | null>(null);
+  function sortBy(key: SortKey, el: HTMLElement) {
+    anchor.current = { el, top: el.getBoundingClientRect().top };
     setSort((s) => ({ key, dir: s?.key === key && s.dir === "asc" ? "desc" : "asc" }));
   }
+  useLayoutEffect(() => {
+    const kept = anchor.current;
+    anchor.current = null;
+    if (kept?.el.isConnected) window.scrollBy(0, kept.el.getBoundingClientRect().top - kept.top);
+  }, [sort]);
   const lists = categories
     .map((c) => ({ category: c, items: sorted(visible.filter((i) => i.categoryId === c.id), sort) }))
     .filter((list) => list.items.length > 0);
 
   return (
     <>
+      <div className="panel-head">
+        <h2 id="stock-titre">Stock et prix</h2>
+        {creating == null && (
+          <button className="btn btn-small" type="button" onClick={() => setCreating(visible.length === 0 ? query.trim() : "")}>
+            <PackagePlus size={14} /> Nouvelle marchandise
+          </button>
+        )}
+      </div>
       <div className="calc-inputs">
         <div className="field">
           <label htmlFor={`${id}-s`}>Rechercher une marchandise</label>
@@ -266,7 +281,7 @@ export function StockBoard({
           </select>
         </div>
       </div>
-      {creating != null ? (
+      {creating != null && (
         <NewStockProductForm
           name={creating}
           category={category}
@@ -276,13 +291,10 @@ export function StockBoard({
           onCreated={created}
           onCancel={closeCreate}
         />
-      ) : (
-        <div className="stock-tools">
-          <button className="btn btn-small" type="button" onClick={() => setCreating(visible.length === 0 ? query.trim() : "")}>
-            <PackagePlus size={14} /> Nouvelle marchandise
-          </button>
-        </div>
       )}
+      <p className="small muted stock-count" data-testid="stock-count">
+        {visible.length} marchandise{visible.length > 1 ? "s" : ""}
+      </p>
       {visible.length === 0 ? (
         <p className="muted">
           Aucune marchandise ne correspond.
@@ -302,7 +314,7 @@ export function StockBoard({
                     type="button"
                     className={dir ? "sort-btn sorted" : "sort-btn"}
                     aria-pressed={dir != null}
-                    onClick={() => sortBy(col.key)}
+                    onClick={(e) => sortBy(col.key, e.currentTarget)}
                   >
                     {col.label}
                     <Icon size={12} aria-hidden />
