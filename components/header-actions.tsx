@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Coins, ShoppingBasket, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowLeftRight, Coins, ShoppingBasket, Wallet } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PendingSpinner } from "@/components/nav-link";
@@ -21,18 +21,29 @@ export function HeaderActions({ at, gerant }: { at: (path: string) => string; ge
   );
 }
 
-/** « Mouvement de stock », in the header and in the bar of the map (which has no header), styled by `className`. */
-export function StockMovementAction({ at, className }: { at: (path: string) => string; className?: string }) {
+/** « Mouvement de stock », in the header. */
+function StockMovementAction({ at }: { at: (path: string) => string }) {
+  return <Action href={at("/inventaire/mouvement")} icon={<ArrowLeftRight size={16} />} label="Mouvement de stock" short="Stock" />;
+}
+
+/**
+ * « Déposer du stock », in the bar of the map (which has no header): back from
+ * a hunt, the Mouvement de stock form opens on « Déposer du stock ».
+ */
+export function DepositStockAction({ at, className }: { at: (path: string) => string; className?: string }) {
   return (
     <Action
-      href={at("/inventaire/mouvement")}
-      icon={<ArrowLeftRight size={16} />}
-      label="Mouvement de stock"
-      short="Stock"
+      href={at(`/inventaire/mouvement?sens=${STOCK_IN}`)}
+      icon={<ArrowDownToLine size={16} />}
+      label="Déposer du stock"
+      short="Déposer"
       className={className}
     />
   );
 }
+
+/** The `sens` of /inventaire/mouvement that opens the form on « Déposer du stock ». */
+export const STOCK_IN = "entree";
 
 function Action({
   href,

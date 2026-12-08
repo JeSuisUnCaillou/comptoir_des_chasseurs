@@ -101,7 +101,8 @@ sur une page du registre.
 
 | Liste | Ordre |
 | --- | --- |
-| Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), membres, contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents ; membres désactivés en dernier |
+| Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents |
+| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; chaque groupe par nom comme ci-dessus, sur toutes les pages |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
@@ -460,7 +461,8 @@ Rien à régler : chaque partie le dit.
   sans cadre qui défile ; au-delà, il est enroulé, et « Dérouler » sous le
   texte montre la suite (« Enrouler » le referme). Ils se rangent en mosaïque
   selon leur hauteur : sous un parchemin court, le suivant de la colonne se
-  cale juste dessous, à côté d'un long.
+  cale juste dessous, à côté d'un long. Chacun fait au moins 280 px de large
+  (deux par ligne sur un écran de 1280 px, quatre sur 1920 px).
 - Chacun en accroche avec « Afficher un parchemin » et choisit ce qui le
   fixe : couteau, hache nordique ou morceau de viande.
 - L'auteur d'une annonce ou un gérant peut la décrocher, ou la modifier
@@ -511,8 +513,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   ni en-tête (nom de la boutique, quatre boutons, membre), ni notification
   « À régler », ni pied de page.
   En haut, une barre : le titre « Carte », les onglets des cartes, le bouton
-  « Mouvement de stock » (le même que celui de l'en-tête, pour poser sa
-  récolte au retour de chasse), la ligne d'aide et « Points montrés » au bout.
+  « Déposer du stock » (pour poser sa récolte au retour de chasse : il ouvre
+  le [Mouvement de stock](#mouvement-de-stock) avec « Déposer du stock » déjà choisi,
+  Caillou, 2026-12-08), la ligne d'aide et « Points montrés » au bout.
   La barre tient sur une ligne : « Modifier la carte » est par-dessus la
   carte, en haut à droite (Caillou, 2026-12-07). La
   carte est dessous, collée au menu, au bord droit et au bas de l'écran ;
@@ -742,8 +745,10 @@ Le bouton « Mouvement de stock » (ici et sur le Grand livre) ouvre son
 formulaire sur sa propre page. Il fait entrer ou sortir des marchandises,
 sans septims :
 
-- le sens ;
-- une marchandise par ligne, avec sa quantité et son stock après le
+- le sens, « Déposer du stock » ou « Sortir du stock » (Caillou, 2026-12-08 ;
+  déjà « Déposer du stock » quand on vient de la carte) ;
+- une marchandise par ligne, sans cadre, alignée sur le reste du formulaire
+  (Caillou, 2026-12-08), avec sa quantité et son stock après le
   mouvement (« Ajouter une marchandise », qui met le curseur dans la nouvelle ligne
   comme pour un achat, la corbeille, 25 au plus) ;
 - un motif commun.
