@@ -6,7 +6,7 @@ import { recordCashMovement, type TransactionState } from "@/app/[boutique]/acha
 import { keepValues } from "@/components/keep-values";
 import { isAmount, MAX_AMOUNT } from "@/lib/forms";
 import { septims } from "@/lib/pricing";
-import { gapToCount, signedAmount } from "@/lib/transaction-kinds";
+import { gapToCount, LABEL_MAX, signedAmount } from "@/lib/transaction-kinds";
 
 const COUNT_REASON = "Correction de caisse";
 const REASONS = ["Salaires", "Apport du gérant", "Retrait du gérant", COUNT_REASON];
@@ -133,7 +133,7 @@ export function CashMovementForm({ balance, waiting }: { balance: number; waitin
             id="c-label"
             name="label"
             required
-            maxLength={100}
+            maxLength={LABEL_MAX}
             list="c-reasons"
             placeholder="Salaires, apport…"
             value={label}
