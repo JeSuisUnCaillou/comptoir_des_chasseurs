@@ -448,8 +448,8 @@ test("les trolls, le spriggan, les machines dwemer, le ragnard carbonisé et les
   const burnt = card.getByRole("option", { name: "Ragnard carbonisé", exact: true });
   await expect(burnt.locator("svg")).toBeVisible();
   await expect(burnt).not.toContainText(":ragnard-carbonise:");
-  // The snow beasts in white fur; the vale sabre cat, a leopard.
-  for (const [typed, name] of [["loup des", "Loup des glaces"], ["smilodon des n", "Smilodon des neiges"], ["renard des", "Renard des neiges"]]) {
+  // The wolf in a darker grey, the snow beasts in white fur; the vale sabre cat, a leopard.
+  for (const [typed, name] of [["loup", "Loup"], ["loup des", "Loup des glaces"], ["smilodon des n", "Smilodon des neiges"], ["renard des", "Renard des neiges"]]) {
     await card.getByLabel("Créature ou lieu", { exact: true }).fill(typed);
     const beast = card.getByRole("option", { name, exact: true });
     await expect(beast.locator("svg")).toBeVisible();
