@@ -278,6 +278,40 @@ test("au téléphone, la pagination tient dans l'écran", async ({ browser }) =>
   await expectNoSideScroll(page);
 });
 
+test("au téléphone, les numéros de page tiennent sur une ligne", async ({ browser }) => {
+  const username = uniqueName("onmund").toLowerCase();
+  await createMember(username, "mot-de-passe", "employe");
+  // 250 sales: 10 pages, the widest bar (an arrow, 1 … 4 5 6 … 10, an arrow).
+  await createTransactions(username, 250);
+  const page = await (await browser.newContext({ ...PHONE, viewport: { width: 320, height: 640 } })).newPage();
+  await loginAs(page, username, "mot-de-passe");
+
+  await page.getByTestId("member-name").click();
+  const pages = page.getByRole("navigation", { name: "Pages de l'activité" });
+  await expect(page).toHaveURL(/\/membres\/\d+$/);
+  await page.goto(`${page.url()}?page=5`);
+  await expect(pages).toContainText("Page 5 sur 10");
+  await pages.scrollIntoViewIfNeeded();
+  const parts = [
+    pages.getByRole("link", { name: "Précédent" }),
+    pages.getByRole("link", { name: "Page 1", exact: true }),
+    pages.getByRole("link", { name: "Page 4", exact: true }),
+    pages.getByText("5", { exact: true }),
+    pages.getByRole("link", { name: "Page 6", exact: true }),
+    pages.getByRole("link", { name: "Page 10", exact: true }),
+    pages.getByRole("link", { name: "Suivant" }),
+  ];
+  const middles: number[] = [];
+  for (const part of parts) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+    const box = (await part.boundingBox())!;
+    middles.push(box.y + box.height / 2);
+  }
+  // One line: every button centred on the same height.
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
+  await expectNoSideScroll(page);
+});
+
 test("au téléphone, les champs des filtres sont alignés et un bouton de page ne colle pas au cadre suivant", async ({
   page,
 }) => {

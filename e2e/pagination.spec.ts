@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createProduct, loginAsGerant, uniqueName } from "./helpers";
+import { createMember, createProduct, createTransactions, loginAs, loginAsGerant, uniqueName } from "./helpers";
 
 test("les cartes du stock sont paginées, et une recherche revient à la première page", async ({ page }) => {
   await loginAsGerant(page);
@@ -10,6 +10,9 @@ test("les cartes du stock sont paginées, et une recherche revient à la premiè
   await expect(pages).toContainText(/Page 1 sur \d+/);
   await pages.getByRole("button", { name: "Suivant" }).click();
   await expect(pages).toContainText(/Page 2 sur \d+/);
+  await pages.getByRole("button", { name: "Page 1", exact: true }).click();
+  await expect(pages).toContainText(/Page 1 sur \d+/);
+  await expect(pages.getByText("1", { exact: true })).toHaveAttribute("aria-current", "page");
 
   await page.getByLabel("Rechercher une marchandise").fill("Biche");
   await expect(cards).toHaveCount(1);
@@ -62,4 +65,36 @@ test("l'historique du stock est paginé", async ({ page }) => {
   await pages.getByRole("link", { name: "Suivant" }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(pages).toContainText(/Page 2 sur \d+/);
+});
+
+test("une pagination mène droit à une page par son numéro, avec des points de suspension au-delà de 7", async ({
+  page,
+}) => {
+  const username = uniqueName("brelyna").toLowerCase();
+  await createMember(username, "mot-de-passe", "employe");
+  // 250 sales: 10 pages of 25.
+  await createTransactions(username, 250);
+  await loginAs(page, username, "mot-de-passe");
+  await page.getByTestId("member-name").click();
+  const pages = page.getByRole("navigation", { name: "Pages de l'activité" });
+  const numbers = pages.locator(".pagination-pages");
+  await expect(numbers).toHaveText(/^\s*(Précédent)?\s*1\s*2\s*3\s*4\s*5\s*…\s*10\s*Suivant\s*$/);
+  await expect(pages.getByText("1", { exact: true })).toHaveAttribute("aria-current", "page");
+
+  await pages.getByRole("link", { name: "Page 10", exact: true }).click();
+  await expect(page).toHaveURL(/page=10/);
+  await expect(pages).toContainText("Page 10 sur 10");
+  await expect(numbers).toContainText(/1\s*…\s*6\s*7\s*8\s*9\s*10/);
+  await expect(pages.getByRole("link", { name: "Suivant" })).toHaveCount(0);
+
+  await pages.getByRole("link", { name: "Page 6", exact: true }).click();
+  await pages.getByRole("link", { name: "Page 5", exact: true }).click();
+  await expect(page).toHaveURL(/page=5/);
+  await expect(numbers).toContainText(/1\s*…\s*4\s*5\s*6\s*…\s*10/);
+  await expect(pages.getByText("5", { exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("activite").locator("tbody tr")).toHaveCount(25);
+
+  await pages.getByRole("link", { name: "Page 1", exact: true }).click();
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(pages).toContainText("Page 1 sur 10");
 });

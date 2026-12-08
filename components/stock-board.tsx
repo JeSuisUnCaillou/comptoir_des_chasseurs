@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Minus, PackagePlus, Plus } from "lucide-react";
+import { Minus, PackagePlus, Plus } from "lucide-react";
 import { useActionState, useCallback, useEffect, useId, useMemo, useState } from "react";
 import { recordMovement, type MoveState } from "@/app/[boutique]/inventaire/actions";
 import { formatNumber, plural } from "@/lib/pricing";
@@ -8,6 +8,7 @@ import { matchesSearch } from "@/lib/product-search";
 import type { CategoryChoice } from "@/components/category-select";
 import { keepValues } from "@/components/keep-values";
 import { NewStockProductForm } from "@/components/new-stock-product-form";
+import { PageNav } from "@/components/pagination";
 import type { GroupChoice } from "@/components/product-price-fields";
 
 export type StockItem = {
@@ -191,27 +192,13 @@ export function StockBoard({
         </div>
       )}
       {pages > 1 && (
-        <nav className="pagination" aria-label="Pages du stock">
-          <button
-            className="btn btn-small btn-ghost"
-            type="button"
-            disabled={current === 1}
-            onClick={() => setPage(current - 1)}
-          >
-            <ChevronLeft size={14} /> Précédent
-          </button>
-          <span className="small muted">
-            Page {current} sur {pages} · {visible.length} marchandises
-          </span>
-          <button
-            className="btn btn-small btn-ghost"
-            type="button"
-            disabled={current === pages}
-            onClick={() => setPage(current + 1)}
-          >
-            Suivant <ChevronRight size={14} />
-          </button>
-        </nav>
+        <PageNav
+          current={current}
+          pages={pages}
+          label="Pages du stock"
+          target={(p) => ({ onClick: () => setPage(p) })}
+          summary={`Page ${current} sur ${pages} · ${visible.length} marchandises`}
+        />
       )}
     </>
   );
