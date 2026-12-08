@@ -21,7 +21,10 @@ test("un gérant crée puis modifie une marchandise, visible dans la page Marcha
   await form.getByRole("spinbutton", { name: "Prix en septims" }).nth(1).fill("5");
   await form.getByLabel("Peaux par lot").fill("2");
   await form.getByLabel("Cuirs obtenus").fill("2");
+  // The page reloads itself once the merchandise is written: wait for it before leaving.
+  const written = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/marchandises"));
   await form.getByRole("button", { name: "Ajouter la marchandise" }).click();
+  await written;
 
   // Gérer les marchandises lists no merchandise: it is changed by the pencil of its line.
   await expect(page.getByRole("link", { name: `Modifier ${name}` })).toHaveCount(0);
