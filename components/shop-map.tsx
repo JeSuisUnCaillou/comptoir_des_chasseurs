@@ -5,8 +5,8 @@ import type * as Leaflet from "leaflet";
 import { Lock, Pencil } from "lucide-react";
 import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { editPoint } from "@/app/[boutique]/carte/actions";
-import { CreatureMark, PlaceSymbol } from "@/components/choice-mark";
-import { creatureText, drawnMarkOf } from "@/lib/creature-marks";
+import { creatureChoice, PlaceSymbol } from "@/components/choice-mark";
+import { drawnMarkOf } from "@/lib/creature-marks";
 import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
@@ -75,12 +75,7 @@ export function ShopMap({
   const counts = new Map<string, number>();
   for (const p of points) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
   const filterOptions = [
-    ...creatures.map((c) => ({
-      id: String(c.id),
-      name: creatureText(c),
-      mark: <CreatureMark emoji={c.emoji} />,
-      label: c.name,
-    })),
+    ...creatures.map(creatureChoice),
     ...PLACES.map((p) => ({ id: placeValue(p), name: p.name, mark: <PlaceSymbol place={p} /> })),
     { id: NONE, name: `${NO_CREATURE.emoji} ${NO_CREATURE.name}`, mark: NO_CREATURE.emoji, label: NO_CREATURE.name },
   ]

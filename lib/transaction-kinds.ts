@@ -4,6 +4,9 @@ import { PAGE_SIZE } from "@/lib/pagination";
 /** Most merchandises one sale or purchase may carry: one register page, so the confirmation shows them all. */
 export const MAX_LINES = PAGE_SIZE;
 
+/** The longest label a line of the register keeps. */
+export const LABEL_MAX = 100;
+
 /** Lines that move money alone, with no merchandise. */
 export const CASH_KINDS = ["entree", "sortie"] as const satisfies readonly TransactionKind[];
 

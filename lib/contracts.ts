@@ -4,7 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
-import { canActOn } from "@/lib/policies";
+import { canActOn, canDeliver } from "@/lib/policies";
 import { splitPrice, unitPrice } from "@/lib/pricing";
 import { activeIn } from "@/lib/products";
 import { entryOf, sameEntryAs, settleEntry } from "@/lib/register";
@@ -13,7 +13,7 @@ import { cancelLines, recordLinesIn, repriceEntryIn } from "@/lib/transactions";
 /** Paid contracts per page of the Contrats page. */
 export const PAID_PAGE_SIZE = 12;
 
-export type ContractValues = { name: string; client: string; dueOn: string | null; price: number | null };
+export type ContractValues = { name: string; client: string; dueOn: string | null; price: number | null; deliverableByAll: boolean };
 
 /** The lines of these contracts, with their merchandise's name, unit and stock now, by name. */
 async function linesOf(contractIds: number[]) {
@@ -79,6 +79,7 @@ const contractFields = {
   dueOn: schema.contracts.dueOn,
   price: schema.contracts.price,
   memberId: schema.contracts.memberId,
+  deliverableByAll: schema.contracts.deliverableByAll,
   createdAt: schema.contracts.createdAt,
   deliveredAt: schema.contracts.deliveredAt,
   deliveryLineId: schema.contracts.deliveryLineId,
@@ -105,8 +106,10 @@ export type ContractWithLines = {
   client: string;
   dueOn: string | null;
   price: number | null;
-  /** Who wrote it: with the gérants, the one who may deliver it. */
+  /** Who wrote it: with the gérants, the one who may change and deliver it. */
   memberId: number;
+  /** Every member may deliver it (`canDeliver`). */
+  deliverableByAll: boolean;
   createdAt: Date;
   deliveredAt: Date | null;
   deliveryLineId: number | null;
@@ -199,6 +202,7 @@ export async function createContract(
 }
 
 type Actor = Pick<ShopMember, "id" | "role" | "shopId">;
+type ContractRow = Omit<ContractWithLines, "lines">;
 
 /** A contract of the shop that `member` may change (`canActOn`): a gérant, or who wrote it. */
 async function editableContract(member: Actor, id: number) {
@@ -210,9 +214,16 @@ async function editableContract(member: Actor, id: number) {
 
 /**
  * A contract of the shop, locked until the end of the transaction, that
- * `member` may act on (`canActOn`): a gérant, or who wrote it; `denied` otherwise.
+ * `member` may act on (`may`, `canActOn` by default: a gérant, or who wrote
+ * it); `denied` otherwise.
  */
-async function lockedContract(tx: Tx, member: Actor, id: number, denied: string) {
+async function lockedContract(
+  tx: Tx,
+  member: Actor,
+  id: number,
+  denied: string,
+  may: (member: Actor, contract: ContractRow) => boolean = canActOn,
+) {
   const c = schema.contracts;
   const [locked] = await tx
     .select({ id: c.id })
@@ -225,7 +236,7 @@ async function lockedContract(tx: Tx, member: Actor, id: number, denied: string)
     .from(c)
     .leftJoin(delivery, eq(delivery.id, c.deliveryLineId))
     .where(eq(c.id, id));
-  if (!canActOn(member, contract)) throw new UserError(denied);
+  if (!may(member, contract)) throw new UserError(denied);
   return contract;
 }
 
@@ -287,13 +298,14 @@ export async function removeContractLine(member: Actor, contractId: number, line
  * Delivers a contract of the shop: a sale of its merchandises to its client,
  * at its price shared among them (`splitPrice`), whose septims wait for the
  * till until the shop is paid. The stock goes out as with any sale. All of it
- * or nothing. Gérants, or the member who wrote it.
+ * or nothing. Gérants, the member who wrote it, and every member when it is
+ * deliverable by all (`canDeliver`); its septims wait for a gérant (`receivePayment`).
  */
 export async function deliverContract(member: Actor, id: number) {
   await getDb().transaction(async (tx) => {
     const c = schema.contracts;
     // One delivery at a time: a second click waits, then finds it delivered.
-    const contract = await lockedContract(tx, member, id, "Seuls les gérants et le créateur du contrat le livrent.");
+    const contract = await lockedContract(tx, member, id, "Seuls les gérants et le créateur du contrat le livrent.", canDeliver);
     if (contract.delivered) throw new UserError("Ce contrat est déjà livré.");
     const p = schema.products;
     const lines = await tx
