@@ -1018,8 +1018,11 @@ Recettes et Contacts dans le menu.
 
 ### Ce qu'elle montre
 
-Ce que le membre a fait sur une période, par défaut les 7 derniers jours,
-aujourd'hui compris (dates modifiables), dans une seule liste paginée : ses
+Ce que le membre a fait sur une période, par défaut depuis la dernière fin
+de semaine déclarée (voir [Grand livre](#grand-livre) ; l'en-tête dit
+laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première
+(dates modifiables ; le lien de retour ramène à cette période par défaut),
+dans une seule liste paginée : ses
 achats, ventes, mouvements de caisse et mouvements de stock faits à la main
 (ceux des achats et des ventes sont leur ligne). Les colonnes « Client /
 vendeur » et « Notes / motif » : un mouvement de stock n'a ni client ni
