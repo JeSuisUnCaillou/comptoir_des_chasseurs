@@ -928,7 +928,11 @@ Recettes et Contacts dans le menu.
 
 - Un contrat a un nom, un client, une échéance et un prix facultatifs (les
   septims qu'on nous paiera à la livraison, entier, 0 ou plus), et les
-  marchandises de la boutique qu'il demande, chacune avec sa quantité.
+  marchandises de la boutique qu'il demande, chacune avec sa quantité. La
+  case « Livrable par tous les employés » (décochée par défaut, à la
+  création comme sur sa fiche tant qu'il n'est pas livré) laisse tout membre
+  le livrer. Sa carte et sa fiche disent le jour de sa création (« Créé le
+  8 décembre 2026 », heure de Paris).
 - « Nouveau contrat » prend tout d'un coup : nom, client, échéance et ses
   marchandises, une ligne chacune (« Ajouter une marchandise », la corbeille
   pour en retirer une ; 25 au plus, et une marchandise une seule fois). Le
@@ -954,7 +958,7 @@ Recettes et Contacts dans le menu.
     prix partagé entre elles (au prorata de leur prix de vente quand toutes
     en ont un, sinon de leur quantité). Elles sortent du stock comme pour
     toute vente. Avec un prix, la vente est « pas encore en caisse » au nom
-    du gérant qui livre (elle compte dans « À régler ») et le contrat passe
+    du membre qui livre (elle compte dans « À régler ») et le contrat passe
     sous « Livrés, argent attendu » (étiquette bleue du même nom) ; sans
     prix, elle est à 0 septim et le contrat passe tout de suite sous
     « Contrats payés ». Un contrat sans marchandise ne se livre pas. Livré, ses
@@ -987,8 +991,12 @@ Recettes et Contacts dans le menu.
   écrit le contrat le modifient (nom, client, échéance, prix, marchandises :
   « Modifier » sur sa carte ouvre sa fiche) et le livrent ; les autres n'ont
   ni le lien ni le bouton, leur fiche les renvoie aux Contrats, et le serveur
-  le refuse. Seuls les gérants disent l'argent reçu, annulent une livraison
-  ou suppriment un contrat : la fiche de l'auteur n'a pas ces boutons.
+  le refuse. Un contrat livrable par tous se livre aussi depuis sa carte par
+  tout membre, qui n'a pas sa fiche pour autant. Seuls les gérants, qui
+  tiennent la caisse, disent l'argent reçu (« Argent reçu », « Mettre … en
+  caisse »), annulent une livraison ou suppriment un contrat : la fiche de
+  l'auteur n'a pas ces boutons, la carte d'un employé non plus, et le
+  serveur le refuse.
 
 ## Activité d'un membre
 

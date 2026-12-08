@@ -104,7 +104,15 @@ export function ContractForm({
   contract,
   products,
 }: {
-  contract?: { id: number; name: string; client: string; dueOn: string | null; price: number | null; delivered: boolean };
+  contract?: {
+    id: number;
+    name: string;
+    client: string;
+    dueOn: string | null;
+    price: number | null;
+    delivered: boolean;
+    deliverableByAll: boolean;
+  };
   products?: ProductChoice[];
 }) {
   const [state, action, pending] = useActionState<ContractFormState, FormData>(saveContract, null);
@@ -155,6 +163,15 @@ export function ContractForm({
           </span>
         </div>
       </div>
+      {contract?.delivered ? (
+        // Delivered, it is no more to deliver: the box keeps what it said.
+        contract.deliverableByAll && <input type="hidden" name="deliverableByAll" value="on" />
+      ) : (
+        <label className="check">
+          <input type="checkbox" name="deliverableByAll" defaultChecked={contract?.deliverableByAll} /> Livrable par tous
+          les employés
+        </label>
+      )}
       {!contract && products && <NewContractLines products={products} />}
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {contract ? "Enregistrer le contrat" : "Créer le contrat"}

@@ -58,6 +58,7 @@ export async function saveContract(_prev: ContractFormState, formData: FormData)
     client: text(formData, "client", CONTRACT_CLIENT_MAX),
     dueOn: dueOn ?? null,
     price,
+    deliverableByAll: formData.get("deliverableByAll") === "on",
   };
   if (Number.isNaN(id)) return { ok: false, message: "Contrat inconnu." };
   if (!values.name) return { ok: false, message: "Donne un nom au contrat." };
@@ -111,7 +112,7 @@ export async function removeContractLine(formData: FormData) {
  */
 export async function contractStep(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
   const step = formData.get("step");
-  // Delivering is also for the member who wrote the contract (`deliverContract` checks it).
+  // Delivering is also for the member who wrote the contract, and every member when it is deliverable by all (`deliverContract` checks it).
   const member = await requireMember(step === "livrer" ? undefined : ["gerant"]);
   const id = optionalId(formData);
   if (!id) return { ok: false, message: "Contrat inconnu." };
