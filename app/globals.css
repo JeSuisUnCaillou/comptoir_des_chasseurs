@@ -421,15 +421,6 @@ h3 {
   margin-top: 4px;
 }
 
-.privileged-price {
-  margin-top: 6px;
-}
-
-.privileged-price .badge {
-  font-size: 12px;
-  white-space: normal;
-}
-
 .row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -926,28 +917,6 @@ td .inline-form {
   gap: 12px;
 }
 
-.unpriced {
-  margin-top: 12px;
-}
-
-.unpriced > .btn {
-  margin-bottom: 12px;
-}
-
-.unpriced > .btn .link-spinner {
-  margin-left: 0;
-}
-
-/* A gérant's pencil at the end of a price row. */
-td.row-action {
-  width: 1%;
-  text-align: right;
-}
-
-td.row-action .icon-btn {
-  color: var(--gold-strong);
-}
-
 .panel-head {
   display: flex;
   justify-content: space-between;
@@ -958,7 +927,7 @@ td.row-action .icon-btn {
   margin-bottom: 16px;
 }
 
-/* A page's title with its button (Tarifs, Inventaire): the room below is the title's own,
+/* A page's title with its button (Marchandises): the room below is the title's own,
    whether the button sits beside the title or wraps under it. */
 .content > .panel-head {
   margin-bottom: 28px;
@@ -1016,21 +985,6 @@ th.num {
   }
 }
 
-.stock-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
-  gap: 12px;
-}
-
-.stock-card {
-  background: var(--panel-2);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-}
-
 .new-product {
   background: var(--panel-2);
   border: 1px solid var(--border);
@@ -1051,27 +1005,186 @@ th.num {
   margin: 12px 0;
 }
 
-.stock-card h3 {
-  font-size: 16px;
-  font-weight: 700;
-  margin: 8px 0 14px;
+/* Marchandises: one short line per merchandise (name, stock, prices), its sheet under it. */
+.stock-list {
+  margin-bottom: 18px;
 }
 
-.stock-card-head {
-  display: flex;
-  justify-content: space-between;
+.stock-head,
+.stock-line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 16px;
+  gap: 12px;
   align-items: center;
-  gap: 8px;
 }
 
-.stock-qty {
-  margin: auto 0 14px;
+.stock-head {
+  padding: 0 8px 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Room for the gérant's pencil at the end of each line. */
+.stock-list.with-edit .stock-head {
+  padding-right: 40px;
+}
+
+.stock-head .sort-btn:nth-child(n + 2) {
+  justify-self: end;
+}
+
+.stock-item {
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+}
+
+.stock-item.open {
+  border-left-color: var(--gold);
+}
+
+.stock-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stock-row .icon-btn {
+  flex: none;
+  margin-right: 4px;
+  color: var(--gold-strong);
+}
+
+/* Its margin keeps the line, a button, clear of the lines around it. */
+.stock-line {
+  flex: 1;
+  min-width: 0;
+  margin: 4px 0;
+  padding: 6px 8px 6px 5px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stock-line:hover .stock-name {
+  color: var(--gold-strong);
+}
+
+.stock-name {
+  overflow-wrap: anywhere;
+}
+
+.stock-qty,
+.stock-price {
+  text-align: right;
 }
 
 .stock-qty strong {
   font-family: var(--serif);
-  font-size: 28px;
+  font-size: 18px;
   color: var(--gold-strong);
+}
+
+.stock-qty .badge {
+  margin-left: 6px;
+}
+
+.stock-chevron {
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.stock-item.open .stock-chevron {
+  transform: rotate(180deg);
+}
+
+.stock-sheet {
+  display: grid;
+  gap: 12px;
+  padding: 2px 8px 14px 5px;
+}
+
+.stock-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
+}
+
+.stock-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stock-facts dt.privileged {
+  color: var(--gold);
+}
+
+.stock-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.stock-sheet .move-actions .btn {
+  flex: none;
+}
+
+.stock-note {
+  margin: 10px 0 0;
+}
+
+/* On a phone: the name and stock on top, the two prices under them, each named. */
+@media (max-width: 640px) {
+  .stock-line {
+    grid-template-columns: minmax(0, 1fr) auto 16px;
+    grid-template-areas: "name qty chevron" "buy sell chevron";
+    row-gap: 4px;
+  }
+
+  .stock-name {
+    grid-area: name;
+  }
+
+  .stock-qty {
+    grid-area: qty;
+  }
+
+  .stock-price.minus {
+    grid-area: buy;
+    text-align: left;
+  }
+
+  .stock-price.plus {
+    grid-area: sell;
+  }
+
+  .stock-chevron {
+    grid-area: chevron;
+  }
+
+  .stock-price::before {
+    content: attr(data-label) " ";
+    content: attr(data-label) " " / "";
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .stock-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border: 0;
+    padding: 0 0 10px;
+  }
+
+  .stock-head .sort-btn {
+    border: 1px solid var(--border-gold);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
 }
 
 .move-actions {
@@ -2608,8 +2721,7 @@ tr.fresh td {
     overflow-wrap: anywhere;
   }
 
-  .stack-cards td.stack-aside,
-  .stack-cards td.row-action {
+  .stack-cards td.stack-aside {
     order: -1;
     flex: none;
   }
@@ -2644,36 +2756,6 @@ tr.fresh td {
     flex: 1 1 120px;
   }
 
-  .stack-cards td[data-label] > .privileged-price {
-    flex-basis: 100%;
-    margin-top: 2px;
-  }
-
-  /* In cards, a sortable list keeps its headers above, as a row of buttons. */
-  .stack-cards.sortable-table thead {
-    display: block;
-  }
-
-  .stack-cards.sortable-table thead tr {
-    gap: 6px;
-    padding: 0 0 12px;
-  }
-
-  .stack-cards.sortable-table th {
-    padding: 0;
-    border: 0;
-    white-space: normal;
-  }
-
-  .stack-cards.sortable-table th:empty {
-    display: none;
-  }
-
-  .stack-cards.sortable-table .sort-btn {
-    border: 1px solid var(--border-gold);
-    border-radius: 999px;
-    padding: 4px 10px;
-  }
 }
 
 

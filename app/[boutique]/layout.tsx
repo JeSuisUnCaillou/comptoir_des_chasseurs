@@ -14,7 +14,6 @@ import {
   Settings,
   Shield,
   Store,
-  Tag,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -77,11 +76,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           <NavLink href={at("/achat-vente")}>
             <ArrowLeftRight size={18} /> Achat / Vente
           </NavLink>
-          <NavLink href={at("/tarifs")} also={[at("/marchandises")]}>
-            <Tag size={18} /> Tarifs
-          </NavLink>
-          <NavLink href={at("/inventaire")}>
-            <Archive size={18} /> Inventaire
+          <NavLink href={at("/inventaire")} also={[at("/marchandises")]}>
+            <Archive size={18} /> Marchandises
           </NavLink>
           <NavLink href={at("/recettes")}>
             <FlaskConical size={18} /> Recettes

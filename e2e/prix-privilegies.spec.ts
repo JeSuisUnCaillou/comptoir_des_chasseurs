@@ -27,12 +27,13 @@ test("le gérant fixe un prix de rachat pour les citoyens d'Estemarche, appliqu�
   await form.getByRole("button", { name: "Ajouter la marchandise" }).click();
   await expect(page).toHaveURL(/\/marchandises$/);
 
-  // Both buyback prices show on Tarifs, for every member.
+  // Both buyback prices show on the Marchandises page, for every member: the usual one on its line, the group's in its sheet.
   const { page: employee } = await newEmployeePage(browser, "brand-shei");
-  await employee.getByRole("link", { name: "Tarifs" }).click();
-  const row = employee.getByRole("row", { name: new RegExp(name) });
-  await expect(row).toContainText("3 septims / unité");
-  await expect(row).toContainText(`${CITIZENS} : 4 septims / unité`);
+  await employee.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Marchandises" }).click();
+  await employee.getByLabel("Rechercher une marchandise").fill(name);
+  const card = employee.getByTestId(`stock-${name}`);
+  await expect(card.getByRole("button", { name: new RegExp(name) })).toContainText("3 septims");
+  await expect(card).toContainText(`Rachat · ${CITIZENS}4 septims`);
 
   // The amount follows the seller's privileged group.
   await employee.goto("/achat-vente/achat");
@@ -170,17 +171,19 @@ test("le gérant nomme ses clients privilégiés, en a plusieurs, et chacun a so
   await expect(panel.getByLabel("Nom du groupe Citoyens de Vendeaume")).toHaveValue("Citoyens de Vendeaume");
 
   // Each group has its price on the merchandise.
+  await page.goto(`/${slug}/inventaire`);
   await page.getByRole("link", { name: `Modifier ${product}` }).click();
   await expect(page.getByRole("heading", { name: product, level: 1 })).toBeVisible();
   await page.getByLabel("Prix pour : Citoyens de Vendeaume").fill("4");
   await page.getByLabel("Prix pour : Compagnons").fill("5");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page).toHaveURL(new RegExp(`/${slug}/marchandises$`));
+  await expect(page).toHaveURL(new RegExp(`/${slug}/inventaire$`));
 
-  await page.goto(`/${slug}/tarifs`);
-  // A golden label per group, under the usual price in the grid.
-  const labels = page.getByRole("row", { name: new RegExp(product) }).locator(".badge-gold");
-  await expect(labels).toHaveText(["Citoyens de Vendeaume : 4 septims / unité", "Compagnons : 5 septims / unité"]);
+  // A line per group in the merchandise's sheet, golden.
+  await page.getByLabel("Rechercher une marchandise").fill(product);
+  const labels = page.getByTestId(`stock-${product}`).locator("dt.privileged");
+  await expect(labels).toHaveText(["Rachat · Citoyens de Vendeaume", "Rachat · Compagnons"]);
+  await expect(page.getByTestId(`stock-${product}`)).toContainText("Rachat · Compagnons5 septims");
 
   await page.goto(`/${slug}/achat-vente/achat`);
   const purchase = page.getByRole("region", { name: "Inscrire un achat" });
@@ -206,8 +209,9 @@ test("le gérant nomme ses clients privilégiés, en a plusieurs, et chacun a so
   await panel.getByRole("button", { name: "Supprimer Compagnons" }).click();
   await panel.getByRole("button", { name: "Supprimer le groupe et ses prix" }).click();
   await expect(panel.getByLabel("Nom du groupe Compagnons")).toHaveCount(0);
-  await page.goto(`/${slug}/tarifs`);
-  await expect(labels).toHaveText(["Citoyens de Vendeaume : 4 septims / unité"]);
+  await page.goto(`/${slug}/inventaire`);
+  await page.getByLabel("Rechercher une marchandise").fill(product);
+  await expect(labels).toHaveText(["Rachat · Citoyens de Vendeaume"]);
 });
 
 test("une boutique a cinq clients privilégiés au plus", async ({ page }) => {

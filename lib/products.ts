@@ -1,9 +1,8 @@
 import "server-only";
-import { and, asc, count, eq, exists, getTableColumns, ilike, or } from "drizzle-orm";
+import { and, asc, eq, exists, getTableColumns, ilike, or } from "drizzle-orm";
 import { byName, containing, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { categoryOf } from "@/lib/categories";
 import { UserError } from "@/lib/errors";
-import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
 import { normalizeName } from "@/lib/game-count";
 import { setPrivilegedPrices, withPrivilegedPrices, type PrivilegedInput, type ShopProduct } from "@/lib/privileged-groups";
 
@@ -127,23 +126,14 @@ export async function saveProduct(
   }
 }
 
-/** One page of the shop's catalogue, archived goods last, each part by name; `q` is part of the name or of a game name tied to it. */
-export async function productPage(shopId: number, q: string, page: number) {
-  const inShop = eq(schema.products.shopId, shopId);
-  const where = q ? and(inShop, productNameMatches(q)) : inShop;
-  const db = getDb();
-  const [products, [{ total }]] = await Promise.all([
-    db
-      .select(withCategory)
-      .from(schema.products)
-      .innerJoin(schema.productCategories, eq(schema.productCategories.id, schema.products.categoryId))
-      .where(where)
-      .orderBy(asc(schema.products.archived), byName(schema.products.name), asc(schema.products.id))
-      .limit(PAGE_SIZE)
-      .offset(offsetOf(page)),
-    db.select({ total: count() }).from(schema.products).where(where),
-  ]);
-  return { products, total };
+/** The shop's archived merchandises, by name: Gérer les marchandises lists them to bring one back. */
+export async function archivedProducts(shopId: number) {
+  return getDb()
+    .select(withCategory)
+    .from(schema.products)
+    .innerJoin(schema.productCategories, eq(schema.productCategories.id, schema.products.categoryId))
+    .where(and(eq(schema.products.shopId, shopId), eq(schema.products.archived, true)))
+    .orderBy(byName(schema.products.name), asc(schema.products.id));
 }
 
 /** A merchandise of the shop, archived or not, or undefined. */

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { ALERT, createProduct, loginAsGerant, newEmployeePage, pickMember, uniqueName } from "./helpers";
 
@@ -10,7 +10,8 @@ async function addProduct(page: Page, name: string) {
   await form.getByLabel("Unité (au singulier)").fill("peau");
   await page.getByRole("button", { name: "Ajouter la marchandise" }).click();
   await expect(async () => {
-    await page.goto(`/marchandises?q=${encodeURIComponent(name)}`);
+    await page.goto("/inventaire");
+    await page.getByLabel("Rechercher une marchandise").fill(name);
     await expect(page.getByRole("link", { name: `Modifier ${name}` })).toBeVisible({ timeout: 1000 });
   }).toPass();
 }
@@ -20,8 +21,9 @@ test("entrées et sorties de stock, avec historique", async ({ page }) => {
   await loginAsGerant(page);
   await addProduct(page, name);
 
-  await page.getByRole("link", { name: "Inventaire" }).click();
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Marchandises" }).click();
   await page.getByLabel("Rechercher une marchandise").fill(name);
+  // The only merchandise found: its sheet opens by itself.
   const card = page.getByTestId(`stock-${name}`);
   await expect(card).toContainText("Rupture");
   await expect(card.getByRole("button", { name: "Sortie" })).toBeDisabled();
@@ -204,18 +206,18 @@ test("un membre crée depuis l'inventaire une marchandise qui n'existe pas encor
 
   const card = p.getByTestId(`stock-${name}`);
   await expect(card.getByTestId("stock-value")).toHaveText("3");
-  await expect(card).toContainText("Peaux");
+  await expect(p.getByRole("region", { name: "Peaux", exact: true }).getByTestId(`stock-${name}`)).toBeVisible();
   await expect(form).toBeHidden();
   await expect(p.getByTestId("historique").getByRole("row").filter({ hasText: name })).toContainText(
     /\+3.*3 peaux.*chasse en montagne/,
   );
 
-  // Created without prices: the gérant finds it in Gérer les marchandises to set them.
+  // Created without prices: the gérant sees them empty, and sets them by its pencil.
   await loginAsGerant(page);
-  await page.goto(`/marchandises?q=${encodeURIComponent(name)}`);
-  const row = page.getByRole("row").filter({ hasText: name });
-  await expect(row).toContainText("Peaux");
-  await expect(row.getByRole("cell", { name: "—" })).toHaveCount(2);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(name);
+  await expect(page.getByTestId(`stock-${name}`).getByRole("button", { name: new RegExp(name) })).toContainText(/3 peaux\s*—\s*—/);
+  await expect(page.getByRole("link", { name: `Modifier ${name}` })).toBeVisible();
 
   // A name already taken is refused, and nothing is recorded.
   await p.getByLabel("Rechercher une marchandise").fill("");
@@ -265,11 +267,9 @@ test("un gérant fixe les prix d'une nouvelle marchandise en la créant", async 
   await expect(form).toBeHidden();
   await expect(page.getByTestId(`stock-${name}`).getByTestId("stock-value")).toHaveText("2");
 
-  // Gérer les marchandises shows its prices.
-  await page.goto(`/marchandises?q=${encodeURIComponent(name)}`);
-  const row = page.getByRole("row").filter({ hasText: name });
-  await expect(row.getByRole("cell", { name: "—" })).toHaveCount(0);
-  await row.getByRole("link", { name: `Modifier ${name}` }).click();
+  // Its line shows its prices, and its form keeps them all.
+  await expect(page.getByTestId(`stock-${name}`).getByRole("button", { name: new RegExp(name) })).toContainText(/12 septims.*30 septims/);
+  await page.getByRole("link", { name: `Modifier ${name}` }).click();
   await expect(page.getByRole("spinbutton", { name: "Prix en septims" }).first()).toHaveValue("12");
   await expect(page.getByRole("spinbutton", { name: "Prix pour : Citoyens d'Estemarche" })).toHaveValue("15");
   await expect(page.getByRole("spinbutton", { name: "Prix en septims" }).nth(1)).toHaveValue("30");
@@ -306,29 +306,164 @@ test("l'inventaire montre les septims en caisse, sans ceux qui attendent la cais
   near((await read()) - before, 5_000_000);
 });
 
-test("un gérant va de l'inventaire à Gérer les marchandises, pas un employé", async ({ page, browser }) => {
+test("un gérant va de la page Marchandises à Gérer les marchandises, pas un employé", async ({ page, browser }) => {
   await loginAsGerant(page);
   await page.goto("/inventaire");
+  await expect(page.getByRole("heading", { name: "Marchandises", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Nouvelle marchandise" })).toBeVisible();
-  // The same button as on Tarifs, at the same place: beside the page title.
-  const manage = page.getByRole("link", { name: "Gérer les marchandises" });
-  const onInventaire = (await manage.boundingBox())!;
-  const titleOnInventaire = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-  const classes = await manage.getAttribute("class");
-  await page.goto("/tarifs");
-  const onTarifs = (await manage.boundingBox())!;
-  const titleOnTarifs = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-  expect(await manage.getAttribute("class")).toBe(classes);
-  expect(Math.round(onInventaire.x)).toBe(Math.round(onTarifs.x));
-  expect(Math.round(onInventaire.y - titleOnInventaire.y)).toBe(Math.round(onTarifs.y - titleOnTarifs.y));
-  expect(Math.round(onInventaire.width)).toBe(Math.round(onTarifs.width));
-  await page.goto("/inventaire");
-  await manage.click();
+  await page.getByRole("link", { name: "Gérer les marchandises" }).click();
   await expect(page).toHaveURL(/\/marchandises$/);
   await expect(page.getByRole("heading", { name: "Gérer les marchandises", level: 1 })).toBeVisible();
+  // Gérer les marchandises keeps the menu's Marchandises entry lit.
+  await expect(page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Marchandises" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   const { page: employee } = await newEmployeePage(browser, "Ralof");
   await employee.goto("/inventaire");
   await expect(employee.getByRole("button", { name: "Nouvelle marchandise" })).toBeVisible();
   await expect(employee.getByRole("link", { name: "Gérer les marchandises" })).toHaveCount(0);
+});
+
+/** A category's list on the Marchandises page, by its name. */
+function list(page: Page, name: string) {
+  return page.getByRole("region", { name, exact: true });
+}
+
+/** A merchandise's line: the button that opens its sheet. */
+function line(scope: Page | Locator, name: RegExp) {
+  return scope.getByRole("button", { name });
+}
+
+test("une seule entrée Marchandises au menu, et l'ancienne adresse des Tarifs y mène", async ({ page }) => {
+  await loginAsGerant(page);
+  const menu = page.getByRole("navigation", { name: "Menu principal" });
+  await expect(menu.getByRole("link", { name: "Marchandises" })).toHaveAttribute("href", /\/inventaire$/);
+  await expect(menu.getByRole("link", { name: "Tarifs" })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "Inventaire" })).toHaveCount(0);
+  await page.goto("/tarifs");
+  await expect(page).toHaveURL(/\/inventaire$/);
+  await expect(page.getByRole("heading", { name: "Marchandises", level: 1 })).toBeVisible();
+});
+
+test("chaque ligne montre stock, rachat et vente ; sa fiche, la transformation et le bénéfice", async ({ page }) => {
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  const peaux = list(page, "Peaux");
+  const biche = line(peaux, /^Biche/);
+  await expect(biche).toContainText(/peaux?.*2 septims.*3 septims/);
+  await expect(peaux.getByText("4 peaux → 2 cuirs")).toHaveCount(0);
+  await biche.click();
+  await expect(biche).toHaveAttribute("aria-expanded", "true");
+  const sheet = page.getByTestId("stock-Biche");
+  await expect(sheet).toContainText("4 peaux → 2 cuirs");
+  await expect(sheet).toContainText("+4 septims par lot");
+  await biche.click();
+  await expect(sheet).not.toContainText("4 peaux → 2 cuirs");
+  await line(peaux, /^Ours \d/).click();
+  await expect(page.getByTestId("stock-Ours")).toContainText("+12 septims par lot");
+  await expect(peaux).toContainText("rachat du cuir par le forgeron : 6 septims");
+
+  // Other goods: their margin on whole lots, and their wholesale price.
+  await line(list(page, "Autres ressources"), /^Flèches d'acier/).click();
+  await expect(page.getByTestId("stock-Flèches d'acier")).toContainText("+85 septims pour 880 unités");
+  await line(list(page, "Viandes et venaison"), /^Venaison/).click();
+  await expect(page.getByTestId("stock-Venaison")).toContainText("Dès 200 : 2 septims / unité");
+});
+
+test("la recherche ne montre que les catégories où elle trouve", async ({ page }) => {
+  const base = uniqueName("Troll");
+  await createProduct(`${base} peau`);
+  await createProduct(`${base} gigot`, { category: "Viandes et venaison", unit: "pièce" });
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  const search = page.getByLabel("Rechercher une marchandise");
+  await search.fill(base);
+  await expect(line(list(page, "Peaux"), new RegExp(`${base} peau`))).toBeVisible();
+  await expect(line(list(page, "Viandes et venaison"), new RegExp(`${base} gigot`))).toBeVisible();
+  await expect(list(page, "Autres ressources")).toHaveCount(0);
+
+  await search.fill(`${base} gigot`);
+  await expect(list(page, "Peaux")).toHaveCount(0);
+  await search.fill("introuvable-xyz");
+  await expect(page.getByText("Aucune marchandise ne correspond.")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Stock et prix" }).getByRole("heading", { level: 3 })).toHaveCount(0);
+});
+
+test("une marchandise sans tarif est listée avec ses prix vides", async ({ page }) => {
+  const name = uniqueName("Sans tarif");
+  await createProduct(name, { buyPrice: null, sellPrice: null, stock: 4 });
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(name);
+  await expect(line(list(page, "Peaux"), new RegExp(name))).toContainText(/4 peaux\s*—\s*—/);
+});
+
+test("un gérant modifie une marchandise depuis sa fiche, et revient à la page Marchandises", async ({ page, browser }) => {
+  const name = uniqueName("Viande au crayon");
+  await createProduct(name, { buyPrice: 2, sellPrice: 3, category: "Viandes et venaison", unit: "pièce" });
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(name);
+  const card = page.getByTestId(`stock-${name}`);
+  await expect(line(card, new RegExp(name))).toContainText("3 septims");
+
+  await card.getByRole("link", { name: `Modifier ${name}` }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "← Marchandises" })).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Prix en septims" }).nth(1).fill("7");
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(/\/inventaire$/);
+  await page.getByLabel("Rechercher une marchandise").fill(name);
+  await expect(line(card, new RegExp(name))).toContainText("7 septims");
+
+  // The pencil sits on the line itself, the sheet closed.
+  await page.getByLabel("Rechercher une marchandise").fill("");
+  await expect(line(card, new RegExp(name))).toHaveAttribute("aria-expanded", "false");
+  await expect(card.getByRole("link", { name: `Modifier ${name}` })).toBeVisible();
+
+  // An employee sees the prices, and no Modifier.
+  const { page: employee } = await newEmployeePage(browser, "einar");
+  await employee.goto("/inventaire");
+  await employee.getByLabel("Rechercher une marchandise").fill(name);
+  await expect(employee.getByTestId(`stock-${name}`).getByRole("button", { name: "Entrée" })).toBeVisible();
+  await expect(employee.getByRole("link", { name: /^Modifier / })).toHaveCount(0);
+});
+
+test("un clic sur un en-tête trie chaque catégorie, un second clic dans l'autre sens", async ({ page }) => {
+  const tag = uniqueName("Tri prix");
+  // 2 septims for 4 units is cheaper per unit than 1 septim for one.
+  await createProduct(`${tag} Aiguille`, { category: "Autres ressources", unit: "unité", buyPrice: 2, buyQty: 4, sellPrice: 3, stock: 5 });
+  await createProduct(`${tag} bois`, { category: "Autres ressources", unit: "unité", buyPrice: 1, sellPrice: 1, stock: 9 });
+  await createProduct(`${tag} Cire`, { category: "Autres ressources", unit: "unité", buyPrice: null, sellPrice: 2, stock: 1 });
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(tag);
+  const ressources = list(page, "Autres ressources");
+  const names = ressources.locator(".stock-name");
+  await expect(names).toHaveText([`${tag} Aiguille`, `${tag} bois`, `${tag} Cire`]);
+
+  const vente = ressources.getByRole("button", { name: "Vente", exact: true });
+  await vente.click();
+  await expect(names).toHaveText([`${tag} bois`, `${tag} Cire`, `${tag} Aiguille`]);
+  await expect(vente).toHaveAttribute("aria-pressed", "true");
+  await vente.click();
+  await expect(names).toHaveText([`${tag} Aiguille`, `${tag} Cire`, `${tag} bois`]);
+
+  // Per unit, and the one without a buyback price stays last both ways.
+  const rachat = ressources.getByRole("button", { name: "Rachat", exact: true });
+  await rachat.click();
+  await expect(names).toHaveText([`${tag} Aiguille`, `${tag} bois`, `${tag} Cire`]);
+  await rachat.click();
+  await expect(names).toHaveText([`${tag} bois`, `${tag} Aiguille`, `${tag} Cire`]);
+
+  await ressources.getByRole("button", { name: "Stock", exact: true }).click();
+  await expect(names).toHaveText([`${tag} Cire`, `${tag} Aiguille`, `${tag} bois`]);
+
+  // Names ignore case: "bois" between "Aiguille" and "Cire".
+  const nom = ressources.getByRole("button", { name: "Marchandise", exact: true });
+  await nom.click();
+  await nom.click();
+  await expect(names).toHaveText([`${tag} Cire`, `${tag} bois`, `${tag} Aiguille`]);
 });

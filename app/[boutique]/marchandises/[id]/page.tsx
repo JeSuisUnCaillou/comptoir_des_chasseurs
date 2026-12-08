@@ -17,8 +17,8 @@ export default async function EditProduct({
 }) {
   const member = await requireMember(["gerant"]);
   const at = (path: string) => shopPath(member.shop.slug, path);
-  // Opened by a pencil on the Tarifs page: going back and saving lead there.
-  const fromTarifs = (await searchParams).depuis === "tarifs";
+  // Opened from a merchandise's sheet on the Marchandises page: going back and saving lead there.
+  const fromStock = (await searchParams).depuis === "inventaire";
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const [product, groups, categories] = await Promise.all([
@@ -31,14 +31,14 @@ export default async function EditProduct({
   return (
     <>
       <PageHead title={product.name}>
-        {fromTarifs ? <Link href={at("/tarifs")}>← Tarifs</Link> : <Link href={at("/marchandises")}>← Gérer les marchandises</Link>}
+        {fromStock ? <Link href={at("/inventaire")}>← Marchandises</Link> : <Link href={at("/marchandises")}>← Gérer les marchandises</Link>}
       </PageHead>
       <section className="panel" style={{ maxWidth: 760 }}>
         <ProductForm
           product={product}
           groups={groups.map(({ id, name }) => ({ id, name }))}
           categories={categories}
-          fromTarifs={fromTarifs}
+          fromStock={fromStock}
         />
       </section>
     </>

@@ -4,7 +4,7 @@ import { shopPath } from "@/lib/paths";
 
 /**
  * A gérant's « Gérer les marchandises » button, beside the page title of
- * Tarifs and Inventaire: same button, same place on both.
+ * the Marchandises page.
  */
 export function ManageProductsLink({ shop }: { shop: string }) {
   return (

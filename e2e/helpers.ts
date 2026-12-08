@@ -11,6 +11,14 @@ export const GERANT = { username: "lomone", password: "lomone-secret", name: "Lo
 /** Address of the comptoir, the first shop, which the tests drive. */
 export const COMPTOIR = "/le-comptoir-des-chasseurs";
 
+/** A gérant opens a merchandise's form by the pencil of its line on the Marchandises page. */
+export async function openProductForm(page: Page, name: string) {
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(name);
+  await page.getByTestId(`stock-${name}`).getByRole("link", { name: `Modifier ${name}` }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+}
+
 /** Signs in through the real sign-in form, into the comptoir. */
 export async function loginAs(page: Page, username: string, password: string) {
   await page.goto(`/connexion?suite=${encodeURIComponent(COMPTOIR)}`);

@@ -28,11 +28,11 @@ test("une page déjà préchargée montre tout de suite le chargement", async ({
   await page.waitForLoadState("networkidle");
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
-  await menuLink(page, "Inventaire").click();
+  await menuLink(page, "Marchandises").click();
   await expect(page.getByRole("status")).toContainText("Chargement…");
 
   release();
-  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
   await expect(page.getByRole("status")).toHaveCount(0);
 });
 
@@ -40,12 +40,12 @@ test("un lien cliqué avant son préchargement montre qu'il travaille", async ({
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
   await loginAsGerant(page);
 
-  const link = menuLink(page, "Inventaire");
+  const link = menuLink(page, "Marchandises");
   await link.click();
   await expect(link.getByTestId("nav-pending")).toBeVisible();
 
   release();
-  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
   await expect(link.getByTestId("nav-pending")).toHaveCount(0);
 });
 
@@ -53,7 +53,7 @@ test("les pages n'affichent plus la mention « Registres » en tête", async ({ 
   await loginAsGerant(page);
   for (const [path, title] of [
     [COMPTOIR, "Grand livre"],
-    ["/inventaire", "Inventaire"],
+    ["/inventaire", "Marchandises"],
     ["/marchandises", "Gérer les marchandises"],
     ["/membres", "Membres"],
     ["/contacts/nouveau", "Nouveau contact"],
@@ -72,8 +72,8 @@ test("l'onglet porte le nom de la boutique, ou Codex enchanté hors boutique", a
   const shop = (await page.getByTestId("shop-name").textContent())!;
   await expect(page).toHaveTitle(shop);
 
-  await menuLink(page, "Inventaire").click();
-  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible();
+  await menuLink(page, "Marchandises").click();
+  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
   await expect(page).toHaveTitle(shop);
 
   await page.goto(`${COMPTOIR}/achat-vente/vente`);
@@ -108,7 +108,7 @@ test("la page de chargement garde la place de la barre de défilement", async ({
   await page.waitForLoadState("networkidle");
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
-  await menuLink(page, "Inventaire").click();
+  await menuLink(page, "Marchandises").click();
   await expect(page.getByRole("status")).toContainText("Chargement…");
   // The loading screen is too short to scroll, yet keeps the scrollbar's room:
   // otherwise the whole layout widens, then narrows again once the page arrives.
@@ -120,6 +120,6 @@ test("la page de chargement garde la place de la barre de défilement", async ({
   expect(loading.width).toBeLessThan(1280);
 
   release();
-  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
   await browser.close();
 });

@@ -15,8 +15,8 @@ fichier à jour dans le même commit.
 - [Annonces](#annonces)
 - [Contacts](#contacts)
 - [Carte](#carte) : les lieux notés par les membres, par créature, sur plusieurs cartes
-- [Tarifs et Gérer les marchandises](#tarifs-et-gérer-les-marchandises)
-- [Inventaire](#inventaire)
+- [Gérer les marchandises](#gérer-les-marchandises) : clients privilégiés, forgeron, catégories
+- [Marchandises](#marchandises) : stock et prix, mouvements, régularisation
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
@@ -75,14 +75,13 @@ fenêtre :
 | Liste | Devient |
 | --- | --- |
 | Registre, activité d'un membre, historique du stock | une carte par écriture : article, quantité et septims sur une ligne, boutons dessous |
-| Tarifs, Gérer les marchandises, comptes (Membres) | une fiche par ligne ; les en-têtes des Tarifs restent au-dessus, en boutons de tri |
+| Marchandises archivées (Gérer les marchandises), comptes (Membres) | une fiche par ligne |
 
 ### Pagination
 
 | Liste | Par page |
 | --- | --- |
-| Registre, historique du stock, marchandises (avec une recherche par nom), membres, activité d'un membre | 25 |
-| Cartes du stock | 24 |
+| Registre, historique du stock, membres, activité d'un membre | 25 |
 | Annonces, contacts, contrats payés | 12 |
 
 Une écriture d'achat ou de vente porte au plus 25 marchandises, pour tenir
@@ -92,9 +91,9 @@ sur une page du registre.
 
 | Liste | Ordre |
 | --- | --- |
-| Marchandises (Gérer les marchandises, sections des Tarifs avant un tri par en-tête, choix d'Achat/Vente), membres, contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents ; marchandises archivées et membres désactivés en dernier |
-| Cartes du stock (Inventaire) | le cuir, puis chaque catégorie dans son ordre ; chaque groupe par nom comme ci-dessus |
-| Catégories (Gérer les marchandises, grilles des Tarifs, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
+| Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), membres, contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents ; membres désactivés en dernier |
+| Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
+| Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
 | Contrats en cours | l'échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien ; ceux dont l'argent est attendu, du premier livré au dernier ; les contrats payés, du dernier livré au premier ; leurs marchandises par nom |
 
@@ -257,7 +256,7 @@ page ; l'écriture enregistrée ramène au registre.
   achat propose aussi « Nouvelle marchandise (entre en stock)… », avant
   « Autre article ». La ligne demande son nom (repris de ce qui a été tapé),
   sa catégorie et son unité ; à l'enregistrement, la marchandise est créée
-  sans prix, comme depuis l'Inventaire, et la quantité achetée entre en
+  sans prix, comme depuis la page Marchandises, et la quantité achetée entre en
   stock avec l'achat. Tout membre le peut. Sur un achat, c'est elle qu'un
   texte qui ne correspond à rien surligne, et que Entrée ou Tab choisit. Un
   nom déjà pris par une marchandise, même archivée, est refusé. Annuler la
@@ -354,7 +353,7 @@ sortie d'argent) les septims :
 Les boutons qui changent une écriture sont les mêmes dans le registre et
 sur la page d'activité d'un membre, pour son auteur ou un gérant. Un
 mouvement de stock fait à la main a les mêmes, dans l'historique de
-l'Inventaire et l'activité de son auteur (voir [Annuler ou modifier un
+la page Marchandises et l'activité de son auteur (voir [Annuler ou modifier un
 mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
 
 - **Une écriture d'une seule ligne qui compte** : « Modifier » et
@@ -616,7 +615,7 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   montrer » décoche tout. Il revient sur « Tous » quand
   un point s'ajoute ; une créature ou un lieu qui n'a plus de point en sort.
 
-## Tarifs et Gérer les marchandises
+## Gérer les marchandises
 
 ### Clients privilégiés
 
@@ -628,46 +627,23 @@ supprime dans Gérer les marchandises, cinq au plus ; supprimer un groupe
 efface ses prix, après une seconde confirmation.
 
 Chaque marchandise a un prix de rachat par groupe. Vide, le groupe a le prix
-habituel. Les Tarifs les montrent en évidence : une étiquette dorée par
-groupe dans les tableaux.
-
-### Tarifs (tous les membres)
-
-La page est la grille des prix (« Marchandises ») : une seule recherche
-par nom, qui filtre pendant qu'on tape, puis une grille par catégorie de la
-boutique, à son nom (§ Catégories) ; celle des peaux montre la
-transformation et le bénéfice par lot. Au comptoir : Peaux, Viandes et
-venaison, Autres ressources (où va aussi le cuir), Composants alchimiques.
-
-Dans la grille :
-
-- seules les marchandises qui ont un prix sont listées ;
-- une recherche ne montre que les catégories où elle trouve une marchandise
-  avec un prix ; si elle ne trouve rien du tout, un seul « Aucune marchandise
-  ne correspond. », sans catégorie ;
-- un bouton sous les grilles montre les marchandises sans tarif, toutes
-  catégories, dans une table à part avec leur catégorie, sous le bouton,
-  rangée par nom ;
-- quand la recherche trouve moins de 10 marchandises (avec ou sans tarif),
-  les sans tarif s'affichent d'office, sans bouton ;
-- pour un gérant, chaque ligne a un crayon qui ouvre la fiche de la
-  marchandise dans Gérer les marchandises ; l'enregistrer ramène aux Tarifs.
-- chaque grille (et la table des sans tarif) se trie en cliquant un en-tête :
-  un clic du plus petit au plus grand (de A à Z pour les noms), le suivant
-  dans l'autre sens. Les prix se comparent à l'unité (2 septims pour 4
-  unités avant 1 septim l'unité), le bénéfice aussi ; une case vide (« — »)
-  reste en bas dans les deux sens. En fiches, les en-têtes restent au-dessus,
-  en boutons. Le tri ne dure que le temps de la page.
+habituel. La fiche d'une marchandise, sur la page Marchandises, en donne
+une ligne dorée par groupe (« Rachat · Citoyens d'Estemarche »).
 
 ### Gérer les marchandises (gérants)
 
-- S'ouvre par le bouton du même nom sur la page Tarifs.
-- Créer et modifier les marchandises et leurs prix.
+- S'ouvre par le bouton du même nom sur la page Marchandises, qui reste
+  allumée dans le menu.
+- Ajouter une marchandise et ses prix. Une marchandise se modifie par le
+  crayon de sa ligne sur la page Marchandises (§ Stock et prix), plus par
+  une liste ici.
 - Nommer les clients privilégiés de la boutique (§ Clients privilégiés).
 - Régler le prix de rachat du cuir par le forgeron, qui sert au bénéfice des
   peaux.
 - Gérer les catégories (§ Catégories).
-- Même recherche par nom que les Tarifs et l'Inventaire.
+- En dernier, s'il y en a, les marchandises archivées, par nom, avec leur
+  catégorie et « Modifier » : c'est là qu'on en désarchive une.
+  L'enregistrer ramène à Gérer les marchandises.
 
 ### Glisser pour ordonner
 
@@ -686,17 +662,22 @@ flèches haut et bas sur la poignée la montent ou la descendent d'un cran.
   la boutique en garde au moins une. Chaque catégorie dit combien de
   marchandises elle contient.
 - Un gérant change leur ordre en les glissant par leur poignée (§ Glisser
-  pour ordonner). Les Tarifs, l'Inventaire et les formulaires le suivent ;
+  pour ordonner). La page Marchandises et les formulaires le suivent ;
   une nouvelle catégorie va à la fin.
 - Le comptoir a Peaux, Viandes et venaison, Autres ressources et Composants
   alchimiques. Sa catégorie des peaux le reste même renommée : ses
   marchandises se transforment en cuir par lots (champs « Peaux par lot » et
-  « Cuirs obtenus », grille des peaux aux Tarifs, total « Peaux en réserve »).
+  « Cuirs obtenus », transformation et bénéfice par lot dans la page
+  Marchandises, total « Peaux en réserve »).
   Son Cuir, rangé dans Autres ressources, reste le cuir : total « Cuirs en
   réserve ». Ces deux
   marques ne se règlent pas dans l'app : une autre boutique n'en a pas.
 
-## Inventaire
+## Marchandises
+
+La page (`/<slug>/inventaire`, l'entrée « Marchandises » du menu) réunit le
+stock et les prix de la boutique, pour tous les membres. L'ancienne adresse
+des Tarifs (`/<slug>/tarifs`) y mène.
 
 ### En tête
 
@@ -706,10 +687,36 @@ boutique a une catégorie des peaux), les cuirs en réserve (si elle a du
 cuir), et le nombre des autres marchandises (« Marchandises » s'il n'y a ni
 peaux ni cuir).
 
-### Cartes du stock
+### Stock et prix
 
-Une carte par marchandise, dans l'ordre de [§ Ordre des listes](#ordre-des-listes).
-Seule une carte en rupture porte une étiquette (« Rupture »).
+Une recherche par nom (et par les noms du jeu, § Régulariser le stock), qui filtre
+pendant qu'on tape, et un filtre par catégorie. Puis une liste par
+catégorie de la boutique, à son nom, dans son ordre ; une recherche ne montre
+que les catégories où elle trouve ; si elle ne trouve rien, un seul « Aucune
+marchandise ne correspond. ». Toutes les marchandises non archivées sont
+listées, avec ou sans prix.
+
+- Chaque marchandise est une ligne courte : son nom, son stock (avec
+  « Rupture » à zéro), son rachat et sa vente (« — » sans prix ; au
+  téléphone, les deux prix sous le nom, chacun nommé). Un prix pour un lot
+  le dit (« 1 septim / 4 unités »).
+- Toucher la ligne ouvre sa fiche dessous, un second toucher la ferme. La
+  fiche donne les prix de rachat des clients privilégiés, le prix de gros
+  (« Dès 200 : 2 septims / unité »), pour une peau sa transformation
+  (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour un lot entier
+  (« +85 septims pour 880 unités »), pour une peau par lot transformé et
+  vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
+  les boutons Entrée et Sortie, qui ouvrent leur petit formulaire (quantité,
+  motif) à leur place.
+- Une recherche qui ne laisse qu'une marchandise ouvre sa fiche d'elle-même.
+- Pour un gérant, chaque ligne a au bout un crayon, qui ouvre la marchandise
+  dans Gérer les marchandises ; l'enregistrer ramène ici.
+- Chaque liste se trie en cliquant un en-tête (Marchandise, Stock, Rachat,
+  Vente) : un clic du plus petit au plus grand (de A à Z pour les noms), le
+  suivant dans l'autre sens, toutes les catégories ensemble. Les prix se
+  comparent à l'unité (2 septims pour 4 unités avant 1 septim l'unité) ; un
+  prix vide reste en bas dans les deux sens. Au téléphone, les en-têtes sont
+  des boutons au-dessus de la liste. Le tri ne dure que le temps de la page.
 
 ### Mouvement de stock
 
@@ -724,14 +731,14 @@ sans septims :
 - un motif commun.
 
 Tout est inscrit ensemble ou rien, jamais sous zéro. L'enregistrement ramène
-à l'Inventaire, qui le confirme. Dans l'historique et l'activité du membre,
+à la page Marchandises, qui le confirme. Dans l'historique et l'activité du membre,
 les mouvements inscrits ensemble forment une carte, comme une écriture du
 registre.
 
 ### Régulariser le stock
 
 Le bouton « Régulariser le stock », pour les gérants seulement, est le
-bouton principal de l'Inventaire, à droite de « Mouvement de stock » (qui reste le
+bouton principal de la page Marchandises, à droite de « Mouvement de stock » (qui reste le
 principal pour un employé). Il ouvre sa
 page (`/<slug>/inventaire/regularisation`). Le gérant y donne les captures d'écran
 d'un coffre du jeu (la liste de SkyUI en plein écran, 16:9), prises de haut en
@@ -808,14 +815,14 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
 - Un nom du jeu rattaché à une marchandise d'un autre nom (« Deer Pelt » à
   Biche) est retenu par la boutique pour les comptages suivants, même lu
   avec une lettre de travers (« Wolf Peli »). C'est aussi un nom alternatif :
-  partout où l'on cherche ou choisit une marchandise (Tarifs, Inventaire,
-  Gérer les marchandises, Contacts, les listes des formulaires), taper
+  partout où l'on cherche ou choisit une marchandise (page Marchandises,
+  Contacts, les listes des formulaires), taper
   « deer » trouve Biche.
 - Plusieurs objets rattachés à la même marchandise s'additionnent.
 - « Mettre le stock à jour » donne à chaque marchandise comptée le stock
   compté, par des mouvements d'entrée ou de sortie avec le motif (« Régularisation
   du stock » d'office), inscrits ensemble comme un Mouvement de stock, et
-  ramène à l'Inventaire qui les confirme. Une marchandise déjà juste n'a pas
+  ramène à la page Marchandises qui les confirme. Une marchandise déjà juste n'a pas
   de mouvement ; une marchandise absente des captures garde son stock.
 
 ### Nouvelle marchandise
@@ -824,17 +831,16 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
   qui n'existe pas encore.
 - Tout membre la crée : nom, catégorie (parmi celles de la boutique, celle
   du filtre du stock d'office), unité, quantité, motif. Un employé
-  la crée sans prix ; un gérant règle ses prix ensuite dans Gérer les
-  marchandises.
+  la crée sans prix ; un gérant règle ses prix ensuite par le crayon de sa
+  ligne.
 - Un gérant a en plus la case « Ajouter des prix » : cochée, elle montre les
   mêmes champs de prix que Gérer les marchandises (achat, prix privilégiés,
   vente, gros, et transformation en cuir pour une peau), enregistrés avec la
   marchandise.
 - Quand la recherche du stock ne trouve rien, le formulaire reprend le nom
   cherché.
-- Un gérant a le bouton « Gérer les marchandises », qui mène à la page du
-  même nom : le même qu'en Tarifs, au même endroit, à côté du titre de la
-  page.
+- Un gérant a le bouton « Gérer les marchandises », à côté du titre de la
+  page, qui mène à la page du même nom.
 
 ### Annuler ou modifier un mouvement de stock
 
@@ -873,7 +879,7 @@ fabrication non plus : ils changent avec elle (voir [Recettes](#recettes)).
 ## Recettes
 
 Ce que la boutique fabrique, à l'adresse `/<boutique>/recettes`, entre
-Inventaire et Contrats dans le menu. Pas de septims : une fabrication ne
+Marchandises et Contrats dans le menu. Pas de septims : une fabrication ne
 touche ni la caisse ni le registre, seulement le stock.
 
 - **Une recette** a, pour une fabrication, ses **ressources prises** et ses
@@ -911,7 +917,7 @@ touche ni la caisse ni le registre, seulement le stock.
   choisis une autre marchandise, ou retire la ligne. »).
 - Une fabrication garde le nom et les produits de sa recette au moment où
   elle a été lancée : modifier ou supprimer la recette ne la change pas.
-- Les mouvements d'une fabrication sont dans l'historique de l'Inventaire et
+- Les mouvements d'une fabrication sont dans l'historique de la page Marchandises et
   l'activité de qui les a faits, sans bouton « Modifier » ni « Annuler » :
   ils changent avec leur fabrication.
 
@@ -939,7 +945,7 @@ Recettes et Contacts dans le menu.
   quantité, et combien sont prêtes (« 2 marchandises prêtes sur 3 »).
 - L'étiquette dit « En cours », ou « Prêt à livrer » quand tout est en
   stock ; « Échéance passée » s'ajoute après le jour dit (heure de Paris).
-- Le stock compté est celui de l'Inventaire : deux contrats qui demandent
+- Le stock compté est celui de la page Marchandises : deux contrats qui demandent
   la même marchandise voient le même stock.
 - Livrer et être payé sont deux étapes :
   - « Livrer les marchandises » (après confirmation), sur la carte d'un

@@ -35,7 +35,7 @@ test("un achat crée la marchandise que la boutique ne connaît pas encore, et e
   await page.getByLabel("Rechercher une marchandise").fill(name);
   const card = page.getByTestId(`stock-${name}`);
   await expect(card.getByTestId("stock-value")).toHaveText("40");
-  await expect(card).toContainText("Autres ressources");
+  await expect(page.getByRole("region", { name: "Autres ressources", exact: true }).getByTestId(`stock-${name}`)).toBeVisible();
   await expect(page.getByTestId("historique").getByRole("row").filter({ hasText: name })).toContainText(/\+40.*Achat/);
 
   // The next purchase finds it in the list like any other merchandise.
