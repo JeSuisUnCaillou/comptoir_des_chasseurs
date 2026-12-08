@@ -46,13 +46,12 @@ test("une marchandise se trouve partout par le nom du jeu que la boutique a rete
   const { shop, contact } = await shopWithGameName();
   await loginAsGerant(page);
 
-  // Tarifs: the search and the calculator.
+  // Tarifs: the search.
   await page.goto(`${shop}/tarifs`);
   await expect(page.getByRole("row", { name: /^Loup/ })).toBeVisible();
   await page.getByRole("searchbox", { name: "Chercher une marchandise" }).fill("Deer");
   await expect(page.getByRole("row", { name: /^Loup/ })).toHaveCount(0);
   await expect(page.getByRole("row", { name: /^Biche/ })).toBeVisible();
-  await typeAndFindBiche(page.getByTestId("calculateur"), "deer");
 
   // Gérer les marchandises.
   await page.goto(`${shop}/marchandises`);

@@ -264,13 +264,12 @@ page ; l'écriture enregistrée ramène au registre.
   ligne retire la quantité du stock et laisse la marchandise. Passée en
   vente (« C'est une vente »), la ligne devient un article hors stock du
   même nom.
-- La marchandise se choisit dans un champ où l'on tape son nom (comme dans le
-  calculateur des Tarifs) ; la liste garde ses catégories. Partout où l'on
+- La marchandise se choisit dans un champ où l'on tape son nom ; la liste
+  garde ses catégories. Partout où l'on
   choisit ainsi une marchandise, Tab après avoir tapé prend le premier
   résultat (ou celui choisi aux flèches) et passe au champ suivant. Si rien
   ne correspond, le texte tapé reste et le formulaire refuse l'envoi tant
-  qu'aucune marchandise de la liste n'est choisie ; dans le calculateur des
-  Tarifs, qui n'envoie rien, le champ reprend la marchandise choisie.
+  qu'aucune marchandise de la liste n'est choisie.
 - **Montant** : calculé avec le tarif ; le crayon permet de le changer. Sous
   le stock de la marchandise choisie, la ligne montre le prix par défaut qui
   sert au calcul (rachat ou vente, gros ou privilégié selon le cas).
@@ -634,17 +633,11 @@ groupe dans les tableaux.
 
 ### Tarifs (tous les membres)
 
-Dans l'ordre de la page :
-
-1. Le calculateur, réglé sur le cuir de la boutique à l'ouverture (sinon
-   sur la première marchandise) ; la marchandise se cherche en tapant, parmi
-   toutes celles qui ont un prix.
-2. La grille des prix (« Marchandises ») : une seule recherche par nom,
-   qui filtre pendant qu'on tape, puis une grille par catégorie de la
-   boutique, à son nom (§ Catégories) ; celle des peaux montre la
-   transformation et le bénéfice par lot. Au comptoir : Peaux, Viandes et
-   venaison, Autres ressources (où va aussi le cuir), Composants
-   alchimiques.
+La page est la grille des prix (« Marchandises ») : une seule recherche
+par nom, qui filtre pendant qu'on tape, puis une grille par catégorie de la
+boutique, à son nom (§ Catégories) ; celle des peaux montre la
+transformation et le bénéfice par lot. Au comptoir : Peaux, Viandes et
+venaison, Autres ressources (où va aussi le cuir), Composants alchimiques.
 
 Dans la grille :
 
@@ -699,8 +692,8 @@ flèches haut et bas sur la poignée la montent ou la descendent d'un cran.
   alchimiques. Sa catégorie des peaux le reste même renommée : ses
   marchandises se transforment en cuir par lots (champs « Peaux par lot » et
   « Cuirs obtenus », grille des peaux aux Tarifs, total « Peaux en réserve »).
-  Son Cuir, rangé dans Autres ressources, reste le cuir : choisi d'office
-  dans le calculateur, total « Cuirs en réserve ». Ces deux
+  Son Cuir, rangé dans Autres ressources, reste le cuir : total « Cuirs en
+  réserve ». Ces deux
   marques ne se règlent pas dans l'app : une autre boutique n'en a pas.
 
 ## Inventaire

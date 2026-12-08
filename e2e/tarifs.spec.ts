@@ -1,12 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createProduct, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
-
-/** Picks a product in the calculator by typing its name and clicking it in the list. */
-async function pick(calc: Locator, name: string) {
-  await calc.getByRole("combobox", { name: "Marchandise" }).fill(name);
-  await calc.getByRole("option", { name, exact: true }).click();
-  await expect(calc.getByRole("combobox", { name: "Marchandise" })).toHaveValue(name);
-}
 
 /** The grids of the hunting products, by category, in page order. */
 function grids(page: Page) {
@@ -42,21 +35,6 @@ test("les ressources affichent un bénéfice sur des lots entiers", async ({ pag
   );
 });
 
-test("le calculateur donne rachat, vente et transformation", async ({ page }) => {
-  const calc = page.getByTestId("calculateur");
-  await pick(calc, "Biche");
-  await calc.getByLabel("Quantité").fill("4");
-  await expect(calc.getByTestId("calc-rachat")).toHaveText("8 septims");
-  await expect(calc.getByTestId("calc-vente")).toHaveText("12 septims");
-  await expect(calc.getByTestId("calc-transfo")).toContainText("1 lot → 2 cuirs");
-
-  await pick(calc, "Venaison");
-  await calc.getByLabel("Quantité").fill("200");
-  await expect(calc.getByTestId("calc-vente")).toHaveText("400 septims");
-  await expect(calc).toContainText("Tarif de gros");
-  await expect(calc.getByTestId("calc-benefice")).toHaveText("+200 septims");
-});
-
 test("une seule recherche pour toutes les grilles, qui ne montre que les catégories trouvées", async ({ page }) => {
   const block = page.getByRole("region", { name: "Grille des prix" });
   const { peaux, viandes, ressources } = grids(page);
@@ -77,9 +55,6 @@ test("une seule recherche pour toutes les grilles, qui ne montre que les catégo
   expect(v.y).toBeLessThan(r.y);
   // The bar takes at least half of the grids' width.
   expect(bar.width).toBeGreaterThanOrEqual(p.width / 2);
-  // The calculator comes first, then the grids.
-  const calcul = (await page.getByRole("region", { name: "Calculateur des prix" }).boundingBox())!;
-  expect(calcul.y).toBeLessThan(p.y);
 
   // A hide: only the Peaux grid stays.
   await search.pressSequentially("ours");
@@ -89,11 +64,6 @@ test("une seule recherche pour toutes les grilles, qui ne montre que les catégo
   await expect(viandes).toHaveCount(0);
   await expect(ressources).toHaveCount(0);
   await expect(page.getByText("Aucune marchandise ne correspond.")).toHaveCount(0);
-  // The calculator still offers every priced product.
-  const calc = page.getByTestId("calculateur");
-  await calc.getByRole("combobox", { name: "Marchandise" }).click();
-  await expect(calc.getByRole("option", { name: "Biche", exact: true })).toHaveCount(1);
-  await calc.getByRole("combobox", { name: "Marchandise" }).press("Escape");
 
   // A meat: only its grid.
   await search.fill("venaison");
@@ -134,44 +104,11 @@ test("une recherche montre chaque catégorie où elle trouve, et seulement celle
   await expect(ressources).toHaveCount(0);
 });
 
-test("le calculateur a le cuir choisi par défaut, sans produits phares au-dessus", async ({ page }) => {
-  const calc = page.getByTestId("calculateur");
-  await expect(calc.getByRole("combobox", { name: "Marchandise" })).toHaveValue("Cuir");
+test("les Tarifs n'ont ni produits phares ni calculateur", async ({ page }) => {
+  await expect(page.getByRole("region", { name: "Grille des prix" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Produits phares" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Calculateur des prix" })).toHaveCount(0);
   await expect(page.getByText(/produit phare/i)).toHaveCount(0);
-});
-
-test("dans le calculateur, Tab sur un nom qui ne correspond à rien garde la marchandise choisie", async ({ page }) => {
-  const box = page.getByTestId("calculateur").getByRole("combobox", { name: "Marchandise" });
-  await box.click();
-  await box.pressSequentially("zzzz introuvable");
-  await box.press("Tab");
-  // The calculator sends nothing: it shows again the merchandise it computes.
-  await expect(box).toHaveValue("Cuir");
-});
-
-test("le choix de la marchandise du calculateur se cherche en tapant", async ({ page }) => {
-  const calc = page.getByTestId("calculateur");
-  const box = calc.getByRole("combobox", { name: "Marchandise" });
-  // One field: no separate search box in the calculator.
-  await expect(calc.getByRole("searchbox")).toHaveCount(0);
-  const before = await box.inputValue();
-
-  await box.fill("venai");
-  await expect(calc.getByRole("option")).toHaveText(["Venaison"]);
-  await box.press("Enter");
-  await expect(box).toHaveValue("Venaison");
-  await expect(calc.getByRole("listbox")).toHaveCount(0);
-  await calc.getByLabel("Quantité").fill("200");
-  await expect(calc.getByTestId("calc-vente")).toHaveText("400 septims");
-  // The tables are not filtered by it.
-  await expect(grids(page).peaux.getByRole("row", { name: /Biche/ })).toBeVisible();
-
-  await box.fill("introuvable-xyz");
-  await expect(calc.getByRole("listbox")).toContainText("Aucune marchandise ne correspond.");
-  await box.press("Escape");
-  await expect(box).toHaveValue("Venaison");
-  expect(before).not.toBe("");
 });
 
 test("les marchandises sans tarif de toutes les catégories se montrent sur demande, sous les grilles", async ({ page }) => {

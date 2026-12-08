@@ -5,7 +5,6 @@ import { LiveSearch } from "@/components/live-search";
 import { ManageProductsLink } from "@/components/manage-products-link";
 import { PageHead } from "@/components/page-head";
 import { PendingSpinner } from "@/components/nav-link";
-import { PriceCalculator } from "@/components/price-calculator";
 import { SortableTable, type SortColumn } from "@/components/sortable-table";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
@@ -285,7 +284,6 @@ export default async function Tarifs({ searchParams }: { searchParams: Promise<S
     .filter((grid) => grid.products.length > 0);
   const unpriced = hunted.filter((p) => !priced(p));
   const autoUnpriced = Boolean(query) && hunted.length < AUTO_UNPRICED_BELOW;
-  const calculable = products.filter(priced);
 
   return (
     <>
@@ -295,13 +293,6 @@ export default async function Tarifs({ searchParams }: { searchParams: Promise<S
           <ManageProductsLink shop={edit} />
         )}
       </div>
-
-      <section className="panel section-gap" aria-labelledby="calcul">
-        <div className="eyebrow">Outil des marchands</div>
-        <h2 id="calcul">Calculateur des prix</h2>
-        <p className="muted">Rachat, revente et bénéfice pour une quantité donnée.</p>
-        <PriceCalculator products={calculable} initialId={calculable.find((p) => p.leather)?.id} />
-      </section>
 
       <section className="panel" aria-labelledby="chasse">
         <div className="eyebrow">Marchandises</div>
