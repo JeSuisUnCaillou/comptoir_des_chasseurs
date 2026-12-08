@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createMember, createProduct, loginAsGerant, uniqueName } from "./helpers";
+import { createMember, createProduct, loginAsGerant, memberRow, uniqueName } from "./helpers";
 
 // Case and accents must not push "Élan" after "zèbre". Each category in its
 // order (hides, meats, other resources), by name, the leather first in its own.
@@ -48,12 +48,12 @@ test("la page Marchandises montre chaque catégorie dans son ordre, chacune par 
   await expect(list.locator(".combobox-group")).toHaveText(["Peaux", "Viandes et venaison", "Autres ressources"]);
 });
 
-test("les membres sont rangés par nom, gérants et employés mêlés", async ({ page }) => {
-  // A leading digit keeps them on the first page, ahead of the other tests' members.
+test("les gérants sont rangés par nom, sans tenir compte des majuscules ni des accents", async ({ page }) => {
+  // A leading digit keeps them first among the gérants, on the first page.
   const tag = uniqueName("0 tri");
   const usernames = ["elan", "loup", "zebre"].map((n) => uniqueName(n).toLowerCase());
   await createMember(usernames[2], "mot-de-passe", "gerant", `${tag} zèbre`);
-  await createMember(usernames[0], "mot-de-passe", "employe", `${tag} Élan`);
+  await createMember(usernames[0], "mot-de-passe", "gerant", `${tag} Élan`);
   await createMember(usernames[1], "mot-de-passe", "gerant", `${tag} loup`);
   await loginAsGerant(page);
 
@@ -61,4 +61,29 @@ test("les membres sont rangés par nom, gérants et employés mêlés", async ({
   // A union locator lists the rows in page order.
   const rows = page.locator(usernames.map((u) => `[data-testid='member-${u}']`).join(", "));
   await expect(rows.locator("td:first-child")).toHaveText(usernames);
+});
+
+test("les gérants sont en tête de liste, avant les employés, chacun par nom", async ({ page }) => {
+  // By name alone, "0" would sort this employé before every gérant, and "zz"
+  // this gérant after every employé.
+  const employee = uniqueName("0-hrongar").toLowerCase();
+  const gerant = uniqueName("zz-jarl").toLowerCase();
+  await createMember(employee, "mot-de-passe", "employe", `0 ${employee}`);
+  await createMember(gerant, "mot-de-passe", "gerant", `zz ${gerant}`);
+  await loginAsGerant(page);
+
+  // On the page of each, gérants come first, then employés, then deactivated
+  // accounts. Other tests add accounts meanwhile: look at one page at a time.
+  const RANK: Record<string, number> = { Gérant: 0, Employé: 1, Désactivé: 2 };
+  for (const username of [gerant, employee]) {
+    await memberRow(page, username);
+    const roles = await page.locator("tbody tr").evaluateAll((rows) =>
+      rows.map((tr) => tr.querySelector(".badge")?.textContent ?? ""),
+    );
+    const ranks = roles.map((r) => RANK[r]);
+    expect(ranks, roles.join(", ")).toEqual([...ranks].sort((a, b) => a - b));
+  }
+  // Page 1 starts with the gérants.
+  await page.goto("/membres");
+  await expect(page.locator("tbody tr").first().locator(".badge").first()).toHaveText("Gérant");
 });
