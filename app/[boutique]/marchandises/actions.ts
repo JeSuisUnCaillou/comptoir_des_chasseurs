@@ -5,7 +5,7 @@ import { shopPath } from "@/lib/paths";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
-import { GROUP_NAME_MAX, checked, optionalId, optionalInt, readProductIdentity, readProductPrices, text } from "@/lib/forms";
+import { GROUP_NAME_MAX, checked, isAmount, optionalId, optionalInt, readProductIdentity, readProductPrices, text } from "@/lib/forms";
 import { createPrivilegedGroup, deletePrivilegedGroup, renamePrivilegedGroup } from "@/lib/privileged-groups";
 import { addCategory, deleteCategory, renameCategory, setCategoryOrder } from "@/lib/categories";
 import { saveProduct as save, setProductArchived } from "@/lib/products";
@@ -52,7 +52,8 @@ export async function restoreProduct(formData: FormData) {
 export async function saveBlacksmithPrice(formData: FormData) {
   const member = await requireMember(["gerant"]);
   const value = Number(formData.get("value"));
-  if (!Number.isInteger(value) || value < 0) return;
+  // The field's own max keeps a typed value in range; past it, nothing is written.
+  if (!isAmount(value)) return;
   await setBlacksmithLeatherPrice(member.shopId, value);
   revalidateShop();
 }

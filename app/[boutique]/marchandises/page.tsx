@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { ProductForm } from "@/components/product-form";
 import { requireMember } from "@/lib/auth/session";
+import { MAX_AMOUNT } from "@/lib/forms";
 import { shopPath } from "@/lib/paths";
 import { septims } from "@/lib/pricing";
 import { MAX_PRIVILEGED_GROUPS, privilegedGroups } from "@/lib/privileged-groups";
@@ -56,6 +57,7 @@ export default async function Marchandises() {
                 name="value"
                 type="number"
                 min={0}
+                max={MAX_AMOUNT}
                 defaultValue={blacksmith}
                 aria-label="Prix du cuir chez le forgeron"
               />

@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { ALERT, createProduct, newEmployeePage, openShop, pickProduct, uniqueName } from "./helpers";
+import { ALERT, CITIZENS, createProduct, loginAsGerant, newEmployeePage, openProductForm, openShop, pickProduct, uniqueName } from "./helpers";
 
 // A Postgres integer holds about 2 billion: past 100 000 000 septims, each form
 // answers with its message instead of an error page.
@@ -83,4 +83,50 @@ test("un montant de septims trop grand est refusé avec un message, dans une ven
   await expect(row).toHaveCount(0); // Still on the edit page, the sale unchanged.
   await page.goto("/achat-vente");
   await expect(page.getByTestId("registre").locator("tbody tr").filter({ hasText: product })).toContainText("+3 septims");
+});
+
+test("un prix de marchandise trop grand est refusé avec un message, et le prix du forgeron n'est pas écrit", async ({ page }) => {
+  const product = uniqueName("Peau de dragon");
+  await createProduct(product, { buyPrice: 2, sellPrice: 3 });
+  await loginAsGerant(page);
+
+  // Each price of the merchandise's form, past the limit, keeps the page and says why.
+  for (const field of [
+    page.getByRole("spinbutton", { name: "Prix en septims" }).first(),
+    page.getByLabel(`Prix pour : ${CITIZENS}`),
+    page.getByRole("spinbutton", { name: "Prix en septims" }).nth(1),
+  ]) {
+    await openProductForm(page, product);
+    await expect(field).toHaveAttribute("max", "100000000");
+    await fillPastMax(field);
+    await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+    await expect(page.locator(ALERT)).toHaveText("Le prix doit être un nombre entier entre 0 et 100 000 000 septims.");
+  }
+
+  // A quantity of the wholesale price, past its own limit.
+  await openProductForm(page, product);
+  const bulkMin = page.getByLabel("À partir de (unités)");
+  await expect(bulkMin).toHaveAttribute("max", "1000000");
+  await bulkMin.evaluate((el) => el.removeAttribute("max"));
+  await bulkMin.fill("1000001");
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page.locator(ALERT)).toHaveText("Les quantités doivent être un nombre entier entre 0 et 1 000 000.");
+
+  // Nothing was written: the prices are still 2 and 3.
+  await openProductForm(page, product);
+  await expect(page.getByRole("spinbutton", { name: "Prix en septims" }).first()).toHaveValue("2");
+  await expect(page.getByRole("spinbutton", { name: "Prix en septims" }).nth(1)).toHaveValue("3");
+
+  // The blacksmith's price, past the limit: the page stays, the price is unchanged.
+  await page.goto("/marchandises");
+  const blacksmith = page.getByRole("region", { name: "Rachat du cuir par le forgeron" });
+  const before = await blacksmith.getByText(/^Sert à calculer/).textContent();
+  const price = blacksmith.getByLabel("Prix du cuir chez le forgeron");
+  await expect(price).toHaveAttribute("max", "100000000");
+  await fillPastMax(price);
+  const sent = page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/marchandises"));
+  await blacksmith.getByRole("button", { name: "Enregistrer" }).click();
+  expect((await sent).status()).toBeLessThan(500);
+  await page.reload();
+  await expect(blacksmith.getByText(/^Sert à calculer/)).toHaveText(before!);
 });
