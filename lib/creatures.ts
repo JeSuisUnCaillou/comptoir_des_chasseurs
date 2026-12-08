@@ -15,7 +15,7 @@ export type Creature = { id: number; name: string; emoji: string; group: Creatur
 /**
  * The list a shop starts with (a new shop, and those open when the list came;
  * migration 0045 added the ice wraith and the atronachs to those, 0048 the
- * dwemer machines, 0049 the burnt skeever; 0050 gave the snow beasts their
+ * dwemer machines, 0049 the burnt skeever; 0051 gave the snow beasts their
  * white fur, the wolf a darker grey and the vale sabre cat its leopard).
  */
 export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
