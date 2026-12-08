@@ -102,22 +102,28 @@ export function unitPrice(price: number | null, qty: number) {
   return price == null ? null : price / qty;
 }
 
-/** Gross margin per unit over the reference quantity, to compare products sold in different lots. */
-export function unitMargin(p: Prices) {
-  const ref = referenceQuantity(p);
-  const gross = margin(p, ref);
-  return gross == null ? null : gross / ref;
-}
-
-/** Leather made from one hide, to compare transformations. */
-export function leatherPerHide(p: Hide) {
-  return p.hidesPerBatch && p.leatherPerBatch ? p.leatherPerBatch / p.hidesPerBatch : null;
-}
-
 /** Margin of one batch of hides turned into leather and sold to the blacksmith. */
 export function batchMargin(p: Hide, blacksmithPrice: number) {
   if (p.buyPrice == null || !p.hidesPerBatch || !p.leatherPerBatch) return null;
   return p.leatherPerBatch * blacksmithPrice - p.hidesPerBatch * p.buyPrice;
+}
+
+/**
+ * A merchandise's gross margin as its sheet gives it: a hide's per batch
+ * turned into leather for the blacksmith, any other's over its reference
+ * quantity (`units`). Null without the prices it needs.
+ */
+export function productMargin(
+  p: Prices & Hide & { hides: boolean },
+  blacksmithPrice: number,
+): { value: number; units: number | null } | null {
+  if (p.hides) {
+    const value = batchMargin(p, blacksmithPrice);
+    return value == null ? null : { value, units: null };
+  }
+  const units = referenceQuantity(p);
+  const value = margin(p, units);
+  return value == null ? null : { value, units };
 }
 
 /** French plural of a unit: pièce → pièces, peau → peaux, lot → lots. */

@@ -10,7 +10,7 @@ import { shopPath } from "@/lib/paths";
 import { isGerant } from "@/lib/policies";
 import { MovementTable } from "@/components/movement-table";
 import { byCategoryOrder } from "@/lib/category-order";
-import { batchMargin, formatNumber, margin, plural, rate, referenceQuantity, septims, unitPrice } from "@/lib/pricing";
+import { formatNumber, plural, productMargin, rate, septims, unitPrice } from "@/lib/pricing";
 import { Pagination } from "@/components/pagination";
 import { PAGE_SIZE, offsetOf, pageParam, param, searchParam } from "@/lib/pagination";
 import { privilegedGroups } from "@/lib/privileged-groups";
@@ -47,8 +47,7 @@ function shortPrice(price: number | null, qty: number) {
 
 /** A merchandise's line and sheet: its stock and its prices, written once here for the browser. */
 function stockItem(p: CategorizedProduct, blacksmith: number, edit: string | null): StockItem {
-  const ref = referenceQuantity(p);
-  const gross = p.hides ? batchMargin(p, blacksmith) : margin(p, ref);
+  const gross = productMargin(p, blacksmith);
   return {
     id: p.id,
     name: p.name,
@@ -70,9 +69,9 @@ function stockItem(p: CategorizedProduct, blacksmith: number, edit: string | nul
     margin:
       gross == null
         ? null
-        : p.hides
-          ? `${septims(gross, { signed: true })} par lot`
-          : `${septims(gross, { signed: true })} pour ${formatNumber(ref)} unité${ref > 1 ? "s" : ""}`,
+        : gross.units == null
+          ? `${septims(gross.value, { signed: true })} par lot`
+          : `${septims(gross.value, { signed: true })} pour ${formatNumber(gross.units)} unité${gross.units > 1 ? "s" : ""}`,
     edit: edit && shopPath(edit, `/marchandises/${p.id}?depuis=inventaire`),
   };
 }

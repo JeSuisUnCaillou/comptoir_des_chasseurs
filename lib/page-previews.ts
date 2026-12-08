@@ -24,7 +24,7 @@ const PAGES: Record<string, PagePreview> = {
   "achat-vente/caisse": { page: "Mouvement de caisse", description: "Des septims entrent ou sortent de la caisse." },
   "achat-vente/modifier": { page: "Modifier une écriture", description: "Corriger les septims d'une écriture du registre." },
   tarifs: { page: "Marchandises", description: "Le stock et les prix de la boutique, marchandise par marchandise." },
-  marchandises: { page: "Marchandises", description: "Les marchandises de la boutique et leurs prix." },
+  marchandises: { page: "Gérer les marchandises", description: "Ajouter des marchandises et régler la boutique." },
   inventaire: { page: "Marchandises", description: "Le stock et les prix de la boutique, marchandise par marchandise." },
   "inventaire/mouvement": { page: "Mouvement de stock", description: "De la marchandise entre ou sort du stock." },
   "inventaire/regularisation": { page: "Régulariser le stock", description: "Remettre le stock d'accord avec le coffre." },
