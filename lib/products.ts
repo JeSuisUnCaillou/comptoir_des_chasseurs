@@ -136,7 +136,7 @@ export async function archivedProducts(shopId: number) {
     .orderBy(byName(schema.products.name), asc(schema.products.id));
 }
 
-/** A merchandise of the shop with its category, prices and game names, archived or not: its page shows it. */
+/** A merchandise of the shop with its category and prices, archived or not: its page shows it (no game names, only searches use them). */
 export async function productSheet(shopId: number, id: number): Promise<CategorizedProduct | undefined> {
   const [product] = await getDb()
     .select(withCategory)
@@ -145,8 +145,8 @@ export async function productSheet(shopId: number, id: number): Promise<Categori
     .where(and(eq(schema.products.id, id), eq(schema.products.shopId, shopId)))
     .limit(1);
   if (!product) return undefined;
-  const [[priced], aliases] = await Promise.all([withPrivilegedPrices([product]), productAliases(shopId)]);
-  return { ...priced, aliases: aliases.filter((a) => a.productId === id).map((a) => a.name) };
+  const [priced] = await withPrivilegedPrices([product]);
+  return { ...priced, aliases: [] };
 }
 
 /** A merchandise of the shop, archived or not, or undefined. */
