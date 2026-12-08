@@ -1,4 +1,4 @@
-import { MAX_LINES } from "@/lib/transaction-kinds";
+import { LABEL_MAX, MAX_LINES } from "@/lib/transaction-kinds";
 
 /**
  * What a member has filled in on Nouvel achat or Nouvelle vente, carried to
@@ -51,7 +51,7 @@ export function decodeDraft(raw: string | string[] | undefined): TransactionDraf
       {
         productId: text(l.productId, 20),
         quantity: text(l.quantity, 10),
-        label: text(l.label, 100),
+        label: text(l.label, LABEL_MAX),
         amount: typeof l.amount === "string" ? l.amount.slice(0, 10) : null,
       },
     ];

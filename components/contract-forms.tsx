@@ -13,7 +13,7 @@ import { keepValues } from "@/components/keep-values";
 import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox } from "@/components/product-combobox";
 import { ProductField } from "@/components/product-field";
-import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_QUANTITY } from "@/lib/forms";
+import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_AMOUNT, MAX_QUANTITY } from "@/lib/forms";
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
 
@@ -104,7 +104,15 @@ export function ContractForm({
   contract,
   products,
 }: {
-  contract?: { id: number; name: string; client: string; dueOn: string | null; price: number | null; delivered: boolean };
+  contract?: {
+    id: number;
+    name: string;
+    client: string;
+    dueOn: string | null;
+    price: number | null;
+    delivered: boolean;
+    deliverableByAll: boolean;
+  };
   products?: ProductChoice[];
 }) {
   const [state, action, pending] = useActionState<ContractFormState, FormData>(saveContract, null);
@@ -144,6 +152,7 @@ export function ContractForm({
             name="price"
             type="number"
             min={0}
+            max={MAX_AMOUNT}
             step={1}
             defaultValue={contract?.price ?? ""}
             aria-describedby="c-price-help"
@@ -155,6 +164,15 @@ export function ContractForm({
           </span>
         </div>
       </div>
+      {contract?.delivered ? (
+        // Delivered, it is no more to deliver: the box keeps what it said.
+        contract.deliverableByAll && <input type="hidden" name="deliverableByAll" value="on" />
+      ) : (
+        <label className="check">
+          <input type="checkbox" name="deliverableByAll" defaultChecked={contract?.deliverableByAll} /> Livrable par tous
+          les employés
+        </label>
+      )}
       {!contract && products && <NewContractLines products={products} />}
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {contract ? "Enregistrer le contrat" : "Créer le contrat"}

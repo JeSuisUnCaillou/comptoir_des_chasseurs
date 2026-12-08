@@ -1,9 +1,9 @@
-import { CalendarDays, Coins, User } from "lucide-react";
+import { CalendarDays, Coins, PenLine, User } from "lucide-react";
 import Link from "next/link";
 import { ContractStepButton } from "@/components/contract-forms";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
 import type { ContractWithLines } from "@/lib/contracts";
-import { formatDay } from "@/lib/dates";
+import { formatDay, parisToday } from "@/lib/dates";
 import { formatNumber, plural, septims } from "@/lib/pricing";
 
 /** A bar filled to `percent`, read out as such. */
@@ -26,7 +26,7 @@ export function ProgressBar({ percent, label, done }: { percent: number; label: 
  * A contract's card: each merchandise it asks for against the stock now, and
  * how far the whole is. `editHref` is the address of its page, for a gérant;
  * `today` ("YYYY-MM-DD", in Paris) tells an open contract past its day.
- * `canDeliver` (a gérant, or who wrote it) shows its « Livrer » button;
+ * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its « Livrer » button;
  * `canReceive` (a gérant) puts the septims of a delivered one in the till.
  */
 export function ContractCard({
@@ -67,25 +67,26 @@ export function ContractCard({
         )}
       </div>
       <h3>{contract.name}</h3>
-      {(contract.client || contract.dueOn || contract.price != null) && (
-        <p className="contract-meta">
-          {contract.client && (
-            <span>
-              <User size={15} aria-hidden /> {contract.client}
-            </span>
-          )}
-          {contract.dueOn && (
-            <span>
-              <CalendarDays size={15} aria-hidden /> Pour le {formatDay(contract.dueOn)}
-            </span>
-          )}
-          {contract.price != null && (
-            <span>
-              <Coins size={15} aria-hidden /> {septims(contract.price)}
-            </span>
-          )}
-        </p>
-      )}
+      <p className="contract-meta">
+        {contract.client && (
+          <span>
+            <User size={15} aria-hidden /> {contract.client}
+          </span>
+        )}
+        {contract.dueOn && (
+          <span>
+            <CalendarDays size={15} aria-hidden /> Pour le {formatDay(contract.dueOn)}
+          </span>
+        )}
+        {contract.price != null && (
+          <span>
+            <Coins size={15} aria-hidden /> {septims(contract.price)}
+          </span>
+        )}
+        <span>
+          <PenLine size={15} aria-hidden /> Créé le {formatDay(parisToday(contract.createdAt))}
+        </span>
+      </p>
       {lines.length === 0 ? (
         <p className="small muted">Aucune marchandise demandée pour l&apos;instant.</p>
       ) : contract.delivered ? (

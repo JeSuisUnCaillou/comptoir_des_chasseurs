@@ -6,8 +6,8 @@ import { safeReturnPath } from "@/lib/auth/return-path";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
-import { QUANTITY_ERROR, checked, isQuantity, optionalText, productIdentity, text } from "@/lib/forms";
-import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
+import { QUANTITY_ERROR, amountError, checked, isAmount, isQuantity, optionalText, productIdentity, text } from "@/lib/forms";
+import { LABEL_MAX, MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
 import {
   cancelLines,
   editEntryLines,
@@ -63,15 +63,15 @@ export async function recordTransaction(
     const productId = raw === "" || raw === OTHER_ARTICLE || creating ? null : Number(raw);
     const quantity = quantities[i];
     const amount = amounts[i];
-    const label = labels[i].trim().slice(0, 100);
+    const label = labels[i].trim().slice(0, LABEL_MAX);
     if (productId != null && !Number.isInteger(productId)) {
       return { ok: false, message: at(i, "Marchandise inconnue.") };
     }
     if (!isQuantity(quantity)) {
       return { ok: false, message: at(i, QUANTITY_ERROR) };
     }
-    if (!Number.isInteger(amount) || amount < 0) {
-      return { ok: false, message: at(i, "Le montant doit être un nombre entier de septims.") };
+    if (!isAmount(amount)) {
+      return { ok: false, message: at(i, amountError()) };
     }
     let newProduct;
     if (creating) {
@@ -99,7 +99,7 @@ export async function recordCashMovement(
   const member = await requireMember(["gerant"]);
   const kind = formData.get("kind");
   const amount = Number(formData.get("amount"));
-  const label = text(formData, "label", 100);
+  const label = text(formData, "label", LABEL_MAX);
   const counterparty = optionalText(formData, "counterparty", 100);
   const notes = optionalText(formData, "notes", 500);
   const tillPending = checked(formData, "tillPending");
@@ -107,9 +107,10 @@ export async function recordCashMovement(
   // Counted in the coffer: the service turns the count into the movement.
   if (formData.get("mode") === "comptage") {
     const counted = Number(formData.get("counted"));
-    if (formData.get("counted") === "" || !Number.isInteger(counted) || counted < 0) {
+    if (formData.get("counted") === "") {
       return { ok: false, message: "Indique les septims comptés dans le coffre." };
     }
+    if (!isAmount(counted)) return { ok: false, message: amountError() };
     if (!label) return { ok: false, message: "Précise la raison." };
     const result = await attempt(() => recordCountedCash(member, { counted, label, counterparty, notes }));
     if (!result.ok) return result;
@@ -120,8 +121,8 @@ export async function recordCashMovement(
   if (kind !== "entree" && kind !== "sortie") {
     return { ok: false, message: "Indique si l'argent entre ou sort de la caisse." };
   }
-  if (!Number.isInteger(amount) || amount <= 0) {
-    return { ok: false, message: "Le montant doit être un nombre entier d'au moins 1 septim." };
+  if (!isAmount(amount, 1)) {
+    return { ok: false, message: amountError(1) };
   }
   if (!label) return { ok: false, message: "Précise la raison." };
 

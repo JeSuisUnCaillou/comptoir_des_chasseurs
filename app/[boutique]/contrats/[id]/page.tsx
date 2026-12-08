@@ -6,6 +6,7 @@ import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
 import { contractProgress, lineProgress } from "@/lib/contract-progress";
 import { contractOf } from "@/lib/contracts";
+import { formatDay, parisToday } from "@/lib/dates";
 import { shopPath } from "@/lib/paths";
 import { canActOn, isGerant } from "@/lib/policies";
 import { formatNumber, plural, septims } from "@/lib/pricing";
@@ -34,6 +35,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
       <section className="panel" style={{ maxWidth: 760 }}>
         <div className="eyebrow">Fiche</div>
         <h2>Le contrat</h2>
+        <p className="small muted">Créé le {formatDay(parisToday(contract.createdAt))}</p>
         <ContractForm contract={contract} />
       </section>
 

@@ -1,0 +1,1 @@
+ALTER TABLE "contracts" ADD COLUMN "deliverable_by_all" boolean DEFAULT false NOT NULL;

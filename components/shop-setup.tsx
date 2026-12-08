@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { setOpeningTill, skipShopSetup, type ShopSetupState } from "@/app/[boutique]/actions";
 import { useShopPath } from "@/components/use-shop-path";
+import { MAX_AMOUNT } from "@/lib/forms";
 
 /**
  * The Grand livre of a new shop, for its gérants: what its till holds, then
@@ -36,7 +37,7 @@ export function ShopSetup({ tillDone }: { tillDone: boolean }) {
             <form action={action} className="setup-till">
               <div className="field">
                 <label htmlFor="setup-amount">Septims dans la caisse</label>
-                <input id="setup-amount" name="amount" type="number" min={1} step={1} required />
+                <input id="setup-amount" name="amount" type="number" min={1} max={MAX_AMOUNT} step={1} required />
               </div>
               <p className="small muted">
                 Inscrit comme un mouvement de caisse en entrée. Caisse vide ? Passe à l&apos;étape 2.
