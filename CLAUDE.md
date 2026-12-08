@@ -117,7 +117,10 @@ Comment les tests sont écrits :
   `e2e/helpers.ts`). Le setup global vide les membres et remet le stock à
   zéro, puis crée le gérant de test.
 - Les tests tournent en parallèle sur la même base : chaque donnée créée porte
-  un nom unique (`uniqueName`). Un employé se crée avec `newEmployeePage`.
+  un nom unique (`uniqueName`), et un test ne compte ni sur la page, ni sur
+  le rang, ni sur l'id de ce qu'il crée, que les autres repoussent (#401,
+  #412) : il cherche sa page (`memberRow`) et ne mesure que ses données. Un
+  employé se crée avec `newEmployeePage`.
 - On trouve les éléments comme un utilisateur : par rôle, libellé, texte
   (`getByRole`, `getByLabel`), un `data-testid` en dernier recours. On
   vérifie ce qui est à l'écran, pas l'état interne.
