@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { hashPassword } from "../lib/auth/password";
-import { ALERT, COMPTOIR, GERANT, createMember, loginAsGerant, uniqueName } from "./helpers";
+import { ALERT, COMPTOIR, GERANT, createMember, loginAsGerant, uniqueName, openProductForm } from "./helpers";
 
 /** Points hidden "id" fields at another row, once the page is hydrated (React would put them back). */
 async function retarget(page: Page, inputs: Locator, id: number) {
@@ -72,13 +72,11 @@ test("le comptoir ne montre rien d'une autre boutique", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Grand livre" })).toBeVisible();
   await expect(page.getByText(other.announcement)).toHaveCount(0);
 
-  await page.goto(`/tarifs?q=${encodeURIComponent(product)}`);
-  await expect(page.getByRole("heading", { name: "Tarifs", level: 1 })).toBeVisible();
-  await expect(page.getByText(product)).toHaveCount(0);
-
-  await page.goto(`/inventaire?q=${encodeURIComponent(product)}`);
+  await page.goto("/inventaire");
+  await expect(page.getByRole("heading", { name: "Marchandises", level: 1 })).toBeVisible();
+  await page.getByLabel("Rechercher une marchandise").fill(product);
+  await expect(page.getByText("Aucune marchandise ne correspond.")).toBeVisible();
   await expect(page.getByTestId(`stock-${product}`)).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Inventaire", level: 1 })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(product);
   await page.getByRole("combobox", { name: "Employé" }).click();
   await expect(page.getByRole("listbox", { name: "Membres" }).getByRole("option", { name: "Tous", exact: true })).toBeVisible();
@@ -137,7 +135,7 @@ test("le gérant d'une autre boutique entre dans la sienne, pas au comptoir", as
   await expect(page).toHaveURL(new RegExp(`/${other.slug}$`));
   await expect(page.getByTestId("shop-name")).toHaveText(other.shop);
   await expect(page.getByText(other.announcement)).toBeVisible();
-  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Inventaire" }).click();
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Marchandises" }).click();
   await expect(page).toHaveURL(new RegExp(`/${other.slug}/inventaire$`));
   await expect(page.getByTestId(`stock-${product}`).getByTestId("stock-value")).toHaveText("9");
 
@@ -240,12 +238,11 @@ test("une ligne ou une marchandise d'une autre boutique ne se modifie pas en cha
   } finally {
     await sql2.end();
   }
-  await page.goto(`/marchandises?q=${encodeURIComponent(mine)}`);
-  await page.getByRole("link", { name: `Modifier ${mine}` }).click();
+  await openProductForm(page, mine);
   await retarget(page, page.locator('input[name="id"]'), other.productId);
   await page.getByLabel("Nom").fill(uniqueName("Renommée"));
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page).toHaveURL(/\/marchandises$/);
+  await expect(page).toHaveURL(/\/inventaire$/);
 
   const check = db();
   try {

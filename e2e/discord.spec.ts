@@ -45,7 +45,7 @@ test("un membre lie Discord depuis Mon compte, puis entre avec Discord", async (
   await logout(page);
   await signInWithDiscord(page, discord, `${COMPTOIR}/inventaire`);
   await expect(page).toHaveURL(/\/inventaire$/);
-  await expect(page.getByRole("heading", { name: "Inventaire", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
 });
 
 test("un compte Discord inconnu se lie en entrant une fois avec son mot de passe", async ({ page }) => {

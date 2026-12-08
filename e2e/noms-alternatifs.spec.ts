@@ -46,18 +46,12 @@ test("une marchandise se trouve partout par le nom du jeu que la boutique a rete
   const { shop, contact } = await shopWithGameName();
   await loginAsGerant(page);
 
-  // Tarifs: the search.
-  await page.goto(`${shop}/tarifs`);
-  await expect(page.getByRole("row", { name: /^Loup/ })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Chercher une marchandise" }).fill("Deer");
-  await expect(page.getByRole("row", { name: /^Loup/ })).toHaveCount(0);
-  await expect(page.getByRole("row", { name: /^Biche/ })).toBeVisible();
-
-  // Gérer les marchandises.
-  await page.goto(`${shop}/marchandises`);
-  await page.getByRole("searchbox", { name: "Chercher une marchandise" }).fill("deer pelts");
-  await expect(page.getByRole("link", { name: "Modifier Loup" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Modifier Biche" })).toBeVisible();
+  // Marchandises: the search.
+  await page.goto(`${shop}/inventaire`);
+  await expect(page.getByTestId("stock-Loup")).toBeVisible();
+  await page.getByLabel("Rechercher une marchandise").fill("deer pelts");
+  await expect(page.getByTestId("stock-Loup")).toHaveCount(0);
+  await expect(page.getByTestId("stock-Biche")).toBeVisible();
 
   // A stock movement picks Biche by its game name.
   await page.goto(`${shop}/inventaire/mouvement`);
@@ -71,7 +65,7 @@ test("une marchandise se trouve partout par le nom du jeu que la boutique a rete
   await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
   await expect(page.getByRole("status")).toHaveText("Mouvement de stock inscrit : +2 Biche.");
 
-  // Inventaire: the stock cards, and the history.
+  // Marchandises: the stock lines, and the history.
   await page.getByLabel("Rechercher une marchandise").fill("DEER");
   await expect(page.getByTestId("stock-Loup")).toHaveCount(0);
   await expect(page.getByTestId("stock-Biche").getByTestId("stock-value")).toHaveText("12");

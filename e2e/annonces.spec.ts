@@ -270,10 +270,10 @@ test("un parchemin sans titre est refusé, et la saisie reste", async ({ page })
   await expect(page.getByLabel("Texte à afficher")).toHaveValue("Un texte sans titre");
 });
 
-test("le menu du gérant : la Carte en tête, Contrats, Contacts et Annonces sous Inventaire, plus de Marchandises", async ({ page }) => {
+test("le menu du gérant : la Carte en tête, Contrats, Contacts et Annonces sous Marchandises", async ({ page }) => {
   await loginAsGerant(page);
   const links = page.getByRole("navigation", { name: "Menu principal" }).getByRole("link");
-  await expect(links).toHaveText(["Carte", "Grand livre", "Achat / Vente", "Tarifs", "Inventaire", "Recettes", "Contrats", "Contacts", "Annonces", "Membres", "Réglages", "Changer de boutique"]);
+  await expect(links).toHaveText(["Carte", "Grand livre", "Achat / Vente", "Marchandises", "Recettes", "Contrats", "Contacts", "Annonces", "Membres", "Réglages", "Changer de boutique"]);
 });
 
 test("le serveur refuse de décrocher le parchemin d'un autre à qui n'est plus gérant", async ({ browser }) => {

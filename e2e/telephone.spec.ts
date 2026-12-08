@@ -83,10 +83,9 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     ["/achat-vente/achat", "Nouvel achat"],
     ["/achat-vente/vente", "Nouvelle vente"],
     ["/achat-vente/caisse", "Mouvement de caisse"],
-    ["/inventaire", "Inventaire"],
+    ["/inventaire", "Marchandises"],
     ["/inventaire/mouvement", "Mouvement de stock"],
     ["/inventaire/regularisation", "Régulariser le stock"],
-    ["/tarifs", "Tarifs"],
     ["/marchandises", "Gérer les marchandises"],
     ["/contacts", "Contacts"],
     ["/annonces", "Annonces"],
@@ -164,15 +163,16 @@ test("au téléphone, une ligne du registre montre son article, ses septims et s
   await expect(line.getByText("Pas encore en caisse")).toHaveCount(0);
 });
 
-test("au téléphone, les tarifs d'une peau se lisent sans faire glisser le tableau", async ({ page }) => {
+test("au téléphone, la ligne d'une marchandise montre son stock et ses prix sans glisser", async ({ page }) => {
   const hide = uniqueName("Peau de spriggan");
-  await createProduct(hide, { buyPrice: 5, sellPrice: 9 });
+  await createProduct(hide, { buyPrice: 5, sellPrice: 9, stock: 3 });
   await loginAsGerant(page);
-  await page.goto("/tarifs");
-  await page.getByRole("searchbox").first().fill(hide);
-  const row = page.getByRole("row").filter({ hasText: hide });
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(hide);
+  const row = page.getByTestId(`stock-${hide}`);
   await expect(row).toHaveCount(1);
   await row.scrollIntoViewIfNeeded();
+  await expect(row.getByTestId("stock-value")).toBeInViewport({ ratio: 1 });
   await expect(row.getByText("5 septims")).toBeInViewport({ ratio: 1 });
   await expect(row.getByText("9 septims")).toBeInViewport({ ratio: 1 });
   await expect(row.getByRole("link", { name: `Modifier ${hide}` })).toBeInViewport({ ratio: 1 });
@@ -246,9 +246,9 @@ test("au téléphone, un gérant gère un compte et une marchandise sans faire g
   }
   await expectNoSideScroll(page);
 
-  await page.goto("/marchandises");
-  await page.getByRole("searchbox").fill(product);
-  const goods = page.getByRole("row").filter({ hasText: product });
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(product);
+  const goods = page.getByTestId(`stock-${product}`);
   await expect(goods).toHaveCount(1);
   await goods.scrollIntoViewIfNeeded();
   await expect(goods.getByRole("link", { name: `Modifier ${product}` })).toBeInViewport({ ratio: 1 });
@@ -326,9 +326,9 @@ test("au téléphone, les champs des filtres sont alignés et un bouton de page 
   expect(to!.y).toBeGreaterThan(from!.y + from!.height);
 
   // « Gérer les marchandises » under the title, with room before the first panel.
-  await page.goto("/tarifs");
+  await page.goto("/inventaire");
   const button = await page.getByRole("link", { name: "Gérer les marchandises" }).boundingBox();
-  const panel = await page.getByRole("region", { name: "Grille des prix" }).boundingBox();
+  const panel = await page.getByRole("region", { name: "Réserves" }).boundingBox();
   expect(panel!.y - (button!.y + button!.height)).toBeGreaterThanOrEqual(20);
 });
 
@@ -412,7 +412,7 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
       });
     await page.goto("/annonces");
     const usual = await gapUnderTitle();
-    for (const path of ["/tarifs", "/inventaire"]) {
+    for (const path of ["/inventaire"]) {
       await page.goto(path);
       await expect(page.getByRole("link", { name: "Gérer les marchandises" })).toBeVisible();
       expect(await gapUnderTitle(), path).toBe(usual);
@@ -464,8 +464,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await page.getByRole("button", { name: "Ajouter le contact" }).click();
   await expect(page.getByRole("heading", { name: contact, level: 1 })).toBeVisible();
   const contactPage = new URL(page.url()).pathname;
-  await page.goto("/marchandises");
-  await page.getByRole("searchbox").fill(product);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(product);
   const goods = (await page.getByRole("link", { name: `Modifier ${product}` }).getAttribute("href"))!;
   // The page editing the septims of that sale of millions.
   await page.goto("/achat-vente");
@@ -524,7 +524,6 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     "/inventaire",
     "/inventaire/mouvement",
     "/inventaire/regularisation",
-    "/tarifs",
     "/marchandises",
     goods,
     "/contacts",
@@ -585,6 +584,24 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     await check(`parchemin déroulé à ${width} px`);
   }
 
+  // On the Marchandises page, the leather's sheet open (its privileged price, its margin) and a movement being typed, at every width.
+  await page.goto("/inventaire");
+  await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+  await page.getByLabel("Rechercher une marchandise").fill("Cuir");
+  const leather = page.getByTestId("stock-Cuir");
+  await leather.getByRole("button", { name: /^Cuir/ }).click();
+  await expect(leather.getByRole("button", { name: "Entrée" })).toBeVisible();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await check(`la fiche du cuir à ${width} px`);
+  }
+  await leather.getByRole("button", { name: "Entrée" }).click();
+  await expect(leather.getByLabel("Quantité ajoutée")).toBeVisible();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await check(`une entrée en cours à ${width} px`);
+  }
+
   // A sale being written, with two lines, its stock warning and its total, at every width.
   await page.goto("/achat-vente/vente");
   await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
@@ -638,14 +655,15 @@ test("le balayage des largeurs voit un bouton collé à la liste sous lui", asyn
   );
 });
 
-test("au téléphone, les en-têtes des tarifs restent au-dessus des fiches et les trient", async ({ page }) => {
+test("au téléphone, les en-têtes de la page Marchandises restent au-dessus des lignes et les trient", async ({ page }) => {
   const tag = uniqueName("Tri tel");
   await createProduct(`${tag} Aiguille`, { category: "Autres ressources", unit: "unité", sellPrice: 3 });
   await createProduct(`${tag} bois`, { category: "Autres ressources", unit: "unité", sellPrice: 1 });
   await loginAsGerant(page);
-  await page.goto(`/tarifs?q=${encodeURIComponent(tag)}`);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(tag);
   const grid = page.getByRole("region", { name: "Autres ressources" });
-  const names = grid.locator("tbody td.stack-title");
+  const names = grid.locator(".stock-name");
   await expect(names).toHaveText([`${tag} Aiguille`, `${tag} bois`]);
 
   await grid.getByRole("button", { name: "Vente", exact: true }).click();

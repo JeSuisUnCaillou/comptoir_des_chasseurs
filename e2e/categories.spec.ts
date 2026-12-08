@@ -42,7 +42,6 @@ test("une nouvelle boutique commence avec « Autres marchandises », que son gé
   await expect(form.getByLabel("Peaux par lot")).toHaveCount(0);
   await form.getByLabel("Prix en septims").nth(1).fill("12");
   await form.getByRole("button", { name: "Ajouter la marchandise" }).click();
-  await expect(page.getByRole("row", { name: new RegExp(potion) })).toContainText("Potions");
   await expect(row(page, "Potions")).toContainText("1 marchandise");
 
   // A category holding a merchandise stays until it is emptied; an empty one goes.
@@ -54,17 +53,16 @@ test("une nouvelle boutique commence avec « Autres marchandises », que son gé
   await expect(row(page, "Poisons")).toHaveCount(0);
   await expect(panel(page).getByRole("listitem")).toHaveCount(2);
 
-  // The Tarifs have a grid per category that has priced goods; the Inventaire filters on them.
-  await page.goto(`${shop}/tarifs`);
+  // The Marchandises page has a list per category that has goods, and filters on them.
+  await page.goto(`${shop}/inventaire`);
   await expect(page.getByRole("region", { name: "Potions" })).toContainText(potion);
   await expect(page.getByRole("region", { name: "Plantes" })).toHaveCount(0);
-  await page.goto(`${shop}/inventaire`);
   await expect(page.getByTestId("total-peaux")).toHaveCount(0);
   await expect(page.getByTestId("total-cuirs")).toHaveCount(0);
   await page.getByLabel("Catégorie").selectOption("Plantes");
   await expect(page.getByText("Aucune marchandise ne correspond.")).toBeVisible();
   await page.getByLabel("Catégorie").selectOption("Potions");
-  await expect(page.getByTestId(`stock-${potion}`)).toContainText("Potions");
+  await expect(page.getByRole("region", { name: "Potions" }).getByTestId(`stock-${potion}`)).toBeVisible();
 });
 
 test("le comptoir garde ses catégories, et les peaux leur transformation en cuir", async ({ page }) => {

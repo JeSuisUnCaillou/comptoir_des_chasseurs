@@ -1,30 +1,22 @@
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
-import { Pagination } from "@/components/pagination";
-import { pageParam, searchParam } from "@/lib/pagination";
-import { LiveSearch } from "@/components/live-search";
 import { ProductForm } from "@/components/product-form";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
-import { rate, septims } from "@/lib/pricing";
+import { septims } from "@/lib/pricing";
 import { MAX_PRIVILEGED_GROUPS, privilegedGroups } from "@/lib/privileged-groups";
 import { CategoryManager } from "@/components/category-manager";
 import { shopCategories } from "@/lib/categories";
-import { productPage } from "@/lib/products";
+import { archivedProducts } from "@/lib/products";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { PrivilegedGroupsForm } from "@/components/privileged-groups-form";
 import { saveBlacksmithPrice } from "./actions";
 
-type Search = { q?: string | string[]; page?: string | string[] };
-
-export default async function Marchandises({ searchParams }: { searchParams: Promise<Search> }) {
+export default async function Marchandises() {
   const member = await requireMember(["gerant"]);
   const at = (path: string) => shopPath(member.shop.slug, path);
-  const search = await searchParams;
-  const q = searchParam(search.q);
-  const page = pageParam(search.page);
-  const [{ products, total }, blacksmith, privileged, categories] = await Promise.all([
-    productPage(member.shopId, q, page),
+  const [archived, blacksmith, privileged, categories] = await Promise.all([
+    archivedProducts(member.shopId),
     blacksmithLeatherPrice(member.shopId),
     privilegedGroups(member.shopId),
     shopCategories(member.shopId),
@@ -34,7 +26,7 @@ export default async function Marchandises({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHead title="Gérer les marchandises">
-        La liste des marchandises de la boutique et leurs prix.
+        Ajouter une marchandise et régler la boutique.
       </PageHead>
 
       <div className="cols section-gap">
@@ -76,7 +68,7 @@ export default async function Marchandises({ searchParams }: { searchParams: Pro
             <div className="eyebrow">Réglage</div>
             <h2 id="categories">Catégories</h2>
             <p className="muted">
-              Elles rangent les marchandises dans les Tarifs, l&apos;inventaire et les formulaires, dans cet ordre :
+              Elles rangent les marchandises dans la page Marchandises et les formulaires, dans cet ordre :
               glisse-les par leur poignée pour le changer. Une catégorie se supprime une fois vide.
             </p>
             <CategoryManager categories={categories} />
@@ -84,43 +76,38 @@ export default async function Marchandises({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      <section className="panel">
-        <div className="eyebrow">Catalogue</div>
-        <h2>Toutes les marchandises</h2>
-        <LiveSearch />
-        {products.length === 0 && <p className="muted">Aucune marchandise ne correspond.</p>}
-        <div className="table-wrap">
-          <table className="stack-cards">
-            <thead>
-              <tr>
-                <th>Nom</th>
-                <th>Catégorie</th>
-                <th className="num">Rachat</th>
-                <th className="num">Vente</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((p) => (
-                <tr key={p.id} className={p.archived ? "muted" : undefined}>
-                  <td className="stack-title">
-                    <strong>{p.name}</strong> {p.archived && <span className="badge">Archivée</span>}
-                  </td>
-                  <td data-label="Catégorie">{p.categoryName}</td>
-                  <td className="num" data-label="Rachat">{p.buyPrice == null ? "—" : rate(p.buyPrice, p.buyQty)}</td>
-                  <td className="num" data-label="Vente">{p.sellPrice == null ? "—" : rate(p.sellPrice, p.sellQty)}</td>
-                  <td className="stack-aside">
-                    <Link className="btn btn-small" href={at(`/marchandises/${p.id}`)} aria-label={`Modifier ${p.name}`}>
-                      Modifier
-                    </Link>
-                  </td>
+      {/* The others are changed by the pencil of their line on the Marchandises page. */}
+      {archived.length > 0 && (
+        <section className="panel" aria-labelledby="archivees">
+          <h2 id="archivees">Marchandises archivées</h2>
+          <div className="table-wrap">
+            <table className="stack-cards">
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Catégorie</th>
+                  <th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Pagination page={page} total={total} path={at("/marchandises")} params={{ q: q || undefined }} label="Pages des marchandises" />
-      </section>
+              </thead>
+              <tbody>
+                {archived.map((p) => (
+                  <tr key={p.id}>
+                    <td className="stack-title">
+                      <strong>{p.name}</strong>
+                    </td>
+                    <td data-label="Catégorie">{p.categoryName}</td>
+                    <td className="stack-aside">
+                      <Link className="btn btn-small" href={at(`/marchandises/${p.id}`)} aria-label={`Modifier ${p.name}`}>
+                        Modifier
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </>
   );
 }

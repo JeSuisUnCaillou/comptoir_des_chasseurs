@@ -361,7 +361,7 @@ test("les quatre actions sont dans l'en-tête de chaque page, pareilles, le mouv
   await page.setViewportSize({ width: 1440, height: 800 });
   await loginAsGerant(page);
   const names = ["Mouvement de caisse", "Mouvement de stock", "Nouvel achat", "Nouvelle vente"];
-  for (const path of [COMPTOIR, "/tarifs", "/contacts"]) {
+  for (const path of [COMPTOIR, "/inventaire", "/contacts"]) {
     await page.goto(path);
     const actions = page.getByRole("navigation", { name: "Inscrire au registre" });
     // Between the shop's name and the member's name, all alike.

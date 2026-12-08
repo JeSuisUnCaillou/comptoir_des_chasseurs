@@ -152,7 +152,7 @@ export const shopMembers = pgTable(
 /**
  * A shop's own category of merchandise, which its gérants rename, add,
  * reorder and delete. `hides` marks the category of hides: their merchandises turn into
- * leather by batches and have the hides grid on the Tarifs page.
+ * leather by batches and show their batches on the Marchandises page.
  */
 export const productCategories = pgTable(
   "product_categories",

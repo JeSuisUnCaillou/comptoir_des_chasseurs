@@ -10,7 +10,7 @@ import { shopPath } from "@/lib/paths";
 import { isGerant } from "@/lib/policies";
 import { MovementTable } from "@/components/movement-table";
 import { byCategoryOrder } from "@/lib/category-order";
-import { formatNumber, septims } from "@/lib/pricing";
+import { formatNumber, plural, productMargin, rate, septims, unitPrice } from "@/lib/pricing";
 import { Pagination } from "@/components/pagination";
 import { PAGE_SIZE, offsetOf, pageParam, param, searchParam } from "@/lib/pagination";
 import { privilegedGroups } from "@/lib/privileged-groups";
@@ -20,6 +20,8 @@ import { shopCategories } from "@/lib/categories";
 import { dayRange } from "@/lib/dates";
 import { memberNames } from "@/lib/members";
 import { tillTotals } from "@/lib/register";
+import { blacksmithLeatherPrice } from "@/lib/settings";
+import type { StockItem } from "@/components/stock-board";
 
 type Search = Record<"q" | "employe" | "sens" | "du" | "au" | "page" | "inscrit", string | string[] | undefined>;
 
@@ -36,6 +38,43 @@ function asDirection(value: string | undefined) {
 // each group.
 const stockOrder = (a: CategorizedProduct, b: CategorizedProduct) =>
   Number(b.leather) - Number(a.leather) || byCategoryOrder(a, b);
+
+/** A price as a line shows it: per unit when it is for one. */
+function shortPrice(price: number | null, qty: number) {
+  if (price == null) return null;
+  return qty === 1 ? septims(price) : rate(price, qty);
+}
+
+/** A merchandise's line and sheet: its stock and its prices, written once here for the browser. */
+function stockItem(p: CategorizedProduct, blacksmith: number, edit: string | null): StockItem {
+  const gross = productMargin(p, blacksmith);
+  return {
+    id: p.id,
+    name: p.name,
+    aliases: p.aliases,
+    categoryId: p.categoryId,
+    categoryName: p.categoryName,
+    unit: p.unit,
+    stock: p.stock,
+    buy: shortPrice(p.buyPrice, p.buyQty),
+    sell: shortPrice(p.sellPrice, p.sellQty),
+    buyUnit: unitPrice(p.buyPrice, p.buyQty),
+    sellUnit: unitPrice(p.sellPrice, p.sellQty),
+    privileged: p.privileged.map((g) => ({ groupId: g.groupId, name: g.name, price: shortPrice(g.price, p.buyQty)! })),
+    bulk: p.bulkMin != null && p.bulkPrice != null ? `Dès ${formatNumber(p.bulkMin)} : ${rate(p.bulkPrice, p.bulkQty)}` : null,
+    transformation:
+      p.hides && p.hidesPerBatch && p.leatherPerBatch
+        ? `${p.hidesPerBatch} ${plural("peau", p.hidesPerBatch)} → ${p.leatherPerBatch} ${plural("cuir", p.leatherPerBatch)}`
+        : null,
+    margin:
+      gross == null
+        ? null
+        : gross.units == null
+          ? `${septims(gross.value, { signed: true })} par lot`
+          : `${septims(gross.value, { signed: true })} pour ${formatNumber(gross.units)} unité${gross.units > 1 ? "s" : ""}`,
+    edit: edit && shopPath(edit, `/marchandises/${p.id}?depuis=inventaire`),
+  };
+}
 
 export default async function Inventaire({ searchParams }: { searchParams: Promise<Search> }) {
   const member = await requireMember();
@@ -65,14 +104,16 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
     ),
   ).toString();
   const back = `${PATH}${query ? `?${query}` : ""}`;
-  const [products, movements, total, till, groups, categories] = await Promise.all([
+  const [products, movements, total, till, groups, categories, blacksmith] = await Promise.all([
     activeProducts(member.shopId),
     recentMovements(member.shopId, filter, { limit: PAGE_SIZE, offset: offsetOf(page) }),
     movementCount(member.shopId, filter),
     tillTotals(member.shopId),
     privilegedGroups(member.shopId),
     shopCategories(member.shopId),
+    blacksmithLeatherPrice(member.shopId),
   ]);
+  const edit = isGerant(member) ? member.shop.slug : null;
   // Hides and leather are counted apart in a shop that has them; other goods are only numbered.
   const sum = (of: CategorizedProduct[]) => of.reduce((total, p) => total + p.stock, 0);
   const hides = products.filter((p) => p.hides);
@@ -87,7 +128,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
   return (
     <>
       <div className="panel-head">
-        <PageHead title="Inventaire" />
+        <PageHead title="Marchandises" />
         {isGerant(member) && <ManageProductsLink shop={member.shop.slug} />}
       </div>
       {written.length > 0 && (
@@ -97,17 +138,11 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
           .
         </p>
       )}
-      <section className="panel">
+      <section className="panel" aria-labelledby="reserves-titre">
         <div className="panel-head">
-          <div>
-            <div className="eyebrow">Réserves de la boutique</div>
-            <h2>
-              <Archive size={18} style={{ verticalAlign: "-2px" }} /> Inventaire des marchandises
-            </h2>
-            <p className="muted" style={{ margin: "4px 0 0" }}>
-              Ce qu&apos;on a en réserve, et ce qui entre et sort.
-            </p>
-          </div>
+          <h2 id="reserves-titre">
+            <Archive size={18} style={{ verticalAlign: "-2px" }} /> Réserves
+          </h2>
           <div className="move-actions">
             {/* A manager counts the chest first: the count is the main button, on the right; the movement is the side door. */}
             <Link className={isGerant(member) ? "btn" : "btn btn-primary"} href={at("/inventaire/mouvement")}>
@@ -148,18 +183,15 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
         </div>
       </section>
 
-      <section className="panel">
-        <div className="panel-head">
-          <h2>Stock disponible</h2>
-          <span className="small muted">{products.length} marchandise{products.length > 1 ? "s" : ""}</span>
-        </div>
+      <section className="panel" aria-labelledby="stock-titre">
         <StockBoard
           canManage={isGerant(member)}
           groups={groups.map(({ id, name }) => ({ id, name }))}
           categories={categories}
-          items={[...products]
-            .sort(stockOrder)
-            .map(({ id, name, aliases, categoryId, categoryName, unit, stock }) => ({ id, name, aliases, categoryId, categoryName, unit, stock }))}
+          notes={Object.fromEntries(
+            categories.filter((c) => c.hides).map((c) => [c.id, `Bénéfice avec le rachat du cuir par le forgeron : ${septims(blacksmith)}.`]),
+          )}
+          items={[...products].sort(stockOrder).map((p) => stockItem(p, blacksmith, edit))}
         />
       </section>
 

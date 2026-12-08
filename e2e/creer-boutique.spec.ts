@@ -38,7 +38,7 @@ test("le super admin ouvre une boutique, dont il est le gérant", async ({ page 
   await expect(page.getByTestId("shop-name")).toHaveText(shop);
   await expect(page.getByRole("link", { name: "Membres" })).toBeVisible();
   // A new shop starts empty.
-  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Inventaire" }).click();
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Marchandises" }).click();
   await expect(page.getByText("Aucune marchandise ne correspond.")).toBeVisible();
 
   await page.goto("/boutiques");
@@ -248,7 +248,7 @@ test("un gérant renomme sa boutique et change son adresse", async ({ browser })
 test("un gérant supprime sa boutique, avec tout ce qu'elle contient", async ({ browser }) => {
   const { page, shop, slug } = await ownShop(browser, "gerdur");
   // Something in it: a merchandise put in stock.
-  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Inventaire" }).click();
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Marchandises" }).click();
   await page.getByLabel("Rechercher une marchandise").fill(uniqueName("Hydromel"));
   await page.getByRole("button", { name: "Nouvelle marchandise" }).click();
   const form = page.getByRole("form", { name: "Nouvelle marchandise" });
