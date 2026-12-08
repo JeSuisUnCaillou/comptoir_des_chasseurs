@@ -5,7 +5,6 @@ import { LiveSearch } from "@/components/live-search";
 import { ManageProductsLink } from "@/components/manage-products-link";
 import { PageHead } from "@/components/page-head";
 import { PendingSpinner } from "@/components/nav-link";
-import { PriceCalculator } from "@/components/price-calculator";
 import { SortableTable, type SortColumn } from "@/components/sortable-table";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
@@ -23,7 +22,7 @@ import {
   unitPrice,
 } from "@/lib/pricing";
 import type { ShopProduct as Product } from "@/lib/privileged-groups";
-import { activeProducts, featuredProducts, type CategorizedProduct } from "@/lib/products";
+import { activeProducts, type CategorizedProduct } from "@/lib/products";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { shopCategories } from "@/lib/categories";
 import { isGerant } from "@/lib/policies";
@@ -262,55 +261,6 @@ function Grid({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-/** A price as a tile shows it: per unit when it is for one. */
-function tilePrice(price: number | null, qty: number) {
-  if (price == null) return "—";
-  return qty === 1 ? septims(price) : rate(price, qty);
-}
-
-/**
- * A featured product's line: its name, then its prices side by side, its
- * privileged groups' buybacks first; for leather, what the blacksmith pays for
- * it after the sale; its stock last. What the shop pays is red, what it gets green, as in the
- * calculator.
- */
-function FeaturedRow({ product, blacksmith }: { product: Product; blacksmith: number }) {
-  const id = `phare-${product.id}`;
-  return (
-    <section className="featured-row" aria-labelledby={id}>
-      <h3 id={id}>{product.name}</h3>
-      <div className="featured-prices">
-        {product.privileged.map((g) => (
-          <div key={g.groupId} className="stat stat-privileged" data-testid="rachat-phare-privilegie">
-            <div className="stat-label">Rachat · {g.name}</div>
-            <div className="stat-value minus">{tilePrice(g.price, product.buyQty)}</div>
-          </div>
-        ))}
-        <div className="stat">
-          <div className="stat-label">{product.privileged.length === 0 ? "Rachat" : "Rachat · autres vendeurs"}</div>
-          <div className="stat-value minus">{tilePrice(product.buyPrice, product.buyQty)}</div>
-        </div>
-        <div className="stat">
-          <div className="stat-label">Vente</div>
-          <div className="stat-value plus">{tilePrice(product.sellPrice, product.sellQty)}</div>
-        </div>
-        {product.leather && (
-          <div className="stat">
-            <div className="stat-label">Rachat par le forgeron</div>
-            <div className="stat-value plus">{septims(blacksmith)}</div>
-          </div>
-        )}
-        <div className="stat">
-          <div className="stat-label">Stock</div>
-          <div className="stat-value">
-            {formatNumber(product.stock)} {plural(product.unit, product.stock)}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** Products whose name holds the search, ignoring case. */
 function matching<P extends Product & { aliases: readonly string[] }>(products: P[], search: string | string[] | undefined) {
   const q = searchParam(search);
@@ -319,7 +269,6 @@ function matching<P extends Product & { aliases: readonly string[] }>(products: 
 
 export default async function Tarifs({ searchParams }: { searchParams: Promise<Search> }) {
   const member = await requireMember();
-  const at = (path: string) => shopPath(member.shop.slug, path);
   const search = await searchParams;
   const [products, blacksmith, categories] = await Promise.all([
     activeProducts(member.shopId),
@@ -328,8 +277,6 @@ export default async function Tarifs({ searchParams }: { searchParams: Promise<S
   ]);
   const edit = isGerant(member) ? member.shop.slug : null;
   const query = searchParam(search.q);
-  const featured = featuredProducts(products);
-  // Every product is in its grid, the featured ones too: their cards above only put them forward.
   const hunted = matching(products, search.q);
   // One grid per category, in their order; the hides' one shows their batches.
   const grids = categories
@@ -337,7 +284,6 @@ export default async function Tarifs({ searchParams }: { searchParams: Promise<S
     .filter((grid) => grid.products.length > 0);
   const unpriced = hunted.filter((p) => !priced(p));
   const autoUnpriced = Boolean(query) && hunted.length < AUTO_UNPRICED_BELOW;
-  const calculable = products.filter(priced);
 
   return (
     <>
@@ -346,43 +292,6 @@ export default async function Tarifs({ searchParams }: { searchParams: Promise<S
         {edit && (
           <ManageProductsLink shop={edit} />
         )}
-      </div>
-
-      <div className="cols cols-stretch section-gap">
-        <section className="panel" aria-labelledby="phare">
-          <div className="panel-head">
-            <div>
-              <div className="eyebrow">À la une</div>
-              <h2 id="phare">Produits phares</h2>
-            </div>
-            {edit && (
-              <Link
-                className="icon-btn"
-                href={at("/marchandises#phare")}
-                title="Gérer les produits phares"
-                aria-label="Gérer les produits phares"
-              >
-                <Pencil size={18} />
-              </Link>
-            )}
-          </div>
-          {featured.length > 0 ? (
-            <div className="featured-rows">
-              {featured.map((p) => (
-                <FeaturedRow key={p.id} product={p} blacksmith={blacksmith} />
-              ))}
-            </div>
-          ) : (
-            <p className="muted">Aucun produit phare. Un gérant les choisit dans Gérer les marchandises.</p>
-          )}
-        </section>
-
-        <section className="panel" aria-labelledby="calcul">
-          <div className="eyebrow">Outil des marchands</div>
-          <h2 id="calcul">Calculateur des prix</h2>
-          <p className="muted">Rachat, revente et bénéfice pour une quantité donnée.</p>
-          <PriceCalculator products={calculable} initialId={featured[0]?.id} />
-        </section>
       </div>
 
       <section className="panel" aria-labelledby="chasse">

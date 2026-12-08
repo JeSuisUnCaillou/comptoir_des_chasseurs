@@ -223,7 +223,7 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
             const match = matches.length > 0 ? (shown[active] ?? matches[0]) : fallback;
             if (match) choose(match);
             // Only a field sent with a form keeps the text, which the form then refuses;
-            // elsewhere (the Tarifs calculator) the field shows its choice again.
+            // elsewhere the field shows its choice again.
             else if (name) {
               setStray(true);
               setEditing(false);

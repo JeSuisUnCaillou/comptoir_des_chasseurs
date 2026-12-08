@@ -142,7 +142,7 @@ Comment les tests sont écrits :
   1280 px des états nouveaux : le propriétaire relit souvent sur son
   téléphone (« fait moi des screenshots des écrans desktop, mobile et
   intermédiaire », 2026-11-18).
-- Un test qui change un réglage de toute la boutique (le produit phare…)
+- Un test qui change un réglage de toute la boutique (une fin de semaine…)
   va dans un `*.apres.spec.ts` : il tourne après tous les autres, en série
   (`test.describe.configure({ mode: "serial" })`), et remet le réglage comme
   il l'a trouvé.
