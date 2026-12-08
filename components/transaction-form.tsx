@@ -9,12 +9,13 @@ import { CategorySelect, defaultCategory, type CategoryChoice } from "@/componen
 import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
 import { ProductCombobox, choicesByCategory } from "@/components/product-combobox";
 import { recordTransaction, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
+import { MAX_AMOUNT } from "@/lib/forms";
 import type { TransactionKind } from "@/lib/db/schema";
 import type { CategorizedProduct } from "@/lib/products";
 import { keepValues } from "@/components/keep-values";
 import { useShopPath } from "@/components/use-shop-path";
 import { DRAFT_PARAM, encodeDraft, type TransactionDraft } from "@/lib/transaction-draft";
-import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE as OTHER } from "@/lib/transaction-kinds";
+import { LABEL_MAX, MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE as OTHER } from "@/lib/transaction-kinds";
 import { appliedRate, buyTotal, plural, rate, sellTotal, septims, type Total } from "@/lib/pricing";
 
 export type TransactionProduct = Pick<
@@ -288,6 +289,7 @@ export function TransactionForm({
                       name="amount"
                       type="number"
                       min={0}
+                      max={MAX_AMOUNT}
                       step={1}
                       required
                       readOnly={e.auto}
@@ -352,7 +354,7 @@ export function TransactionForm({
                         id={`${id}-label`}
                         name="label"
                         required
-                        maxLength={100}
+                        maxLength={LABEL_MAX}
                         value={line.label}
                         onChange={(ev) => update(line.key, { label: ev.target.value })}
                       />
@@ -386,7 +388,7 @@ export function TransactionForm({
                     id={`${id}-label`}
                     name="label"
                     required
-                    maxLength={100}
+                    maxLength={LABEL_MAX}
                     value={line.label}
                     onChange={(ev) => update(line.key, { label: ev.target.value })}
                   />

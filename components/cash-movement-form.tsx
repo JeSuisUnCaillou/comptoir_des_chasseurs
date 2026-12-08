@@ -4,8 +4,9 @@ import { ArrowDownToLine, ArrowUpFromLine, Plus } from "lucide-react";
 import { type ReactNode, useActionState, useState } from "react";
 import { recordCashMovement, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
 import { keepValues } from "@/components/keep-values";
+import { isAmount, MAX_AMOUNT } from "@/lib/forms";
 import { septims } from "@/lib/pricing";
-import { gapToCount, signedAmount } from "@/lib/transaction-kinds";
+import { gapToCount, LABEL_MAX, signedAmount } from "@/lib/transaction-kinds";
 
 const COUNT_REASON = "Correction de caisse";
 const REASONS = ["Salaires", "Apport du gérant", "Retrait du gérant", COUNT_REASON];
@@ -25,7 +26,7 @@ export function CashMovementForm({ balance, waiting }: { balance: number; waitin
   const [tillPending, setTillPending] = useState(false);
   const counting = mode === "comptage";
   const countedValue = Number(counted);
-  const countValid = counted !== "" && Number.isInteger(countedValue) && countedValue >= 0;
+  const countValid = counted !== "" && isAmount(countedValue);
   const gap = countValid ? gapToCount(balance, countedValue) : null;
   const effectiveKind = counting ? (gap?.kind ?? "") : kind;
   const value = counting ? (gap?.amount ?? 0) : Number(amount);
@@ -63,6 +64,7 @@ export function CashMovementForm({ balance, waiting }: { balance: number; waitin
               name="counted"
               type="number"
               min={0}
+              max={MAX_AMOUNT}
               step={1}
               required
               value={counted}
@@ -115,6 +117,7 @@ export function CashMovementForm({ balance, waiting }: { balance: number; waitin
               name="amount"
               type="number"
               min={1}
+              max={MAX_AMOUNT}
               step={1}
               required
               value={amount}
@@ -130,7 +133,7 @@ export function CashMovementForm({ balance, waiting }: { balance: number; waitin
             id="c-label"
             name="label"
             required
-            maxLength={100}
+            maxLength={LABEL_MAX}
             list="c-reasons"
             placeholder="Salaires, apport…"
             value={label}

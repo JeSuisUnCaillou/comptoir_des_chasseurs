@@ -3,8 +3,9 @@
 import { Save } from "lucide-react";
 import { Fragment, useActionState, useState } from "react";
 import { editEntry, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
+import { MAX_AMOUNT } from "@/lib/forms";
 import { formatNumber, septims } from "@/lib/pricing";
-import { isCashKind, signedAmount } from "@/lib/transaction-kinds";
+import { isCashKind, LABEL_MAX, signedAmount } from "@/lib/transaction-kinds";
 import type { TransactionKind } from "@/lib/db/schema";
 
 type Line = { id: number; label: string; quantity: number; amount: number };
@@ -46,7 +47,7 @@ export function EditEntryForm({
                 id={`l-${line.id}`}
                 name="label"
                 required
-                maxLength={100}
+                maxLength={LABEL_MAX}
                 value={labels[i]}
                 onChange={(e) => setLabels((all) => all.map((l, j) => (j === i ? e.target.value : l)))}
               />
@@ -62,6 +63,7 @@ export function EditEntryForm({
                 type="number"
                 inputMode="numeric"
                 min={cash ? 1 : 0}
+                max={MAX_AMOUNT}
                 step={1}
                 required
                 value={amounts[i]}

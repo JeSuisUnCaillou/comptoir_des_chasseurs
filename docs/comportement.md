@@ -54,6 +54,10 @@ fichier à jour dans le même commit.
   phrase (« 274 septims à sortir de la caisse », rien s'il est nul), marchandises à déposer, fabrications en cours. Un clic mène à sa page
   [À régler](#à-régler). Rien à régler : pas de notification. Elle est
   au-dessus du titre de la page, pour laisser l'en-tête aux quatre boutons.
+- Un montant de septims (une ligne d'achat ou de vente, un mouvement de
+  caisse, le coffre compté, la caisse de départ, un montant modifié au
+  registre, le prix d'un contrat) va jusqu'à 100 000 000 ; au-delà, le
+  formulaire le refuse avec un message. Une quantité va jusqu'à 1 000 000.
 
 ### Téléphone et petites fenêtres
 
@@ -83,6 +87,12 @@ fenêtre :
 | --- | --- |
 | Registre, historique du stock (aussi celui d'une marchandise), membres, activité d'un membre | 25 |
 | Annonces, contacts, contrats payés | 12 |
+
+Chaque pagination a « Précédent », « Suivant » et un lien par numéro de
+page, la page en cours en surbrillance ; au-delà de 7 pages, la première, la
+dernière, la page en cours et ses voisines, des points de suspension entre
+elles (« 1 … 4 5 6 … 10 »). Au téléphone, les flèches perdent leur mot et
+la barre tient sur une ligne dès 320 px.
 
 Une écriture d'achat ou de vente porte au plus 25 marchandises, pour tenir
 sur une page du registre.
@@ -208,7 +218,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
-- Les dernières écritures.
+- Les 25 dernières écritures.
 
 ### Initialiser une nouvelle boutique
 
@@ -955,7 +965,11 @@ Recettes et Contacts dans le menu.
 
 - Un contrat a un nom, un client, une échéance et un prix facultatifs (les
   septims qu'on nous paiera à la livraison, entier, 0 ou plus), et les
-  marchandises de la boutique qu'il demande, chacune avec sa quantité.
+  marchandises de la boutique qu'il demande, chacune avec sa quantité. La
+  case « Livrable par tous les employés » (décochée par défaut, à la
+  création comme sur sa fiche tant qu'il n'est pas livré) laisse tout membre
+  le livrer. Sa carte et sa fiche disent le jour de sa création (« Créé le
+  8 décembre 2026 », heure de Paris).
 - « Nouveau contrat » prend tout d'un coup : nom, client, échéance et ses
   marchandises, une ligne chacune (« Ajouter une marchandise », la corbeille
   pour en retirer une ; 25 au plus, et une marchandise une seule fois). Le
@@ -981,7 +995,7 @@ Recettes et Contacts dans le menu.
     prix partagé entre elles (au prorata de leur prix de vente quand toutes
     en ont un, sinon de leur quantité). Elles sortent du stock comme pour
     toute vente. Avec un prix, la vente est « pas encore en caisse » au nom
-    du gérant qui livre (elle compte dans « À régler ») et le contrat passe
+    du membre qui livre (elle compte dans « À régler ») et le contrat passe
     sous « Livrés, argent attendu » (étiquette bleue du même nom) ; sans
     prix, elle est à 0 septim et le contrat passe tout de suite sous
     « Contrats payés ». Un contrat sans marchandise ne se livre pas. Livré, ses
@@ -1014,8 +1028,12 @@ Recettes et Contacts dans le menu.
   écrit le contrat le modifient (nom, client, échéance, prix, marchandises :
   « Modifier » sur sa carte ouvre sa fiche) et le livrent ; les autres n'ont
   ni le lien ni le bouton, leur fiche les renvoie aux Contrats, et le serveur
-  le refuse. Seuls les gérants disent l'argent reçu, annulent une livraison
-  ou suppriment un contrat : la fiche de l'auteur n'a pas ces boutons.
+  le refuse. Un contrat livrable par tous se livre aussi depuis sa carte par
+  tout membre, qui n'a pas sa fiche pour autant. Seuls les gérants, qui
+  tiennent la caisse, disent l'argent reçu (« Argent reçu », « Mettre … en
+  caisse »), annulent une livraison ou suppriment un contrat : la fiche de
+  l'auteur n'a pas ces boutons, la carte d'un employé non plus, et le
+  serveur le refuse.
 
 ## Activité d'un membre
 

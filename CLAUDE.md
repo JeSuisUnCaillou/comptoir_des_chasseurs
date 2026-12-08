@@ -56,8 +56,9 @@ Une liste de choix longue se cherche en tapant, dans un formulaire comme
 dans un filtre, avec `Combobox` (`docs/architecture.md`, « Un choix dans une
 liste longue ») : il l'a redemandé cinq fois, la dernière agacé (« Il faut
 que tu arrêtes de faire cet oubli », 2026-12-03, filtre « Points montrés »).
-Avant de pousser un écran, cherche les `<select>` et les listes de cases que
-ton changement ajoute ou allonge.
+Le balayage des largeurs (`e2e/telephone.spec.ts`) refuse un `<select>` ou
+une liste de cases de plus de dix choix sur les pages qu'il ouvre ; une liste
+qui n'apparaît qu'au clic lui échappe.
 
 ## Suivre le travail dans les issues
 
@@ -116,7 +117,10 @@ Comment les tests sont écrits :
   `e2e/helpers.ts`). Le setup global vide les membres et remet le stock à
   zéro, puis crée le gérant de test.
 - Les tests tournent en parallèle sur la même base : chaque donnée créée porte
-  un nom unique (`uniqueName`). Un employé se crée avec `newEmployeePage`.
+  un nom unique (`uniqueName`), et un test ne compte ni sur la page, ni sur
+  le rang, ni sur l'id de ce qu'il crée, que les autres repoussent (#401,
+  #412) : il cherche sa page (`memberRow`) et ne mesure que ses données. Un
+  employé se crée avec `newEmployeePage`.
 - On trouve les éléments comme un utilisateur : par rôle, libellé, texte
   (`getByRole`, `getByLabel`), un `data-testid` en dernier recours. On
   vérifie ce qui est à l'écran, pas l'état interne.
