@@ -7,18 +7,18 @@ import { CategorySelect, defaultCategory, type CategoryChoice } from "@/componen
 import { keepValues } from "@/components/keep-values";
 import { ProductPriceFields, type GroupChoice } from "@/components/product-price-fields";
 
-/** `fromStock`: the form was opened from the Marchandises page, which saving goes back to. */
+/** `from`: the form was opened from the Marchandises page or the merchandise's page, which saving goes back to. */
 export function ProductForm({
   product,
   groups,
   categories,
-  fromStock = false,
+  from,
 }: {
   product?: Product & { privileged: { groupId: number; price: number }[] };
   /** The shop's privileged groups, a price field each. */
   groups: GroupChoice[];
   categories: CategoryChoice[];
-  fromStock?: boolean;
+  from?: "inventaire" | "fiche";
 }) {
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProduct, null);
   const [categoryId, setCategoryId] = useState(product?.categoryId ?? defaultCategory(categories));
@@ -27,7 +27,7 @@ export function ProductForm({
   return (
     <form onSubmit={keepValues(action)}>
       {product && <input type="hidden" name="id" value={product.id} />}
-      {fromStock && <input type="hidden" name="depuis" value="inventaire" />}
+      {from && <input type="hidden" name="depuis" value={from} />}
       <div className="form-grid">
         <div className="field span-2">
           <label htmlFor="f-name">Nom</label>

@@ -28,7 +28,13 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   const result = await attempt(() => save(member.shopId, id, values, privileged));
   if (!result.ok) return { error: result.message };
   revalidateShop();
-  redirect(shopPath(member.shop.slug, formData.get("depuis") === "inventaire" ? "/inventaire" : "/marchandises"));
+  const depuis = formData.get("depuis");
+  redirect(
+    shopPath(
+      member.shop.slug,
+      depuis === "fiche" && id ? `/inventaire/${id}` : depuis === "inventaire" ? "/inventaire" : "/marchandises",
+    ),
+  );
 }
 
 export async function saveBlacksmithPrice(formData: FormData) {

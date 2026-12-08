@@ -1,10 +1,12 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryButtons, LineButtons, hasEntryButtons, hasLineButtons } from "@/components/entry-buttons";
 import { CancelledNote } from "@/components/entry-cells";
 import type { MemberRole } from "@/lib/db/schema";
 import { entryClasses, entryPositions } from "@/lib/entry-groups";
 import { canActOn } from "@/lib/policies";
-import { formatNumber, plural } from "@/lib/pricing";
+import { shopPath } from "@/lib/paths";
+import { formatNumber, plural, septims } from "@/lib/pricing";
 import type { Movement } from "@/lib/stock";
 
 const dateTime = new Intl.DateTimeFormat("fr-FR", {
@@ -18,7 +20,9 @@ const dateTime = new Intl.DateTimeFormat("fr-FR", {
  * written together form one card; `highlight` marks the ones just written.
  * A movement made by hand has the register's buttons for its author and the
  * gérants: change its units, cancel or restore it, or all of its entry; a
- * sale's or buyback's has them on its register line.
+ * sale's or buyback's has them on its register line. Each merchandise links
+ * to its page; on that page (`single`), its column gives way to the septims
+ * of each sale or buyback.
  */
 export function MovementTable({
   movements,
@@ -27,6 +31,7 @@ export function MovementTable({
   shopSlug,
   back,
   highlight = [],
+  single = false,
 }: {
   movements: Movement[];
   empty: string;
@@ -37,6 +42,8 @@ export function MovementTable({
   /** This page, where editing a movement comes back to. */
   back: string;
   highlight?: number[];
+  /** The history of one merchandise. */
+  single?: boolean;
 }) {
   if (movements.length === 0) return <p className="muted">{empty}</p>;
   const positions = entryPositions(movements, () => false);
@@ -46,8 +53,9 @@ export function MovementTable({
         <thead>
           <tr>
             <th>Date</th>
-            <th>Marchandise</th>
+            {!single && <th>Marchandise</th>}
             <th className="num">Mouvement</th>
+            {single && <th className="num">Septims</th>}
             <th className="num">Stock après</th>
             <th>Employé</th>
             <th>Motif</th>
@@ -77,11 +85,20 @@ export function MovementTable({
                 ].join(" ")}
               >
                 <td className={`num cell-date${rep}`}>{shared(dateTime.format(m.createdAt))}</td>
-                <td className="cell-label">{m.product}</td>
+                {!single && (
+                  <td className="cell-label">
+                    <Link href={shopPath(shopSlug, `/inventaire/${m.productId}`)}>{m.product}</Link>
+                  </td>
+                )}
                 <td className={`num cell-qty ${m.delta > 0 ? "plus" : m.delta < 0 ? "minus" : ""}`}>
                   {m.delta > 0 ? "+" : m.delta < 0 ? "−" : ""}
                   {formatNumber(Math.abs(m.delta))}
                 </td>
+                {single && (
+                  <td className="num cell-amount">
+                    {m.amount != null && septims(m.amount)}
+                  </td>
+                )}
                 <td className="num cell-after" data-label="Stock après">
                   {formatNumber(m.stockAfter)} {plural(m.unit, m.stockAfter)}
                 </td>

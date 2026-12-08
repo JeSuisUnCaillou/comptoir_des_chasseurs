@@ -14,6 +14,8 @@ import { activeIn, batchFor, DUPLICATE_MAYBE_ARCHIVED, productNameMatches, type 
 /** The shop's stock: movements in and out, by hand or with a register line. */
 
 export type MovementFilter = {
+  /** One merchandise: its page shows its own history. */
+  productId?: number;
   /** Part of the merchandise's name, or of a game name tied to it. */
   q?: string;
   memberId?: number;
@@ -25,6 +27,7 @@ export type MovementFilter = {
 function movementConditions(shopId: number, filter: MovementFilter) {
   const m = schema.stockMovements;
   const where: SQL[] = [eq(m.shopId, shopId)];
+  if (filter.productId) where.push(eq(m.productId, filter.productId));
   if (filter.q) where.push(productNameMatches(filter.q));
   if (filter.memberId) where.push(eq(m.memberId, filter.memberId));
   if (filter.direction) where.push(filter.direction === "in" ? gt(m.delta, 0) : lt(m.delta, 0));
@@ -88,6 +91,8 @@ export async function recentMovements(
       stockAfter: schema.stockMovements.stockAfter,
       member: schema.members.name,
       reason: schema.stockMovements.reason,
+      // The septims of the sale or buyback that moved it; null for a movement by hand or a fabrication.
+      amount: schema.transactions.amount,
       entryKey: movementEntryKey(),
       memberId: schema.stockMovements.memberId,
       productId: schema.stockMovements.productId,
@@ -101,6 +106,7 @@ export async function recentMovements(
     .from(schema.stockMovements)
     .innerJoin(schema.products, eq(schema.products.id, schema.stockMovements.productId))
     .innerJoin(schema.members, eq(schema.members.id, schema.stockMovements.memberId))
+    .leftJoin(schema.transactions, eq(schema.transactions.id, schema.stockMovements.transactionId))
     .leftJoin(canceller, eq(canceller.id, schema.stockMovements.cancelledBy))
     .leftJoin(editor, eq(editor.id, schema.stockMovements.editedBy))
     .where(movementConditions(shopId, filter))
