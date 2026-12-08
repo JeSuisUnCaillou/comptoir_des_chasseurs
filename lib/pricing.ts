@@ -120,16 +120,6 @@ export function batchMargin(p: Hide, blacksmithPrice: number) {
   return p.leatherPerBatch * blacksmithPrice - p.hidesPerBatch * p.buyPrice;
 }
 
-export function transformation(p: Hide, hides: number) {
-  if (!p.hidesPerBatch || !p.leatherPerBatch) return null;
-  const batches = Math.floor(hides / p.hidesPerBatch);
-  return {
-    batches,
-    leather: batches * p.leatherPerBatch,
-    remaining: hides - batches * p.hidesPerBatch,
-  };
-}
-
 /** French plural of a unit: pièce → pièces, peau → peaux, lot → lots. */
 export function plural(unit: string, n: number) {
   if (Math.abs(n) < 2 || /[sxz]$/.test(unit)) return unit;
