@@ -3,6 +3,7 @@
 import { Save } from "lucide-react";
 import { Fragment, useActionState, useState } from "react";
 import { editEntry, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
+import { MAX_AMOUNT } from "@/lib/forms";
 import { formatNumber, septims } from "@/lib/pricing";
 import { isCashKind, LABEL_MAX, signedAmount } from "@/lib/transaction-kinds";
 import type { TransactionKind } from "@/lib/db/schema";
@@ -62,6 +63,7 @@ export function EditEntryForm({
                 type="number"
                 inputMode="numeric"
                 min={cash ? 1 : 0}
+                max={MAX_AMOUNT}
                 step={1}
                 required
                 value={amounts[i]}

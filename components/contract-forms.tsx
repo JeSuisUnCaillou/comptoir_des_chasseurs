@@ -13,7 +13,7 @@ import { keepValues } from "@/components/keep-values";
 import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox } from "@/components/product-combobox";
 import { ProductField } from "@/components/product-field";
-import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_QUANTITY } from "@/lib/forms";
+import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_AMOUNT, MAX_QUANTITY } from "@/lib/forms";
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
 
@@ -152,6 +152,7 @@ export function ContractForm({
             name="price"
             type="number"
             min={0}
+            max={MAX_AMOUNT}
             step={1}
             defaultValue={contract?.price ?? ""}
             aria-describedby="c-price-help"

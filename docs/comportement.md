@@ -54,6 +54,10 @@ fichier à jour dans le même commit.
   phrase (« 274 septims à sortir de la caisse », rien s'il est nul), marchandises à déposer, fabrications en cours. Un clic mène à sa page
   [À régler](#à-régler). Rien à régler : pas de notification. Elle est
   au-dessus du titre de la page, pour laisser l'en-tête aux quatre boutons.
+- Un montant de septims (une ligne d'achat ou de vente, un mouvement de
+  caisse, le coffre compté, la caisse de départ, un montant modifié au
+  registre, le prix d'un contrat) va jusqu'à 100 000 000 ; au-delà, le
+  formulaire le refuse avec un message. Une quantité va jusqu'à 1 000 000.
 
 ### Téléphone et petites fenêtres
 

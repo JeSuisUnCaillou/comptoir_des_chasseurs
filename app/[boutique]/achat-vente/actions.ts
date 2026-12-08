@@ -6,7 +6,7 @@ import { safeReturnPath } from "@/lib/auth/return-path";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
-import { QUANTITY_ERROR, checked, isQuantity, optionalText, productIdentity, text } from "@/lib/forms";
+import { QUANTITY_ERROR, amountError, checked, isAmount, isQuantity, optionalText, productIdentity, text } from "@/lib/forms";
 import { LABEL_MAX, MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
 import {
   cancelLines,
@@ -70,8 +70,8 @@ export async function recordTransaction(
     if (!isQuantity(quantity)) {
       return { ok: false, message: at(i, QUANTITY_ERROR) };
     }
-    if (!Number.isInteger(amount) || amount < 0) {
-      return { ok: false, message: at(i, "Le montant doit être un nombre entier de septims.") };
+    if (!isAmount(amount)) {
+      return { ok: false, message: at(i, amountError()) };
     }
     let newProduct;
     if (creating) {
@@ -107,9 +107,10 @@ export async function recordCashMovement(
   // Counted in the coffer: the service turns the count into the movement.
   if (formData.get("mode") === "comptage") {
     const counted = Number(formData.get("counted"));
-    if (formData.get("counted") === "" || !Number.isInteger(counted) || counted < 0) {
+    if (formData.get("counted") === "") {
       return { ok: false, message: "Indique les septims comptés dans le coffre." };
     }
+    if (!isAmount(counted)) return { ok: false, message: amountError() };
     if (!label) return { ok: false, message: "Précise la raison." };
     const result = await attempt(() => recordCountedCash(member, { counted, label, counterparty, notes }));
     if (!result.ok) return result;
@@ -120,8 +121,8 @@ export async function recordCashMovement(
   if (kind !== "entree" && kind !== "sortie") {
     return { ok: false, message: "Indique si l'argent entre ou sort de la caisse." };
   }
-  if (!Number.isInteger(amount) || amount <= 0) {
-    return { ok: false, message: "Le montant doit être un nombre entier d'au moins 1 septim." };
+  if (!isAmount(amount, 1)) {
+    return { ok: false, message: amountError(1) };
   }
   if (!label) return { ok: false, message: "Précise la raison." };
 

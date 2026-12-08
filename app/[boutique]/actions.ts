@@ -5,6 +5,7 @@ import { revalidateShop } from "./revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { parisDateTime } from "@/lib/dates";
 import { attempt } from "@/lib/errors";
+import { amountError, isAmount } from "@/lib/forms";
 import { shopPath } from "@/lib/paths";
 import { endShopSetup, recordOpeningTill } from "@/lib/shop-setup";
 import { declareWeekEnd as declare } from "@/lib/week-ends";
@@ -29,8 +30,8 @@ export type ShopSetupState = { ok: boolean; message: string } | null;
 export async function setOpeningTill(_prev: ShopSetupState, formData: FormData): Promise<ShopSetupState> {
   const member = await requireMember(["gerant"]);
   const amount = Number(formData.get("amount"));
-  if (!Number.isInteger(amount) || amount <= 0) {
-    return { ok: false, message: "Le montant doit être un nombre entier d'au moins 1 septim." };
+  if (!isAmount(amount, 1)) {
+    return { ok: false, message: amountError(1) };
   }
   const result = await attempt(() => recordOpeningTill(member, amount));
   if (!result.ok) return result;
