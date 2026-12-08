@@ -45,11 +45,24 @@ export function isCount(n: number) {
   return Number.isInteger(n) && n >= 0 && n <= MAX_QUANTITY;
 }
 
+/** The most septims one line of the register, a movement or a count may hold. */
+export const MAX_AMOUNT = 100_000_000;
+
+/** An amount of septims: a whole number from `least` to MAX_AMOUNT. */
+export function isAmount(n: number, least: 0 | 1 = 0) {
+  return Number.isInteger(n) && n >= least && n <= MAX_AMOUNT;
+}
+
+/** The one message for an amount that is not a whole number from `least` to MAX_AMOUNT. */
+export function amountError(least: 0 | 1 = 0) {
+  return `Le montant doit être un nombre entier entre ${least} et 100 000 000 septims.`;
+}
+
 /** The longest name and client a contract keeps. */
 export const CONTRACT_NAME_MAX = 100;
 export const CONTRACT_CLIENT_MAX = 100;
 /** The most septims a contract may be paid. */
-export const CONTRACT_PRICE_MAX = 100_000_000;
+export const CONTRACT_PRICE_MAX = MAX_AMOUNT;
 /** The most merchandises a contract is written with at once. */
 export const CONTRACT_LINES_MAX = 25;
 
