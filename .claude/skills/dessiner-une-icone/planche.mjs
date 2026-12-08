@@ -3,7 +3,7 @@
 // Usage: node .claude/skills/dessiner-une-icone/planche.mjs <variants.mjs> <sheet.png>
 // The module exports VARIANTS = [{ label, svg }] (svg: any inline markup, 24×24),
 // and may export NAME (the creature's name) and NEIGHBOURS = [[emoji, name], …].
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
