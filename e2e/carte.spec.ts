@@ -218,7 +218,7 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   await expect(page.getByRole("button", { name: "Nouveau point" })).toBeVisible();
   await card.getByLabel("Nom du point").fill(spot);
-  await pickCreature(card, "smilodon des n", "🐅 Smilodon des neiges");
+  await pickCreature(card, "smilodon des n", "Smilodon des neiges");
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(page.getByRole("status")).toHaveText(`« ${spot} · Smilodon des neiges » est sur la carte.`);
   await expect(card).toHaveCount(0);
@@ -227,7 +227,7 @@ test("un employé pose un point sur la carte, le modifie, le déplace et le reti
 
   // The next new point takes the creature of the last one.
   await clickMap(page, 0.7, 0.7);
-  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature ou lieu", { exact: true })).toHaveValue("🐅 Smilodon des neiges");
+  await expect(page.getByRole("dialog", { name: "Nouveau point" }).getByLabel("Créature ou lieu", { exact: true })).toHaveValue("Smilodon des neiges");
   await page.getByRole("dialog", { name: "Nouveau point" }).getByRole("button", { name: "Fermer" }).click();
 
   // Dragged elsewhere: saved at once, without opening it.
@@ -417,7 +417,7 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   await expect(pin(page, "2 × Spectre de glace")).toBeVisible();
 });
 
-test("les trolls, le spriggan, les machines dwemer et le ragnard carbonisé ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
+test("les trolls, le spriggan, les machines dwemer, le ragnard carbonisé et les bêtes des neiges ont leur dessin, dans la liste, le filtre et sur la carte ; un membre la donne à une créature", async ({ browser }) => {
   const mapId = await createMap(uniqueName("Carte des trolls"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
@@ -448,6 +448,15 @@ test("les trolls, le spriggan, les machines dwemer et le ragnard carbonisé ont 
   const burnt = card.getByRole("option", { name: "Ragnard carbonisé", exact: true });
   await expect(burnt.locator("svg")).toBeVisible();
   await expect(burnt).not.toContainText(":ragnard-carbonise:");
+  // The wolf in a darker grey, the snow beasts in white fur; the vale sabre cat, a leopard.
+  for (const [typed, name] of [["loup", "Loup"], ["loup des", "Loup des glaces"], ["smilodon des n", "Smilodon des neiges"], ["renard des", "Renard des neiges"]]) {
+    await card.getByLabel("Créature ou lieu", { exact: true }).fill(typed);
+    const beast = card.getByRole("option", { name, exact: true });
+    await expect(beast.locator("svg")).toBeVisible();
+    await expect(beast).not.toContainText(":");
+  }
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("vallées");
+  await expect(card.getByRole("option", { name: "🐆 Smilodon des vallées", exact: true })).toBeVisible();
   await pickCreature(card, "glaces", "Troll des glaces");
   await card.getByLabel("Nombre").fill("2");
   await card.getByLabel("Nombre").press("Enter");
@@ -797,12 +806,14 @@ test("le filtre se cherche en tapant, Entrée coche ou décoche, « Tout montrer
   const filter = page.getByRole("combobox", { name: "Points montrés" });
   const list = page.getByRole("listbox", { name: "Points montrés" });
   await filter.fill("loup");
-  await expect(list.getByRole("option")).toHaveText(["🐺 Loup (1)", "🐺 Loup des glaces (1)"]);
+  await expect(list.getByRole("option")).toHaveCount(2);
+  await expect(list.getByRole("option", { name: "Loup (1)", exact: true })).toBeVisible();
+  await expect(list.getByRole("option", { name: "Loup des glaces (1)", exact: true })).toBeVisible();
   // Both wolves ticked from the same search, the list staying open.
   await filter.press("Enter");
   await filter.press("ArrowDown");
   await filter.press("Enter");
-  await expect(list.getByRole("option", { name: "🐺 Loup des glaces (1)" })).toHaveAttribute("aria-selected", "true");
+  await expect(list.getByRole("option", { name: "Loup des glaces (1)" })).toHaveAttribute("aria-selected", "true");
   await filter.press("Escape");
   await expect(filter).toHaveValue("2 choisis (2)");
   await expect(pin(page, `${wolf} · Loup`)).toBeVisible();
@@ -813,7 +824,7 @@ test("le filtre se cherche en tapant, Entrée coche ou décoche, « Tout montrer
   await filter.fill("glaces");
   await filter.press("Enter");
   await filter.press("Escape");
-  await expect(filter).toHaveValue("🐺 Loup (1)");
+  await expect(filter).toHaveValue("Loup (1)");
   await expect(pin(page, `${iceWolf} · Loup des glaces`)).toHaveCount(0);
 
   await filter.fill("dragon");
