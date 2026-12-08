@@ -369,9 +369,12 @@ test("un contrat sans prix livré est payé d'emblée, un sans marchandise ne se
   await expect(page.getByRole("region", { name: "Livrés, argent attendu" }).getByRole("article", { name: free })).toHaveCount(0);
 
   await page.goto(`${COMPTOIR}/contrats/${emptyId}`);
-  await page.getByLabel("Prix (septims)").fill("100000001");
+  const price = page.getByLabel("Prix (septims)");
+  await expect(price).toHaveAttribute("max", "100000000");
+  await price.evaluate((el) => el.removeAttribute("max"));
+  await price.fill("100000001");
   await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Le prix doit être un nombre entier de septims" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Le prix doit être un nombre entier entre 0 et 100 000 000 septims." })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Livrer les marchandises" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ce contrat ne demande aucune marchandise : rien à livrer." })).toBeVisible();
@@ -461,6 +464,41 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await author.getByLabel("Prix (septims)").fill("40");
   await author.getByRole("button", { name: "Enregistrer le contrat" }).click();
   await expect(author.getByRole("status").filter({ hasText: "Contrat enregistré." })).toBeVisible();
+});
+
+test("un employé crée un contrat livrable par tous : un autre employé le livre, sans en mettre les septims en caisse", async ({ browser }) => {
+  const hide = uniqueName("Peau de renard");
+  await createProduct(hide, { stock: 5 });
+  const { page: author } = await newEmployeePage(browser, "auteur-livrable");
+  const { page: other } = await newEmployeePage(browser, "livreur-livrable");
+  const contract = uniqueName("Commande livrable par tous");
+  const today = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date());
+
+  // Its author ticks the box when writing it; its card says the day it was written.
+  await author.goto(`${COMPTOIR}/contrats/nouveau`);
+  await author.getByLabel("Nom du contrat").fill(contract);
+  await author.getByLabel("Prix (septims)").fill("70");
+  await pickProduct(newLine(author, 1), `${hide} (peau)`);
+  await newLine(author, 1).getByLabel("Quantité demandée").fill("2");
+  await author.getByLabel("Livrable par tous les employés").check();
+  await author.getByRole("button", { name: "Créer le contrat" }).click();
+  await expect(card(author, contract)).toContainText(`Créé le ${today}`);
+  await card(author, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  await expect(author.getByRole("heading", { name: contract, level: 1 })).toBeVisible();
+  await expect(author.getByText(`Créé le ${today}`)).toBeVisible();
+  await expect(author.getByLabel("Livrable par tous les employés")).toBeChecked();
+
+  // Another employee delivers it from the Grand livre, without its page.
+  await other.goto(COMPTOIR);
+  await expect(card(other, contract).getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
+  other.once("dialog", (dialog) => dialog.accept());
+  await card(other, contract).getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
+  await expect(card(other, contract)).toHaveCount(0);
+  // Its septims wait for a gérant: no employee's card puts them in the till.
+  await other.goto(`${COMPTOIR}/contrats`);
+  const unpaid = other.getByRole("region", { name: "Livrés, argent attendu" });
+  await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
+  await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /en caisse/ })).toHaveCount(0);
 });
 
 test("l'auteur d'un contrat livré par un gérant n'en change pas le prix", async ({ browser, page }) => {

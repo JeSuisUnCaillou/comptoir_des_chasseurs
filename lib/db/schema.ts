@@ -480,7 +480,7 @@ export const contracts = pgTable(
       .notNull()
       .references(() => members.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    // When a gérant delivered it. Since prices, delivering writes a sale of
+    // When it was delivered. Since prices, delivering writes a sale of
     // its merchandises (`deliveryLineId`); contracts delivered before have none.
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     // The septims the shop will be paid for it, if known.
@@ -488,6 +488,8 @@ export const contracts = pgTable(
     // The first line of the sale that delivered it: its septims wait for the
     // till until the shop is paid. Cancelling that sale undoes the delivery.
     deliveryLineId: integer("delivery_line_id").references(() => transactions.id),
+    // Ticked by who writes it: every member delivers it, not only the gérants and its author.
+    deliverableByAll: boolean("deliverable_by_all").notNull().default(false),
   },
   (t) => [
     index("contracts_shop_idx").on(t.shopId, t.deliveredAt),

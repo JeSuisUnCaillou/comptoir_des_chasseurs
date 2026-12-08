@@ -47,6 +47,34 @@ async function expectNoSideScroll(page: Page) {
     .toBe("");
 }
 
+/** Past this many choices, a list is searched by typing (`Combobox`), never scrolled. */
+const LONG_LIST = 10;
+
+/**
+ * The lists of the page too long to pick from by scrolling: a `<select>`, or
+ * checkboxes of one list (one name, or one group), of more than `LONG_LIST` choices. The owner asked
+ * five times for such a list to become a field where one types (CLAUDE.md § Langue).
+ */
+function longChoiceLists(page: Page) {
+  return page.evaluate((max) => {
+    const named = (el: Element) =>
+      el.getAttribute("aria-label") ?? (el.id && document.querySelector(`label[for="${el.id}"]`)?.textContent) ?? el.getAttribute("name") ?? "?";
+    const selects = [...document.querySelectorAll("select")]
+      .filter((select) => select.options.length > max)
+      .map((select) => `<select> « ${named(select)} » : ${select.options.length} choix`);
+    // Checkboxes of one list share a name, or else a group around them.
+    const boxes = new Map<string | Element, number>();
+    for (const box of document.querySelectorAll("input[type=checkbox]")) {
+      const list = box.getAttribute("name") ?? box.closest("[role=group], fieldset, ul, ol") ?? box;
+      boxes.set(list, (boxes.get(list) ?? 0) + 1);
+    }
+    const checks = [...boxes]
+      .filter(([, n]) => n > max)
+      .map(([list, n]) => `cases « ${typeof list === "string" ? list : named(list)} » : ${n}`);
+    return [...selects, ...checks];
+  }, LONG_LIST);
+}
+
 test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) => {
   await loginAsGerant(page);
   const pages = [
@@ -247,6 +275,40 @@ test("au téléphone, la pagination tient dans l'écran", async ({ browser }) =>
   ]) {
     await expect(part).toBeInViewport({ ratio: 1 });
   }
+  await expectNoSideScroll(page);
+});
+
+test("au téléphone, les numéros de page tiennent sur une ligne", async ({ browser }) => {
+  const username = uniqueName("onmund").toLowerCase();
+  await createMember(username, "mot-de-passe", "employe");
+  // 250 sales: 10 pages, the widest bar (an arrow, 1 … 4 5 6 … 10, an arrow).
+  await createTransactions(username, 250);
+  const page = await (await browser.newContext({ ...PHONE, viewport: { width: 320, height: 640 } })).newPage();
+  await loginAs(page, username, "mot-de-passe");
+
+  await page.getByTestId("member-name").click();
+  const pages = page.getByRole("navigation", { name: "Pages de l'activité" });
+  await expect(page).toHaveURL(/\/membres\/\d+$/);
+  await page.goto(`${page.url()}?page=5`);
+  await expect(pages).toContainText("Page 5 sur 10");
+  await pages.scrollIntoViewIfNeeded();
+  const parts = [
+    pages.getByRole("link", { name: "Précédent" }),
+    pages.getByRole("link", { name: "Page 1", exact: true }),
+    pages.getByRole("link", { name: "Page 4", exact: true }),
+    pages.getByText("5", { exact: true }),
+    pages.getByRole("link", { name: "Page 6", exact: true }),
+    pages.getByRole("link", { name: "Page 10", exact: true }),
+    pages.getByRole("link", { name: "Suivant" }),
+  ];
+  const middles: number[] = [];
+  for (const part of parts) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+    const box = (await part.boundingBox())!;
+    middles.push(box.y + box.height / 2);
+  }
+  // One line: every button centred on the same height.
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4);
   await expectNoSideScroll(page);
 });
 
@@ -498,6 +560,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     expect(cut, where).toEqual([]);
     // Panels, tiles, cards, buttons and fields keep a gap between them.
     expect(await touchingBlocks(page), where).toEqual([]);
+    // The test base holds dozens of members, merchandises and creatures: a list drawn from a table is long here.
+    expect(await longChoiceLists(page), where).toEqual([]);
   };
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -561,6 +625,21 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     await page.setViewportSize({ width, height: 900 });
     await check(`un contrat en cours d'écriture à ${width} px`);
   }
+});
+
+test("le balayage des largeurs voit une liste trop longue pour être choisie sans taper", async ({ page }) => {
+  await loginAsGerant(page);
+  await page.goto("/membres");
+  expect(await longChoiceLists(page)).toEqual([]);
+  // Eleven members in a <select>, then eleven checkboxes: both lists the owner asked to search by typing.
+  await page.evaluate(() => {
+    const options = Array.from({ length: 11 }, (_, i) => `<option>Membre ${i}</option>`).join("");
+    const boxes = Array.from({ length: 11 }, (_, i) => `<label><input type="checkbox"> ${i}</label>`).join("");
+    document
+      .querySelector("main")!
+      .insertAdjacentHTML("beforeend", `<select aria-label="Employé">${options}</select><div role="group" aria-label="Points montrés">${boxes}</div>`);
+  });
+  expect(await longChoiceLists(page)).toEqual(["<select> « Employé » : 11 choix", "cases « Points montrés » : 11"]);
 });
 
 test("le balayage des largeurs voit un bouton collé à la liste sous lui", async ({ page }) => {

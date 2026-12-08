@@ -3,6 +3,7 @@ import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
 import { getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { UserError } from "@/lib/errors";
+import { amountError, isAmount } from "@/lib/forms";
 import { contactSide } from "@/lib/contact-kind";
 import { canActOn } from "@/lib/policies";
 import { activeIn, DUPLICATE_MAYBE_ARCHIVED, insertProduct, type ProductIdentity } from "@/lib/products";
@@ -15,10 +16,10 @@ import {
   settleAllPending,
   settleEntry,
   stockHeldByLine,
+  tillTotals,
 } from "@/lib/register";
 import { contactNamed, createContactFromTransaction } from "@/lib/suppliers";
-import { tillTotals } from "@/lib/register";
-import { gapToCount, isCashKind, lineMessage, stockDelta } from "@/lib/transaction-kinds";
+import { gapToCount, isCashKind, LABEL_MAX, lineMessage, stockDelta } from "@/lib/transaction-kinds";
 
 /** Writing the register: sales, buybacks, cash movements, and undoing them. */
 
@@ -258,19 +259,11 @@ export async function editEntryLines(member: Actor, id: number, edits: Map<numbe
       const label = edit.label.trim();
       const { amount } = edit;
       if (label === line.label && amount === line.amount) continue;
-      if (label === "" || label.length > 100) {
-        throw new UserError(lineMessage(lines.length, i, "Le libellé doit faire entre 1 et 100 caractères."));
+      if (label === "" || label.length > LABEL_MAX) {
+        throw new UserError(lineMessage(lines.length, i, `Le libellé doit faire entre 1 et ${LABEL_MAX} caractères.`));
       }
       const least = isCashKind(line.kind) ? 1 : 0;
-      if (!Number.isInteger(amount) || amount < least) {
-        throw new UserError(
-          lineMessage(
-            lines.length,
-            i,
-            least ? "Le montant doit être un nombre entier d'au moins 1 septim." : "Le montant doit être un nombre entier de septims.",
-          ),
-        );
-      }
+      if (!isAmount(amount, least)) throw new UserError(lineMessage(lines.length, i, amountError(least)));
       await tx.update(t).set({ label, amount, editedAt: new Date(), editedBy: member.id }).where(eq(t.id, line.id));
     }
   });
