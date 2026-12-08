@@ -8,7 +8,7 @@ import { attempt } from "@/lib/errors";
 import { GROUP_NAME_MAX, checked, optionalId, optionalInt, readProductIdentity, readProductPrices, text } from "@/lib/forms";
 import { createPrivilegedGroup, deletePrivilegedGroup, renamePrivilegedGroup } from "@/lib/privileged-groups";
 import { addCategory, deleteCategory, renameCategory, setCategoryOrder } from "@/lib/categories";
-import { saveProduct as save } from "@/lib/products";
+import { saveProduct as save, setProductArchived } from "@/lib/products";
 import { setBlacksmithLeatherPrice } from "@/lib/settings";
 
 export type ProductFormState = { error: string } | null;
@@ -19,7 +19,10 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   const { name, categoryId, unit, error: identityError } = readProductIdentity(formData);
 
   const { prices, privileged, error: priceError } = readProductPrices(formData);
-  const values = { name, categoryId, unit, ...prices, archived: checked(formData, "archived") };
+  // The Archiver or Restaurer button saves with the other state; Enregistrer keeps it.
+  const archive = formData.get("archive");
+  const archived = archive === "1" || (archive !== "0" && checked(formData, "archived"));
+  const values = { name, categoryId, unit, ...prices, archived };
 
   if (Number.isNaN(id)) return { error: "Marchandise inconnue." };
   if (identityError) return { error: identityError };
@@ -35,6 +38,15 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
       depuis === "fiche" && id ? `/inventaire/${id}` : depuis === "inventaire" ? "/inventaire" : "/marchandises",
     ),
   );
+}
+
+/** Brings an archived merchandise back, from the list in Gérer les marchandises. */
+export async function restoreProduct(formData: FormData) {
+  const member = await requireMember(["gerant"]);
+  const id = optionalInt(formData, "id");
+  if (!id) return;
+  await setProductArchived(member.shopId, id, false);
+  revalidateShop();
 }
 
 export async function saveBlacksmithPrice(formData: FormData) {

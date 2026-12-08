@@ -110,22 +110,44 @@ test("une marchandise archivée quitte la page Marchandises et les ventes, puis 
 
   // Archived from its line's pencil: gone from the page, listed in Gérer les marchandises.
   await openProductForm(page, name);
-  await page.getByLabel(/Ne plus utiliser/).check();
-  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await page.getByRole("button", { name: "Archiver", exact: true }).click();
   await expect(page).toHaveURL(/\/inventaire$/);
   await page.getByLabel("Rechercher une marchandise").fill(name);
   await expect(page.getByText("Aucune marchandise ne correspond.")).toBeVisible();
   await expect(await offeredForSale()).toHaveCount(0);
 
-  // Brought back from there.
+  // Saving it while archived keeps it archived; its form offers Restaurer instead.
   await page.goto("/marchandises");
   await archived.getByRole("link", { name: `Modifier ${name}` }).click();
-  await page.getByLabel(/Ne plus utiliser/).uncheck();
+  const price = page.getByRole("spinbutton", { name: "Prix en septims" }).first();
+  await expect(price).toHaveValue("2");
+  await price.fill("3");
+  await expect(price).toHaveValue("3");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(/\/marchandises$/);
+  await expect(archived.getByRole("link", { name: `Modifier ${name}` })).toBeVisible();
+  await archived.getByRole("link", { name: `Modifier ${name}` }).click();
+  await expect(page.getByRole("button", { name: "Archiver", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Restaurer", exact: true }).click();
   await expect(page).toHaveURL(/\/marchandises$/);
   await expect(archived.getByRole("link", { name: `Modifier ${name}` })).toHaveCount(0);
   await page.goto("/inventaire");
   await page.getByLabel("Rechercher une marchandise").fill(name);
   await expect(page.getByTestId(`stock-${name}`)).toBeVisible();
+  await expect(page.getByTestId(`stock-${name}`)).toContainText("3 septims");
   await expect(await offeredForSale()).toBeVisible();
+});
+
+test("Restaurer, dans la liste des archivées, ramène une marchandise d'un clic", async ({ page }) => {
+  const name = uniqueName("Corne de bouc");
+  await createProduct(name, { category: "Autres ressources", unit: "corne", archived: true });
+  await loginAsGerant(page);
+  await page.goto("/marchandises");
+  const archived = page.getByRole("region", { name: "Marchandises archivées" });
+  await archived.getByRole("button", { name: `Restaurer ${name}` }).click();
+  await expect(archived.getByRole("button", { name: `Restaurer ${name}` })).toHaveCount(0);
+  await page.goto("/inventaire");
+  await page.getByLabel("Rechercher une marchandise").fill(name);
+  await expect(page.getByTestId(`stock-${name}`)).toBeVisible();
 });

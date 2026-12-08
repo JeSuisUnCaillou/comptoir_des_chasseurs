@@ -65,6 +65,7 @@ test("la page d'une marchandise montre ses caractéristiques, ses achats et vent
   // From the shop's history, the merchandise's name leads to its page too.
   await employee.getByRole("link", { name: "← Marchandises" }).click();
   await employee.getByRole("searchbox", { name: "Chercher une marchandise", exact: true }).fill(name);
+  await expect(employee.getByTestId("historique-total")).toHaveText("4 mouvement(s)");
   await employee.getByTestId("historique").getByRole("link", { name }).first().click();
   await expect(employee.getByRole("heading", { name, level: 1 })).toBeVisible();
 });
