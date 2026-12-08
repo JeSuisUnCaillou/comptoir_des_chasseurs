@@ -117,7 +117,10 @@ test("une marchandise archivée quitte la page Marchandises et les ventes, puis 
   // Saving it while archived keeps it archived; its form offers Restaurer instead.
   await page.goto("/marchandises");
   await archived.getByRole("link", { name: `Modifier ${name}` }).click();
-  await page.getByRole("spinbutton", { name: "Prix en septims" }).first().fill("3");
+  const price = page.getByRole("spinbutton", { name: "Prix en septims" }).first();
+  await expect(price).toHaveValue("2");
+  await price.fill("3");
+  await expect(price).toHaveValue("3");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
   await expect(page).toHaveURL(/\/marchandises$/);
   await expect(archived.getByRole("link", { name: `Modifier ${name}` })).toBeVisible();
