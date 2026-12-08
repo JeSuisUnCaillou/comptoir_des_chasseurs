@@ -587,13 +587,18 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   jaune-vert, sur un col de branches, dans un essaim de feuilles lumineuses,
   `:dwemer:`, deux engrenages de bronze doré qui s'engrènent, et
   `:ragnard-carbonise:`, le 🐀 de l'appareil passé en noir, bordé de braise,
-  deux petites flammes sur le dos
+  deux petites flammes sur le dos, `:loup:`, le 🐺 de l'appareil en gris
+  plus foncé, et `:loup-des-glaces:`,
+  `:smilodon-des-neiges:`, `:renard-des-neiges:`, le 🐺, le 🐅 et le 🦊 de
+  l'appareil à la fourrure blanche
   (`lib/creature-marks.ts` ; Caillou, 2026-12-03, aucun emoji ne ressemblait
   aux trolls ni aux spriggans du jeu ; 2026-12-05, des engrenages aux couleurs
-  dwemer pour leurs machines ; 2026-12-06, le 🐀 brûlé). Le dessin s'affiche partout où l'emoji s'afficherait, à
-  sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls et le spriggan de la
-  liste de départ le portent, et ceux des boutiques déjà ouvertes qui
-  avaient encore 👹 ou 🌿 l'ont pris. Le panneau
+  dwemer pour leurs machines ; 2026-12-06, le 🐀 brûlé ; 2026-12-08, les bêtes
+  des neiges en blanc, le loup plus foncé à côté, et 🐆 pour le smilodon des vallées). Le dessin s'affiche partout où l'emoji s'afficherait, à
+  sa taille ; un code qui ne nomme aucun dessin est refusé. Les trolls, le spriggan, le loup et les bêtes
+  des neiges de la liste de départ le portent, et ceux des boutiques déjà
+  ouvertes qui avaient encore 👹, 🌿, 🐺 ou l'emoji de leur cousin l'ont pris,
+  comme 🐆 pour le smilodon des vallées qui avait 🐅. Le panneau
   **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
   groupe de chacune, ou en retire une après confirmation : ses points restent,
   en « Autre », et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
@@ -1002,8 +1007,11 @@ Recettes et Contacts dans le menu.
 
 ### Ce qu'elle montre
 
-Ce que le membre a fait sur une période, par défaut les 7 derniers jours,
-aujourd'hui compris (dates modifiables), dans une seule liste paginée : ses
+Ce que le membre a fait sur une période, par défaut depuis la dernière fin
+de semaine déclarée (voir [Grand livre](#grand-livre) ; l'en-tête dit
+laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première
+(dates modifiables ; le lien de retour ramène à cette période par défaut),
+dans une seule liste paginée : ses
 achats, ventes, mouvements de caisse et mouvements de stock faits à la main
 (ceux des achats et des ventes sont leur ligne). Les colonnes « Client /
 vendeur » et « Notes / motif » : un mouvement de stock n'a ni client ni

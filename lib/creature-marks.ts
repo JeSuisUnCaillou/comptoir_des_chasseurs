@@ -1,6 +1,6 @@
 /**
  * Marks drawn for the app, for creatures no emoji shows well (a Keizaal troll
- * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine nor a burnt skeever). A creature takes one by its code in place of an emoji,
+ * is no ogre 👹, a spriggan no leaf 🌿; no emoji shows a dwemer machine, a burnt skeever, nor a dark grey wolf beside a white one, a white fox or sabre cat). A creature takes one by its code in place of an emoji,
  * written as Discord writes its own emojis (":troll:"). Drawn here, not taken
  * from the game (the repository is public). Pure: usable from client
  * components.
@@ -143,6 +143,30 @@ function dwemerGears() {
   );
 }
 
+const EMOJI_FONT = "Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif";
+
+/**
+ * The device's own `emoji`, under CSS `filter` (filters, not SVG ones, so no
+ * id to clash when the mark shows several times).
+ */
+function filteredEmoji(emoji: string, filter: string, extra = "") {
+  return (
+    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">` +
+    `<text x="12" y="19.5" font-size="18" text-anchor="middle" font-family="${EMOJI_FONT}" style="filter: ${filter}">${emoji}</text>` +
+    extra +
+    `</svg>`
+  );
+}
+
+/**
+ * The device's own `emoji` with white fur: turned grey, then lifted `lift`
+ * times more as its fur is darker (an orange fox more than a grey wolf),
+ * keeping its shading and its dark eyes and stripes.
+ */
+function whiteFur(emoji: string, lift: number) {
+  return filteredEmoji(emoji, `grayscale(1) brightness(${Math.round(125 * lift) / 100})`);
+}
+
 const EMBER_RIM = "#ff6a00c0";
 
 /** A flame standing on (x, y), `s` times its size: orange, its heart yellow. */
@@ -161,13 +185,7 @@ function flame(x: number, y: number, s: number) {
  */
 function burntSkeever() {
   const rim = ["0.35px 0", "-0.35px 0", "0 0.35px", "0 -0.35px"].map((at) => `drop-shadow(${at} 0 ${EMBER_RIM})`).join(" ");
-  return (
-    `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">` +
-    `<text x="12" y="19.5" font-size="18" text-anchor="middle" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif" style="filter: brightness(0.15) ${rim}">🐀</text>` +
-    flame(12, 10.6, 0.65) +
-    flame(15.8, 11.2, 0.65) +
-    `</svg>`
-  );
+  return filteredEmoji("🐀", `brightness(0.15) ${rim}`, flame(12, 10.6, 0.65) + flame(15.8, 11.2, 0.65));
 }
 
 export const DRAWN_MARKS: readonly DrawnMark[] = [
@@ -177,6 +195,11 @@ export const DRAWN_MARKS: readonly DrawnMark[] = [
   { key: "spriggan", name: "Spriggan", svg: spriggan() },
   { key: "dwemer", name: "Machines dwemer", svg: dwemerGears() },
   { key: "ragnard-carbonise", name: "Ragnard carbonisé", svg: burntSkeever() },
+  // The grey wolf, darker, beside the snow beasts: their emoji with white fur.
+  { key: "loup", name: "Loup", svg: filteredEmoji("🐺", "brightness(0.65)") },
+  { key: "loup-des-glaces", name: "Loup des glaces", svg: whiteFur("🐺", 1) },
+  { key: "smilodon-des-neiges", name: "Smilodon des neiges", svg: whiteFur("🐅", 1.15) },
+  { key: "renard-des-neiges", name: "Renard des neiges", svg: whiteFur("🦊", 1.45) },
 ];
 
 /** How a creature's emoji field names a drawn mark. */

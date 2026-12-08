@@ -192,3 +192,43 @@ test("un gérant déclare la fin de semaine à une date et une heure passées", 
   await declareAt();
   await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText("Ventes depuis aujourd'hui");
 });
+
+test("la page d'un membre montre ses chiffres depuis la dernière fin de semaine", async ({ page, browser }) => {
+  await noWeekEnd();
+  const { page: employee, username } = await newEmployeePage(browser, "faendal");
+  await createTransactions(username, 1, { amount: 3_000, at: "now() - interval '2 days'" });
+
+  // Before the first end of the week, the last 7 days.
+  await employee.getByTestId("member-name").click();
+  await expect(employee.getByRole("heading", { level: 1, name: username })).toBeVisible();
+  const memberPage = employee.url();
+  const bilan = employee.getByTestId("bilan-caisse").locator(".stat-value");
+  await expect(bilan).toHaveText(/^\+3\s000 septims$/);
+  await expect(employee.getByText(/^Du .+ au .+$/)).toBeVisible();
+
+  // A day ago, the gérant ends the week: only what came after counts.
+  await loginAsGerant(page);
+  const yesterday = parisField(-1);
+  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+  const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
+  await window.getByLabel("Date et heure de la fin de semaine").fill(yesterday);
+  await window.getByRole("button", { name: "Confirmer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
+  await createTransactions(username, 1, { amount: 7, at: "now() - interval '12 hours'" });
+
+  await employee.goto(memberPage);
+  await expect(bilan).toHaveText("+7 septims");
+  const [day, hour] = yesterday.split("T");
+  const written = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(
+    new Date(`${day}T12:00:00Z`),
+  );
+  await expect(employee.getByText(`Depuis la fin de semaine du ${written} à ${hour}`)).toBeVisible();
+  await expect(employee.getByLabel("Du", { exact: true })).toHaveValue(day);
+
+  // Another period stays possible, and the link comes back to the week.
+  await employee.getByLabel("Du", { exact: true }).fill(parisField(-6).split("T")[0]);
+  await employee.getByRole("button", { name: "Filtrer" }).click();
+  await expect(bilan).toHaveText(/^\+3\s007 septims$/);
+  await employee.getByRole("link", { name: "Depuis la fin de semaine" }).click();
+  await expect(bilan).toHaveText("+7 septims");
+});

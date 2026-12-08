@@ -351,6 +351,20 @@
       "when": 1796549935978,
       "tag": "0049_ragnard-carbonise",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796727593146,
+      "tag": "0050_supprimer-produits-phares",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796728460006,
+      "tag": "0051_creatures-des-neiges",
+      "breakpoints": true
     }
   ]
 }

@@ -13,8 +13,9 @@ import { shopMemberOf } from "@/lib/members";
 import { canActOn, isGerant } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { formatNumber, septims } from "@/lib/pricing";
-import { lastDays, parisDay } from "@/lib/dates";
+import { formatParisMinute, lastDays, parisDay, parisToday } from "@/lib/dates";
 import { tillTotals } from "@/lib/register";
+import { lastWeekEnd } from "@/lib/week-ends";
 
 type Search = Record<"du" | "au" | "page", string | string[] | undefined>;
 
@@ -40,8 +41,15 @@ export default async function ActiviteMembre({
   if (!member) notFound();
 
   const search = await searchParams;
-  // The last 7 days, today included, unless another period is asked for.
-  const { du, au, from, to, asked } = lastDays(param(search.du), param(search.au), 7);
+  // Since the shop's last end of the week, or before the first the last 7 days,
+  // today included, unless another period is asked for.
+  const days = lastDays(param(search.du), param(search.au), 7);
+  const { asked } = days;
+  const weekEnd = await lastWeekEnd(viewer.shopId);
+  const sinceWeekEnd = weekEnd && !asked.du && !asked.au ? weekEnd.declaredAt : null;
+  const { du, au } = sinceWeekEnd ? { du: parisToday(sinceWeekEnd), au: days.au } : days;
+  const from = sinceWeekEnd ?? days.from;
+  const to = days.to;
   const page = pageParam(search.page);
   const path = at(`/membres/${member.id}`);
   const filters = { du: asked.du, au: asked.au };
@@ -63,7 +71,9 @@ export default async function ActiviteMembre({
   const cash = totals.inflows - totals.outflows;
   // What the till won or lost through this member.
   const till = totals.balance;
-  const period = `Du ${longDate.format(from!)} au ${longDate.format(parisDay(au)!)}`;
+  const period = sinceWeekEnd
+    ? `Depuis la fin de semaine du ${formatParisMinute(sinceWeekEnd)}`
+    : `Du ${longDate.format(from!)} au ${longDate.format(parisDay(au)!)}`;
 
   return (
     <>
@@ -84,7 +94,7 @@ export default async function ActiviteMembre({
           filters={filters}
           du={du}
           au={au}
-          resetLabel="7 derniers jours"
+          resetLabel={weekEnd ? "Depuis la fin de semaine" : "7 derniers jours"}
         />
         {/* One figure for the till, the others detailing it; the stock apart, as it is no till money. */}
         <div className="bilan">

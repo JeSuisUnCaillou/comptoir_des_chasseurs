@@ -202,9 +202,6 @@ export const products = pgTable(
     hidesPerBatch: integer("hides_per_batch"),
     leatherPerBatch: integer("leather_per_batch"),
     archived: boolean("archived").notNull().default(false),
-    // Unused since the featured products went (#417): the next PR drops it,
-    // once no code in production reads it.
-    featuredAt: timestamp("featured_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
