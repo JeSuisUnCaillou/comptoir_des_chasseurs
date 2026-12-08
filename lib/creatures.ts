@@ -15,22 +15,23 @@ export type Creature = { id: number; name: string; emoji: string; group: Creatur
 /**
  * The list a shop starts with (a new shop, and those open when the list came;
  * migration 0045 added the ice wraith and the atronachs to those, 0048 the
- * dwemer machines, 0049 the burnt skeever).
+ * dwemer machines, 0049 the burnt skeever; 0050 gave the snow beasts their
+ * white fur, the wolf a darker grey and the vale sabre cat its leopard).
  */
 export const DEFAULT_CREATURES: readonly Omit<Creature, "id">[] = [
   { name: "Cervidés", emoji: "🦌", group: "Animaux" },
   { name: "Chèvre", emoji: "🐐", group: "Animaux" },
   { name: "Lièvre", emoji: "🐇", group: "Animaux" },
   { name: "Renard", emoji: "🦊", group: "Animaux" },
-  { name: "Renard des neiges", emoji: "🦊", group: "Animaux" },
-  { name: "Loup", emoji: "🐺", group: "Animaux" },
-  { name: "Loup des glaces", emoji: "🐺", group: "Animaux" },
+  { name: "Renard des neiges", emoji: ":renard-des-neiges:", group: "Animaux" },
+  { name: "Loup", emoji: ":loup:", group: "Animaux" },
+  { name: "Loup des glaces", emoji: ":loup-des-glaces:", group: "Animaux" },
   { name: "Ours", emoji: "🐻", group: "Animaux" },
   { name: "Ours des cavernes", emoji: "🐻", group: "Animaux" },
   { name: "Ours des neiges", emoji: "🐻‍❄️", group: "Animaux" },
   { name: "Smilodon", emoji: "🐅", group: "Animaux" },
-  { name: "Smilodon des neiges", emoji: "🐅", group: "Animaux" },
-  { name: "Smilodon des vallées", emoji: "🐅", group: "Animaux" },
+  { name: "Smilodon des neiges", emoji: ":smilodon-des-neiges:", group: "Animaux" },
+  { name: "Smilodon des vallées", emoji: "🐆", group: "Animaux" },
   { name: "Horqueur", emoji: "🦭", group: "Animaux" },
   { name: "Mammouth", emoji: "🦣", group: "Animaux" },
   { name: "Ragnard", emoji: "🐀", group: "Animaux" },
