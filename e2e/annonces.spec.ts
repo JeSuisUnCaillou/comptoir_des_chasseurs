@@ -352,3 +352,20 @@ test("un long parchemin s'enroule et se déroule, et les courts se rangent sous 
     await expect.poll(async () => (await note.boundingBox())!.height, { message: path }).toBeLessThan(950);
   }
 });
+
+test("les parchemins sont larges : deux par ligne à 1280 px, quatre à 1920 px", async ({ page }) => {
+  const title = uniqueName("Large");
+  await createAnnouncements(GERANT.username, 6, title, "Venaison");
+  await loginAsGerant(page);
+  for (const [width, perRow] of [
+    [1280, 2],
+    [1920, 4],
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    await boardPageWith(page, `${title} 1`);
+    const boxes = await parchmentBoxes(page);
+    expect(new Set(boxes.map((b) => b.left)).size, `${width} px`).toBe(perRow);
+    for (const note of await page.locator("article.parchment").all())
+      expect(await note.evaluate((n) => (n as HTMLElement).offsetWidth), `${width} px`).toBeGreaterThanOrEqual(280);
+  }
+});

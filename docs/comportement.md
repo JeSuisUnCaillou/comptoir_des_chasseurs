@@ -461,7 +461,8 @@ Rien à régler : chaque partie le dit.
   sans cadre qui défile ; au-delà, il est enroulé, et « Dérouler » sous le
   texte montre la suite (« Enrouler » le referme). Ils se rangent en mosaïque
   selon leur hauteur : sous un parchemin court, le suivant de la colonne se
-  cale juste dessous, à côté d'un long.
+  cale juste dessous, à côté d'un long. Chacun fait au moins 280 px de large
+  (deux par ligne sur un écran de 1280 px, quatre sur 1920 px).
 - Chacun en accroche avec « Afficher un parchemin » et choisit ce qui le
   fixe : couteau, hache nordique ou morceau de viande.
 - L'auteur d'une annonce ou un gérant peut la décrocher, ou la modifier
