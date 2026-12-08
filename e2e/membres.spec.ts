@@ -118,11 +118,13 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
 
   await loginAsGerant(page);
   const row = await memberRow(page, username);
-  // The new name sorts right after the old one: the row stays on its page.
   await row.getByLabel("Nom affiché").fill(`${username} Merilis`);
   await row.getByLabel("Rôle").selectOption("gerant");
   await row.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(row.locator(".badge")).toHaveText("Gérant");
+  // Saved once the row stops being an employé's: it shows « Gérant », or it
+  // moved up among the gérants, maybe to another page.
+  await expect(row.locator(".badge", { hasText: "Employé" })).toHaveCount(0);
+  await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Gérant");
 
   await employee.reload();
   await expect(employee.getByTestId("member-name")).toHaveText(`${username} Merilis`);
@@ -244,8 +246,8 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
 
   await moved.getByRole("button", { name: /^Réactiver/ }).click();
   await expect(moved.getByRole("button", { name: /^Réactiver/ })).toHaveCount(0);
-  await page.goto("/membres");
-  await expect(row.locator(".badge")).toHaveText("Employé");
+  // Back among the employés, after every gérant: maybe on another page.
+  await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Employé");
 
   const back = await (await browser.newContext()).newPage();
   await loginAs(back, username, "mot-de-passe");
