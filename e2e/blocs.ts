@@ -7,9 +7,15 @@ export const MIN_GAP = 4;
  * The framed blocks of the page (panels, tiles, cards, buttons, fields: anything
  * with a frame, a background or a shadow) that touch or overlap a neighbour,
  * described for a failure message. Empty when every block keeps its distance.
+ *
+ * Measured once the page has drawn its next frame: a layout set by a
+ * ResizeObserver (the board's mosaic, `MasonryList`) only catches up with a
+ * change (a parchment unrolled, a wider font) at that frame, and in between its
+ * blocks overlap for a moment no member sees (#412).
  */
 export function touchingBlocks(page: Page) {
-  return page.evaluate((minGap) => {
+  return page.evaluate(async (minGap) => {
+    await new Promise((settled) => requestAnimationFrame(() => requestAnimationFrame(settled)));
     const clear = (color: string) => color === "transparent" || /rgba\(.*,\s*0\)$/.test(color);
     const sides = ["Top", "Right", "Bottom", "Left"] as const;
     type Side = (typeof sides)[number];
