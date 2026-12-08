@@ -67,7 +67,6 @@ export default async function ProductPage({
             <div className="stat-label">Stock</div>
             <div className="stat-value" data-testid="fiche-stock">
               {formatNumber(product.stock)} <span className="small muted">{plural(product.unit, product.stock)}</span>
-              {product.stock === 0 && <span className="badge badge-red">Rupture</span>}
             </div>
           </div>
           <div className="stat">

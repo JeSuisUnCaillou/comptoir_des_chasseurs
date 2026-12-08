@@ -25,17 +25,15 @@ test("entrées et sorties de stock, avec historique", async ({ page }) => {
   await page.getByLabel("Rechercher une marchandise").fill(name);
   // The only merchandise found: its sheet opens by itself.
   const card = page.getByTestId(`stock-${name}`);
-  await expect(card).toContainText("Rupture");
   await expect(card.getByRole("button", { name: "Sortie" })).toBeDisabled();
+  // No tag on an empty stock.
+  await expect(card.locator(".badge")).toHaveCount(0);
 
   await card.getByRole("button", { name: "Entrée" }).click();
   await card.getByLabel("Quantité ajoutée").fill("10");
   await card.getByLabel("Motif").fill("chasse du matin");
   await card.getByRole("button", { name: "Valider" }).click();
   await expect(card.getByTestId("stock-value")).toHaveText("10");
-  // Only an empty stock gets a tag: no "En stock" once it is filled.
-  await expect(card).not.toContainText("Rupture");
-  await expect(card).not.toContainText("En stock");
 
   await card.getByRole("button", { name: "Sortie" }).click();
   await card.getByLabel("Quantité retirée").fill("4");
@@ -380,11 +378,13 @@ test("la recherche ne montre que les catégories où elle trouve", async ({ page
   await page.goto("/inventaire");
   const search = page.getByLabel("Rechercher une marchandise");
   await search.fill(base);
+  await expect(page.getByTestId("stock-count")).toHaveText("2 marchandises");
   await expect(line(list(page, "Peaux"), new RegExp(`${base} peau`))).toBeVisible();
   await expect(line(list(page, "Viandes et venaison"), new RegExp(`${base} gigot`))).toBeVisible();
   await expect(list(page, "Autres ressources")).toHaveCount(0);
 
   await search.fill(`${base} gigot`);
+  await expect(page.getByTestId("stock-count")).toHaveText("1 marchandise");
   await expect(list(page, "Peaux")).toHaveCount(0);
   await search.fill("introuvable-xyz");
   await expect(page.getByText("Aucune marchandise ne correspond.")).toHaveCount(1);
@@ -466,4 +466,29 @@ test("un clic sur un en-tête trie chaque catégorie, un second clic dans l'autr
   await nom.click();
   await nom.click();
   await expect(names).toHaveText([`${tag} Cire`, `${tag} bois`, `${tag} Aiguille`]);
+});
+
+test("« Nouvelle marchandise » est sur la ligne du titre, et trier une liste plus bas ne fait pas bouger la page", async ({ page }) => {
+  await createProduct(uniqueName("Gigot de tri"), { category: "Viandes et venaison", unit: "pièce", stock: 3 });
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  const board = page.getByRole("region", { name: "Stock et prix" });
+  const title = await board.getByRole("heading", { name: "Stock et prix", level: 2 }).boundingBox();
+  const create = await board.getByRole("button", { name: "Nouvelle marchandise" }).boundingBox();
+  expect(Math.abs(create!.y + create!.height / 2 - (title!.y + title!.height / 2))).toBeLessThan(12);
+  // The count comes under the filters.
+  const filter = await board.getByLabel("Catégorie").boundingBox();
+  expect((await page.getByTestId("stock-count").boundingBox())!.y).toBeGreaterThan(filter!.y + filter!.height);
+
+  const head = page.getByRole("group", { name: "Trier Viandes et venaison" });
+  await head.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -200));
+  const stock = head.getByRole("button", { name: "Stock", exact: true });
+  const before = (await stock.boundingBox())!.y;
+  await stock.click();
+  await expect(stock).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => Math.round((await stock.boundingBox())!.y - before)).toBe(0);
+  await stock.click();
+  await expect.poll(async () => Math.round((await stock.boundingBox())!.y - before)).toBe(0);
 });
