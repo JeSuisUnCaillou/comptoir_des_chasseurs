@@ -18,6 +18,11 @@ export function canActOn(member: Actor, owned: { memberId: number }) {
   return isGerant(member) || owned.memberId === member.id;
 }
 
+/** Delivering a contract: who may act on it (`canActOn`), and every member when it is deliverable by all. */
+export function canDeliver(member: Actor, contract: { memberId: number; deliverableByAll: boolean }) {
+  return contract.deliverableByAll || canActOn(member, contract);
+}
+
 /**
  * Editing a parchment: its author and the gérants, and every member when it
  * was pinned as editable by all. Taking it down stays `canActOn`.
