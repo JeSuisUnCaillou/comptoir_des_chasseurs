@@ -7,7 +7,7 @@ import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
 import { normalizeName } from "@/lib/game-count";
 import { setPrivilegedPrices, withPrivilegedPrices, type PrivilegedInput, type ShopProduct } from "@/lib/privileged-groups";
 
-/** The shop's catalogue: its merchandises, their prices and which are put forward. */
+/** The shop's catalogue: its merchandises and their prices. */
 
 const DUPLICATE_PRODUCT_NAME = "Il y a déjà une marchandise à ce nom.";
 /** A merchandise created where the archived ones are not shown. */

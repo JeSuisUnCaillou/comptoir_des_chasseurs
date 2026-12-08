@@ -7,7 +7,7 @@ import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
 import { QUANTITY_ERROR, checked, isQuantity, optionalText, productIdentity, text } from "@/lib/forms";
-import { MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
+import { LABEL_MAX, MAX_LINES, NEW_MERCHANDISE, OTHER_ARTICLE, lineMessage } from "@/lib/transaction-kinds";
 import {
   cancelLines,
   editEntryLines,
@@ -63,7 +63,7 @@ export async function recordTransaction(
     const productId = raw === "" || raw === OTHER_ARTICLE || creating ? null : Number(raw);
     const quantity = quantities[i];
     const amount = amounts[i];
-    const label = labels[i].trim().slice(0, 100);
+    const label = labels[i].trim().slice(0, LABEL_MAX);
     if (productId != null && !Number.isInteger(productId)) {
       return { ok: false, message: at(i, "Marchandise inconnue.") };
     }
@@ -99,7 +99,7 @@ export async function recordCashMovement(
   const member = await requireMember(["gerant"]);
   const kind = formData.get("kind");
   const amount = Number(formData.get("amount"));
-  const label = text(formData, "label", 100);
+  const label = text(formData, "label", LABEL_MAX);
   const counterparty = optionalText(formData, "counterparty", 100);
   const notes = optionalText(formData, "notes", 500);
   const tillPending = checked(formData, "tillPending");
