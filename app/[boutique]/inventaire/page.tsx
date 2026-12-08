@@ -10,7 +10,7 @@ import { shopPath } from "@/lib/paths";
 import { isGerant } from "@/lib/policies";
 import { MovementTable } from "@/components/movement-table";
 import { byCategoryOrder } from "@/lib/category-order";
-import { formatNumber, plural, productMargin, rate, septims, unitPrice } from "@/lib/pricing";
+import { formatNumber, septims } from "@/lib/pricing";
 import { Pagination } from "@/components/pagination";
 import { PAGE_SIZE, offsetOf, pageParam, param, searchParam } from "@/lib/pagination";
 import { privilegedGroups } from "@/lib/privileged-groups";
@@ -21,7 +21,7 @@ import { dayRange } from "@/lib/dates";
 import { memberNames } from "@/lib/members";
 import { tillTotals } from "@/lib/register";
 import { blacksmithLeatherPrice } from "@/lib/settings";
-import type { StockItem } from "@/components/stock-board";
+import { stockItem } from "@/components/stock-item";
 
 type Search = Record<"q" | "employe" | "sens" | "du" | "au" | "page" | "inscrit", string | string[] | undefined>;
 
@@ -38,43 +38,6 @@ function asDirection(value: string | undefined) {
 // each group.
 const stockOrder = (a: CategorizedProduct, b: CategorizedProduct) =>
   Number(b.leather) - Number(a.leather) || byCategoryOrder(a, b);
-
-/** A price as a line shows it: per unit when it is for one. */
-function shortPrice(price: number | null, qty: number) {
-  if (price == null) return null;
-  return qty === 1 ? septims(price) : rate(price, qty);
-}
-
-/** A merchandise's line and sheet: its stock and its prices, written once here for the browser. */
-function stockItem(p: CategorizedProduct, blacksmith: number, edit: string | null): StockItem {
-  const gross = productMargin(p, blacksmith);
-  return {
-    id: p.id,
-    name: p.name,
-    aliases: p.aliases,
-    categoryId: p.categoryId,
-    categoryName: p.categoryName,
-    unit: p.unit,
-    stock: p.stock,
-    buy: shortPrice(p.buyPrice, p.buyQty),
-    sell: shortPrice(p.sellPrice, p.sellQty),
-    buyUnit: unitPrice(p.buyPrice, p.buyQty),
-    sellUnit: unitPrice(p.sellPrice, p.sellQty),
-    privileged: p.privileged.map((g) => ({ groupId: g.groupId, name: g.name, price: shortPrice(g.price, p.buyQty)! })),
-    bulk: p.bulkMin != null && p.bulkPrice != null ? `Dès ${formatNumber(p.bulkMin)} : ${rate(p.bulkPrice, p.bulkQty)}` : null,
-    transformation:
-      p.hides && p.hidesPerBatch && p.leatherPerBatch
-        ? `${p.hidesPerBatch} ${plural("peau", p.hidesPerBatch)} → ${p.leatherPerBatch} ${plural("cuir", p.leatherPerBatch)}`
-        : null,
-    margin:
-      gross == null
-        ? null
-        : gross.units == null
-          ? `${septims(gross.value, { signed: true })} par lot`
-          : `${septims(gross.value, { signed: true })} pour ${formatNumber(gross.units)} unité${gross.units > 1 ? "s" : ""}`,
-    edit: edit && shopPath(edit, `/marchandises/${p.id}?depuis=inventaire`),
-  };
-}
 
 export default async function Inventaire({ searchParams }: { searchParams: Promise<Search> }) {
   const member = await requireMember();
@@ -113,7 +76,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
     shopCategories(member.shopId),
     blacksmithLeatherPrice(member.shopId),
   ]);
-  const edit = isGerant(member) ? member.shop.slug : null;
+  const edit = isGerant(member);
   // Hides and leather are counted apart in a shop that has them; other goods are only numbered.
   const sum = (of: CategorizedProduct[]) => of.reduce((total, p) => total + p.stock, 0);
   const hides = products.filter((p) => p.hides);
@@ -191,7 +154,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
           notes={Object.fromEntries(
             categories.filter((c) => c.hides).map((c) => [c.id, `Bénéfice avec le rachat du cuir par le forgeron : ${septims(blacksmith)}.`]),
           )}
-          items={[...products].sort(stockOrder).map((p) => stockItem(p, blacksmith, edit))}
+          items={[...products].sort(stockOrder).map((p) => stockItem(p, blacksmith, member.shop.slug, edit))}
         />
       </section>
 

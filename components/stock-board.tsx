@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, Minus, PackagePlus, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, History, Minus, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useActionState, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { recordMovement, type MoveState } from "@/app/[boutique]/inventaire/actions";
 import { formatNumber, plural } from "@/lib/pricing";
@@ -9,6 +9,7 @@ import { matchesSearch } from "@/lib/product-search";
 import type { CategoryChoice } from "@/components/category-select";
 import { keepValues } from "@/components/keep-values";
 import { NewStockProductForm } from "@/components/new-stock-product-form";
+import { StockFacts, hasFacts } from "@/components/stock-facts";
 import type { GroupChoice } from "@/components/product-price-fields";
 
 /** A merchandise's line: its stock, and its prices as the server wrote them. */
@@ -32,6 +33,8 @@ export type StockItem = {
   bulk: string | null;
   transformation: string | null;
   margin: string | null;
+  /** Its own page: its history. */
+  page: string;
   /** A gérant's link to its form in Gérer les marchandises. */
   edit: string | null;
 };
@@ -110,33 +113,8 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
       </div>
       {open && (
         <div className="stock-sheet" id={sheetId}>
-          {(item.privileged.length > 0 || item.bulk || item.transformation || item.margin) && (
-            <dl className="stock-facts">
-              {item.privileged.map((g) => (
-                <div key={g.groupId}>
-                  <dt className="privileged">Rachat · {g.name}</dt>
-                  <dd className="minus">{g.price}</dd>
-                </div>
-              ))}
-              {item.bulk && (
-                <div>
-                  <dt>Gros</dt>
-                  <dd>{item.bulk}</dd>
-                </div>
-              )}
-              {item.transformation && (
-                <div>
-                  <dt>Transformation</dt>
-                  <dd>{item.transformation}</dd>
-                </div>
-              )}
-              {item.margin && (
-                <div>
-                  <dt>Bénéfice brut</dt>
-                  <dd className="plus">{item.margin}</dd>
-                </div>
-              )}
-            </dl>
+          {hasFacts(item) && (
+            <StockFacts item={item} />
           )}
           {moving ? (
             <MoveForm item={item} direction={moving} onDone={close} />
@@ -148,6 +126,9 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
               <button className="btn btn-small minus" type="button" onClick={() => setMoving("out")} disabled={item.stock === 0}>
                 <Minus size={14} /> Sortie
               </button>
+              <Link className="btn btn-small" href={item.page}>
+                <History size={14} /> Voir l&apos;historique
+              </Link>
             </div>
           )}
         </div>

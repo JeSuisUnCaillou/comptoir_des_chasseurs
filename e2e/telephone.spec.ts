@@ -486,6 +486,9 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     .filter({ hasText: hunt })
     .getByRole("link", { name: /^Modifier les transactions/ })
     .getAttribute("href"))!;
+  // The merchandise's own page: its facts, its sale of millions and that movement in its history.
+  await page.getByLabel("Rechercher une marchandise").fill(product);
+  const productPage = (await page.getByTestId(`stock-${product}`).getByRole("link", { name: "Voir l'historique" }).getAttribute("href"))!;
   // A contract with a long name, a client, a day past, and lines ready or not: its card and its page.
   const contract = uniqueName("Grande commande du Jarl de Vendeaume pour la semaine des chasseurs");
   const contractId = await createContract(contract, [[product, 1_000_000], ["Cuir", 12_000]], { dueOn: "2020-01-15" });
@@ -526,6 +529,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     "/inventaire/regularisation",
     "/marchandises",
     goods,
+    productPage,
     "/contacts",
     "/contacts/nouveau",
     contactPage,

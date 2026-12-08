@@ -16,7 +16,7 @@ fichier à jour dans le même commit.
 - [Contacts](#contacts)
 - [Carte](#carte) : les lieux notés par les membres, par créature, sur plusieurs cartes
 - [Gérer les marchandises](#gérer-les-marchandises) : clients privilégiés, forgeron, catégories
-- [Marchandises](#marchandises) : stock et prix, mouvements, régularisation
+- [Marchandises](#marchandises) : stock et prix, mouvements, régularisation, la page de chaque marchandise
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
@@ -85,7 +85,7 @@ fenêtre :
 
 | Liste | Par page |
 | --- | --- |
-| Registre, historique du stock, membres, activité d'un membre | 25 |
+| Registre, historique du stock (aussi celui d'une marchandise), membres, activité d'un membre | 25 |
 | Annonces, contacts, contrats payés | 12 |
 
 Chaque pagination a « Précédent », « Suivant » et un lien par numéro de
@@ -726,7 +726,8 @@ listées, avec ou sans prix.
   (« +85 septims pour 880 unités »), pour une peau par lot transformé et
   vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
   les boutons Entrée et Sortie, qui ouvrent leur petit formulaire (quantité,
-  motif) à leur place.
+  motif) à leur place, et « Voir l'historique », qui ouvre la page de la
+  marchandise (§ La page d'une marchandise).
 - Une recherche qui ne laisse qu'une marchandise ouvre sa fiche d'elle-même.
 - Pour un gérant, chaque ligne a au bout un crayon, qui ouvre la marchandise
   dans Gérer les marchandises ; l'enregistrer ramène ici.
@@ -895,8 +896,26 @@ fabrication non plus : ils changent avec elle (voir [Recettes](#recettes)).
 ### Historique des mouvements
 
 - Chaque entrée ou sortie porte son motif.
+- Le nom de la marchandise ouvre sa page (§ La page d'une marchandise).
 - Recherche par marchandise, qui filtre pendant qu'on tape.
 - Filtres : employé, sens (entrées ou sorties), dates.
+
+### La page d'une marchandise
+
+À `/<boutique>/inventaire/<id>`, pour tout membre, ouverte par « Voir
+l'historique » dans sa fiche ou par son nom dans l'historique des mouvements.
+Une marchandise archivée garde sa page, marquée « Archivée ».
+
+- Caractéristiques : sa catégorie, son stock, son rachat
+  et sa vente, puis ce que donne sa fiche (clients privilégiés, gros,
+  transformation, bénéfice brut), et ce que la boutique en a acheté et vendu
+  (unités et septims des lignes du registre non annulées). Un gérant a un
+  bouton « Modifier », qui ouvre la marchandise dans Gérer les marchandises ;
+  l'enregistrer ramène à sa page.
+- Historique : chaque mouvement de son stock, du plus récent au plus ancien
+  (achats, ventes, fabrications, mouvements à la main, régularisations), avec
+  les septims d'un achat ou d'une vente, et les mêmes boutons que
+  l'historique des mouvements.
 
 ## Recettes
 

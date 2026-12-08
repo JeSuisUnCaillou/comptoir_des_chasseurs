@@ -466,3 +466,19 @@ export async function tillSummary(shopId: number, now = new Date()) {
     allDays: daysSince(first),
   };
 }
+
+/** What the shop bought and sold of one merchandise, lines still counted: units and septims of each. */
+export async function productTotals(shopId: number, productId: number) {
+  const t = schema.transactions;
+  const rows = await getDb()
+    .select({
+      kind: t.kind,
+      quantity: sql<number>`coalesce(sum(${t.quantity}), 0)::int`,
+      amount: sql<number>`coalesce(sum(${t.amount}), 0)::int`,
+    })
+    .from(t)
+    .where(and(eq(t.shopId, shopId), eq(t.productId, productId), isNull(t.cancelledAt)))
+    .groupBy(t.kind);
+  const of = (kind: TransactionKind) => rows.find((r) => r.kind === kind) ?? { quantity: 0, amount: 0 };
+  return { bought: of("rachat"), sold: of("vente") };
+}

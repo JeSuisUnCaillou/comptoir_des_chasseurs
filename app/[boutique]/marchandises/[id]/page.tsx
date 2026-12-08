@@ -17,8 +17,9 @@ export default async function EditProduct({
 }) {
   const member = await requireMember(["gerant"]);
   const at = (path: string) => shopPath(member.shop.slug, path);
-  // Opened from a merchandise's sheet on the Marchandises page: going back and saving lead there.
-  const fromStock = (await searchParams).depuis === "inventaire";
+  // Opened from the Marchandises page or from the merchandise's own page: going back and saving lead there.
+  const depuis = (await searchParams).depuis;
+  const from = depuis === "inventaire" || depuis === "fiche" ? depuis : undefined;
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
   const [product, groups, categories] = await Promise.all([
@@ -31,14 +32,20 @@ export default async function EditProduct({
   return (
     <>
       <PageHead title={product.name}>
-        {fromStock ? <Link href={at("/inventaire")}>← Marchandises</Link> : <Link href={at("/marchandises")}>← Gérer les marchandises</Link>}
+        {from === "fiche" ? (
+          <Link href={at(`/inventaire/${id}`)}>← {product.name}</Link>
+        ) : from === "inventaire" ? (
+          <Link href={at("/inventaire")}>← Marchandises</Link>
+        ) : (
+          <Link href={at("/marchandises")}>← Gérer les marchandises</Link>
+        )}
       </PageHead>
       <section className="panel" style={{ maxWidth: 760 }}>
         <ProductForm
           product={product}
           groups={groups.map(({ id, name }) => ({ id, name }))}
           categories={categories}
-          fromStock={fromStock}
+          from={from}
         />
       </section>
     </>

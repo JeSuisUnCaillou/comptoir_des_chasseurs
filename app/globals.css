@@ -1111,6 +1111,11 @@ th.num {
   margin: 0;
 }
 
+/* On a merchandise's page, its facts under its tiles. */
+.stats + .stock-facts {
+  margin-top: 18px;
+}
+
 .stock-facts dt {
   color: var(--muted);
   font-size: 13px;
@@ -1127,6 +1132,7 @@ th.num {
 
 .stock-sheet .move-actions .btn {
   flex: none;
+  white-space: nowrap;
 }
 
 .stock-note {
