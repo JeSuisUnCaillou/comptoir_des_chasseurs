@@ -5,6 +5,7 @@ import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { Member, MemberRole } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
+import { effectiveRole } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
 
 /** Accounts and their role in each shop. Passwords arrive here already hashed. */
@@ -261,8 +262,7 @@ export async function shopMemberPage(shopId: number, page: number) {
   const m = schema.members;
   const sm = schema.shopMembers;
   const inShop = eq(sm.shopId, shopId);
-  const role = sql<MemberRole>`case when ${m.superAdmin} then 'gerant' else ${sm.role}::text end`;
-  const [members, [{ total }], groups] = await Promise.all([
+  const [members, groups] = await Promise.all([
     getDb()
       .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role })
       .from(m)
@@ -271,16 +271,16 @@ export async function shopMemberPage(shopId: number, page: number) {
       .orderBy(sql`${sm.role} = 'desactive'`, sql`${sm.role} <> 'gerant'`, byName(m.name), asc(m.id))
       .limit(PAGE_SIZE)
       .offset(offsetOf(page)),
-    getDb().select({ total: count() }).from(sm).where(inShop),
     getDb()
-      .select({ role, n: count() })
+      .select({ role: sm.role, superAdmin: m.superAdmin, n: count() })
       .from(sm)
       .innerJoin(m, eq(sm.memberId, m.id))
       .where(inShop)
-      .groupBy(role),
+      .groupBy(sm.role, m.superAdmin),
   ]);
   const counts: Record<MemberRole, number> = { gerant: 0, employe: 0, desactive: 0 };
-  for (const g of groups) counts[g.role] = g.n;
+  for (const g of groups) counts[effectiveRole(g)] += g.n;
+  const total = counts.gerant + counts.employe + counts.desactive;
   return { members, total, counts };
 }
 
