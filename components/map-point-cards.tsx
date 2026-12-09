@@ -20,6 +20,8 @@ export type MapPointView = {
   x: number;
   y: number;
   author: string;
+  /** The latest members who changed or moved it since its author, latest first. */
+  contributors: string[];
 };
 
 /** A place on the image, as fractions of its width and height from its top left corner. */
@@ -179,7 +181,7 @@ export function EditPointCard({
           quantity={point.quantity}
           place={placeOf(point.place)?.key ?? ""}
         />
-        <p className="small muted map-card-hint">Posé par {point.author}.</p>
+        <PointAuthors point={point} />
         <div className="map-card-actions">
           <button className="btn btn-small" type="submit" disabled={pending}>
             Enregistrer
@@ -201,6 +203,30 @@ export function EditPointCard({
         <Refusal state={state} />
       </form>
     </PointCard>
+  );
+}
+
+/** The card over the locked map that says who made a point: its author, then its latest contributors. */
+export function PointInfoCard({ point, title, onClose }: { point: MapPointView; title: string; onClose: () => void }) {
+  return (
+    <PointCard title={title} onClose={onClose}>
+      <PointAuthors point={point} />
+    </PointCard>
+  );
+}
+
+/** Who put the point there, and who changed it since, latest first. */
+function PointAuthors({ point }: { point: MapPointView }) {
+  return (
+    <p className="small muted map-card-hint">
+      Posé par {point.author}.
+      {point.contributors.length > 0 && (
+        <>
+          <br />
+          Modifié par {point.contributors.join(" et ")}.
+        </>
+      )}
+    </p>
   );
 }
 

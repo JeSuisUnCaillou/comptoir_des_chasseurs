@@ -8,7 +8,7 @@ import { editPoint } from "@/app/[boutique]/carte/actions";
 import { creatureChoice, PlaceSymbol } from "@/components/choice-mark";
 import { drawnMarkOf } from "@/lib/creature-marks";
 import { MapFilter } from "@/components/map-filter";
-import { EditPointCard, NewPointCard, type MapPointView, type Spot } from "@/components/map-point-cards";
+import { EditPointCard, NewPointCard, PointInfoCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
 import { NO_CREATURE, pointTitle, type Creature } from "@/lib/creatures";
 import { PLACES, placeOf, placeValue, type Place } from "@/lib/places";
@@ -16,8 +16,11 @@ import { PLACES, placeOf, placeValue, type Place } from "@/lib/places";
 
 export type MapImage = { src: string; width: number; height: number };
 
-/** What the card over the map is doing: placing a new point, or editing one. */
-type Editor = { kind: "new"; spot: Spot } | { kind: "edit"; id: number; spot: Spot };
+/**
+ * What the card over the map is doing: placing a new point, or editing one
+ * (unlocked), or saying who made one (locked).
+ */
+type Editor = { kind: "new"; spot: Spot } | { kind: "edit"; id: number; spot: Spot } | { kind: "info"; id: number };
 
 /** The filter's key for the points that are neither a creature nor a place. */
 const NONE = "aucune";
@@ -25,7 +28,8 @@ const NONE = "aucune";
 /**
  * A map of the shop: its image, which one zooms and drags, with the points the
  * members put on it and a filter by creature or place. It opens locked: it only zooms
- * and drags, so nothing changes by mistake; « Modifier la carte » unlocks it.
+ * and drags, so nothing changes by mistake, and a click on a point says who
+ * made it; « Modifier la carte » unlocks it.
  * Then everything happens on the map: a
  * click places a new point and opens a card to pick its creature and count
  * them, or name it;
@@ -87,6 +91,7 @@ export function ShopMap({
   const filterKey = filter.join(" ");
   const visible = filter.length === 0 ? points : points.filter((p) => filter.includes(keyOf(p)));
   const edited = editor?.kind === "edit" ? points.find((p) => p.id === editor.id) : undefined;
+  const described = editor?.kind === "info" ? points.find((p) => p.id === editor.id) : undefined;
   // The point being edited stays on the map whatever the filter.
   const shown = useMemo(
     () => {
@@ -100,11 +105,13 @@ export function ShopMap({
   const frame = useRef<HTMLDivElement>(null);
   useMap(frame, image, {
     points: shown,
-    editor,
+    // The card saying who made a point moves no pin: the pins stay as drawn, with the tooltip the click opened.
+    editor: editor?.kind === "info" ? null : editor,
     redraw,
     unlocked,
     onMapClick: (spot, at) => {
       if (!unlocked) {
+        setEditor(null);
         // By the cursor, inside the frame: the point of the message as far along it
         // as the click is along the frame sits under the cursor; above it near the bottom.
         // No wider than the map, so that it stays inside it wherever the click was.
@@ -126,11 +133,12 @@ export function ShopMap({
       setEditor((current) => (current?.kind === "edit" ? null : { kind: "new", spot }));
     },
     onPointClick: (point) => {
-      if (!unlocked) return;
       setNotice(null);
+      setLockedAt(null);
+      if (!unlocked) return setEditor({ kind: "info", id: point.id });
       setEditor({ kind: "edit", id: point.id, spot: { x: point.x, y: point.y } });
     },
-    onMove: (spot) => setEditor((current) => current && { ...current, spot }),
+    onMove: (spot) => setEditor((current) => (current && current.kind !== "info" ? { ...current, spot } : current)),
     onDrag: (point, spot) => {
       // A pin dropped elsewhere is saved at once: moving a point is one gesture.
       setEditor((current) => (current?.kind === "edit" && current.id === point.id ? { ...current, spot } : current));
@@ -249,6 +257,9 @@ export function ShopMap({
             onDone={done}
             onClose={() => setEditor(null)}
           />
+        )}
+        {described && (
+          <PointInfoCard key={described.id} point={described} title={titleOf(described)} onClose={() => setEditor(null)} />
         )}
         {lockedAt && (
           // A click on the message unlocks the map, as « Modifier la carte » does.
@@ -386,10 +397,8 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
           ? { permanent: true, direction: "right", offset: [12, 0], className: "map-place-label" }
           : { direction: "top", offset: [0, -30] },
       );
-      // Locked, a click only shows its name, as Leaflet's tooltip already does on a click (a phone has no hover).
-      marker.on("click", () => {
-        if (unlocked) latest.current.onPointClick(point);
-      });
+      // Locked, a click opens a card saying who made it; unlocked, the card that changes it.
+      marker.on("click", () => latest.current.onPointClick(point));
       marker.on("dragend", () => latest.current.onDrag(point, convert.current.toSpot(marker.getLatLng())));
       marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
       markers.addLayer(marker);
