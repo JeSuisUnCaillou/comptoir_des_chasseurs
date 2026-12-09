@@ -340,6 +340,12 @@ test("le grand livre montre la caisse et les dernières écritures", async ({ br
   // The figures count from the end of the week, which only a gérant declares.
   await expect(page.getByTestId("fin-de-semaine")).toContainText("Depuis");
   await expect(page.getByRole("button", { name: "Déclarer la fin de semaine" })).toHaveCount(0);
+  // The sale itself is checked in the register filtered on its author: parallel
+  // tests write enough to push it out of the 25 latest entries (#456).
+  await page.getByRole("link", { name: "Achat / Vente" }).click();
+  await pickMember(page.locator("main"), username);
+  await page.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/employe=\d+/);
   await expect(page.getByTestId("registre").getByRole("row").filter({ hasText: product })).toContainText(
     "+16 septims",
   );
@@ -347,8 +353,10 @@ test("le grand livre montre la caisse et les dernières écritures", async ({ br
 
 test("le grand livre montre les 25 dernières écritures", async ({ browser }) => {
   const { page, username } = await newEmployeePage(browser, "brelyna");
-  // More than 25 entries in the shop, whatever the other tests write.
-  await createTransactions(username, 30, { at: "now()" });
+  // More than 25 entries in the shop, whatever the other tests write. Dated a day
+  // back, as by default: at now() they pushed the fresh lines of the tests running
+  // alongside out of the 25 latest, and out of their confirmation (#456).
+  await createTransactions(username, 30);
   await page.goto(COMPTOIR);
   await expect(page.getByTestId("registre").locator('[data-testid^="ligne-"]')).toHaveCount(25);
 });
