@@ -9,6 +9,7 @@ import {
 } from "@/app/[boutique]/contacts/actions";
 import type { Supplier } from "@/lib/db/schema";
 import { keepValues } from "@/components/keep-values";
+import { MAX_AMOUNT } from "@/lib/forms";
 import { ProductField } from "@/components/product-field";
 
 function Status({ state }: { state: SupplierFormState }) {
@@ -77,7 +78,7 @@ export function OfferForm({
         </div>
         <div className="field">
           <label htmlFor="o-price">Prix en septims</label>
-          <input id="o-price" name="price" type="number" min={0} step={1} required />
+          <input id="o-price" name="price" type="number" min={0} max={MAX_AMOUNT} step={1} required />
         </div>
         <div className="field">
           <label htmlFor="o-qty">Pour (unités)</label>
