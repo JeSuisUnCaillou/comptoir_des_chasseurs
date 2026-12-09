@@ -58,6 +58,9 @@ export function amountError(least: 0 | 1 = 0) {
   return `Le montant doit être un nombre entier entre ${least} et 100 000 000 septims.`;
 }
 
+/** The one message for a price that is not a whole number from 0 to MAX_AMOUNT. */
+export const PRICE_ERROR = "Le prix doit être un nombre entier entre 0 et 100 000 000 septims.";
+
 /** The longest name and client a contract keeps. */
 export const CONTRACT_NAME_MAX = 100;
 export const CONTRACT_CLIENT_MAX = 100;
@@ -128,13 +131,19 @@ export function readProductPrices(formData: FormData) {
     .filter((key) => PRIVILEGED_FIELD.test(key))
     .map((key) => ({ groupId: Number(key.slice(PRIVILEGED_PREFIX.length)), buyPrice: optionalInt(formData, key) }));
   const numbers = [...Object.values(prices), ...privileged.map((p) => p.buyPrice)].filter((v) => typeof v === "number");
+  const amounts = [prices.buyPrice, prices.sellPrice, prices.bulkPrice, ...privileged.map((p) => p.buyPrice)];
+  const counts = [prices.bulkMin, prices.hidesPerBatch, prices.leatherPerBatch];
   const error = numbers.some((n) => Number.isNaN(n))
     ? "Les prix et quantités doivent être des nombres entiers positifs."
-    : [prices.buyQty, prices.sellQty, prices.bulkQty].some((n) => !isQuantity(n))
-      ? QUANTITY_ERROR
-      : (prices.hidesPerBatch == null) !== (prices.leatherPerBatch == null)
-        ? "Remplis les peaux et les cuirs, ou laisse les deux vides."
-        : undefined;
+    : amounts.some((n) => n != null && !isAmount(n))
+      ? PRICE_ERROR
+      : [prices.buyQty, prices.sellQty, prices.bulkQty].some((n) => !isQuantity(n))
+        ? QUANTITY_ERROR
+        : counts.some((n) => n != null && !isCount(n))
+          ? `Les quantités doivent être ${COUNT_RANGE}.`
+          : (prices.hidesPerBatch == null) !== (prices.leatherPerBatch == null)
+            ? "Remplis les peaux et les cuirs, ou laisse les deux vides."
+            : undefined;
   return { prices, privileged, error };
 }
 

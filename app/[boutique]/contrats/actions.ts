@@ -20,6 +20,7 @@ import {
   CONTRACT_CLIENT_MAX,
   CONTRACT_LINES_MAX,
   CONTRACT_NAME_MAX,
+  PRICE_ERROR,
   QUANTITY_ERROR,
   isAmount,
   isQuantity,
@@ -64,7 +65,7 @@ export async function saveContract(_prev: ContractFormState, formData: FormData)
   if (!values.name) return { ok: false, message: "Donne un nom au contrat." };
   if (dueOn === undefined) return { ok: false, message: "L'échéance n'est pas une date." };
   if (price != null && !isAmount(price)) {
-    return { ok: false, message: "Le prix doit être un nombre entier entre 0 et 100 000 000 septims." };
+    return { ok: false, message: PRICE_ERROR };
   }
 
   if (id != null) {
