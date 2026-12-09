@@ -1115,6 +1115,8 @@ Ne comptent pas :
 
 - La page Membres, réservée aux gérants, ne montre que les membres de la
   boutique.
+- Au-dessus de la liste, trois badges comptent les gérants (super admin
+  compris), les employés et les comptes désactivés de la boutique.
 - Le sélecteur de rôle d'une ligne de Membres passe de Gérant à Employé et
   retour ; il n'est pas sur la ligne d'un compte désactivé. Désactiver se
   fait par le bouton « Désactiver » de la ligne, et « Réactiver » rend le

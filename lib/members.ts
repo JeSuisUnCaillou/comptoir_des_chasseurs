@@ -252,12 +252,17 @@ export async function setOwnPassword(memberId: number, passwordHash: string) {
   await getDb().update(schema.members).set({ passwordHash }).where(eq(schema.members.id, memberId));
 }
 
-/** One page of the shop's accounts, with their role there: gérants, then employés, then deactivated ones, each by name. */
+/**
+ * One page of the shop's accounts, with their role there: gérants, then
+ * employés, then deactivated ones, each by name. `counts` numbers each group,
+ * the super admin among the gérants.
+ */
 export async function shopMemberPage(shopId: number, page: number) {
   const m = schema.members;
   const sm = schema.shopMembers;
   const inShop = eq(sm.shopId, shopId);
-  const [members, [{ total }]] = await Promise.all([
+  const role = sql<MemberRole>`case when ${m.superAdmin} then 'gerant' else ${sm.role}::text end`;
+  const [members, [{ total }], groups] = await Promise.all([
     getDb()
       .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role })
       .from(m)
@@ -267,8 +272,16 @@ export async function shopMemberPage(shopId: number, page: number) {
       .limit(PAGE_SIZE)
       .offset(offsetOf(page)),
     getDb().select({ total: count() }).from(sm).where(inShop),
+    getDb()
+      .select({ role, n: count() })
+      .from(sm)
+      .innerJoin(m, eq(sm.memberId, m.id))
+      .where(inShop)
+      .groupBy(role),
   ]);
-  return { members, total };
+  const counts: Record<MemberRole, number> = { gerant: 0, employe: 0, desactive: 0 };
+  for (const g of groups) counts[g.role] = g.n;
+  return { members, total, counts };
 }
 
 /** A member of the shop, or undefined. */

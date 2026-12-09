@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import postgres from "postgres";
 import {
   ALERT,
   createMember,
@@ -7,6 +8,7 @@ import {
   makeSuperAdmin,
   memberRow,
   newEmployeePage,
+  openShop,
   setRole,
   uniqueName,
 } from "./helpers";
@@ -288,4 +290,34 @@ test("le bouton « Activité » garde sa largeur à côté de « Désactiver »"
     expect(activity!.width).toBeLessThan(150);
     expect(Math.abs(activity!.y - deactivate!.y)).toBeLessThan(4);
   }
+});
+
+test("la page Membres compte les gérants, les employés et les désactivés", async ({ page }) => {
+  // A shop of its own, so that no other test changes its counts.
+  const shop = await openShop(page, uniqueName("Hutte des comptes"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("compte").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    for (const [n, role] of [
+      [1, "gerant"],
+      [2, "employe"],
+      [3, "employe"],
+      [4, "desactive"],
+    ] as const) {
+      await sql`
+        with member as (
+          insert into members (username, name, password_hash)
+          values (${`${tag}-${n}`}, ${`${tag} ${n}`}, 'x')
+          returning id
+        )
+        insert into shop_members (shop_id, member_id, role)
+        select (select id from shops where slug = ${slug}), id, ${role} from member`;
+    }
+  } finally {
+    await sql.end();
+  }
+  await page.goto(`/${slug}/membres`);
+  // The super admin who opened the shop is its first gérant.
+  await expect(page.getByLabel("Nombre de comptes")).toHaveText("2 gérants2 employés1 désactivé");
 });
