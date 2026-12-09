@@ -594,12 +594,12 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await page.getByLabel("Rechercher une marchandise").fill("Cuir");
   const leather = page.getByTestId("stock-Cuir");
   await leather.getByRole("button", { name: /^Cuir/ }).click();
-  await expect(leather.getByRole("button", { name: "Entrée" })).toBeVisible();
+  await expect(leather.getByRole("button", { name: "Déposer du stock" })).toBeVisible();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     await check(`la fiche du cuir à ${width} px`);
   }
-  await leather.getByRole("button", { name: "Entrée" }).click();
+  await leather.getByRole("button", { name: "Déposer du stock" }).click();
   await expect(leather.getByLabel("Quantité ajoutée")).toBeVisible();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });

@@ -35,7 +35,7 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   await employee.goto("/inventaire");
   await employee.getByLabel("Rechercher une marchandise").fill(product);
   const card = employee.getByTestId(`stock-${product}`);
-  await card.getByRole("button", { name: "Entrée" }).click();
+  await card.getByRole("button", { name: "Déposer du stock" }).click();
   await card.getByLabel("Quantité ajoutée").fill("10");
   await card.getByLabel("Motif").fill("chasse");
   await card.getByRole("button", { name: "Valider" }).click();

@@ -10,11 +10,11 @@ test("l'historique du stock est paginé", async ({ page }) => {
   await page.getByLabel("Rechercher une marchandise").fill(product);
   const card = page.getByTestId(`stock-${product}`);
   for (let i = 0; i < 26; i++) {
-    await card.getByRole("button", { name: "Entrée" }).click();
+    await card.getByRole("button", { name: "Déposer du stock" }).click();
     await card.getByLabel("Quantité ajoutée").fill("1");
     await card.getByLabel("Motif").fill(`pagination ${i}`);
     await card.getByRole("button", { name: "Valider" }).click();
-    await expect(card.getByRole("button", { name: "Entrée" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Déposer du stock" })).toBeVisible();
   }
   const pages = page.getByRole("navigation", { name: "Pages de l'historique" });
   await expect(page.getByTestId("historique").locator("tbody tr")).toHaveCount(25);

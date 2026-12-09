@@ -730,7 +730,7 @@ listées, avec ou sans prix.
   (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour un lot entier
   (« +85 septims pour 880 unités »), pour une peau par lot transformé et
   vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
-  les boutons Entrée et Sortie, qui ouvrent leur petit formulaire (quantité,
+  les boutons « Déposer du stock » et « Sortir du stock », qui ouvrent leur petit formulaire (quantité,
   motif) à leur place, et « Voir l'historique », qui ouvre la page de la
   marchandise (§ La page d'une marchandise).
 - Une recherche qui ne laisse qu'une marchandise ouvre sa fiche d'elle-même.
