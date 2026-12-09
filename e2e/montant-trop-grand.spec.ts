@@ -130,3 +130,26 @@ test("un prix de marchandise trop grand est refusé avec un message, et le prix 
   await page.reload();
   await expect(blacksmith.getByText(/^Sert à calculer/)).toHaveText(before!);
 });
+
+test("un prix chez un contact trop grand est refusé avec le même message, et rien n'est enregistré", async ({ page }) => {
+  const product = uniqueName("Peau de dragon");
+  const contact = uniqueName("Marchand de Solitude");
+  await createProduct(product);
+  await loginAsGerant(page);
+
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Contacts" }).click();
+  await page.getByRole("link", { name: "Ajouter un contact" }).click();
+  await page.getByLabel("Nom", { exact: true }).fill(contact);
+  await page.getByRole("button", { name: "Ajouter le contact" }).click();
+  await expect(page.getByRole("heading", { name: contact, level: 1 })).toBeVisible();
+
+  const form = page.getByRole("form", { name: "Ajouter une marchandise" });
+  await pickProduct(form, `${product} (peau)`);
+  const price = form.getByLabel("Prix en septims");
+  await expect(price).toHaveAttribute("max", "100000000");
+  await fillPastMax(price);
+  await form.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(form.locator(ALERT)).toHaveText("Le prix doit être un nombre entier entre 0 et 100 000 000 septims.");
+  await page.reload();
+  await expect(page.getByText("Aucune marchandise pour l'instant.")).toBeVisible();
+});

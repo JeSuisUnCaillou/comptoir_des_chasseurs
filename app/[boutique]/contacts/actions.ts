@@ -5,7 +5,7 @@ import { shopPath } from "@/lib/paths";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
-import { QUANTITY_ERROR, isQuantity, optionalId, text } from "@/lib/forms";
+import { PRICE_ERROR, QUANTITY_ERROR, isAmount, isQuantity, optionalId, text } from "@/lib/forms";
 import {
   CONTACT_NOTES_MAX,
   deleteSupplier as remove,
@@ -46,9 +46,7 @@ export async function saveOffer(_prev: SupplierFormState, formData: FormData): P
   const qty = Number(formData.get("qty") || 1);
   const side = formData.get("side");
   if (!supplierId || !productId) return { ok: false, message: "Choisis une marchandise." };
-  if (!Number.isInteger(price) || price < 0 || price > 1_000_000) {
-    return { ok: false, message: "Le prix doit être un nombre entier (0 ou plus)." };
-  }
+  if (!isAmount(price)) return { ok: false, message: PRICE_ERROR };
   if (!isQuantity(qty)) {
     return { ok: false, message: QUANTITY_ERROR };
   }
