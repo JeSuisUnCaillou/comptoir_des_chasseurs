@@ -25,17 +25,17 @@ test("entrées et sorties de stock, avec historique", async ({ page }) => {
   await page.getByLabel("Rechercher une marchandise").fill(name);
   // The only merchandise found: its sheet opens by itself.
   const card = page.getByTestId(`stock-${name}`);
-  await expect(card.getByRole("button", { name: "Sortie" })).toBeDisabled();
+  await expect(card.getByRole("button", { name: "Sortir du stock" })).toBeDisabled();
   // No tag on an empty stock.
   await expect(card.locator(".badge")).toHaveCount(0);
 
-  await card.getByRole("button", { name: "Entrée" }).click();
+  await card.getByRole("button", { name: "Déposer du stock" }).click();
   await card.getByLabel("Quantité ajoutée").fill("10");
   await card.getByLabel("Motif").fill("chasse du matin");
   await card.getByRole("button", { name: "Valider" }).click();
   await expect(card.getByTestId("stock-value")).toHaveText("10");
 
-  await card.getByRole("button", { name: "Sortie" }).click();
+  await card.getByRole("button", { name: "Sortir du stock" }).click();
   await card.getByLabel("Quantité retirée").fill("4");
   await card.getByLabel("Motif").fill("transformation en cuir");
   await card.getByRole("button", { name: "Valider" }).click();
@@ -57,14 +57,14 @@ test("une sortie ne peut pas dépasser le stock", async ({ page }) => {
   await page.getByLabel("Rechercher une marchandise").fill(name);
   const card = page.getByTestId(`stock-${name}`);
 
-  await card.getByRole("button", { name: "Entrée" }).click();
+  await card.getByRole("button", { name: "Déposer du stock" }).click();
   await card.getByLabel("Quantité ajoutée").fill("2");
   await card.getByLabel("Motif").fill("arrivage");
   await card.getByRole("button", { name: "Valider" }).click();
   await expect(card.getByTestId("stock-value")).toHaveText("2");
 
   // Skip the browser's max check to hit the server-side guard.
-  await card.getByRole("button", { name: "Sortie" }).click();
+  await card.getByRole("button", { name: "Sortir du stock" }).click();
   await card.getByLabel("Quantité retirée").evaluate((el) => el.removeAttribute("max"));
   await card.getByLabel("Quantité retirée").fill("5");
   await card.getByLabel("Motif").fill("trop");
@@ -100,7 +100,7 @@ async function moveIn(page: Page, name: string, quantity: string, reason: string
   await page.goto("/inventaire");
   await page.getByLabel("Rechercher une marchandise").fill(name);
   const card = page.getByTestId(`stock-${name}`);
-  await card.getByRole("button", { name: "Entrée" }).click();
+  await card.getByRole("button", { name: "Déposer du stock" }).click();
   await card.getByLabel("Quantité ajoutée").fill(quantity);
   await card.getByLabel("Motif").fill(reason);
   await card.getByRole("button", { name: "Valider" }).click();
@@ -115,7 +115,7 @@ test("une quantité démesurée donne un message, pas une page d'erreur", async 
   await page.getByLabel("Rechercher une marchandise").fill(name);
   const card = page.getByTestId(`stock-${name}`);
 
-  await card.getByRole("button", { name: "Entrée" }).click();
+  await card.getByRole("button", { name: "Déposer du stock" }).click();
   await card.getByLabel("Quantité ajoutée").evaluate((el) => el.removeAttribute("max"));
   await card.getByLabel("Quantité ajoutée").fill("99999999999");
   await card.getByLabel("Motif").fill("trop");
@@ -134,7 +134,7 @@ test("filtrer l'historique : ce qu'un membre a ajouté la semaine passée", asyn
   await loginAsGerant(page);
   await moveIn(page, name, "3", "chasse du gérant");
   const card = page.getByTestId(`stock-${name}`);
-  await card.getByRole("button", { name: "Sortie" }).click();
+  await card.getByRole("button", { name: "Sortir du stock" }).click();
   await card.getByLabel("Quantité retirée").fill("1");
   await card.getByLabel("Motif").fill("sortie du gérant");
   await card.getByRole("button", { name: "Valider" }).click();
@@ -427,7 +427,7 @@ test("un gérant modifie une marchandise depuis sa fiche, et revient à la page 
   const { page: employee } = await newEmployeePage(browser, "einar");
   await employee.goto("/inventaire");
   await employee.getByLabel("Rechercher une marchandise").fill(name);
-  await expect(employee.getByTestId(`stock-${name}`).getByRole("button", { name: "Entrée" })).toBeVisible();
+  await expect(employee.getByTestId(`stock-${name}`).getByRole("button", { name: "Déposer du stock" })).toBeVisible();
   await expect(employee.getByRole("link", { name: /^Modifier / })).toHaveCount(0);
 });
 

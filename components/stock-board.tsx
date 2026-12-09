@@ -55,7 +55,7 @@ function MoveForm({
   }, [state, onDone]);
 
   return (
-    <form onSubmit={keepValues(action)} className="move-form" aria-label={direction === "in" ? "Entrée en stock" : "Sortie de stock"}>
+    <form onSubmit={keepValues(action)} className="move-form" aria-label={direction === "in" ? "Déposer du stock" : "Sortir du stock"}>
       <input type="hidden" name="productId" value={item.id} />
       <input type="hidden" name="direction" value={direction} />
       <label htmlFor={`${id}-q`} className="small muted">
@@ -121,10 +121,10 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
           ) : (
             <div className="move-actions">
               <button className="btn btn-small plus" type="button" onClick={() => setMoving("in")}>
-                <Plus size={14} /> Entrée
+                <Plus size={14} /> Déposer du stock
               </button>
               <button className="btn btn-small minus" type="button" onClick={() => setMoving("out")} disabled={item.stock === 0}>
-                <Minus size={14} /> Sortie
+                <Minus size={14} /> Sortir du stock
               </button>
               <Link className="btn btn-small" href={item.page}>
                 <History size={14} /> Voir l&apos;historique
