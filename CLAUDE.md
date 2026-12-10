@@ -263,6 +263,9 @@ Pour merger :
   dedans, lance la suite, pousse, et relis (nouvelle tête, nouvelle passe).
 - Vert : `merge_pull_request` en squash (le titre finit par `(#n)`), avec
   `expectedHeadSha` égal à la tête relue. Rouge : corrige, et relis.
+- Un test qui ne passe qu'à la relance (« flaky » dans le journal) rend le
+  check rouge (`failOnFlakyTests`) : corrige ce test, dans une PR de tests à
+  part s'il n'est pas le tien, au lieu de relancer (#456, #467).
 - Après le merge, vérifie que l'issue du `Closes #n` est fermée.
 - Toujours pas vert 20 minutes après le push : dis au propriétaire quel check
   bloque.
