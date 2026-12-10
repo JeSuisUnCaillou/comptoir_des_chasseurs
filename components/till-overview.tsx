@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { septims } from "@/lib/pricing";
-import { hasPending, type Till } from "@/lib/register";
+import { hasPending, toSettle, type Till } from "@/lib/register";
 
 /**
  * The four tiles of the till. Sales, buybacks and their margin: in large,
  * since the latest declared end of the week; below, discreet, since the
  * first line of the register. The treasury: in large, the whole till; below,
- * when there are any, the septims written but not yet put in it or taken from it.
+ * when there are any, the septims written but not yet put in it, and those not
+ * yet taken from it.
  */
 export function TillOverview({
   week,
@@ -25,6 +26,7 @@ export function TillOverview({
   allDays: number | null;
 }) {
   const since = sinceLabel(days);
+  const { deposit, take } = toSettle(waiting);
   const total = (amount: number) => (
     <div className="stat-total">
       {septims(amount)} {sinceLabel(allDays)}
@@ -39,7 +41,20 @@ export function TillOverview({
         </div>
         {hasPending(waiting) && (
           <div className="stat-total" data-testid="tresorerie-en-attente">
-            <Link href={waitingHref}>{septims(waiting.balance, { signed: true })} pas encore en caisse</Link>
+            {deposit > 0 && (
+              <div>
+                <Link href={waitingHref}>
+                  {septims(deposit)} pas encore mis en caisse
+                </Link>
+              </div>
+            )}
+            {take > 0 && (
+              <div>
+                <Link href={waitingHref}>
+                  {septims(take)} pas encore sorti{take >= 2 ? "s" : ""} de la caisse
+                </Link>
+              </div>
+            )}
           </div>
         )}
       </div>

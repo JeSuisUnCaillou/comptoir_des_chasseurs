@@ -200,10 +200,11 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   jours (« 15 634 septims depuis 152 jours ») :
   - la trésorerie, à part : en gros, tout ce qu'il y a en caisse (ventes
     encaissées − achats payés ± mouvements de caisse) ; dessous, sous un
-    trait comme les autres et seulement si une ligne attend la caisse, le total des septims inscrits mais pas encore
-    mis en caisse ou sortis (« +250 septims pas encore en caisse », ce que
-    le registre filtré sur « Pas encore en caisse » montre ; un clic y
-    mène), et rien d'autre ;
+    trait comme les autres et seulement si une ligne attend la caisse, les
+    septims inscrits mais pas encore déposés (« 250 septims pas encore mis
+    en caisse ») et ceux pas encore pris (« 40 septims pas encore sortis de
+    la caisse »), chacun seulement s'il y en a ; un clic mène au registre
+    filtré sur « Pas encore en caisse » ; et rien d'autre ;
   - les ventes ;
   - les rachats ;
   - le solde ventes − rachats.
