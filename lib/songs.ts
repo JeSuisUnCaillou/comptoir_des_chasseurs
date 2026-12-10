@@ -17,7 +17,7 @@ import {
   SONGS_PER_BARD,
   SONGS_TOTAL_MAX_BYTES,
   looksLikeAudio,
-} from "@/lib/song-rules";
+} from "@/lib/song-rules.mjs";
 
 /**
  * The bards' songs. Sending one takes two steps around the browser's own
@@ -38,10 +38,8 @@ export async function listSongs() {
       title: schema.songs.title,
       artist: schema.songs.artist,
       path: schema.songs.path,
-      bard: schema.bards.name,
     })
     .from(schema.songs)
-    .innerJoin(schema.bards, eq(schema.bards.id, schema.songs.bardId))
     .orderBy(desc(schema.songs.createdAt), desc(schema.songs.id));
   return rows.map(({ path, ...song }) => ({ ...song, src: songUrl(path) }));
 }
@@ -102,6 +100,9 @@ async function readTicket(ticket: string, bard: Bard) {
 /** Lists the song whose file just arrived, once that file is checked: there, not too heavy, and audio. */
 export async function finishSong(bard: Bard, ticket: string) {
   const song = await readTicket(ticket, bard);
+  // Already listed (a ticket played twice): nothing to check, and above all nothing to delete.
+  const [listed] = await getDb().select({ id: schema.songs.id }).from(schema.songs).where(eq(schema.songs.path, song.path)).limit(1);
+  if (listed) return;
   const file = await storedFile(song.path);
   if (!file) throw new UserError("Le fichier n'est pas arrivé. Réessaie.");
   const refuse = async (message: string): Promise<never> => {

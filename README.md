@@ -212,7 +212,7 @@ adresse signée, puisque Vercel refuse une requête de plus de 4,5 Mo.
   Sans elles, la page liste les musiques mais n'offre pas d'en envoyer.
 - Chaque déploiement crée ou règle le bucket (`scripts/bardes-bucket.mjs`,
   lancé par `scripts/vercel-build.sh`) : public, 15 Mo par fichier, formats
-  audio seulement. Les limites viennent de `lib/song-rules.ts`, dont 900 Mo
+  audio seulement. Les limites viennent de `lib/song-rules.mjs`, dont 900 Mo
   pour toutes les musiques ensemble.
 
 ## Liens de connexion des previews

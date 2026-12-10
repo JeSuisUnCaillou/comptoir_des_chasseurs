@@ -1,25 +1,11 @@
 // Makes sure the bucket of the bards' songs exists in Supabase Storage,
 // public (anyone listens) and refusing files that are too heavy or not
 // audio. Run by scripts/vercel-build.sh on each deployment; the limits follow
-// lib/song-rules.ts. Never fails the build: without storage, the page lists
+// lib/song-rules.mjs. Never fails the build: without storage, the page lists
 // songs but offers no sending.
+import { SONG_MAX_BYTES, SONG_TYPES } from "../lib/song-rules.mjs";
 import { SONGS_BUCKET, storageConfig } from "../lib/storage-env.mjs";
 
-// Same as SONG_MAX_BYTES and SONG_TYPES in lib/song-rules.ts.
-const MAX_BYTES = 15 * 1024 * 1024;
-const TYPES = [
-  "audio/mpeg",
-  "audio/mp3",
-  "audio/ogg",
-  "audio/mp4",
-  "audio/x-m4a",
-  "audio/aac",
-  "audio/flac",
-  "audio/x-flac",
-  "audio/wav",
-  "audio/x-wav",
-  "audio/webm",
-];
 
 const config = storageConfig();
 if (!config) {
@@ -28,7 +14,7 @@ if (!config) {
 }
 
 const headers = { Authorization: `Bearer ${config.key}`, apikey: config.key, "Content-Type": "application/json" };
-const settings = { public: true, file_size_limit: MAX_BYTES, allowed_mime_types: TYPES };
+const settings = { public: true, file_size_limit: SONG_MAX_BYTES, allowed_mime_types: Object.keys(SONG_TYPES) };
 
 try {
   const found = await fetch(`${config.api}/bucket/${SONGS_BUCKET}`, { headers });

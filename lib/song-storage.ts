@@ -31,9 +31,10 @@ async function call(url: string, init: RequestInit = {}) {
   });
 }
 
-/** Where anyone listens to the file at `path`. */
+/** Where anyone listens to the file at `path`; null without storage, where the song is listed without a player. */
 export function songUrl(path: string) {
-  return `${config().api}/object/public/${objectPath(path)}`;
+  const found = storageConfig();
+  return found ? `${found.api}/object/public/${objectPath(path)}` : null;
 }
 
 /** An address the browser sends the file at `path` to, with PUT, for the next two hours. */
@@ -48,7 +49,7 @@ export async function signedUploadUrl(path: string) {
 
 /** The size of the file at `path` and its first bytes, or null if it isn't there. */
 export async function storedFile(path: string): Promise<{ size: number; head: Uint8Array } | null> {
-  const response = await call(songUrl(path), { headers: { Range: "bytes=0-15" } });
+  const response = await call(`${config().api}/object/public/${objectPath(path)}`, { headers: { Range: "bytes=0-15" } });
   if (response.status !== 206 && response.status !== 200) return null;
   const head = new Uint8Array(await response.arrayBuffer()).slice(0, 16);
   const range = response.headers.get("content-range");

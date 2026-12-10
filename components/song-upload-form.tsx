@@ -12,7 +12,7 @@ import {
   SONG_MAX_LABEL,
   SONG_TITLE_MAX,
   SONG_TYPES,
-} from "@/lib/song-rules";
+} from "@/lib/song-rules.mjs";
 
 /** Sends `file` with PUT to `url`, telling how far it got, from 0 to 1. */
 function put(url: string, file: File, onProgress: (done: number) => void) {

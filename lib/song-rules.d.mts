@@ -1,0 +1,10 @@
+export declare const SONG_MAX_BYTES: number;
+export declare const SONG_MAX_LABEL: string;
+export declare const SONG_TITLE_MAX: number;
+export declare const SONG_ARTIST_MAX: number;
+export declare const SONGS_PER_BARD: number;
+export declare const SONGS_TOTAL_MAX_BYTES: number;
+export declare const SONG_TYPES: Record<string, string>;
+export declare const SONG_FORMATS_LABEL: string;
+export declare const SONG_ACCEPT: string;
+export declare function looksLikeAudio(head: Uint8Array): boolean;

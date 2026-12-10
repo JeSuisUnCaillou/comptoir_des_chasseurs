@@ -63,7 +63,7 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
               <div>
                 <strong>{song.title}</strong> <span className="muted">{song.artist}</span>
               </div>
-              <audio controls preload="none" src={song.src} aria-label={`Écouter ${song.title}`} />
+              {song.src && <audio controls preload="none" src={song.src} aria-label={`Écouter ${song.title}`} />}
             </li>
           ))}
         </ul>
