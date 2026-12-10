@@ -2309,6 +2309,24 @@ tr.fresh td {
   background: var(--gold-strong);
 }
 
+/* Mes boutiques: the heading over the cards of the pages that are no shop. */
+.hub-elsewhere > h2 {
+  margin-bottom: 12px;
+}
+
+/* The bards' page, apart from the shops. */
+.bardes {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 40px 16px 60px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.bardes .nowrap {
+  white-space: nowrap;
+}
+
 .shop-link-preview {
   margin: 0 0 14px;
   overflow-wrap: anywhere;

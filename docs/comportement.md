@@ -20,6 +20,7 @@ fichier à jour dans le même commit.
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
+- [Les bardes de Libre-Ciel](#les-bardes-de-libre-ciel) : une page à part, ouverte à tous
 - [Rôles et comptes](#rôles-et-comptes)
 
 ## Partout
@@ -137,7 +138,9 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 - `/boutiques` : en haut, le compte connecté et « Se déconnecter » ; puis
   une carte par boutique du compte : son logo (s'il y en a un), son nom, son adresse, son nombre de
   membres actifs, le rôle du compte (badge Gérant ou Employé), un bouton
-  « Entrer » et, pour un gérant, un lien vers ses Réglages.
+  « Entrer » et, pour un gérant, un lien vers ses Réglages. Sous elles,
+  « Ailleurs » : la carte des [bardes de Libre-Ciel](#les-bardes-de-libre-ciel),
+  pour tous les comptes.
 - Seul le super admin y **ouvre une boutique**, en lui donnant un nom : il en
   devient le gérant, et elle prend l'adresse tirée du nom (« Forge de
   Vendeaume » → `/forge-de-vendeaume`). Un nom dont l'adresse est déjà prise,
@@ -1111,6 +1114,17 @@ Ne comptent pas :
   ainsi que le bouton de leur écriture ;
 - dans la valeur de l'inventaire, une marchandise sans prix de vente ; la
   page le dit.
+
+## Les bardes de Libre-Ciel
+
+- `/les-bardes-de-libre-ciel` : une page à part des boutiques, qui s'ouvre
+  sans compte. Pour l'instant, son titre et « Aucune musique pour
+  l'instant. » ; ses musiques viennent ensuite
+  ([#480](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/480)
+  à [#485](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/485)).
+- Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
+  membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
+- Son adresse est réservée : aucune boutique ne la prend.
 
 ## Rôles et comptes
 

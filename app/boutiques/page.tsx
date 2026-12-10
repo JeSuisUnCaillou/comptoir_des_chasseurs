@@ -1,4 +1,4 @@
-import { DoorOpen, LogOut, Settings, Store, Users } from "lucide-react";
+import { DoorOpen, LogOut, Music, Settings, Store, Users } from "lucide-react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand";
 import { InvitationLink, InviteGerantForm, OpenShopForm } from "@/components/shop-forms";
@@ -6,7 +6,7 @@ import { logout } from "@/app/connexion/actions";
 import { requireAccount } from "@/lib/auth/session";
 import { pendingInvitations } from "@/lib/invitations";
 import { shopLogoPath } from "@/lib/logo";
-import { invitationPath, shopPath } from "@/lib/paths";
+import { BARDES_PATH, invitationPath, shopPath } from "@/lib/paths";
 import { canOpenShop } from "@/lib/policies";
 import { accountShops } from "@/lib/shops";
 
@@ -18,7 +18,7 @@ const ROLE_LABELS = { gerant: "Gérant", employe: "Employé", desactive: "Désac
 
 /**
  * /boutiques: the shops the signed-in account may enter, as cards with its
- * role in each; for the super admin, opening a shop and inviting someone to
+ * role in each, and the card of the bards' page; for the super admin, opening a shop and inviting someone to
  * run a new one, with the links not used yet.
  */
 export default async function Boutiques() {
@@ -100,6 +100,28 @@ export default async function Boutiques() {
             </ul>
           </nav>
         )}
+
+        <section aria-labelledby="ailleurs" className="section-gap hub-elsewhere">
+          <h2 id="ailleurs">Ailleurs</h2>
+          <ul className="shop-grid">
+            <li>
+              <article className="shop-card" aria-labelledby="bardes">
+                <div className="shop-card-head">
+                  <Music size={22} className="shop-card-icon" aria-hidden="true" />
+                </div>
+                <h2 id="bardes">Les bardes de Libre-Ciel</h2>
+                <p className="small muted shop-card-meta">
+                  <span>{BARDES_PATH}</span>
+                </p>
+                <div className="shop-card-actions">
+                  <Link className="btn btn-small btn-enter" href={BARDES_PATH} aria-label="Entrer chez les bardes de Libre-Ciel">
+                    <DoorOpen size={14} /> Entrer
+                  </Link>
+                </div>
+              </article>
+            </li>
+          </ul>
+        </section>
 
         {canOpenShop(account) ? (
           <div className="cols">
