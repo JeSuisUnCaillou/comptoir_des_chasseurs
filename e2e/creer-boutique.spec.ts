@@ -105,6 +105,11 @@ test("une boutique ne prend pas une adresse déjà prise ou réservée", async (
   await name.fill("Auth");
   await open.click();
   await expect(section.locator(ALERT)).toHaveText("L'adresse /auth est réservée : choisis un autre nom.");
+  await name.fill("Les bardes de Libre-Ciel");
+  await open.click();
+  await expect(section.locator(ALERT)).toHaveText(
+    "L'adresse /les-bardes-de-libre-ciel est réservée : choisis un autre nom.",
+  );
   await name.fill("✦ ✦");
   await open.click();
   await expect(section.locator(ALERT)).toHaveText(

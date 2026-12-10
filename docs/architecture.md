@@ -36,7 +36,8 @@ Les pages hors boutique (`/`, `/boutiques`, `/invitation/<jeton>`,
 `/connexion`) sont directement sous `app/` ; leur premier segment est dans
 `RESERVED_SLUGS` (`lib/paths.ts`), qu'une nouvelle page hors boutique doit
 rejoindre pour qu'aucune boutique ne prenne son adresse. Elles demandent le
-compte avec `requireAccount()` plutôt que `requireMember()`.
+compte avec `requireAccount()` plutôt que `requireMember()`, sauf la page des
+bardes (`/les-bardes-de-libre-ciel`, `BARDES_PATH`), ouverte à tous.
 
 ## Où mettre quoi
 

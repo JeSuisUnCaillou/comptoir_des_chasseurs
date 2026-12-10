@@ -23,8 +23,19 @@ export const SHOP_PAGES = [
   "tarifs",
 ] as const;
 
+/** The bards' page: open to anyone, apart from the shops. */
+export const BARDES_PATH = "/les-bardes-de-libre-ciel";
+
 /** First segments that are no shop: the app's own pages, and the old addresses of the comptoir's pages. */
-export const RESERVED_SLUGS: readonly string[] = ["api", "auth", "boutiques", "connexion", "invitation", ...SHOP_PAGES];
+export const RESERVED_SLUGS: readonly string[] = [
+  "api",
+  "auth",
+  "boutiques",
+  "connexion",
+  "invitation",
+  BARDES_PATH.slice(1),
+  ...SHOP_PAGES,
+];
 
 /** Longest shop address, the slash aside. */
 const MAX_SLUG_LENGTH = 40;
