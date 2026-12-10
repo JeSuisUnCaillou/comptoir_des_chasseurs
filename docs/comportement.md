@@ -888,7 +888,8 @@ d'une seule marchandise, « Modifier les transactions » et « Tout annuler »
 sur la première ligne d'un mouvement de plusieurs, « Rétablir » ou « Tout
 rétablir » une fois annulé. Les mouvements nés d'un achat ou d'une vente
 n'en ont pas : ils se corrigent par leur ligne du registre. Ceux d'une
-fabrication non plus : ils changent avec elle (voir [Recettes](#recettes)).
+fabrication non plus : ils changent avec elle (voir [Recettes](#recettes)),
+ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
 
 - **Annuler** : ce qui est entré ressort du stock, ce qui est sorti y
   revient. Le mouvement reste barré, « Annulée par … », et ne compte plus
