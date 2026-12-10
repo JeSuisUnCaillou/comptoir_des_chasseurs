@@ -123,7 +123,7 @@ export default async function ActiviteMembre({
               Entrées et sorties de stock manuelles (+{formatNumber(stock.unitsIn)} / −{formatNumber(stock.unitsOut)}),
               comptées au prix de vente : pas des septims de la caisse.
             </Total>
-            <Total testId="total-fabrication" title="Fabrication, à part" amount={fabrication.made - fabrication.cost}>
+            <Total testId="total-fabrication" title="Fabrication, à part" amount={fabrication.gain}>
               {formatNumber(fabrication.count)} fabrication(s) posée(s) : {septims(fabrication.made)} de produits au prix de
               vente − {septims(fabrication.cost)} de ressources au prix d&apos;achat.
             </Total>

@@ -96,6 +96,8 @@ export type FabricationGain = {
   made: number;
   /** Their resources, at today's buyback prices. */
   cost: number;
+  /** What they gained: `made` − `cost`. */
+  gain: number;
   /** Movements left out because their merchandise has no price on that side. */
   unpriced: number;
 };
@@ -129,7 +131,7 @@ export async function memberFabrications(shopId: number, memberId: number, from:
         ),
       ),
   ]);
-  const result: FabricationGain = { count: fabrications[0]?.count ?? 0, made: 0, cost: 0, unpriced: 0 };
+  const result: FabricationGain = { count: fabrications[0]?.count ?? 0, made: 0, cost: 0, gain: 0, unpriced: 0 };
   for (const move of moves) {
     const units = Math.abs(move.delta);
     const value = move.delta > 0 ? goodsValue(move, units) : buyCost(move, units);
@@ -137,6 +139,7 @@ export async function memberFabrications(shopId: number, memberId: number, from:
     else if (move.delta > 0) result.made += value;
     else result.cost += value;
   }
+  result.gain = result.made - result.cost;
   return result;
 }
 
