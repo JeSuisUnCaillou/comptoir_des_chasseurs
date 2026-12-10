@@ -1040,9 +1040,10 @@ Recettes et Contacts dans le menu.
     prix, sur sa carte sous « Livrés, argent attendu ») met les septims de
     cette vente en caisse, comme « Mettre en caisse » au registre : le
     contrat passe sous « Contrats payés » (étiquette « Payé », 12 par page).
-  - « Annuler la livraison » (après confirmation), payé ou non, annule sa
-    vente au registre (les marchandises reviennent dans le stock) et remet le
-    contrat en cours.
+  - « Annuler la livraison » (après confirmation), payé ou non, sur sa
+    carte (« Livrés, argent attendu » et « Contrats payés ») et sur sa
+    fiche, annule sa vente au registre (les marchandises reviennent dans le
+    stock) et remet le contrat en cours, sans quitter la page.
   - Le contrat suit sa vente : la mettre en caisse au registre le dit payé,
     l'annuler entière au registre le remet en cours ; en annuler une ligne
     seule ne change rien au contrat. La rétablir au registre le livre de

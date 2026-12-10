@@ -6,6 +6,11 @@ import type { ContractWithLines } from "@/lib/contracts";
 import { formatDay, parisToday } from "@/lib/dates";
 import { formatNumber, plural, septims } from "@/lib/pricing";
 
+/** The question asked before undoing a contract's delivery, on its card and on its page. */
+export function undeliverQuestion(name: string) {
+  return `Annuler la livraison de ${name} ? Sa vente est annulée et ses marchandises reviennent dans le stock.`;
+}
+
 /** A bar filled to `percent`, read out as such. */
 export function ProgressBar({ percent, label, done }: { percent: number; label: string; done: boolean }) {
   return (
@@ -68,7 +73,8 @@ export function DeliverySteps({ contract, ready, taken }: { contract: ContractWi
  * `today` ("YYYY-MM-DD", in Paris) tells an open contract past its day.
  * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its buttons to take
  * its merchandises out of the stock, put them back, and deliver it;
- * `canReceive` (a gérant) puts the septims of a delivered one in the till.
+ * `canReceive` (a gérant) puts the septims of a delivered one in the till,
+ * and undoes its delivery.
  */
 export function ContractCard({
   contract,
@@ -184,14 +190,25 @@ export function ContractCard({
         </>
       )}
       {canDeliver && !contract.delivered && lines.length > 0 && <DeliverySteps contract={contract} ready={allReady} taken={taken} />}
-      {canReceive && contract.delivered && !contract.paid && (
-        <ContractStepButton
-          id={contract.id}
-          step="payer"
-          label={`Mettre ${septims(contract.price ?? 0)} en caisse`}
-          primary
-          ariaLabel={`Mettre ${septims(contract.price ?? 0)} en caisse pour ${contract.name}`}
-        />
+      {canReceive && contract.delivered && (
+        <div className="contract-steps">
+          {!contract.paid && (
+            <ContractStepButton
+              id={contract.id}
+              step="payer"
+              label={`Mettre ${septims(contract.price ?? 0)} en caisse`}
+              primary
+              ariaLabel={`Mettre ${septims(contract.price ?? 0)} en caisse pour ${contract.name}`}
+            />
+          )}
+          <ContractStepButton
+            id={contract.id}
+            step="annuler"
+            label="Annuler la livraison"
+            ariaLabel={`Annuler la livraison de ${contract.name}`}
+            confirm={undeliverQuestion(contract.name)}
+          />
+        </div>
       )}
     </article>
   );

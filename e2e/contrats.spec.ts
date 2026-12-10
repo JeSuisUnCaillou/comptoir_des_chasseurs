@@ -453,6 +453,7 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
   // Saying the money is in and undoing the delivery stay with the gérants: not on its card, not on its page.
   await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /en caisse/ })).toHaveCount(0);
+  await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /^Annuler la livraison/ })).toHaveCount(0);
   await unpaid.getByRole("link", { name: `Modifier ${contract}` }).click();
   await expect(author.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   await expect(author.getByRole("button", { name: "Argent reçu" })).toHaveCount(0);
@@ -496,6 +497,7 @@ test("un employé crée un contrat livrable par tous : un autre employé le livr
   const unpaid = other.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
   await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /en caisse/ })).toHaveCount(0);
+  await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: /^Annuler la livraison/ })).toHaveCount(0);
 });
 
 test("l'auteur d'un contrat livré par un gérant n'en change pas le prix", async ({ browser, page }) => {
@@ -630,6 +632,49 @@ test("on prend les marchandises d'un contrat prêt, les repose, les reprend, pui
   await expect(page.getByRole("button", { name: `Prendre les marchandises de ${contract}` })).toBeVisible();
   await page.goto(`${COMPTOIR}/contrats`);
   await expect(line(page, other, hide)).toContainText("8 / 8 peaux");
+});
+
+test("le gérant annule la livraison d'un contrat depuis sa carte, argent attendu ou payé", async ({ page }) => {
+  const contract = uniqueName("Livraison défaite");
+  const pelt = uniqueName("Peau rendue");
+  await createProduct(pelt, { stock: 8 });
+  await createContract(contract, [[pelt, 5]], { price: 200 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  const open = page.getByRole("region", { name: "Contrats en cours" });
+  const unpaid = page.getByRole("region", { name: "Livrés, argent attendu" });
+  const paid = page.getByRole("region", { name: "Contrats payés" });
+  const undo = async (region: typeof open) => {
+    let question = "";
+    page.once("dialog", (dialog) => {
+      question = dialog.message();
+      return dialog.accept();
+    });
+    await region.getByRole("article", { name: contract, exact: true }).getByRole("button", { name: `Annuler la livraison de ${contract}` }).click();
+    // Open again, on the same page, its merchandises back in the stock.
+    await expect(open.getByRole("article", { name: contract, exact: true }).getByText("Prêt à livrer", { exact: true })).toBeVisible();
+    expect(question).toBe(`Annuler la livraison de ${contract} ? Sa vente est annulée et ses marchandises reviennent dans le stock.`);
+    await expect(page).toHaveURL(new RegExp(`${COMPTOIR}/contrats$`));
+    await expect(region.getByRole("article", { name: contract, exact: true })).toHaveCount(0);
+    await expect(line(page, contract, pelt)).toContainText("8 en stock");
+  };
+
+  // Delivered, its septims awaited: undone from its card.
+  await deliverContract(card(page, contract), page);
+  await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
+  await undo(unpaid);
+
+  // Delivered and paid: undone from its card too.
+  await deliverContract(card(page, contract), page);
+  await unpaid.getByRole("button", { name: `Mettre 200 septims en caisse pour ${contract}` }).click();
+  await expect(paid.getByRole("article", { name: contract, exact: true }).getByText("Payé", { exact: true })).toBeVisible();
+  await undo(paid);
+
+  // Both sales are cancelled in the register.
+  await page.goto("/achat-vente");
+  const sale = page.getByTestId("registre").getByRole("row").filter({ hasText: pelt });
+  await expect(sale).toHaveCount(2);
+  await expect(sale.filter({ hasText: "Annulée" })).toHaveCount(2);
 });
 
 test("un contrat qui n'est pas prêt ne se prend ni ne se livre", async ({ page }) => {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
-import { DeliverySteps, ProgressBar } from "@/components/contract-card";
+import { DeliverySteps, ProgressBar, undeliverQuestion } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
@@ -130,7 +130,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                   id={contract.id}
                   step="annuler"
                   label="Annuler la livraison"
-                  confirm={`Annuler la livraison de ${contract.name} ? Sa vente est annulée et ses marchandises reviennent dans le stock.`}
+                  confirm={undeliverQuestion(contract.name)}
                 />
               </div>
             )}

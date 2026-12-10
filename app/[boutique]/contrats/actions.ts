@@ -135,9 +135,9 @@ export async function contractStep(_prev: ContractFormState, formData: FormData)
   revalidateShop();
   // Done from its card or its page: that page shows its new state.
   if (step === "livrer") return { ok: true, message: "Contrat livré.", at: Date.now() };
-  // Taken or put back: the button turns into the other one, nothing more to say.
-  if (byDeliverer) return null;
-  redirect(shopPath(member.shop.slug, step === "annuler" ? `/contrats/${id}` : "/contrats"));
+  // Taken, put back or undelivered: the card or page shows its new state, nothing more to say.
+  if (byDeliverer || step === "annuler") return null;
+  redirect(shopPath(member.shop.slug, "/contrats"));
 }
 
 export async function deleteContract(formData: FormData) {
