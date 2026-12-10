@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ne, sql } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import {
@@ -114,8 +114,35 @@ export async function removeShopMap(member: Actor, mapId: number) {
     .where(and(eq(m.id, mapId), eq(m.shopId, member.shopId)));
 }
 
-/** The points of a map of the shop, with their author's name. */
+/** How many of a point's latest contributors, besides its author, the map names. */
+export const POINT_CONTRIBUTORS_SHOWN = 2;
+
+/**
+ * The points of a map of the shop, with their author's name and the names of
+ * the latest members who changed or moved them since, latest first.
+ */
 export async function mapPointList(shopId: number, mapId: number) {
+  const p = schema.mapPoints;
+  const c = schema.mapPointContributions;
+  const [points, contributions] = await Promise.all([
+    mapPointRows(shopId, mapId),
+    getDb()
+      .select({ pointId: c.pointId, name: schema.members.name })
+      .from(c)
+      .innerJoin(p, eq(p.id, c.pointId))
+      .innerJoin(schema.members, eq(schema.members.id, c.memberId))
+      .where(and(eq(p.shopId, shopId), eq(p.mapId, mapId), ne(c.memberId, p.memberId)))
+      .orderBy(desc(c.changedAt)),
+  ]);
+  const contributors = new Map<number, string[]>();
+  for (const { pointId, name } of contributions) {
+    const names = contributors.get(pointId) ?? [];
+    if (names.length < POINT_CONTRIBUTORS_SHOWN) contributors.set(pointId, [...names, name]);
+  }
+  return points.map((point) => ({ ...point, contributors: contributors.get(point.id) ?? [] }));
+}
+
+function mapPointRows(shopId: number, mapId: number) {
   const p = schema.mapPoints;
   return getDb()
     .select({
@@ -192,15 +219,26 @@ export async function addMapPoint(member: Actor, mapId: number, values: MapPoint
     .values({ ...point, mapId, shopId: member.shopId, memberId: member.id });
 }
 
-/** Any member renames, reclasses or moves a point of the shop's maps. */
+/** Any member renames, reclasses or moves a point of the shop's maps, and counts among its contributors. */
 export async function updateMapPoint(member: Actor, id: number, values: MapPointValues) {
   const p = schema.mapPoints;
-  const updated = await getDb()
-    .update(p)
-    .set(await checked(member.shopId, values))
-    .where(and(eq(p.id, id), eq(p.shopId, member.shopId)))
-    .returning({ id: p.id });
-  if (updated.length === 0) throw new UserError("Ce point n'est plus sur la carte.");
+  const c = schema.mapPointContributions;
+  const point = await checked(member.shopId, values);
+  await getDb().transaction(async (tx) => {
+    const [updated] = await tx
+      .update(p)
+      .set(point)
+      .where(and(eq(p.id, id), eq(p.shopId, member.shopId)))
+      .returning({ author: p.memberId });
+    if (!updated) throw new UserError("Ce point n'est plus sur la carte.");
+    // Its author's changes add nothing to who made it; another member's date from their last one.
+    if (updated.author === member.id) return;
+    const changedAt = new Date();
+    await tx
+      .insert(c)
+      .values({ pointId: id, memberId: member.id, changedAt })
+      .onConflictDoUpdate({ target: [c.pointId, c.memberId], set: { changedAt } });
+  });
 }
 
 /** Any member removes a point of the shop's maps. */

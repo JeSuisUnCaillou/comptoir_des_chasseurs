@@ -612,6 +612,25 @@ export const mapPoints = pgTable(
 export type MapPoint = typeof mapPoints.$inferSelect;
 
 /**
+ * A member who changed or moved a point after its author put it there, with
+ * when they last did: one row per member and point, so a point names its
+ * latest contributors without keeping each change.
+ */
+export const mapPointContributions = pgTable(
+  "map_point_contributions",
+  {
+    pointId: integer("point_id")
+      .notNull()
+      .references(() => mapPoints.id, { onDelete: "cascade" }),
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id),
+    changedAt: timestamp("changed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pointId, t.memberId] })],
+).enableRLS();
+
+/**
  * A recipe of the shop: merchandises it takes (its resources) and the ones
  * it makes (its products), for one fabrication. Every member writes them.
  * It has no name of its own: it goes by its first product.

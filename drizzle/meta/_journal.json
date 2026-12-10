@@ -372,6 +372,13 @@
       "when": 1796732594550,
       "tag": "0052_contrat-livrable-par-tous",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796815635202,
+      "tag": "0053_contributeurs-des-points",
+      "breakpoints": true
     }
   ]
 }

@@ -547,7 +547,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   carte, en haut à droite, le petit bouton doré « Modifier la carte » ; dans la
   barre, une ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
   ou modifier un point. » (Caillou, 2026-12-03). Un clic sur un
-  point montre son nom ; un clic ailleurs montre un instant, à côté du
+  point ouvre une petite fiche, comme celle qui le modifie : son nom, qui
+  l'a posé (« Posé par Lomone. ») et les deux derniers autres membres qui
+  l'ont modifié ou déplacé, le plus récent d'abord (« Modifié par Aela et
+  Faendal. », Caillou, 2026-12-09) ; un clic ailleurs montre un instant, à côté du
   curseur, un lien « Déverrouiller la carte » (Caillou, 2026-12-02) qui,
   comme **« Modifier la carte »**, la déverrouille pour ce qui suit, et « Verrouiller la carte » la referme, avec
   la fiche ouverte. Déverrouillée, elle se verrouille seule (et ferme sa
@@ -573,7 +576,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
     autre clic, ou le glisser, déplace le point avant de l'ajouter ;
   - **glisser un point le déplace et l'enregistre aussitôt**, sans ouvrir sa
     fiche (« … est déplacé. ») ;
-  - un clic sur un point ouvre sa fiche : sa créature, leur nombre, son nom, qui l'a posé,
+  - un clic sur un point ouvre sa fiche : sa créature, leur nombre, son nom, qui l'a posé
+    et ses deux derniers contributeurs,
     « Enregistrer » et « Supprimer » (après confirmation). Un clic ailleurs
     sur la carte ferme la fiche ;
   - au survol, un point montre son nom (celui d'un lieu reste affiché).

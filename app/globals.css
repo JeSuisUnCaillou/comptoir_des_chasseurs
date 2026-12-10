@@ -3830,6 +3830,10 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin: 0 0 10px;
 }
 
+.map-card-hint:last-child {
+  margin-bottom: 0;
+}
+
 .map-card-actions {
   display: flex;
   flex-wrap: wrap;
