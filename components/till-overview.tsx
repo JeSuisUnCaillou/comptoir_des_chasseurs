@@ -1,20 +1,26 @@
+import Link from "next/link";
 import { septims } from "@/lib/pricing";
 import type { Till } from "@/lib/register";
 
 /**
  * The four tiles of the till. Sales, buybacks and their margin: in large,
  * since the latest declared end of the week; below, discreet, since the
- * first line of the register. The treasury: in large, the whole till; below, how it moved since
- * the end of the week.
+ * first line of the register. The treasury: in large, the whole till; below,
+ * the septims written but not yet put in it or taken from it.
  */
 export function TillOverview({
   week,
   all,
+  waiting,
+  waitingHref,
   days,
   allDays,
 }: {
   week: Till;
   all: Till;
+  waiting: Till;
+  /** The register showing the lines waiting for the till. */
+  waitingHref: string;
   days: number | null;
   allDays: number | null;
 }) {
@@ -31,8 +37,8 @@ export function TillOverview({
         <div className={`stat-value ${all.balance < 0 ? "minus" : ""}`} data-testid="tresorerie-actuelle">
           {septims(all.balance)}
         </div>
-        <div className="stat-since" data-testid="tresorerie-semaine">
-          {septims(week.balance, { signed: true })} {since}
+        <div className="stat-total" data-testid="tresorerie-en-attente">
+          <Link href={waitingHref}>{septims(waiting.balance, { signed: true })} pas encore en caisse</Link>
         </div>
       </div>
       <div className="stat stat-accent-green" data-testid="total-ventes">

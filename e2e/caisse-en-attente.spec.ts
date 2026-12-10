@@ -194,7 +194,7 @@ test("depuis sa page d'activité, l'auteur dit que les septims sont déposés ou
   await expect(gerantRows.getByRole("button", { name: /^(Mettre en caisse|Sortir de la caisse)/ })).toHaveCount(0);
 });
 
-test("le grand livre et la page Mouvement de caisse ne comptent une vente en attente qu'une fois les septims déposés", async ({ browser }) => {
+test("le grand livre et la page Mouvement de caisse ne comptent une vente en attente qu'une fois les septims déposés, et le grand livre la montre en attente", async ({ browser }) => {
   // An amount far above what other tests write, so their lines cannot blur the deltas.
   const label = uniqueName("Couronne de jarl");
   const { page: employee } = await newEmployeePage(browser, "balgruuf");
@@ -205,10 +205,13 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
     await page.goto(path);
     return Number(((await page.getByTestId(testId).textContent()) ?? "").replace(/\D/g, ""));
   };
-  const till = async () => ({
-    all: await read(employee, "/", "tresorerie-actuelle"),
-    page: await read(gerant, "/achat-vente/caisse", "apercu-caisse"),
-  });
+  const till = async () => {
+    const all = await read(employee, "/", "tresorerie-actuelle");
+    // Below the treasury, the septims still to put in the till, signed.
+    const text = (await employee.getByTestId("tresorerie-en-attente").textContent()) ?? "";
+    const waiting = (text.startsWith("−") ? -1 : 1) * Number(text.split(" septim")[0].replace(/\D/g, ""));
+    return { all, waiting, page: await read(gerant, "/achat-vente/caisse", "apercu-caisse") };
+  };
   const before = await till();
 
   await employee.goto("/achat-vente/vente");
@@ -222,6 +225,12 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
   const waiting = await till();
   expect(Math.abs(waiting.all - before.all)).toBeLessThan(500_000);
   expect(Math.abs(waiting.page - before.page)).toBeLessThan(500_000);
+  expect(waiting.waiting - before.waiting).toBeGreaterThan(900_000);
+  // The figure opens the register of the lines waiting for the till.
+  await employee.goto("/");
+  await employee.getByRole("link", { name: /pas encore en caisse$/ }).click();
+  await expect(employee).toHaveURL(/type=attente/);
+  await expect(employee.getByTestId("registre").getByRole("row").filter({ hasText: label })).toHaveCount(1);
 
   await employee.goto("/achat-vente");
   const row = employee.getByTestId("registre").getByRole("row").filter({ hasText: label });
@@ -231,6 +240,7 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
   const settled = await till();
   expect(settled.all - waiting.all).toBeGreaterThan(900_000);
   expect(settled.page - waiting.page).toBeGreaterThan(900_000);
+  expect(waiting.waiting - settled.waiting).toBeGreaterThan(900_000);
 });
 
 test("sur la page d'activité, une vente de plusieurs lignes forme un bloc au bouton unique, même une ligne annulée", async ({ browser }) => {

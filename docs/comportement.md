@@ -199,9 +199,11 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   dessous, le total depuis la première ligne du registre, avec son nombre de
   jours (« 15 634 septims depuis 152 jours ») :
   - la trésorerie, à part : en gros, tout ce qu'il y a en caisse (ventes
-    encaissées − achats payés ± mouvements de caisse) ; dessous, en gris, ce
-    que la caisse a gagné ou perdu depuis la fin de semaine (« +16 septims
-    depuis 1 jour »), et rien d'autre ;
+    encaissées − achats payés ± mouvements de caisse) ; dessous, sous un
+    trait comme les autres, le total des septims inscrits mais pas encore
+    mis en caisse ou sortis (« +250 septims pas encore en caisse », ce que
+    le registre filtré sur « Pas encore en caisse » montre ; un clic y
+    mène), et rien d'autre ;
   - les ventes ;
   - les rachats ;
   - le solde ventes − rachats.
@@ -209,7 +211,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   le bouton ouvre une fenêtre qui demande la date et l'heure de la fin de
   semaine (heure de Paris), préremplies à maintenant ; « Annuler » la ferme
   sans rien déclarer, « Confirmer » la déclare. Les ventes, les rachats,
-  leur solde et la variation de la trésorerie repartent de zéro à cette
+  et leur solde repartent de zéro à cette
   date : ils comptent les écritures inscrites après elle, même si elles
   l'ont été avant la déclaration (une fin de semaine oubliée le dimanche
   soir et déclarée le lundi). La caisse, les totaux et le registre ne

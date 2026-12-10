@@ -13,14 +13,15 @@ import { shopPath } from "@/lib/paths";
 import { announcementList } from "@/lib/announcements";
 import { openContracts } from "@/lib/contracts";
 import { formatParisMinute, parisToday } from "@/lib/dates";
-import { registerEntries, tillSummary } from "@/lib/register";
+import { pendingTotals, registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
 
 export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
-  const [till, recent, announcements, contracts, setup] = await Promise.all([
+  const [till, waiting, recent, announcements, contracts, setup] = await Promise.all([
     tillSummary(member.shopId),
+    pendingTotals(member.shopId),
     registerEntries(member.shopId, {}, { limit: 25 }),
     announcementList(member.shopId),
     openContracts(member.shopId),
@@ -39,7 +40,7 @@ export default async function GrandLivre() {
             <h2>Bonjour, {member.name}</h2>
           </div>
         </div>
-        <TillOverview week={till.week} all={till.all} days={till.days} allDays={till.allDays} />
+        <TillOverview week={till.week} all={till.all} waiting={waiting} waitingHref={at("/achat-vente?type=attente")} days={till.days} allDays={till.allDays} />
         <div className="week-end">
           <p className="small muted" data-testid="fin-de-semaine">
             {till.weekEnd

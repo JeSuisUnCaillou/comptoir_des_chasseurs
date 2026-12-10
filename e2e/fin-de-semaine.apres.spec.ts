@@ -70,7 +70,6 @@ test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, l
   for (const id of ["total-ventes", "total-rachats", "solde-ventes-rachats"]) {
     await expect(page.getByTestId(id).locator(".stat-value")).toHaveText("0 septim");
   }
-  await expect(page.getByTestId("tresorerie-semaine")).toHaveText("0 septim depuis aujourd'hui");
   await expect(page.getByTestId("total-ventes").locator(".stat-total")).toHaveText(before.total);
   await expect(page.getByTestId("tresorerie-actuelle")).toHaveText(treasuryBefore!);
   for (const [id, title] of [
@@ -85,7 +84,6 @@ test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, l
   await createTransactions(username, 1, { amount: 7, at: "now()" });
   await page.reload();
   await expect(page.getByTestId("total-ventes").locator(".stat-value")).toHaveText("7 septims");
-  await expect(page.getByTestId("tresorerie-semaine")).toHaveText("+7 septims depuis aujourd'hui");
   const after = await tile(page, "total-ventes");
   const amount = (text: string) => Number(text.split(" septim")[0].replace(/\D/g, ""));
   expect(amount(after.total) - amount(before.total)).toBe(7);
@@ -112,8 +110,6 @@ test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, l
   ]) {
     await expect(employee.getByTestId(id).locator(".stat-label")).toHaveText(`${title} depuis 3 jours`);
   }
-  // Other tests' lines of the last days now count too: only the words are sure.
-  await expect(employee.getByTestId("tresorerie-semaine")).toHaveText(/ septims? depuis 3 jours$/);
 });
 
 /** The Paris wall clock `days` days from now, as the date and hour field takes it. */
