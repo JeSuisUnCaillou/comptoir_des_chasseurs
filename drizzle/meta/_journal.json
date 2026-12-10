@@ -379,6 +379,13 @@
       "when": 1796815635202,
       "tag": "0053_contributeurs-des-points",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796923170852,
+      "tag": "0054_prendre-marchandises-contrat",
+      "breakpoints": true
     }
   ]
 }

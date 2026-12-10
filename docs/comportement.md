@@ -1004,6 +1004,14 @@ Recettes et Contacts dans le menu.
   stock ; « Échéance passée » s'ajoute après le jour dit (heure de Paris).
 - Le stock compté est celui de la page Marchandises : deux contrats qui demandent
   la même marchandise voient le même stock.
+- « Prendre les marchandises », sur la carte et la fiche d'un contrat en
+  cours prêt à livrer, les sort du stock au nom du membre qui les prend, le
+  temps de les porter au client : la carte dit « Pris par Lomone » et n'en
+  garde que les quantités, les autres contrats voient le stock sans elles,
+  et ses marchandises ne changent plus. Le bouton devient « Reposer les
+  marchandises », qui les remet dans le stock. Ces mouvements, au nom du
+  contrat, ne se modifient ni ne s'annulent depuis l'historique du stock.
+  Supprimer un contrat dont les marchandises sont prises les repose.
 - Livrer et être payé sont deux étapes :
   - « Livrer les marchandises » (après confirmation), sur la carte d'un
     contrat en cours qui demande des marchandises (page Contrats et Grand
@@ -1011,7 +1019,8 @@ Recettes et Contacts dans le menu.
     vente de ses marchandises à son client, note « Contrat « nom » », à son
     prix partagé entre elles (au prorata de leur prix de vente quand toutes
     en ont un, sinon de leur quantité). Elles sortent du stock comme pour
-    toute vente. Avec un prix, la vente est « pas encore en caisse » au nom
+    toute vente ; déjà prises, la vente reprend leur sortie au lieu de les
+    sortir une seconde fois. Avec un prix, la vente est « pas encore en caisse » au nom
     du membre qui livre (elle compte dans « À régler ») et le contrat passe
     sous « Livrés, argent attendu » (étiquette bleue du même nom) ; sans
     prix, elle est à 0 septim et le contrat passe tout de suite sous
@@ -1037,16 +1046,18 @@ Recettes et Contacts dans le menu.
     seule ne change rien au contrat. La rétablir au registre le livre de
     nouveau, tant qu'elle est la dernière vente du contrat ; une fois sa
     livraison annulée (« Annuler la livraison ») ou le contrat livré par une
-    nouvelle vente, l'ancienne ne se rétablit plus (message d'erreur), pour
+    nouvelle vente, ou ses marchandises prises de nouveau, l'ancienne ne se
+    rétablit plus (message d'erreur), pour
     ne pas compter le contrat ni sortir ses marchandises deux fois.
-- Supprimer un contrat ne touche ni au stock ni à une vente déjà inscrite
-  par sa livraison.
+- Supprimer un contrat ne touche ni au stock (sauf ses marchandises prises,
+  reposées) ni à une vente déjà inscrite par sa livraison.
 - Tout le monde les consulte et en crée. Les gérants et le membre qui a
   écrit le contrat le modifient (nom, client, échéance, prix, marchandises :
-  « Modifier » sur sa carte ouvre sa fiche) et le livrent ; les autres n'ont
+  « Modifier » sur sa carte ouvre sa fiche), prennent ou reposent ses
+  marchandises et le livrent ; les autres n'ont
   ni le lien ni le bouton, leur fiche les renvoie aux Contrats, et le serveur
-  le refuse. Un contrat livrable par tous se livre aussi depuis sa carte par
-  tout membre, qui n'a pas sa fiche pour autant. Seuls les gérants, qui
+  le refuse. Un contrat livrable par tous se prend et se livre aussi depuis
+  sa carte par tout membre, qui n'a pas sa fiche pour autant. Seuls les gérants, qui
   tiennent la caisse, disent l'argent reçu (« Argent reçu », « Mettre … en
   caisse »), annulent une livraison ou suppriment un contrat : la fiche de
   l'auteur n'a pas ces boutons, la carte d'un employé non plus, et le

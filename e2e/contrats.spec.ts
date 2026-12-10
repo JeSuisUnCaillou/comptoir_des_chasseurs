@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { COMPTOIR, copyLine, createContract, createProduct, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import { COMPTOIR, GERANT, copyLine, createContract, createProduct, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
 
 /** A merchandise's line in the form of a new contract. */
 function newLine(page: Page, n: number) {
@@ -444,6 +444,7 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   await other.goto(COMPTOIR);
   await expect(card(other, contract)).toBeVisible();
   await expect(card(other, contract).getByRole("button", { name: /^Livrer/ })).toHaveCount(0);
+  await expect(card(other, contract).getByRole("button", { name: /^Prendre/ })).toHaveCount(0);
 
   // Its author delivers it from the Grand livre.
   await author.goto(COMPTOIR);
@@ -588,4 +589,61 @@ test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière 
   await second.getByRole("button", { name: /^Rétablir la vente/ }).click();
   await expect(second.getByRole("alert")).toContainText(`le contrat « ${contract} »`);
   await stock("4");
+});
+
+test("on prend les marchandises d'un contrat prêt, les repose, les reprend, puis le livre sans les sortir deux fois", async ({ page }) => {
+  const contract = uniqueName("Commande à porter");
+  const other = uniqueName("Commande voisine");
+  const hide = uniqueName("Peau à porter");
+  await createProduct(hide, { stock: 10 });
+  const id = await createContract(contract, [[hide, 6]], { price: 60 });
+  // Another contract asking the same merchandise sees the stock the first one leaves.
+  await createContract(other, [[hide, 8]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(card(page, contract).getByText("Prêt à livrer")).toBeVisible();
+
+  // Taken: out of the stock, in the hands of who took them.
+  await card(page, contract).getByRole("button", { name: `Prendre les marchandises de ${contract}` }).click();
+  await expect(card(page, contract).getByText(`Pris par ${GERANT.name}`)).toBeVisible();
+  await expect(card(page, contract).getByRole("button", { name: /^Prendre/ })).toHaveCount(0);
+  await expect(line(page, other, hide)).toContainText("4 / 8 peaux");
+  await expect(line(page, contract, hide)).toContainText("6 peaux");
+
+  // Put back: in the stock again, the button back to « Prendre ».
+  await card(page, contract).getByRole("button", { name: `Reposer les marchandises de ${contract}` }).click();
+  await expect(card(page, contract).getByText("Prêt à livrer")).toBeVisible();
+  await expect(line(page, other, hide)).toContainText("8 / 8 peaux");
+
+  // Taken again then delivered: the sale takes them over, the stock goes down once.
+  await card(page, contract).getByRole("button", { name: `Prendre les marchandises de ${contract}` }).click();
+  await expect(card(page, contract).getByText(`Pris par ${GERANT.name}`)).toBeVisible();
+  // Its merchandises no longer change while taken.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await expect(page.getByText(`Prises par ${GERANT.name}`)).toBeVisible();
+  await expect(page.getByRole("form", { name: "Demander une marchandise" })).toHaveCount(0);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
+  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(line(page, other, hide)).toContainText("4 / 8 peaux");
+
+  // Its delivery undone: the merchandises are back in the stock, the contract open and not taken.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Annuler la livraison" }).click();
+  await expect(page.getByRole("button", { name: `Prendre les marchandises de ${contract}` })).toBeVisible();
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(line(page, other, hide)).toContainText("8 / 8 peaux");
+});
+
+test("on ne prend pas les marchandises d'un contrat qui n'est pas prêt", async ({ page }) => {
+  const contract = uniqueName("Commande incomplète");
+  const hide = uniqueName("Peau manquante");
+  await createProduct(hide, { stock: 2 });
+  await createContract(contract, [[hide, 5]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(card(page, contract).getByRole("button", { name: `Livrer les marchandises de ${contract}` })).toBeVisible();
+  await expect(card(page, contract).getByRole("button", { name: /^Prendre/ })).toHaveCount(0);
 });

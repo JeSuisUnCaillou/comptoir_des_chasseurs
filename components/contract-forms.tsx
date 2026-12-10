@@ -234,7 +234,7 @@ export function DeleteContractButton({ id, name }: { id: number; name: string })
 }
 
 /**
- * One step of a contract after it is written (`step`: livrer, payer, annuler),
+ * One step of a contract after it is written (`step`: prendre, reposer, livrer, payer, annuler),
  * with the message saying why it was refused. `confirm` asks first.
  */
 export function ContractStepButton({
@@ -246,7 +246,7 @@ export function ContractStepButton({
   ariaLabel,
 }: {
   id: number;
-  step: "livrer" | "payer" | "annuler";
+  step: "prendre" | "reposer" | "livrer" | "payer" | "annuler";
   label: string;
   confirm?: string;
   primary?: boolean;

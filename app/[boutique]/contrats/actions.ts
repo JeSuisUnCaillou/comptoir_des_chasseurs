@@ -12,7 +12,9 @@ import {
   saveContractLine as ask,
   cancelDelivery as undeliver,
   deliverContract,
+  putBackGoods,
   receivePayment as receive,
+  takeGoods,
 } from "@/lib/contracts";
 import { optionalDay } from "@/lib/dates";
 import { attempt } from "@/lib/errors";
@@ -108,36 +110,40 @@ export async function removeContractLine(formData: FormData) {
 }
 
 /**
- * The steps of a contract after it is written: deliver it (a sale whose
- * septims wait), say its septims are in, or undo its delivery.
+ * The steps of a contract after it is written: take its merchandises out of
+ * the stock or put them back, deliver it (a sale whose septims wait), say its
+ * septims are in, or undo its delivery.
  */
 export async function contractStep(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
   const step = formData.get("step");
-  // Delivering is also for the member who wrote the contract, and every member when it is deliverable by all (`deliverContract` checks it).
-  const member = await requireMember(step === "livrer" ? undefined : ["gerant"]);
+  // Taking, putting back and delivering are also for the member who wrote the contract, and every member when it is deliverable by all (`canDeliver`, checked by the service).
+  const byDeliverer = step === "livrer" || step === "prendre" || step === "reposer";
+  const member = await requireMember(byDeliverer ? undefined : ["gerant"]);
   const id = optionalId(formData);
   if (!id) return { ok: false, message: "Contrat inconnu." };
-  const run =
-    step === "livrer"
-      ? () => deliverContract(member, id)
-      : step === "payer"
-        ? () => receive(member, id)
-        : step === "annuler"
-          ? () => undeliver(member, id)
-          : null;
+  const steps: Record<string, () => Promise<unknown>> = {
+    livrer: () => deliverContract(member, id),
+    prendre: () => takeGoods(member, id),
+    reposer: () => putBackGoods(member, id),
+    payer: () => receive(member, id),
+    annuler: () => undeliver(member, id),
+  };
+  const run = typeof step === "string" && Object.hasOwn(steps, step) ? steps[step] : null;
   if (!run) return { ok: false, message: "Étape inconnue." };
   const result = await attempt(run);
   if (!result.ok) return result;
   revalidateShop();
-  // Delivered from its card or its page: that page shows it delivered.
+  // Done from its card or its page: that page shows its new state.
   if (step === "livrer") return { ok: true, message: "Contrat livré.", at: Date.now() };
+  // Taken or put back: the button turns into the other one, nothing more to say.
+  if (byDeliverer) return null;
   redirect(shopPath(member.shop.slug, step === "annuler" ? `/contrats/${id}` : "/contrats"));
 }
 
 export async function deleteContract(formData: FormData) {
   const member = await requireMember(["gerant"]);
   const id = optionalId(formData);
-  if (id) await remove(member.shopId, id);
+  if (id) await remove(member, id);
   revalidateShop();
   redirect(shopPath(member.shop.slug, "/contrats"));
 }

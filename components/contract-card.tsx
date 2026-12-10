@@ -23,10 +23,50 @@ export function ProgressBar({ percent, label, done }: { percent: number; label: 
 }
 
 /**
+ * The buttons of an open contract asking for merchandises: take them out of
+ * the stock once all are there (« Prendre ») or put them back once taken
+ * (« Reposer »), and deliver it. On its card and on its page.
+ */
+export function DeliverySteps({ contract, ready }: { contract: ContractWithLines; ready: boolean }) {
+  const taken = contract.takenBy != null;
+  return (
+    <div className="contract-steps">
+      {taken ? (
+        <ContractStepButton
+          id={contract.id}
+          step="reposer"
+          label="Reposer les marchandises"
+          ariaLabel={`Reposer les marchandises de ${contract.name}`}
+        />
+      ) : (
+        ready && (
+          <ContractStepButton
+            id={contract.id}
+            step="prendre"
+            label="Prendre les marchandises"
+            primary
+            ariaLabel={`Prendre les marchandises de ${contract.name}`}
+          />
+        )
+      )}
+      <ContractStepButton
+        id={contract.id}
+        step="livrer"
+        label="Livrer les marchandises"
+        primary={taken}
+        ariaLabel={`Livrer les marchandises de ${contract.name}`}
+        confirm={taken ? `Livrer ${contract.name} ?` : `Livrer ${contract.name} ? Ses marchandises sortent du stock.`}
+      />
+    </div>
+  );
+}
+
+/**
  * A contract's card: each merchandise it asks for against the stock now, and
  * how far the whole is. `editHref` is the address of its page, for a gérant;
  * `today` ("YYYY-MM-DD", in Paris) tells an open contract past its day.
- * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its « Livrer » button;
+ * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its buttons to take
+ * its merchandises out of the stock, put them back, and deliver it;
  * `canReceive` (a gérant) puts the septims of a delivered one in the till.
  */
 export function ContractCard({
@@ -45,14 +85,19 @@ export function ContractCard({
   const { lines } = contract;
   const progress = contractProgress(lines);
   const { allReady, late } = contractStatus(contract, today);
+  const taken = !contract.delivered && contract.takenBy != null;
+  // Delivered or taken: its merchandises left the stock, which no longer says anything of it.
+  const out = contract.delivered || taken;
   return (
-    <article className={`contract-card${allReady ? " contract-card-ready" : ""}`} aria-label={contract.name}>
+    <article className={`contract-card${allReady || taken ? " contract-card-ready" : ""}`} aria-label={contract.name}>
       <div className="contract-card-head">
         <div className="badges">
           {contract.paid ? (
             <span className="badge badge-green">Payé</span>
           ) : contract.delivered ? (
             <span className="badge badge-blue">Livré, argent attendu</span>
+          ) : taken ? (
+            <span className="badge badge-blue">Pris par {contract.takenBy}</span>
           ) : allReady ? (
             <span className="badge badge-green">Prêt à livrer</span>
           ) : (
@@ -89,8 +134,7 @@ export function ContractCard({
       </p>
       {lines.length === 0 ? (
         <p className="small muted">Aucune marchandise demandée pour l&apos;instant.</p>
-      ) : contract.delivered ? (
-        // Delivered: its merchandises left the stock, which no longer says anything of it.
+      ) : out ? (
         <ul className="contract-lines" aria-label={`Marchandises de ${contract.name}`}>
           {lines.map((line) => (
             <li key={line.id}>
@@ -141,16 +185,7 @@ export function ContractCard({
           </ul>
         </>
       )}
-      {canDeliver && !contract.delivered && lines.length > 0 && (
-        <ContractStepButton
-          id={contract.id}
-          step="livrer"
-          label="Livrer les marchandises"
-          primary={allReady}
-          ariaLabel={`Livrer les marchandises de ${contract.name}`}
-          confirm={`Livrer ${contract.name} ? Ses marchandises sortent du stock.`}
-        />
-      )}
+      {canDeliver && !contract.delivered && lines.length > 0 && <DeliverySteps contract={contract} ready={allReady} />}
       {canReceive && contract.delivered && !contract.paid && (
         <ContractStepButton
           id={contract.id}

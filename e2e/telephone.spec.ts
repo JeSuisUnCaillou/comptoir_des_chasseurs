@@ -498,6 +498,13 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Livrer les marchandises" }).click();
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  // Another, its merchandises taken out: « Reposer » beside « Livrer », on its card and its page.
+  const spare = uniqueName("Peau de la commande prise");
+  await createProduct(spare, { stock: 3 });
+  const takenId = await createContract(uniqueName("Commande prise du Jarl de Vendeaume"), [[spare, 2]]);
+  await page.goto(`${COMPTOIR}/contrats/${takenId}`);
+  await page.getByRole("button", { name: /^Prendre les marchandises/ }).click();
+  await expect(page.getByRole("button", { name: /^Reposer les marchandises/ })).toBeVisible();
   // A second map, its tabs above it, with points on it.
   const mapId = await createMap(uniqueName("Carte des environs de Bruma"));
   await createMapPoints(GERANT.username, mapId, [
@@ -539,6 +546,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/contrats/nouveau`,
     `${COMPTOIR}/contrats/${contractId}`,
     `${COMPTOIR}/contrats/${deliveredId}`,
+    `${COMPTOIR}/contrats/${takenId}`,
     `${COMPTOIR}/recettes`,
     `${COMPTOIR}/recettes/nouvelle`,
     `${COMPTOIR}/recettes/${recipeId}`,

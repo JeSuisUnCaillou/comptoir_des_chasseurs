@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
-import { ProgressBar } from "@/components/contract-card";
+import { DeliverySteps, ProgressBar } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
-import { contractProgress, lineProgress } from "@/lib/contract-progress";
+import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
 import { contractOf } from "@/lib/contracts";
 import { formatDay, parisToday } from "@/lib/dates";
 import { shopPath } from "@/lib/paths";
@@ -25,6 +25,10 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
   // Saying the money is in, undoing a delivery and deleting stay with the gérants.
   const gerant = isGerant(member);
   const progress = contractProgress(contract.lines);
+  const { allReady } = contractStatus(contract, parisToday(new Date()));
+  // Taken out or delivered: the stock no longer says anything of its merchandises, which don't change.
+  const taken = !contract.delivered && contract.takenBy != null;
+  const out = contract.delivered || taken;
 
   return (
     <>
@@ -44,7 +48,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
         <h2>Marchandises</h2>
         {contract.lines.length === 0 ? (
           <p className="muted">Aucune marchandise demandée pour l&apos;instant.</p>
-        ) : contract.delivered ? (
+        ) : out ? (
           <ul className="contract-lines" aria-label="Marchandises demandées">
             {contract.lines.map((line) => (
               <li key={line.id}>
@@ -89,6 +93,8 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
         )}
         {contract.delivered ? (
           <p className="small muted">Le contrat est livré : ses marchandises ne changent plus.</p>
+        ) : taken ? (
+          <p className="small muted">Prises par {contract.takenBy} : repose-les pour les changer.</p>
         ) : (
           <>
             <h3>Demander une marchandise</h3>
@@ -106,18 +112,13 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
             <p className="muted">
               Livrer inscrit au registre une vente de ces marchandises
               {contract.client ? ` à ${contract.client}` : ""}
-              {contract.price ? `, pour ${septims(contract.price)}` : ""} : elles sortent du stock.
+              {contract.price ? `, pour ${septims(contract.price)}` : ""} : elles sortent du stock, si
+              personne ne les a déjà prises.
               {contract.price
                 ? " Ses septims restent « pas encore en caisse » jusqu'à ce que l'argent soit reçu."
                 : " Sans prix, la vente est à 0 septim."}
             </p>
-            <ContractStepButton
-              id={contract.id}
-              step="livrer"
-              label="Livrer les marchandises"
-              primary
-              confirm={`Livrer ${contract.name} ? Ses marchandises sortent du stock.`}
-            />
+            <DeliverySteps contract={contract} ready={allReady} />
           </>
         ) : (
           <>
@@ -149,8 +150,9 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
           <div className="eyebrow">Attention</div>
           <h2>Supprimer</h2>
           <p className="muted">
-            Le contrat et ce qu&apos;il demande disparaissent. Le stock ne bouge pas, et une vente déjà inscrite par
-            sa livraison reste au registre.
+            Le contrat et ce qu&apos;il demande disparaissent.{" "}
+            {taken ? "Ses marchandises prises reviennent dans le stock" : "Le stock ne bouge pas"}, et une vente déjà
+            inscrite par sa livraison reste au registre.
           </p>
           <DeleteContractButton id={contract.id} name={contract.name} />
         </section>
