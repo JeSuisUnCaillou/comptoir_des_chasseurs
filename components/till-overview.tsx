@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { septims } from "@/lib/pricing";
-import type { Till } from "@/lib/register";
+import { hasPending, type Till } from "@/lib/register";
 
 /**
  * The four tiles of the till. Sales, buybacks and their margin: in large,
  * since the latest declared end of the week; below, discreet, since the
  * first line of the register. The treasury: in large, the whole till; below,
- * the septims written but not yet put in it or taken from it.
+ * when there are any, the septims written but not yet put in it or taken from it.
  */
 export function TillOverview({
   week,
@@ -37,9 +37,11 @@ export function TillOverview({
         <div className={`stat-value ${all.balance < 0 ? "minus" : ""}`} data-testid="tresorerie-actuelle">
           {septims(all.balance)}
         </div>
-        <div className="stat-total" data-testid="tresorerie-en-attente">
-          <Link href={waitingHref}>{septims(waiting.balance, { signed: true })} pas encore en caisse</Link>
-        </div>
+        {hasPending(waiting) && (
+          <div className="stat-total" data-testid="tresorerie-en-attente">
+            <Link href={waitingHref}>{septims(waiting.balance, { signed: true })} pas encore en caisse</Link>
+          </div>
+        )}
       </div>
       <div className="stat stat-accent-green" data-testid="total-ventes">
         <div className="stat-label">Ventes {since}</div>

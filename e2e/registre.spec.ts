@@ -333,7 +333,6 @@ test("le grand livre montre la caisse et les dernières écritures", async ({ br
   await page.getByRole("link", { name: "Grand livre" }).click();
   await expect(page.getByTestId("caisse-totale")).toContainText("Trésorerie");
   await expect(page.getByTestId("tresorerie-actuelle")).toHaveText(/^−?\d[\d\s]* septims?$/);
-  await expect(page.getByTestId("tresorerie-en-attente")).toHaveText(/^[+−]?\d[\d\s]* septims? pas encore en caisse$/);
   await expect(page.getByTestId("caisse-totale")).not.toContainText("hors achats et ventes");
   await expect(page.getByTestId("caisse-jour")).toHaveCount(0);
   await expect(page.getByTestId("caisse-semaine")).toHaveCount(0);

@@ -207,8 +207,9 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
   };
   const till = async () => {
     const all = await read(employee, "/", "tresorerie-actuelle");
-    // Below the treasury, the septims still to put in the till, signed.
-    const text = (await employee.getByTestId("tresorerie-en-attente").textContent()) ?? "";
+    // Below the treasury, the septims still to put in the till, signed; no line when nothing waits.
+    const line = employee.getByTestId("tresorerie-en-attente");
+    const text = (await line.count()) ? ((await line.textContent()) ?? "") : "0";
     const waiting = (text.startsWith("−") ? -1 : 1) * Number(text.split(" septim")[0].replace(/\D/g, ""));
     return { all, waiting, page: await read(gerant, "/achat-vente/caisse", "apercu-caisse") };
   };
