@@ -21,6 +21,13 @@ const LABELS: Record<MemberRole, string> = {
   desactive: "Désactivé",
 };
 
+/** "3 gérants" above the list, one per group. */
+const GROUPS: Record<MemberRole, [one: string, many: string]> = {
+  gerant: ["gérant", "gérants"],
+  employe: ["employé", "employés"],
+  desactive: ["désactivé", "désactivés"],
+};
+
 /** The selector moves between these; deactivating has its own button. */
 const ROLES = ["gerant", "employe"] as const;
 
@@ -38,7 +45,7 @@ export default async function Membres({
   const me = await requireMember(["gerant"]);
   const at = (path: string) => shopPath(me.shop.slug, path);
   const page = pageParam((await searchParams).page);
-  const { members, total } = await shopMemberPage(me.shopId, page);
+  const { members, total, counts } = await shopMemberPage(me.shopId, page);
   const invitations = await pendingEmployeeInvitations(me.shopId);
 
   return (
@@ -89,6 +96,13 @@ export default async function Membres({
           Le nom affiché est celui utilisé dans les registres. Un compte désactivé ne peut plus
           entrer, mais son nom reste dans l&apos;historique ; il passe en fin de liste et
           « Réactiver » le rend employé. Seul le super admin peut modifier son propre compte.
+        </p>
+        <p className="badges" aria-label="Nombre de comptes">
+          {(Object.keys(GROUPS) as MemberRole[]).map((r) => (
+            <span key={r} className={BADGE[r]}>
+              {counts[r]} {GROUPS[r][counts[r] > 1 ? 1 : 0]}
+            </span>
+          ))}
         </p>
         <div className="table-wrap">
           <table className="stack-cards">
