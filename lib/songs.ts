@@ -71,7 +71,7 @@ export async function prepareSong(bard: Bard, draft: SongDraft) {
 
   const path = `${bard.id}/${randomUUID()}.${extension}`;
   const uploadUrl = await signedUploadUrl(path);
-  const ticket = await new SignJWT({ kind: "song", bardId: bard.id, path, title, artist, type: draft.type })
+  const ticket = await new SignJWT({ kind: "song", bardId: bard.id, path, title, artist })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime(`${TICKET_AGE}s`)
@@ -82,16 +82,15 @@ export async function prepareSong(bard: Bard, draft: SongDraft) {
 async function readTicket(ticket: string, bard: Bard) {
   try {
     const { payload } = await jwtVerify(ticket, authKey(), { algorithms: ["HS256"] });
-    const { kind, bardId, path, title, artist, type } = payload;
+    const { kind, bardId, path, title, artist } = payload;
     if (
       kind === "song" &&
       bardId === bard.id &&
       typeof path === "string" &&
       typeof title === "string" &&
-      typeof artist === "string" &&
-      typeof type === "string"
+      typeof artist === "string"
     ) {
-      return { path, title, artist, type };
+      return { path, title, artist };
     }
   } catch {}
   throw new UserError("L'envoi a expiré. Réessaie.");
@@ -122,7 +121,7 @@ export async function finishSong(bard: Bard, ticket: string) {
     }
     await tx
       .insert(schema.songs)
-      .values({ bardId: bard.id, title: song.title, artist: song.artist, path: song.path, contentType: song.type, size: file.size })
+      .values({ bardId: bard.id, title: song.title, artist: song.artist, path: song.path, size: file.size })
       .onConflictDoNothing({ target: schema.songs.path });
   });
 }

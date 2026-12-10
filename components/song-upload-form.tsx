@@ -62,6 +62,8 @@ export function SongUploadForm() {
       form.current?.reset();
       setSent(title.trim());
       router.refresh();
+    } catch {
+      setError("L'envoi n'a pas abouti. Réessaie.");
     } finally {
       setProgress(null);
     }

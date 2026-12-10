@@ -4,7 +4,6 @@ CREATE TABLE IF NOT EXISTS "songs" (
 	"title" text NOT NULL,
 	"artist" text NOT NULL,
 	"path" text NOT NULL,
-	"content_type" text NOT NULL,
 	"size" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -15,4 +14,6 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN null;
 END $$;--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "songs_path_idx" ON "songs" USING btree ("path");--> statement-breakpoint
-CREATE INDEX IF NOT EXISTS "songs_bard_idx" ON "songs" USING btree ("bard_id");
+CREATE INDEX IF NOT EXISTS "songs_bard_idx" ON "songs" USING btree ("bard_id");--> statement-breakpoint
+-- A first version of this migration, played on the previews' database, had this column.
+ALTER TABLE "songs" DROP COLUMN IF EXISTS "content_type";

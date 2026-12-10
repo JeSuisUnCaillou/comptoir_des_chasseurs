@@ -750,7 +750,6 @@ export const songs = pgTable(
     title: text("title").notNull(),
     artist: text("artist").notNull(),
     path: text("path").notNull(),
-    contentType: text("content_type").notNull(),
     // In bytes: all songs together stay under the free plan's storage.
     size: integer("size").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

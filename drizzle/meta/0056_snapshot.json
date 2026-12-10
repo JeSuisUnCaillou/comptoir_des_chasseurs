@@ -1,5 +1,5 @@
 {
-  "id": "566b97e8-6bec-4a50-b308-232c841fa4f0",
+  "id": "cac9f926-bce1-4d81-b089-db264b1aee94",
   "prevId": "91d474ce-878c-4763-b878-0df751f6ef16",
   "version": "7",
   "dialect": "postgresql",
@@ -2326,12 +2326,6 @@
         },
         "path": {
           "name": "path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_type": {
-          "name": "content_type",
           "type": "text",
           "primaryKey": false,
           "notNull": true

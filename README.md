@@ -211,9 +211,9 @@ adresse signée, puisque Vercel refuse une requête de plus de 4,5 Mo.
   `PREVIEW_SUPABASE_SERVICE_ROLE_KEY` sur les previews (`lib/storage-env.mjs`).
   Sans elles, la page liste les musiques mais n'offre pas d'en envoyer.
 - Chaque déploiement crée ou règle le bucket (`scripts/bardes-bucket.mjs`,
-  lancé par `scripts/vercel-build.sh`) : public, 15 Mo par fichier, formats
-  audio seulement. Les limites viennent de `lib/song-rules.mjs`, dont 900 Mo
-  pour toutes les musiques ensemble.
+  lancé par `scripts/vercel-build.sh`) : public, avec la taille et les
+  formats de `lib/song-rules.mjs`, qui tient aussi le plafond de l'album,
+  sous le 1 Go gratuit.
 
 ## Liens de connexion des previews
 

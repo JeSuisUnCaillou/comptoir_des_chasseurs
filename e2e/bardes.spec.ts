@@ -150,8 +150,8 @@ test("un barde garde trente musiques au plus", async ({ page }) => {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     await sql`
-      insert into songs (bard_id, title, artist, path, content_type, size)
-      select b.id, 'Couplet ' || n, 'Talsgar', b.id || '/couplet-' || n || '.mp3', 'audio/mpeg', 1000
+      insert into songs (bard_id, title, artist, path, size)
+      select b.id, 'Couplet ' || n, 'Talsgar', b.id || '/couplet-' || n || '.mp3', 1000
       from bards b, generate_series(1, 30) n
       where b.discord_id = ${discord.id}`;
   } finally {
