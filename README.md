@@ -192,7 +192,8 @@ ni Supabase Auth) et garde ses propres sessions. Pour l'activer :
    Preview) ou de `.env.local`.
 
 Sans ces deux variables, le bouton « Se connecter avec Discord » n'apparaît
-pas. Ce que fait la connexion Discord : [docs/comportement.md](docs/comportement.md#connexion).
+pas. La page des bardes de Libre-Ciel se sert de la même application et de la
+même adresse de retour : rien d'autre à déclarer. Ce que fait la connexion Discord : [docs/comportement.md](docs/comportement.md#connexion).
 
 ## Liens de connexion des previews
 

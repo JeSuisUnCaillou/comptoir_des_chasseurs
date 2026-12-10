@@ -1125,6 +1125,16 @@ Ne comptent pas :
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
 - Son adresse est réservée : aucune boutique ne la prend.
+- **Se connecter** : en haut, « Se connecter avec Discord » (quand l'app
+  Discord est configurée) fait du visiteur un **barde**, pour envoyer ses
+  musiques. Son compte naît à sa première connexion et prend son nom
+  Discord, mis à jour à chaque connexion ; la page montre « Connecté : »
+  son nom et « Se déconnecter ». Une connexion annulée ou refusée par
+  Discord le dit sur la page.
+- Les bardes sont à part des membres des boutiques, comme une boutique de
+  plus : un barde connecté n'entre dans aucune boutique, et un membre
+  connecté à sa boutique n'est pas barde sans se connecter ici. Les deux
+  connexions ont chacune leur cookie et ne se ferment pas l'une l'autre.
 
 ## Rôles et comptes
 
@@ -1138,7 +1148,8 @@ Ne comptent pas :
   d'autre par un lien d'invitation (voir [Mes boutiques](#mes-boutiques)).
 - Un compte peut être lié à un compte Discord, par son propriétaire seulement
   (voir [Connexion](#connexion)). Un compte Discord n'est lié qu'à un seul
-  compte. Discord ne crée un compte que par un lien d'invitation.
+  compte. Discord ne crée un compte que par un lien d'invitation (un compte
+  de barde, sur la [page des bardes](#les-bardes-de-libre-ciel), est à part).
 
 ### Qui peut quoi
 

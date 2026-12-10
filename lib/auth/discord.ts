@@ -10,8 +10,9 @@ import { linkDiscord } from "@/lib/members";
 
 /**
  * Signing in with Discord (OAuth2, scope "identify"). Discord only tells who
- * the visitor is; the account still comes from the comptoir, where a member
- * links their Discord account themself.
+ * the visitor is; a shop's account still comes from the comptoir, where a
+ * member links their Discord account themself. A bard's account comes from
+ * Discord alone (lib/bards.ts).
  */
 
 /** `name` is the name shown on Discord, `username` the unique one. */
@@ -19,12 +20,14 @@ export type DiscordUser = { id: string; name: string; username: string };
 
 /**
  * Where the flow goes back to: sign in, link Discord to the signed-in member,
- * or take an invitation link with Discord (creating the account if need be).
+ * take an invitation link with Discord (creating the account if need be), or
+ * sign in as a bard of Libre-Ciel, apart from the shops.
  */
 export type DiscordFlow =
   | { mode: "login"; returnPath: string }
   | { mode: "link"; memberId: number; returnPath: string }
-  | { mode: "invite"; token: string };
+  | { mode: "invite"; token: string }
+  | { mode: "bard" };
 
 export const CALLBACK_PATH = "/auth/discord/callback";
 
@@ -96,6 +99,7 @@ export async function finishDiscordFlow(state: string | null): Promise<DiscordFl
     return { mode: "link", memberId: payload.memberId, returnPath: safeReturnPath(payload.returnPath) };
   }
   if (payload.mode === "invite" && typeof payload.token === "string") return { mode: "invite", token: payload.token };
+  if (payload.mode === "bard") return { mode: "bard" };
   if (payload.mode === "login") return { mode: "login", returnPath: safeReturnPath(payload.returnPath) };
   return null;
 }
