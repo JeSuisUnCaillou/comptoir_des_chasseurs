@@ -1,24 +1,32 @@
+import Link from "next/link";
 import { septims } from "@/lib/pricing";
-import type { Till } from "@/lib/register";
+import { hasPending, toSettle, type Till } from "@/lib/register";
 
 /**
  * The four tiles of the till. Sales, buybacks and their margin: in large,
  * since the latest declared end of the week; below, discreet, since the
- * first line of the register. The treasury: in large, the whole till; below, how it moved since
- * the end of the week.
+ * first line of the register. The treasury: in large, the whole till; below,
+ * when there are any, the septims written but not yet put in it, and those not
+ * yet taken from it.
  */
 export function TillOverview({
   week,
   all,
+  waiting,
+  waitingHref,
   days,
   allDays,
 }: {
   week: Till;
   all: Till;
+  waiting: Till;
+  /** The register showing the lines waiting for the till. */
+  waitingHref: string;
   days: number | null;
   allDays: number | null;
 }) {
   const since = sinceLabel(days);
+  const { deposit, take } = toSettle(waiting);
   const total = (amount: number) => (
     <div className="stat-total">
       {septims(amount)} {sinceLabel(allDays)}
@@ -31,9 +39,24 @@ export function TillOverview({
         <div className={`stat-value ${all.balance < 0 ? "minus" : ""}`} data-testid="tresorerie-actuelle">
           {septims(all.balance)}
         </div>
-        <div className="stat-since" data-testid="tresorerie-semaine">
-          {septims(week.balance, { signed: true })} {since}
-        </div>
+        {hasPending(waiting) && (
+          <div className="stat-total" data-testid="tresorerie-en-attente">
+            {deposit > 0 && (
+              <div>
+                <Link href={waitingHref}>
+                  {septims(deposit)} pas encore mis en caisse
+                </Link>
+              </div>
+            )}
+            {take > 0 && (
+              <div>
+                <Link href={waitingHref}>
+                  {septims(take)} pas encore sorti{take >= 2 ? "s" : ""} de la caisse
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className="stat stat-accent-green" data-testid="total-ventes">
         <div className="stat-label">Ventes {since}</div>

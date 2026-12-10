@@ -11,6 +11,9 @@ test("le gérant d'une nouvelle boutique l'initialise : sa caisse, puis son stoc
   test.setTimeout(240_000); // The screenshot is read in the browser.
   const shop = await openShop(page, uniqueName("Comptoir de Morthal"));
   await expect(page.getByRole("heading", { level: 1, name: "Grand livre" })).toBeVisible();
+  // Nothing waits for the till of a new shop: no line under the treasury.
+  await expect(page.getByTestId("caisse-totale")).toBeVisible();
+  await expect(page.getByTestId("tresorerie-en-attente")).toHaveCount(0);
 
   // Step 1: what the till holds, written as a cash movement in.
   const till = setup(page).getByRole("listitem", { name: "Étape 1 : la caisse" });

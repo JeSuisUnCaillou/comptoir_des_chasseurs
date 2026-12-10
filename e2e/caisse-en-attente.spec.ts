@@ -103,6 +103,11 @@ test("un gérant dit que les septims d'un achat d'employé sont pris dans la cai
   await expect(employee.getByRole("status").filter({ hasText: product })).toHaveText(
     `Achat inscrit : 3 × ${product}, 12 septims, pas encore en caisse.`,
   );
+  // The Grand livre says septims are still to take from the till, and leads to them.
+  await employee.goto("/");
+  await employee.getByRole("link", { name: /^\d[\d\s]* septims pas encore sortis de la caisse$/ }).click();
+  await expect(employee).toHaveURL(/type=attente/);
+  await expect(employee.getByTestId("registre").getByRole("row").filter({ hasText: product })).toHaveCount(1);
 
   // The gérant finds it with the "Pas encore en caisse" filter.
   await loginAsGerant(page);
@@ -194,7 +199,7 @@ test("depuis sa page d'activité, l'auteur dit que les septims sont déposés ou
   await expect(gerantRows.getByRole("button", { name: /^(Mettre en caisse|Sortir de la caisse)/ })).toHaveCount(0);
 });
 
-test("le grand livre et la page Mouvement de caisse ne comptent une vente en attente qu'une fois les septims déposés", async ({ browser }) => {
+test("le grand livre et la page Mouvement de caisse ne comptent une vente en attente qu'une fois les septims déposés, et le grand livre la montre en attente", async ({ browser }) => {
   // An amount far above what other tests write, so their lines cannot blur the deltas.
   const label = uniqueName("Couronne de jarl");
   const { page: employee } = await newEmployeePage(browser, "balgruuf");
@@ -205,10 +210,14 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
     await page.goto(path);
     return Number(((await page.getByTestId(testId).textContent()) ?? "").replace(/\D/g, ""));
   };
-  const till = async () => ({
-    all: await read(employee, "/", "tresorerie-actuelle"),
-    page: await read(gerant, "/achat-vente/caisse", "apercu-caisse"),
-  });
+  const till = async () => {
+    const all = await read(employee, "/", "tresorerie-actuelle");
+    // Below the treasury, the septims still to put in the till; no line when nothing waits.
+    const line = employee.getByRole("link", { name: /pas encore mis en caisse$/ });
+    const text = (await line.count()) ? ((await line.textContent()) ?? "") : "0";
+    const waiting = Number(text.split(" septim")[0].replace(/\D/g, ""));
+    return { all, waiting, page: await read(gerant, "/achat-vente/caisse", "apercu-caisse") };
+  };
   const before = await till();
 
   await employee.goto("/achat-vente/vente");
@@ -222,6 +231,13 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
   const waiting = await till();
   expect(Math.abs(waiting.all - before.all)).toBeLessThan(500_000);
   expect(Math.abs(waiting.page - before.page)).toBeLessThan(500_000);
+  // Other tests' waiting lines come and go meanwhile: only a floor is sure.
+  expect(waiting.waiting).toBeGreaterThanOrEqual(1_000_000);
+  // The figure opens the register of the lines waiting for the till.
+  await employee.goto("/");
+  await employee.getByRole("link", { name: /pas encore mis en caisse$/ }).click();
+  await expect(employee).toHaveURL(/type=attente/);
+  await expect(employee.getByTestId("registre").getByRole("row").filter({ hasText: label })).toHaveCount(1);
 
   await employee.goto("/achat-vente");
   const row = employee.getByTestId("registre").getByRole("row").filter({ hasText: label });
