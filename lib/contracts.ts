@@ -381,7 +381,8 @@ export async function removeContractLine(member: Actor, contractId: number, line
 /**
  * Delivers a contract of the shop: a sale of its merchandises to its client,
  * at its price shared among them (`splitPrice`), whose septims wait for the
- * till until the shop is paid. The stock goes out as with any sale. All of it
+ * till until the shop is paid. Its merchandises must be taken out first
+ * (`takeGoods`): the sale takes over their movements. All of it
  * or nothing. Gérants, the member who wrote it, and every member when it is
  * deliverable by all (`canDeliver`); its septims wait for a gérant (`receivePayment`).
  */
@@ -395,6 +396,8 @@ export async function deliverContract(member: Actor, id: number) {
     // Merchandises already taken out: the sale takes over their movements.
     const taken = new Map((await takenMovements(tx, member.shopId, id)).map((m) => [m.productId, m.id]));
     if (lines.length === 0) throw new UserError("Ce contrat ne demande aucune marchandise : rien à livrer.");
+    // Its merchandises are taken out first (`takeGoods`): it delivers only what someone holds.
+    if (taken.size === 0) throw new UserError("Prends d'abord ses marchandises.");
     const price = contract.price ?? 0;
     const amounts = splitPrice(
       price,

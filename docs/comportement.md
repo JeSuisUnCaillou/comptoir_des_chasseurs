@@ -1005,26 +1005,27 @@ Recettes et Contacts dans le menu.
 - Le stock compté est celui de la page Marchandises : deux contrats qui demandent
   la même marchandise voient le même stock.
 - « Prendre les marchandises », sur la carte et la fiche d'un contrat en
-  cours prêt à livrer, les sort du stock au nom du membre qui les prend, le
-  temps de les porter au client : la carte dit « Pris par Lomone » et n'en
-  garde que les quantités, les autres contrats voient le stock sans elles,
-  et ses marchandises ne changent plus. Le bouton devient « Reposer les
-  marchandises », qui les remet dans le stock. Ces mouvements, au nom du
-  contrat, ne se modifient ni ne s'annulent depuis l'historique du stock.
-  Supprimer un contrat dont les marchandises sont prises les repose.
+  cours prêt à livrer (rien tant qu'il manque du stock), les sort du stock
+  au nom du membre qui les prend, le temps de les porter au client : la
+  carte dit « Pris par Lomone » et n'en garde que les quantités, les autres
+  contrats voient le stock sans elles, et ses marchandises ne changent plus.
+  À la place viennent « Reposer les marchandises », qui les remet dans le
+  stock, et « Livrer les marchandises ». Ces mouvements, au nom du contrat,
+  ne se modifient ni ne s'annulent depuis l'historique du stock. Supprimer
+  un contrat dont les marchandises sont prises les repose.
 - Livrer et être payé sont deux étapes :
   - « Livrer les marchandises » (après confirmation), sur la carte d'un
-    contrat en cours qui demande des marchandises (page Contrats et Grand
+    contrat dont les marchandises sont prises (page Contrats et Grand
     livre) et sur sa fiche, inscrit au registre une
     vente de ses marchandises à son client, note « Contrat « nom » », à son
     prix partagé entre elles (au prorata de leur prix de vente quand toutes
-    en ont un, sinon de leur quantité). Elles sortent du stock comme pour
-    toute vente ; déjà prises, la vente reprend leur sortie au lieu de les
-    sortir une seconde fois. Avec un prix, la vente est « pas encore en caisse » au nom
+    en ont un, sinon de leur quantité). La vente reprend leur sortie du
+    stock au lieu de les sortir une seconde fois ; le serveur refuse de
+    livrer un contrat dont personne n'a pris les marchandises. Avec un prix, la vente est « pas encore en caisse » au nom
     du membre qui livre (elle compte dans « À régler ») et le contrat passe
     sous « Livrés, argent attendu » (étiquette bleue du même nom) ; sans
     prix, elle est à 0 septim et le contrat passe tout de suite sous
-    « Contrats payés ». Un contrat sans marchandise ne se livre pas. Livré, ses
+    « Contrats payés ». Livré, ses
     marchandises ne changent plus, sa carte n'en garde que les quantités.
   - Le prix d'un contrat livré se change encore sur sa fiche (par un gérant,
     ou par le membre qui l'a livré, comme sa vente au registre) : le nouveau

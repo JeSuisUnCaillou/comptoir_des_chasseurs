@@ -23,38 +23,40 @@ export function ProgressBar({ percent, label, done }: { percent: number; label: 
 }
 
 /**
- * The buttons of an open contract asking for merchandises: take them out of
- * the stock once all are there (« Prendre ») or put them back once taken
- * (« Reposer »), and deliver it. On its card and on its page.
+ * The buttons of an open contract asking for merchandises: once all are in
+ * stock, « Prendre » takes them out; taken, « Reposer » puts them back and
+ * « Livrer » delivers it. Nothing while stock is short. On its card and on its page.
  */
 export function DeliverySteps({ contract, ready, taken }: { contract: ContractWithLines; ready: boolean; taken: boolean }) {
-  return (
-    <div className="contract-steps">
-      {taken ? (
+  if (taken) {
+    return (
+      <div className="contract-steps">
         <ContractStepButton
           id={contract.id}
           step="reposer"
           label="Reposer les marchandises"
           ariaLabel={`Reposer les marchandises de ${contract.name}`}
         />
-      ) : (
-        ready && (
-          <ContractStepButton
-            id={contract.id}
-            step="prendre"
-            label="Prendre les marchandises"
-            primary
-            ariaLabel={`Prendre les marchandises de ${contract.name}`}
-          />
-        )
-      )}
+        <ContractStepButton
+          id={contract.id}
+          step="livrer"
+          label="Livrer les marchandises"
+          primary
+          ariaLabel={`Livrer les marchandises de ${contract.name}`}
+          confirm={`Livrer ${contract.name} ?`}
+        />
+      </div>
+    );
+  }
+  if (!ready) return null;
+  return (
+    <div className="contract-steps">
       <ContractStepButton
         id={contract.id}
-        step="livrer"
-        label="Livrer les marchandises"
-        primary={taken}
-        ariaLabel={`Livrer les marchandises de ${contract.name}`}
-        confirm={taken ? `Livrer ${contract.name} ?` : `Livrer ${contract.name} ? Ses marchandises sortent du stock.`}
+        step="prendre"
+        label="Prendre les marchandises"
+        primary
+        ariaLabel={`Prendre les marchandises de ${contract.name}`}
       />
     </div>
   );

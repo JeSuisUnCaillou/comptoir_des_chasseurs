@@ -107,10 +107,9 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
           <>
             <h2>Livrer</h2>
             <p className="muted">
-              Livrer inscrit au registre une vente de ces marchandises
+              Une fois toutes en stock, on les prend, puis on livre : une vente de ces marchandises au registre
               {contract.client ? ` à ${contract.client}` : ""}
-              {contract.price ? `, pour ${septims(contract.price)}` : ""} : elles sortent du stock, si
-              personne ne les a déjà prises.
+              {contract.price ? `, pour ${septims(contract.price)}` : ""}.
               {contract.price
                 ? " Ses septims restent « pas encore en caisse » jusqu'à ce que l'argent soit reçu."
                 : " Sans prix, la vente est à 0 septim."}

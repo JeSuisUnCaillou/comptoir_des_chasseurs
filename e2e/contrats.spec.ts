@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { COMPTOIR, GERANT, copyLine, createContract, createProduct, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import { COMPTOIR, GERANT, copyLine, createContract, createProduct, deliverContract, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
 
 /** A merchandise's line in the form of a new contract. */
 function newLine(page: Page, n: number) {
@@ -102,13 +102,16 @@ test("le gérant inscrit un contrat et suit le stock jusqu'à le livrer", async 
   await expect(open).toContainText("100 %");
 
   // Delivered from its card: a sale of its merchandises at its price, whose septims are not in the till yet.
+  // Ready, it is taken first: « Livrer » comes beside « Reposer ».
+  await expect(open.getByRole("button", { name: /^Livrer/ })).toHaveCount(0);
+  await open.getByRole("button", { name: `Prendre les marchandises de ${contract}` }).click();
   let question = "";
   page.once("dialog", (dialog) => {
     question = dialog.message();
     return dialog.accept();
   });
   await open.getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
-  expect(question).toBe(`Livrer ${contract} ? Ses marchandises sortent du stock.`);
+  expect(question).toBe(`Livrer ${contract} ?`);
   const unpaid = page.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true }).getByText("Livré, argent attendu", { exact: true })).toBeVisible();
   // Delivered, its card has no button to deliver it again.
@@ -146,7 +149,7 @@ test("le gérant inscrit un contrat et suit le stock jusqu'à le livrer", async 
   await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Annuler la livraison" }).click();
-  await expect(page.getByRole("button", { name: "Livrer les marchandises" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prendre les marchandises" })).toBeVisible();
   await expect(wolfRow).toContainText("70 / 60 peaux");
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Supprimer le contrat" }).click();
@@ -255,8 +258,7 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   const gerant = await (await browser.newContext()).newPage();
   await loginAsGerant(gerant);
   await gerant.goto(`${COMPTOIR}/contrats/${deliveredId}`);
-  gerant.once("dialog", (dialog) => dialog.accept());
-  await gerant.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await deliverContract(gerant, gerant);
   await expect(gerant.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
   await page.goto(COMPTOIR);
   await expect(line(page, contract, hide)).toBeVisible();
@@ -317,8 +319,7 @@ test("le contrat suit sa vente au registre : une ligne annulée seule, la mise e
   const id = await createContract(contract, [[leather, 4], [pelt, 6]], { price: 100 });
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/contrats`);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
+  await deliverContract(card(page, contract), page);
   const unpaid = page.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
 
@@ -360,8 +361,7 @@ test("un contrat sans prix livré est payé d'emblée, un sans marchandise ne se
 
   await page.goto(`${COMPTOIR}/contrats/${freeId}`);
   await expect(page.getByText("Sans prix, la vente est à 0 septim.")).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await deliverContract(page, page);
   // The page stays on it, now delivered and paid.
   await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
   await page.goto(`${COMPTOIR}/contrats`);
@@ -375,9 +375,8 @@ test("un contrat sans prix livré est payé d'emblée, un sans marchandise ne se
   await price.fill("100000001");
   await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Le prix doit être un nombre entier entre 0 et 100 000 000 septims." })).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Ce contrat ne demande aucune marchandise : rien à livrer." })).toBeVisible();
+  // Nothing asked, nothing to take nor deliver.
+  await expect(page.getByRole("button", { name: /^(Prendre|Livrer) les marchandises/ })).toHaveCount(0);
 });
 
 test("le prix d'un contrat livré se change, et sa vente au registre le suit", async ({ page }) => {
@@ -389,8 +388,7 @@ test("le prix d'un contrat livré se change, et sa vente au registre le suit", a
   const id = await createContract(contract, [[leather, 4], [pelt, 6]], { price: 100 });
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/contrats/${id}`);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await deliverContract(page, page);
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
 
   // 100 shared by quantity (40 + 60) becomes 150, shared the same way (60 + 90).
@@ -448,8 +446,7 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
 
   // Its author delivers it from the Grand livre.
   await author.goto(COMPTOIR);
-  author.once("dialog", (dialog) => dialog.accept());
-  await card(author, contract).getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
+  await deliverContract(card(author, contract), author);
   await expect(card(author, contract)).toHaveCount(0);
   await author.goto(`${COMPTOIR}/contrats`);
   const unpaid = author.getByRole("region", { name: "Livrés, argent attendu" });
@@ -492,8 +489,7 @@ test("un employé crée un contrat livrable par tous : un autre employé le livr
   // Another employee delivers it from the Grand livre, without its page.
   await other.goto(COMPTOIR);
   await expect(card(other, contract).getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
-  other.once("dialog", (dialog) => dialog.accept());
-  await card(other, contract).getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
+  await deliverContract(card(other, contract), other);
   await expect(card(other, contract)).toHaveCount(0);
   // Its septims wait for a gérant: no employee's card puts them in the till.
   await other.goto(`${COMPTOIR}/contrats`);
@@ -510,8 +506,7 @@ test("l'auteur d'un contrat livré par un gérant n'en change pas le prix", asyn
   const id = await createContract(contract, [[hide, 2]], { price: 30, author: username });
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/contrats/${id}`);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await deliverContract(page, page);
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
 
   await author.goto(`${COMPTOIR}/contrats/${id}`);
@@ -537,8 +532,7 @@ test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière 
   };
   const deliver = async () => {
     await page.goto(sheet);
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+    await deliverContract(page, page);
     await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   };
 
@@ -546,7 +540,7 @@ test("l'ancienne vente d'un contrat relivré ne se rétablit plus, sa dernière 
   await deliver();
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Annuler la livraison" }).click();
-  await expect(page.getByRole("button", { name: "Livrer les marchandises" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prendre les marchandises" })).toBeVisible();
   await deliver();
   await stock("4");
 
@@ -602,6 +596,8 @@ test("on prend les marchandises d'un contrat prêt, les repose, les reprend, pui
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/contrats`);
   await expect(card(page, contract).getByText("Prêt à livrer")).toBeVisible();
+  // Ready, only « Prendre »: « Livrer » comes once the merchandises are taken.
+  await expect(card(page, contract).getByRole("button", { name: /^Livrer/ })).toHaveCount(0);
 
   // Taken: out of the stock, in the hands of who took them.
   await card(page, contract).getByRole("button", { name: `Prendre les marchandises de ${contract}` }).click();
@@ -622,8 +618,7 @@ test("on prend les marchandises d'un contrat prêt, les repose, les reprend, pui
   await page.goto(`${COMPTOIR}/contrats/${id}`);
   await expect(page.getByText(`Prises par ${GERANT.name}`)).toBeVisible();
   await expect(page.getByRole("form", { name: "Demander une marchandise" })).toHaveCount(0);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: `Livrer les marchandises de ${contract}` }).click();
+  await deliverContract(page, page);
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   await page.goto(`${COMPTOIR}/contrats`);
   await expect(line(page, other, hide)).toContainText("4 / 8 peaux");
@@ -637,15 +632,15 @@ test("on prend les marchandises d'un contrat prêt, les repose, les reprend, pui
   await expect(line(page, other, hide)).toContainText("8 / 8 peaux");
 });
 
-test("on ne prend pas les marchandises d'un contrat qui n'est pas prêt", async ({ page }) => {
+test("un contrat qui n'est pas prêt ne se prend ni ne se livre", async ({ page }) => {
   const contract = uniqueName("Commande incomplète");
   const hide = uniqueName("Peau manquante");
   await createProduct(hide, { stock: 2 });
   await createContract(contract, [[hide, 5]]);
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/contrats`);
-  await expect(card(page, contract).getByRole("button", { name: `Livrer les marchandises de ${contract}` })).toBeVisible();
-  await expect(card(page, contract).getByRole("button", { name: /^Prendre/ })).toHaveCount(0);
+  await expect(card(page, contract).getByText("Manque 3 peaux")).toBeVisible();
+  await expect(card(page, contract).getByRole("button", { name: /^(Prendre|Livrer)/ })).toHaveCount(0);
 });
 
 test("des marchandises prises : leur sortie ne se touche pas à la main, une vente annulée ne se rétablit plus, supprimer le contrat les repose", async ({ page }) => {
@@ -668,8 +663,7 @@ test("des marchandises prises : leur sortie ne se touche pas à la main, une ven
 
   // Delivered, its sale cancelled in the register, then its merchandises taken again.
   await page.goto(`${COMPTOIR}/contrats/${id}`);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await deliverContract(page, page);
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
   await page.goto("/achat-vente");
   page.once("dialog", (dialog) => dialog.accept());
@@ -688,7 +682,8 @@ test("des marchandises prises : leur sortie ne se touche pas à la main, une ven
   // Their movement in its history has no button: it changes with the contract.
   await page.getByTestId(`stock-${hide}`).getByRole("link", { name: "Voir l'historique" }).click();
   const moved = page.getByTestId("historique").getByRole("row").filter({ hasText: `Pris pour le contrat « ${contract} »` });
-  await expect(moved).toHaveCount(1);
+  // Taken twice: before the cancelled sale, which took it over, and again.
+  await expect(moved).toHaveCount(2);
   await expect(moved.getByRole("button")).toHaveCount(0);
   await expect(moved.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
 

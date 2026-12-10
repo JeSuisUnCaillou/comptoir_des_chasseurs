@@ -381,3 +381,20 @@ export async function createMapPoints(username: string, mapId: number, points: [
     await sql.end();
   }
 }
+
+/**
+ * Delivers a contract from its card or its page (`scope`): a contract ready to
+ * deliver has its merchandises taken first (« Prendre »), the only button it
+ * shows; one short of stock or already taken is delivered at once.
+ */
+export async function deliverContract(scope: Page | Locator, page: Page) {
+  const take = scope.getByRole("button", { name: /^Prendre les marchandises/ });
+  const deliver = scope.getByRole("button", { name: /^Livrer les marchandises/ });
+  await expect(take.or(deliver)).toBeVisible();
+  if (await take.isVisible()) {
+    await take.click();
+    await expect(scope.getByRole("button", { name: /^Reposer les marchandises/ })).toBeVisible();
+  }
+  page.once("dialog", (dialog) => dialog.accept());
+  await deliver.click();
+}
