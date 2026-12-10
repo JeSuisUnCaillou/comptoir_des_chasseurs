@@ -24,12 +24,21 @@ async function signInAsBard(page: Page, account: { id: string; name: string }) {
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
 }
 
+/** Where the player is in the song it plays, in seconds. */
+function currentTime(page: Page) {
+  return page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.currentTime);
+}
+
 /** From 320 to 1600 px, the page as it is now neither overflows nor sticks two blocks together. */
 async function expectLayoutHolds(page: Page) {
   for (let width = 320; width <= 1600; width += 80) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
     expect(await touchingBlocks(page), `${width} px`).toEqual([]);
+    // The player at the bottom leaves the end of the page readable, its buttons in the screen.
+    for (const name of ["Musique précédente", "Lecture", "Musique suivante", "Lecture aléatoire"]) {
+      await expect(page.getByRole("button", { name, exact: true }).or(page.getByRole("button", { name: "Pause" })).first()).toBeInViewport();
+    }
   }
 }
 
@@ -96,6 +105,7 @@ const SONG = path.join(__dirname, "fixtures", "chanson.mp3");
 /** Sends a song from the bards' page, as the signed-in bard. */
 async function sendSong(page: Page, song: { title: string; artist: string }, file: string | Parameters<Page["setInputFiles"]>[1] = SONG) {
   const form = page.getByRole("form", { name: "Envoyer une musique" });
+  if (!(await form.isVisible())) await page.getByText("Envoyer une musique", { exact: true }).click();
   await form.getByLabel("Fichier").setInputFiles(file);
   await form.getByLabel("Titre").fill(song.title);
   await form.getByLabel("Artiste").fill(song.artist);
@@ -116,13 +126,11 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
   // Anyone, signed in or not, hears it.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(BARDES);
-  await expect(visitor.getByRole("form", { name: "Envoyer une musique" })).toHaveCount(0);
-  const audio = visitor.getByLabel(`Écouter ${song.title}`);
-  await audio.evaluate((element: HTMLAudioElement) => {
-    element.muted = true;
-    return element.play();
-  });
-  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
+  await expect(visitor.getByText("Envoyer une musique", { exact: true })).toHaveCount(0);
+  await visitor.getByRole("button", { name: `${song.title} ${song.artist}` }).click();
+  await expect(visitor.getByTestId("now-playing")).toHaveText(`${song.title} ${song.artist}`);
+  await expect(visitor.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect.poll(() => currentTime(visitor)).toBeGreaterThan(0);
 });
 
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
@@ -159,4 +167,51 @@ test("un barde garde trente musiques au plus", async ({ page }) => {
   }
   const form = await sendSong(page, { title: uniqueName("La trente et unième"), artist: "Talsgar" });
   await expect(form.getByRole("alert")).toHaveText("Tu as déjà 30 musiques : c'est le plus.");
+});
+
+test("le lecteur enchaîne les musiques, saute en avant et en arrière, et répète l'album", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Mjoll"));
+  const first = { title: uniqueName("Chant du matin"), artist: "Mjoll" };
+  const second = { title: uniqueName("Chant du soir"), artist: "Mjoll" };
+  await sendSong(page, first);
+  await expect(page.getByRole("status")).toContainText(first.title);
+  await sendSong(page, second);
+  await expect(page.getByRole("status")).toContainText(second.title);
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  const nowPlaying = listener.getByTestId("now-playing");
+  // The latest first: the evening song, then the morning one.
+  await listener.getByRole("button", { name: `${second.title} Mjoll` }).click();
+  await expect(nowPlaying).toHaveText(`${second.title} Mjoll`);
+  await expect(listener.getByRole("button", { name: `${second.title} Mjoll` })).toHaveAttribute("aria-current", "true");
+  // The list on this page doesn't change: the song after the evening one is the morning one, or one sent meanwhile.
+  const order = await listener
+    .getByRole("list", { name: "Musiques" })
+    .getByRole("button")
+    .evaluateAll((buttons) => buttons.map((button) => [...button.children].map((part) => part.textContent).join(" ")));
+  const after = order[order.indexOf(`${second.title} Mjoll`) + 1];
+
+  await listener.getByRole("button", { name: "Musique suivante" }).click();
+  await expect(nowPlaying).toHaveText(after);
+  await listener.getByRole("button", { name: "Musique précédente" }).click();
+  await expect(nowPlaying).toHaveText(`${second.title} Mjoll`);
+
+  // At its end, the song hands over to the next one by itself.
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0);
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = Math.max(0, element.duration - 0.3);
+  });
+  await expect(nowPlaying).not.toHaveText(`${second.title} Mjoll`);
+
+  // Pause, and the modes.
+  await listener.getByRole("button", { name: "Pause" }).click();
+  await expect(listener.getByRole("button", { name: "Lecture", exact: true })).toBeVisible();
+  const repeat = listener.getByRole("button", { name: "Répéter l'album" });
+  await expect(repeat).toHaveAttribute("aria-pressed", "true");
+  await repeat.click();
+  await expect(repeat).toHaveAttribute("aria-pressed", "false");
+  const shuffle = listener.getByRole("button", { name: "Lecture aléatoire" });
+  await shuffle.click();
+  await expect(shuffle).toHaveAttribute("aria-pressed", "true");
 });

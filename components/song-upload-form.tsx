@@ -71,8 +71,7 @@ export function SongUploadForm() {
 
   const sending = progress !== null;
   return (
-    <form ref={form} className="panel song-upload" aria-labelledby="song-upload-title" onSubmit={submit}>
-      <h2 id="song-upload-title">Envoyer une musique</h2>
+    <form ref={form} className="panel song-upload" aria-label="Envoyer une musique" onSubmit={submit}>
       <div className="field">
         <label htmlFor="song-file">Fichier</label>
         <input id="song-file" name="file" type="file" accept={SONG_ACCEPT} required />

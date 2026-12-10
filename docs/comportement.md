@@ -1118,9 +1118,23 @@ Ne comptent pas :
 ## Les bardes de Libre-Ciel
 
 - `/les-bardes-de-libre-ciel` : une page à part des boutiques, qui s'ouvre
-  sans compte : l'album des bardes de Keizaal, à écouter. Sous son titre,
-  les musiques, la dernière envoyée en tête, chacune avec son titre, son
-  artiste et un lecteur ; sans musique, « Aucune musique pour l'instant. ».
+  sans compte : l'album des bardes de Keizaal, à écouter d'une traite (en
+  faisant la vaisselle ou du sport). Sur le côté (au-dessus sur un
+  téléphone), une carte avec le titre, la connexion et l'envoi ; au milieu,
+  les musiques, la dernière envoyée en tête, chacune avec son titre et son
+  artiste ; sans musique, « Aucune musique pour l'instant. ».
+- **Le lecteur**, en bas de l'écran, sur le modèle des
+  [deux minutes du peuple](https://github.com/JeSuisUnCaillou/deuxminutesdupeuple) :
+  le temps écoulé, la musique en cours (« Choisis une musique » avant), sa
+  durée, une barre pour avancer, le volume et « Couper le son »,
+  précédente / lecture / suivante, « Répéter l'album » (allumé d'abord) et
+  « Lecture aléatoire ». Toucher une musique de la liste la joue et la
+  marque. Une musique finie laisse la place à la suivante ; après la
+  dernière, l'album reprend du début s'il se répète, sinon s'arrête ; en
+  aléatoire, la suivante est tirée parmi les autres. « Précédente » après
+  trois secondes revient au début de la musique. La lecture continue écran
+  éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
+  du téléphone ou les boutons d'un casque.
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
 - Son adresse est réservée : aucune boutique ne la prend.
@@ -1134,8 +1148,9 @@ Ne comptent pas :
   plus : un barde connecté n'entre dans aucune boutique, et un membre
   connecté à sa boutique n'est pas barde sans se connecter ici. Les deux
   connexions ont chacune leur cookie et ne se ferment pas l'une l'autre.
-- **Envoyer une musique** (barde connecté) : sous la liste, un fichier, un
-  titre (100 caractères au plus) et un artiste (60). Formats MP3, OGG, M4A,
+- **Envoyer une musique** (barde connecté) : dans la carte, « Envoyer une
+  musique » ouvre le formulaire : un fichier, un titre (100 caractères au
+  plus) et un artiste (60). Formats MP3, OGG, M4A,
   AAC, FLAC, WAV ou WebM, 15 Mo au plus : une bonne chanson de cinq minutes
   passe. Le bouton montre l'avancée de l'envoi ; la musique arrive alors en
   tête de la liste et « « titre » est en ligne. » le dit.
