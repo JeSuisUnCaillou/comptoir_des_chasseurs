@@ -1,4 +1,6 @@
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { touchingBlocks } from "./blocs";
 import { loginAsGerant, uniqueName } from "./helpers";
 
@@ -20,6 +22,15 @@ async function signInAsBard(page: Page, account: { id: string; name: string }) {
   await page.getByLabel("Nom Discord").fill(account.name);
   await page.getByRole("button", { name: "Autoriser" }).click();
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+}
+
+/** From 320 to 1600 px, the page as it is now neither overflows nor sticks two blocks together. */
+async function expectLayoutHolds(page: Page) {
+  for (let width = 320; width <= 1600; width += 80) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
+    expect(await touchingBlocks(page), `${width} px`).toEqual([]);
+  }
 }
 
 test("la carte des bardes de Libre-Ciel, sur Mes boutiques, mène à leur page, où le membre n'est pas barde", async ({
@@ -50,11 +61,7 @@ test("un barde se connecte avec Discord, sans entrer dans les boutiques, et se d
   await signInAsBard(page, discord);
   await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
   await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toHaveCount(0);
-  for (let width = 320; width <= 1600; width += 80) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
-    expect(await touchingBlocks(page), `${width} px`).toEqual([]);
-  }
+  await expectLayoutHolds(page);
 
   // A bard is no member: the shops still ask to sign in.
   await page.goto("/boutiques");
@@ -82,4 +89,74 @@ test("une connexion de barde annulée sur Discord le dit sur la page des bardes"
     "La connexion avec Discord n'a pas abouti. Réessaie.",
   );
   await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toBeVisible();
+});
+
+const SONG = path.join(__dirname, "fixtures", "chanson.mp3");
+
+/** Sends a song from the bards' page, as the signed-in bard. */
+async function sendSong(page: Page, song: { title: string; artist: string }, file: string | Parameters<Page["setInputFiles"]>[1] = SONG) {
+  const form = page.getByRole("form", { name: "Envoyer une musique" });
+  await form.getByLabel("Fichier").setInputFiles(file);
+  await form.getByLabel("Titre").fill(song.title);
+  await form.getByLabel("Artiste").fill(song.artist);
+  await form.getByRole("button", { name: "Envoyer la musique" }).click();
+  return form;
+}
+
+test("un barde envoie une musique avec son titre et son artiste, que tout le monde écoute", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Lucia"));
+  const song = { title: uniqueName("Le Dragonborn arrive"), artist: uniqueName("Les Voix de Libre-Ciel") };
+  const form = await sendSong(page, song);
+  await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  const line = page.getByRole("list", { name: "Musiques" }).getByRole("listitem").filter({ hasText: song.title });
+  await expect(line).toContainText(song.artist);
+  await expect(form.getByLabel("Titre")).toHaveValue("");
+  await expectLayoutHolds(page);
+
+  // Anyone, signed in or not, hears it.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(BARDES);
+  await expect(visitor.getByRole("form", { name: "Envoyer une musique" })).toHaveCount(0);
+  const audio = visitor.getByLabel(`Écouter ${song.title}`);
+  await audio.evaluate((element: HTMLAudioElement) => {
+    element.muted = true;
+    return element.play();
+  });
+  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
+});
+
+test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
+  await signInAsBard(page, discordAccount("Mikael"));
+  const heavy = { title: uniqueName("Trop longue"), artist: "Mikael" };
+  let form = await sendSong(page, heavy, {
+    name: "longue.mp3",
+    mimeType: "audio/mpeg",
+    buffer: Buffer.alloc(15 * 1024 * 1024 + 1, 0xff),
+  });
+  await expect(form.getByRole("alert")).toHaveText("Une musique fait 15 Mo au plus.");
+
+  const fake = { title: uniqueName("Pas une chanson"), artist: "Mikael" };
+  form = await sendSong(page, fake, { name: "image.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("<html>pas du son</html>") });
+  await expect(form.getByRole("alert")).toHaveText("Envoie une musique en MP3, OGG, M4A, AAC, FLAC, WAV ou WebM.");
+
+  await page.reload();
+  await expect(page.getByText(heavy.title)).toHaveCount(0);
+  await expect(page.getByText(fake.title)).toHaveCount(0);
+});
+
+test("un barde garde trente musiques au plus", async ({ page }) => {
+  const discord = discordAccount("Talsgar");
+  await signInAsBard(page, discord);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into songs (bard_id, title, artist, path, content_type, size)
+      select b.id, 'Couplet ' || n, 'Talsgar', b.id || '/couplet-' || n || '.mp3', 'audio/mpeg', 1000
+      from bards b, generate_series(1, 30) n
+      where b.discord_id = ${discord.id}`;
+  } finally {
+    await sql.end();
+  }
+  const form = await sendSong(page, { title: uniqueName("La trente et unième"), artist: "Talsgar" });
+  await expect(form.getByRole("alert")).toHaveText("Tu as déjà 30 musiques : c'est le plus.");
 });

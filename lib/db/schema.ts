@@ -735,3 +735,27 @@ export const bards = pgTable(
 ).enableRLS();
 
 export type Bard = typeof bards.$inferSelect;
+
+/**
+ * A song a bard sent to the bards' page. Its file is in Supabase Storage
+ * (lib/song-storage.ts), at `path` in the songs' bucket.
+ */
+export const songs = pgTable(
+  "songs",
+  {
+    id: serial("id").primaryKey(),
+    bardId: integer("bard_id")
+      .notNull()
+      .references(() => bards.id),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    path: text("path").notNull(),
+    contentType: text("content_type").notNull(),
+    // In bytes: all songs together stay under the free plan's storage.
+    size: integer("size").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("songs_path_idx").on(t.path), index("songs_bard_idx").on(t.bardId)],
+).enableRLS();
+
+export type Song = typeof songs.$inferSelect;

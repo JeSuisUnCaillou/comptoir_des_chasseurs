@@ -1118,10 +1118,9 @@ Ne comptent pas :
 ## Les bardes de Libre-Ciel
 
 - `/les-bardes-de-libre-ciel` : une page à part des boutiques, qui s'ouvre
-  sans compte. Pour l'instant, son titre et « Aucune musique pour
-  l'instant. » ; ses musiques viennent ensuite
-  ([#480](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/480)
-  à [#485](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/485)).
+  sans compte : l'album des bardes de Keizaal, à écouter. Sous son titre,
+  les musiques, la dernière envoyée en tête, chacune avec son titre, son
+  artiste et un lecteur ; sans musique, « Aucune musique pour l'instant. ».
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
 - Son adresse est réservée : aucune boutique ne la prend.
@@ -1135,6 +1134,16 @@ Ne comptent pas :
   plus : un barde connecté n'entre dans aucune boutique, et un membre
   connecté à sa boutique n'est pas barde sans se connecter ici. Les deux
   connexions ont chacune leur cookie et ne se ferment pas l'une l'autre.
+- **Envoyer une musique** (barde connecté) : sous la liste, un fichier, un
+  titre (100 caractères au plus) et un artiste (60). Formats MP3, OGG, M4A,
+  AAC, FLAC, WAV ou WebM, 15 Mo au plus : une bonne chanson de cinq minutes
+  passe. Le bouton montre l'avancée de l'envoi ; la musique arrive alors en
+  tête de la liste et « « titre » est en ligne. » le dit.
+- Sont refusés, avec un message : un fichier trop lourd, un fichier qui
+  n'est pas de l'audio (même renommé en .mp3 : l'app lit ses premiers
+  octets), une 31ᵉ musique du même barde (« Tu as déjà 30 musiques : c'est
+  le plus. »), et toute musique quand l'album atteint 900 Mo (« L'album est
+  plein. »), pour rester dans l'offre gratuite.
 
 ## Rôles et comptes
 

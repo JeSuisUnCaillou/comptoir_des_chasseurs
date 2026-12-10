@@ -15,6 +15,9 @@ const baseURL = "http://localhost:3000";
 // e2e/fake-discord.mjs
 const FAKE_DISCORD = "http://localhost:3999";
 
+// e2e/fake-storage.mjs
+const FAKE_STORAGE = "http://localhost:3998";
+
 export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
@@ -51,6 +54,12 @@ export default defineConfig({
       url: `${FAKE_DISCORD}/health`,
       reuseExistingServer: !process.env.CI,
     },
+    // A fake Supabase Storage, for the bards' songs (e2e/bardes.spec.ts).
+    {
+      command: "node e2e/fake-storage.mjs",
+      url: `${FAKE_STORAGE}/health`,
+      reuseExistingServer: !process.env.CI,
+    },
     {
       command: "npm run start",
       url: baseURL,
@@ -60,6 +69,8 @@ export default defineConfig({
         DISCORD_CLIENT_SECRET: "comptoir-e2e-secret",
         DISCORD_AUTHORIZE_URL: `${FAKE_DISCORD}/oauth2/authorize`,
         DISCORD_API_URL: `${FAKE_DISCORD}/api`,
+        SUPABASE_URL: FAKE_STORAGE,
+        SUPABASE_SERVICE_ROLE_KEY: "fake-service-key",
         // Preview sign-in links (e2e/connexion-preview.spec.ts).
         PREVIEW_LOGIN_PUBLIC_KEY: TEST_PREVIEW_PUBLIC_KEY,
       },
