@@ -109,7 +109,8 @@ npm run test:e2e
 fonctionnalité a un test qui la pilote comme un membre du comptoir le ferait ;
 un correctif a un test qui échoue sans lui. Le test est dans le même commit
 que le changement, dans le spec de la page concernée, ou un nouveau. Lance
-toute la suite avant de pousser, et ne pousse pas avec la suite rouge.
+toute la suite en local avant de pousser, pas seulement dans la CI (#467),
+et ne pousse pas avec la suite rouge.
 
 Comment les tests sont écrits :
 
@@ -263,6 +264,9 @@ Pour merger :
   dedans, lance la suite, pousse, et relis (nouvelle tête, nouvelle passe).
 - Vert : `merge_pull_request` en squash (le titre finit par `(#n)`), avec
   `expectedHeadSha` égal à la tête relue. Rouge : corrige, et relis.
+- Un test qui ne passe qu'à la relance (« flaky » dans le journal) rend le
+  check rouge (`failOnFlakyTests`) : corrige ce test, dans une PR de tests à
+  part s'il n'est pas le tien, au lieu de relancer (#456, #467).
 - Après le merge, vérifie que l'issue du `Closes #n` est fermée.
 - Toujours pas vert 20 minutes après le push : dis au propriétaire quel check
   bloque.
