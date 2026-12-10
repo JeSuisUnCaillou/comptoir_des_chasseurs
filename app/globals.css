@@ -459,8 +459,7 @@ h3 {
   font-size: 30px;
 }
 
-/* How long the large figure counts, right below it */
-/* Since the opening, below the figure since the end of the week */
+/* The discreet line under a tile's figure */
 .stat-total {
   margin-top: 8px;
   padding-top: 8px;
