@@ -2323,6 +2323,27 @@ tr.fresh td {
   overflow-wrap: anywhere;
 }
 
+.bardes-account {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 24px;
+}
+
+.bardes-account strong {
+  color: var(--text);
+}
+
+.bardes-account .btn-discord {
+  width: auto;
+}
+
+.bardes .notice {
+  text-align: left;
+}
+
 .bardes .nowrap {
   white-space: nowrap;
 }
