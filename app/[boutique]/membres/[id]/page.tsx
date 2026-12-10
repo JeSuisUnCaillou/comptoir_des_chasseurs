@@ -6,7 +6,7 @@ import { MemberDateFilters } from "@/components/member-date-filters";
 import { ActivityTable } from "@/components/activity-table";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
-import { memberActivity, memberActivityCount, memberHandStock } from "@/lib/activity";
+import { memberActivity, memberActivityCount, memberFabrications, memberHandStock } from "@/lib/activity";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { shopMemberOf } from "@/lib/members";
@@ -62,8 +62,9 @@ export default async function ActiviteMembre({
   ).toString();
   const back = at(`/membres/${member.id}${query ? `?${query}` : ""}`);
 
-  const [stock, totals, lines, lineTotal] = await Promise.all([
+  const [stock, fabrication, totals, lines, lineTotal] = await Promise.all([
     memberHandStock(viewer.shopId, member.id, from!, to!),
+    memberFabrications(viewer.shopId, member.id, from!, to!),
     tillTotals(viewer.shopId, filter),
     memberActivity(viewer.shopId, member.id, from!, to!, { limit: PAGE_SIZE, offset: offsetOf(page) }),
     memberActivityCount(viewer.shopId, member.id, from!, to!),
@@ -116,14 +117,26 @@ export default async function ActiviteMembre({
               {septims(totals.inflows)} entrés / {septims(totals.outflows)} sortis, sans marchandise.
             </Total>
           </div>
-          <Total testId="total-inventaire" title="Inventaire, à part" amount={stock.value}>
-            Entrées et sorties de stock manuelles (+{formatNumber(stock.unitsIn)} / −{formatNumber(stock.unitsOut)}),
-            comptées au prix de vente : pas des septims de la caisse.
-          </Total>
+          {/* Apart from the till: the stock moved by hand, and what fabrication gained. */}
+          <div className="bilan-apart">
+            <Total testId="total-inventaire" title="Inventaire, à part" amount={stock.value}>
+              Entrées et sorties de stock manuelles (+{formatNumber(stock.unitsIn)} / −{formatNumber(stock.unitsOut)}),
+              comptées au prix de vente : pas des septims de la caisse.
+            </Total>
+            <Total testId="total-fabrication" title="Fabrication, à part" amount={fabrication.made - fabrication.cost}>
+              {formatNumber(fabrication.count)} fabrication(s) posée(s) : {septims(fabrication.made)} de produits au prix de
+              vente − {septims(fabrication.cost)} de ressources au prix d&apos;achat.
+            </Total>
+          </div>
         </div>
         {stock.unpriced > 0 && (
           <p className="small muted">
             {stock.unpriced} mouvement(s) de stock laissé(s) de côté : leur marchandise n&apos;a pas de prix de vente.
+          </p>
+        )}
+        {fabrication.unpriced > 0 && (
+          <p className="small muted">
+            {fabrication.unpriced} mouvement(s) de fabrication laissé(s) de côté : leur marchandise n&apos;a pas de prix.
           </p>
         )}
       </section>

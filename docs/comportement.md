@@ -974,6 +974,8 @@ touche ni la caisse ni le registre, seulement le stock.
 - Les mouvements d'une fabrication sont dans l'historique de la page Marchandises et
   l'activité de qui les a faits, sans bouton « Modifier » ni « Annuler » :
   ils changent avec leur fabrication.
+- Le bénéfice d'une fabrication posée compte dans l'activité de qui l'a
+  lancée (voir [Activité d'un membre](#activité-dun-membre)).
 
 ## Contrats
 
@@ -1083,7 +1085,9 @@ laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première
 (dates modifiables ; le lien de retour ramène à cette période par défaut),
 dans une seule liste paginée : ses
 achats, ventes, mouvements de caisse et mouvements de stock faits à la main
-(ceux des achats et des ventes sont leur ligne). Les colonnes « Client /
+(ceux des achats et des ventes sont leur ligne), ainsi que ses mouvements de
+fabrication et les marchandises qu'il a prises pour un contrat, sans
+boutons : ils changent avec leur fabrication ou leur contrat. Les colonnes « Client /
 vendeur » et « Notes / motif » : un mouvement de stock n'a ni client ni
 vendeur, son motif est dans la seconde. Le membre lui-même et les gérants
 y ont les boutons du registre sur ses achats, ventes, mouvements de caisse
@@ -1094,7 +1098,8 @@ stock](#annuler-ou-modifier-un-mouvement-de-stock)).
 En tête, le **bilan en caisse**, en grand : ventes − achats ± mouvements de
 caisse, ce que la caisse a gagné ou perdu par ce membre sur la période. À
 côté, en plus petit, les trois totaux qui le font, et à part l'inventaire,
-qui n'est pas de l'argent de la caisse :
+puis juste en dessous la fabrication, qui ne sont pas de l'argent de la
+caisse :
 
 | Total | Ce qu'il compte |
 | --- | --- |
@@ -1102,7 +1107,8 @@ qui n'est pas de l'argent de la caisse :
 | Ventes | septims encaissés |
 | Achats | septims payés |
 | Mouvements de caisse | septims entrés − sortis, sans marchandise |
-| Inventaire, à part | unités entrées et sorties à la main (hors achats et ventes), et leur valeur au prix de vente d'aujourd'hui, gros compris |
+| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de vente d'aujourd'hui, gros compris |
+| Fabrication, à part | bénéfice des fabrications qu'il a lancées et qui ont été posées sur la période, par qui que ce soit : leurs produits au prix de vente d'aujourd'hui, gros compris, moins leurs ressources au prix d'achat d'aujourd'hui ; avec le nombre de fabrications et ces deux montants |
 
 Ne comptent pas :
 
@@ -1110,7 +1116,9 @@ Ne comptent pas :
 - les lignes *Pas encore en caisse*, qui portent ce statut dans la liste,
   ainsi que le bouton de leur écriture ;
 - dans la valeur de l'inventaire, une marchandise sans prix de vente ; la
-  page le dit.
+  page le dit ;
+- les fabrications en cours ou annulées ; dans leur bénéfice, un produit
+  sans prix de vente ou une ressource sans prix d'achat ; la page le dit.
 
 ## Rôles et comptes
 
