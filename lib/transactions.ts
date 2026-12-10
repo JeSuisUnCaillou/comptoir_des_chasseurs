@@ -39,7 +39,7 @@ export type TransactionLine = {
    * stock (a contract's merchandises taken out): the line takes it over
    * instead of moving the stock again.
    */
-  takenBy?: number;
+  takenMovementId?: number;
 };
 
 export type LinesEntry = {
@@ -81,7 +81,7 @@ export async function recordLinesIn(
   const written: number[] = [];
   // Each line with the merchandise it moves, new ones included, for the contact's offers.
   const tied: TransactionLine[] = [];
-  for (const [i, { newProduct, productId: chosen, quantity, amount, label: typed, takenBy }] of lines.entries()) {
+  for (const [i, { newProduct, productId: chosen, quantity, amount, label: typed, takenMovementId }] of lines.entries()) {
     let productId = chosen;
     let label = typed;
     if (newProduct) {
@@ -121,9 +121,9 @@ export async function recordLinesIn(
         memberId: member.id,
       })
       .returning({ id: schema.transactions.id });
-    if (productId != null && takenBy != null && kind === "vente") {
+    if (productId != null && takenMovementId != null && kind === "vente") {
       // Already out of the stock: cancelling the line gives back what that movement took.
-      await tx.update(schema.stockMovements).set({ transactionId: line.id }).where(eq(schema.stockMovements.id, takenBy));
+      await tx.update(schema.stockMovements).set({ transactionId: line.id }).where(eq(schema.stockMovements.id, takenMovementId));
     } else if (productId != null) {
       // A sale goes through even without enough stock: only what is left
       // leaves it, so the stock stops at zero. The movement is written even

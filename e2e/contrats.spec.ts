@@ -647,3 +647,56 @@ test("on ne prend pas les marchandises d'un contrat qui n'est pas prêt", async 
   await expect(card(page, contract).getByRole("button", { name: `Livrer les marchandises de ${contract}` })).toBeVisible();
   await expect(card(page, contract).getByRole("button", { name: /^Prendre/ })).toHaveCount(0);
 });
+
+test("des marchandises prises : leur sortie ne se touche pas à la main, une vente annulée ne se rétablit plus, supprimer le contrat les repose", async ({ page }) => {
+  const contract = uniqueName("Commande prise puis supprimée");
+  const hide = uniqueName("Peau prise");
+  await createProduct(hide, { stock: 10 });
+  const id = await createContract(contract, [[hide, 6]], { price: 60 });
+  await loginAsGerant(page);
+  const sale = page.getByTestId("registre").getByRole("row").filter({ hasText: hide });
+  const stock = async (value: string) => {
+    await page.goto("/inventaire");
+    await page.getByLabel("Rechercher une marchandise").fill(hide);
+    await expect(page.getByTestId(`stock-${hide}`).getByTestId("stock-value")).toHaveText(value);
+  };
+  const take = async () => {
+    await page.goto(`${COMPTOIR}/contrats`);
+    await card(page, contract).getByRole("button", { name: `Prendre les marchandises de ${contract}` }).click();
+    await expect(card(page, contract).getByText(`Pris par ${GERANT.name}`)).toBeVisible();
+  };
+
+  // Delivered, its sale cancelled in the register, then its merchandises taken again.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  await page.goto("/achat-vente");
+  page.once("dialog", (dialog) => dialog.accept());
+  await sale.getByRole("button", { name: /^Annuler la vente/ }).click();
+  await expect(sale).toContainText("Annulée");
+  await take();
+  await stock("4");
+
+  // The old sale would take them out a second time: refused.
+  await page.goto("/achat-vente");
+  page.once("dialog", (dialog) => dialog.accept());
+  await sale.getByRole("button", { name: /^Rétablir la vente/ }).click();
+  await expect(sale.getByRole("alert")).toContainText("elle ne se rétablit plus");
+  await stock("4");
+
+  // Their movement in its history has no button: it changes with the contract.
+  await page.getByTestId(`stock-${hide}`).getByRole("link", { name: "Voir l'historique" }).click();
+  const moved = page.getByTestId("historique").getByRole("row").filter({ hasText: `Pris pour le contrat « ${contract} »` });
+  await expect(moved).toHaveCount(1);
+  await expect(moved.getByRole("button")).toHaveCount(0);
+  await expect(moved.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
+
+  // Deleted, the contract puts them back.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await expect(page.getByText("Ses marchandises prises reviennent dans le stock")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Supprimer le contrat" }).click();
+  await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
+  await stock("10");
+});

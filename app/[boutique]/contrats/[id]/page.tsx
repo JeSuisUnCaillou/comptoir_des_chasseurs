@@ -25,10 +25,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
   // Saying the money is in, undoing a delivery and deleting stay with the gérants.
   const gerant = isGerant(member);
   const progress = contractProgress(contract.lines);
-  const { allReady } = contractStatus(contract, parisToday(new Date()));
-  // Taken out or delivered: the stock no longer says anything of its merchandises, which don't change.
-  const taken = !contract.delivered && contract.takenBy != null;
-  const out = contract.delivered || taken;
+  const { allReady, taken, out } = contractStatus(contract, parisToday(new Date()));
 
   return (
     <>
@@ -118,7 +115,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                 ? " Ses septims restent « pas encore en caisse » jusqu'à ce que l'argent soit reçu."
                 : " Sans prix, la vente est à 0 septim."}
             </p>
-            <DeliverySteps contract={contract} ready={allReady} />
+            <DeliverySteps contract={contract} ready={allReady} taken={taken} />
           </>
         ) : (
           <>

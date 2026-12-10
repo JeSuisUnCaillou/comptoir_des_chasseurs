@@ -410,7 +410,7 @@ export async function deliverContract(member: Actor, id: number) {
         label: l.label,
         quantity: l.quantity,
         amount: amounts[i],
-        takenBy: taken.get(l.productId),
+        takenMovementId: taken.get(l.productId),
       })),
     });
     await tx.update(c).set({ deliveredAt: new Date(), deliveryLineId: first }).where(eq(c.id, id));
@@ -450,6 +450,9 @@ export async function cancelDelivery(member: Actor, id: number) {
 export async function deleteContract(member: Actor, id: number) {
   const c = schema.contracts;
   await getDb().transaction(async (tx) => {
+    // Locked like a taking, so neither waits on the other's half.
+    const [locked] = await tx.select({ id: c.id }).from(c).where(and(eq(c.id, id), eq(c.shopId, member.shopId))).for("update");
+    if (!locked) return;
     await putBackIn(tx, member, id);
     await tx.delete(c).where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
   });

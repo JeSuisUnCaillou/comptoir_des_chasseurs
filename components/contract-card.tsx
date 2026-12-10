@@ -27,8 +27,7 @@ export function ProgressBar({ percent, label, done }: { percent: number; label: 
  * the stock once all are there (« Prendre ») or put them back once taken
  * (« Reposer »), and deliver it. On its card and on its page.
  */
-export function DeliverySteps({ contract, ready }: { contract: ContractWithLines; ready: boolean }) {
-  const taken = contract.takenBy != null;
+export function DeliverySteps({ contract, ready, taken }: { contract: ContractWithLines; ready: boolean; taken: boolean }) {
   return (
     <div className="contract-steps">
       {taken ? (
@@ -84,10 +83,7 @@ export function ContractCard({
 }) {
   const { lines } = contract;
   const progress = contractProgress(lines);
-  const { allReady, late } = contractStatus(contract, today);
-  const taken = !contract.delivered && contract.takenBy != null;
-  // Delivered or taken: its merchandises left the stock, which no longer says anything of it.
-  const out = contract.delivered || taken;
+  const { allReady, late, taken, out } = contractStatus(contract, today);
   return (
     <article className={`contract-card${allReady || taken ? " contract-card-ready" : ""}`} aria-label={contract.name}>
       <div className="contract-card-head">
@@ -185,7 +181,7 @@ export function ContractCard({
           </ul>
         </>
       )}
-      {canDeliver && !contract.delivered && lines.length > 0 && <DeliverySteps contract={contract} ready={allReady} />}
+      {canDeliver && !contract.delivered && lines.length > 0 && <DeliverySteps contract={contract} ready={allReady} taken={taken} />}
       {canReceive && contract.delivered && !contract.paid && (
         <ContractStepButton
           id={contract.id}
