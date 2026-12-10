@@ -208,6 +208,8 @@ test("le grand livre et la page Mouvement de caisse ne comptent une vente en att
   await loginAsGerant(gerant);
   const read = async (page: Page, path: string, testId: string) => {
     await page.goto(path);
+    // Visible first: the lines below it are read without waiting, and a role query skips what is not shown yet.
+    await expect(page.getByTestId(testId)).toBeVisible();
     return Number(((await page.getByTestId(testId).textContent()) ?? "").replace(/\D/g, ""));
   };
   const till = async () => {

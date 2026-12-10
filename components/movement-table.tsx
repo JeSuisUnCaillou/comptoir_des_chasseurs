@@ -70,8 +70,8 @@ export function MovementTable({
             // On a phone each line is a card (see `.entry-cards` in globals.css).
             const rep = place.first ? "" : " cell-repeat";
             const cancelled = m.cancelledAt != null;
-            // A movement of a sale or of a fabrication changes with it, never by hand.
-            const mine = m.transactionId == null && m.fabricationId == null && canActOn(member, m);
+            // A movement of a sale, a fabrication or a contract changes with it, never by hand.
+            const mine = m.transactionId == null && m.fabricationId == null && m.contractId == null && canActOn(member, m);
             const line = { ...m, kind: "stock" as const, label: m.product, quantity: m.delta, stockBack: 0 };
             const buttons = mine && hasLineButtons(line);
             const whole = mine && place.first && hasEntryButtons(line, true);

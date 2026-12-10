@@ -61,6 +61,8 @@ export async function memberHandStock(shopId: number, memberId: number, from: Da
         eq(m.shopId, shopId),
         eq(m.memberId, memberId),
         isNull(m.transactionId),
+        // Merchandises taken out for a contract leave with its sale, not by hand.
+        isNull(m.contractId),
         isNull(m.cancelledAt),
         gte(m.createdAt, from),
         lt(m.createdAt, to),
@@ -149,7 +151,7 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
     select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
       0, 0, '', ${movementEntryKey()}, null,
       ${editor.name}, ${m.productId}, 0, 0, ${moves.entryActiveItems}, ${moves.entryCancelledItems},
-      ${m.fabricationId} is not null
+      ${m.fabricationId} is not null or ${m.contractId} is not null
     from ${m}
     join ${p} on ${p.id} = ${m.productId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}

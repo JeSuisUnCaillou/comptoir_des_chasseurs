@@ -10,6 +10,7 @@ import {
   createRecipe,
   createStockMovement,
   createTransactions,
+  deliverContract,
   GERANT,
   createMap,
   loginAs,
@@ -493,11 +494,17 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   const contract = uniqueName("Grande commande du Jarl de Vendeaume pour la semaine des chasseurs");
   const contractId = await createContract(contract, [[product, 1_000_000], ["Cuir", 12_000]], { dueOn: "2020-01-15" });
   // Another, delivered with its septims awaited: its card among « Livrés, argent attendu », and its buttons.
-  const deliveredId = await createContract(uniqueName("Commande livrée du Jarl de Vendeaume"), [[product, 2]], { price: 1_500_000 });
+  const spare = uniqueName("Peau de la commande prise");
+  await createProduct(spare, { stock: 5 });
+  const deliveredId = await createContract(uniqueName("Commande livrée du Jarl de Vendeaume"), [[spare, 2]], { price: 1_500_000 });
   await page.goto(`${COMPTOIR}/contrats/${deliveredId}`);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("button", { name: "Livrer les marchandises" }).click();
+  await deliverContract(page, page);
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  // Another, its merchandises taken out: « Reposer » beside « Livrer », on its card and its page.
+  const takenId = await createContract(uniqueName("Commande prise du Jarl de Vendeaume"), [[spare, 2]]);
+  await page.goto(`${COMPTOIR}/contrats/${takenId}`);
+  await page.getByRole("button", { name: /^Prendre les marchandises/ }).click();
+  await expect(page.getByRole("button", { name: /^Reposer les marchandises/ })).toBeVisible();
   // A second map, its tabs above it, with points on it.
   const mapId = await createMap(uniqueName("Carte des environs de Bruma"));
   await createMapPoints(GERANT.username, mapId, [
@@ -539,6 +546,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/contrats/nouveau`,
     `${COMPTOIR}/contrats/${contractId}`,
     `${COMPTOIR}/contrats/${deliveredId}`,
+    `${COMPTOIR}/contrats/${takenId}`,
     `${COMPTOIR}/recettes`,
     `${COMPTOIR}/recettes/nouvelle`,
     `${COMPTOIR}/recettes/${recipeId}`,

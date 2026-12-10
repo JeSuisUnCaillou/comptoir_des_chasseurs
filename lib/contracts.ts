@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
@@ -8,6 +8,7 @@ import { canActOn, canDeliver } from "@/lib/policies";
 import { splitPrice, unitPrice } from "@/lib/pricing";
 import { activeIn } from "@/lib/products";
 import { entryOf, sameEntryAs, settleEntry } from "@/lib/register";
+import { moveStock, shiftStock } from "@/lib/stock";
 import { cancelLines, recordLinesIn, repriceEntryIn } from "@/lib/transactions";
 
 /** Paid contracts per page of the Contrats page. */
@@ -72,6 +73,15 @@ function deliveryLineLeft(pending: boolean) {
 const deliveredSql = sql<boolean>`(${schema.contracts.deliveredAt} is not null and (${schema.contracts.deliveryLineId} is null or ${deliveryLineLeft(false)}))`;
 const paidSql = sql<boolean>`(${deliveredSql} and (${schema.contracts.deliveryLineId} is null or not ${deliveryLineLeft(true)}))`;
 
+/**
+ * Who took its merchandises out of the stock to deliver them, while they are
+ * out: movements of the contract not cancelled (put back) nor taken over by
+ * the sale that delivered it.
+ */
+const takenBySql = sql<string | null>`(select tm.name from stock_movements ts join members tm on tm.id = ts.member_id
+  where ts.contract_id = ${schema.contracts.id} and ts.transaction_id is null and ts.cancelled_at is null
+  order by ts.id limit 1)`;
+
 const contractFields = {
   id: schema.contracts.id,
   name: schema.contracts.name,
@@ -85,6 +95,7 @@ const contractFields = {
   deliveryLineId: schema.contracts.deliveryLineId,
   delivered: deliveredSql,
   paid: paidSql,
+  takenBy: takenBySql,
 };
 
 function contracts() {
@@ -115,6 +126,8 @@ export type ContractWithLines = {
   deliveryLineId: number | null;
   delivered: boolean;
   paid: boolean;
+  /** Who took its merchandises out of the stock to deliver them, while they are out. */
+  takenBy: string | null;
   lines: ContractLine[];
 };
 
@@ -256,10 +269,81 @@ export async function saveContract(member: Actor, id: number, values: ContractVa
   });
 }
 
-/** Its merchandises change only before it is delivered: its sale was written with them. */
+/** Its merchandises change only before it is delivered or taken: its sale or its movements were written with them. */
 async function assertNotDelivered(member: Actor, contractId: number) {
   const contract = await editableContract(member, contractId);
   if (contract.delivered) throw new UserError("Ce contrat est livré : ses marchandises ne changent plus.");
+  if (contract.takenBy) throw new UserError("Ses marchandises sont prises : repose-les d'abord.");
+}
+
+const DELIVER_DENIED = "Seuls les gérants et le créateur du contrat le livrent.";
+
+/** The merchandises a contract asks for, by name, with what its sale needs. */
+function goodsOf(tx: Tx, id: number) {
+  const p = schema.products;
+  return tx
+    .select({ productId: p.id, label: p.name, quantity: schema.contractLines.quantity, sellPrice: p.sellPrice, sellQty: p.sellQty })
+    .from(schema.contractLines)
+    .innerJoin(p, eq(p.id, schema.contractLines.productId))
+    .where(eq(schema.contractLines.contractId, id))
+    .orderBy(byName(p.name), asc(schema.contractLines.id));
+}
+
+/** The movements that took a contract's merchandises out, while they are out, locked. */
+function takenMovements(tx: Tx, shopId: number, id: number) {
+  const m = schema.stockMovements;
+  return tx
+    .select()
+    .from(m)
+    .where(and(eq(m.shopId, shopId), eq(m.contractId, id), isNull(m.transactionId), isNull(m.cancelledAt)))
+    .orderBy(asc(m.id))
+    .for("update");
+}
+
+/**
+ * A member takes the merchandises of a contract of the shop out of the stock
+ * to deliver them: all of them or none, never more than the stock holds.
+ * Who may deliver it (`canDeliver`).
+ */
+export async function takeGoods(member: Actor, id: number) {
+  await getDb().transaction(async (tx) => {
+    const c = schema.contracts;
+    // One at a time: a second click waits, then finds them taken.
+    const contract = await lockedContract(tx, member, id, DELIVER_DENIED, canDeliver);
+    if (contract.delivered) throw new UserError("Ce contrat est déjà livré.");
+    if (contract.takenBy) throw new UserError(`Ses marchandises sont déjà prises par ${contract.takenBy}.`);
+    const goods = await goodsOf(tx, id);
+    if (goods.length === 0) throw new UserError("Ce contrat ne demande aucune marchandise : rien à prendre.");
+    for (const g of goods) {
+      const reason = `Pris pour le contrat « ${contract.name} »`;
+      const moved = await moveStock(tx, member.shopId, g.productId, -g.quantity, member.id, reason, null, { contractId: id });
+      // Throwing puts back what was already taken.
+      if (!moved.ok) throw new UserError(`Pas assez de ${g.label} en stock.`);
+    }
+    // A sale cancelled in the register no longer delivers it: restoring it would take the merchandises twice.
+    if (contract.deliveredAt != null) await tx.update(c).set({ deliveredAt: null, deliveryLineId: null }).where(eq(c.id, id));
+  });
+}
+
+/** Puts the merchandises taken out for a contract of the shop back in the stock. Who may deliver it (`canDeliver`). */
+export async function putBackGoods(member: Actor, id: number) {
+  await getDb().transaction(async (tx) => {
+    await lockedContract(tx, member, id, DELIVER_DENIED, canDeliver);
+    if ((await putBackIn(tx, member, id)) === 0) throw new UserError("Ses marchandises ne sont pas prises.");
+  });
+}
+
+/** Cancels the movements that took a contract's merchandises out: they are back in the stock. Returns how many. */
+async function putBackIn(tx: Tx, member: Actor, id: number) {
+  const moves = await takenMovements(tx, member.shopId, id);
+  for (const move of moves) {
+    await shiftStock(tx, member.shopId, move.productId, -move.delta);
+    await tx
+      .update(schema.stockMovements)
+      .set({ cancelledAt: new Date(), cancelledBy: member.id })
+      .where(eq(schema.stockMovements.id, move.id));
+  }
+  return moves.length;
 }
 
 /** Asks `quantity` of a merchandise of the shop in a contract of the shop; a merchandise already asked gets the new quantity. */
@@ -297,7 +381,8 @@ export async function removeContractLine(member: Actor, contractId: number, line
 /**
  * Delivers a contract of the shop: a sale of its merchandises to its client,
  * at its price shared among them (`splitPrice`), whose septims wait for the
- * till until the shop is paid. The stock goes out as with any sale. All of it
+ * till until the shop is paid. Its merchandises must be taken out first
+ * (`takeGoods`): the sale takes over their movements. All of it
  * or nothing. Gérants, the member who wrote it, and every member when it is
  * deliverable by all (`canDeliver`); its septims wait for a gérant (`receivePayment`).
  */
@@ -305,16 +390,14 @@ export async function deliverContract(member: Actor, id: number) {
   await getDb().transaction(async (tx) => {
     const c = schema.contracts;
     // One delivery at a time: a second click waits, then finds it delivered.
-    const contract = await lockedContract(tx, member, id, "Seuls les gérants et le créateur du contrat le livrent.", canDeliver);
+    const contract = await lockedContract(tx, member, id, DELIVER_DENIED, canDeliver);
     if (contract.delivered) throw new UserError("Ce contrat est déjà livré.");
-    const p = schema.products;
-    const lines = await tx
-      .select({ productId: p.id, label: p.name, quantity: schema.contractLines.quantity, sellPrice: p.sellPrice, sellQty: p.sellQty })
-      .from(schema.contractLines)
-      .innerJoin(p, eq(p.id, schema.contractLines.productId))
-      .where(eq(schema.contractLines.contractId, id))
-      .orderBy(byName(p.name), asc(schema.contractLines.id));
+    const lines = await goodsOf(tx, id);
+    // Merchandises already taken out: the sale takes over their movements.
+    const taken = new Map((await takenMovements(tx, member.shopId, id)).map((m) => [m.productId, m.id]));
     if (lines.length === 0) throw new UserError("Ce contrat ne demande aucune marchandise : rien à livrer.");
+    // Its merchandises are taken out first (`takeGoods`): it delivers only what someone holds.
+    if (taken.size === 0) throw new UserError("Prends d'abord ses marchandises.");
     const price = contract.price ?? 0;
     const amounts = splitPrice(
       price,
@@ -325,7 +408,13 @@ export async function deliverContract(member: Actor, id: number) {
       counterparty: contract.client || null,
       notes: `Contrat « ${contract.name} »`,
       tillPending: price > 0,
-      lines: lines.map((l, i) => ({ productId: l.productId, label: l.label, quantity: l.quantity, amount: amounts[i] })),
+      lines: lines.map((l, i) => ({
+        productId: l.productId,
+        label: l.label,
+        quantity: l.quantity,
+        amount: amounts[i],
+        takenMovementId: taken.get(l.productId),
+      })),
     });
     await tx.update(c).set({ deliveredAt: new Date(), deliveryLineId: first }).where(eq(c.id, id));
     await tx.update(schema.transactions).set({ contractId: id }).where(sameEntryAs(first));
@@ -357,10 +446,17 @@ export async function cancelDelivery(member: Actor, id: number) {
     .where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
 }
 
-/** Deletes a contract of the shop; its lines go with it (on delete cascade). */
-export async function deleteContract(shopId: number, id: number) {
+/**
+ * Deletes a contract of the shop; its lines go with it (on delete cascade).
+ * Merchandises taken out for it go back in the stock, as when put back.
+ */
+export async function deleteContract(member: Actor, id: number) {
   const c = schema.contracts;
-  await getDb()
-    .delete(c)
-    .where(and(eq(c.id, id), eq(c.shopId, shopId)));
+  await getDb().transaction(async (tx) => {
+    // Locked like a taking, so neither waits on the other's half.
+    const [locked] = await tx.select({ id: c.id }).from(c).where(and(eq(c.id, id), eq(c.shopId, member.shopId))).for("update");
+    if (!locked) return;
+    await putBackIn(tx, member, id);
+    await tx.delete(c).where(and(eq(c.id, id), eq(c.shopId, member.shopId)));
+  });
 }

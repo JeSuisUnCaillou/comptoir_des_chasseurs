@@ -278,7 +278,12 @@ export const stockMovements = pgTable("stock_movements", {
   // The fabrication that took (its resources) or laid (its products) these
   // units. Not a movement by hand: it changes with its fabrication only.
   fabricationId: integer("fabrication_id").references(() => fabrications.id),
-}).enableRLS();
+  // The contract whose merchandises a member took out to deliver them. Not a
+  // movement by hand: put back with the contract, or taken over by the sale
+  // that delivers it (`transactionId`). No foreign key, as on transactions: a
+  // deleted contract leaves an id that matches nothing.
+  contractId: integer("contract_id"),
+}, (t) => [index("stock_movements_contract_idx").on(t.contractId)]).enableRLS();
 
 /**
  * A name the game shows for a merchandise, such as "Deer Pelt" for "Biche",

@@ -26,16 +26,21 @@ export function contractProgress(lines: ContractLineStock[]) {
 
 /**
  * What a contract's card says of it: every line in stock (« Prêt à livrer »,
- * never for a contract asking nothing), and past its day while not delivered
+ * never for a contract asking nothing), its merchandises taken out (`taken`),
+ * out of the stock either way (`out`), and past its day while not delivered
  * (`today` is "YYYY-MM-DD" in Paris).
  */
 export function contractStatus(
-  contract: { lines: ContractLineStock[]; dueOn: string | null; delivered: boolean },
+  contract: { lines: ContractLineStock[]; dueOn: string | null; delivered: boolean; takenBy: string | null },
   today: string,
 ) {
   const { ready, total } = contractProgress(contract.lines);
+  // Taken out to be delivered: delivered or taken, the stock no longer says anything of its merchandises.
+  const taken = !contract.delivered && contract.takenBy != null;
   return {
     allReady: total > 0 && ready === total,
+    taken,
+    out: contract.delivered || taken,
     late: !contract.delivered && contract.dueOn !== null && contract.dueOn < today,
   };
 }
