@@ -10,6 +10,7 @@ import {
   type ContractFormState,
 } from "@/app/[boutique]/contrats/actions";
 import { keepValues } from "@/components/keep-values";
+import type { ContractDraft } from "@/lib/contracts";
 import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox } from "@/components/product-combobox";
 import { ProductField } from "@/components/product-field";
@@ -17,18 +18,6 @@ import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_AMOUNT,
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
 
-/** A merchandise asked by a contract being written, filled in beforehand. */
-export type ContractDraftLine = { productId: number; quantity: number };
-
-/** What a new contract starts from: a copy of another (« Dupliquer »). */
-export type ContractDraft = {
-  name: string;
-  client: string;
-  dueOn: string | null;
-  price: number | null;
-  deliverableByAll: boolean;
-  lines: ContractDraftLine[];
-};
 
 /** "Biche (peau)": the unit tells which merchandise, as in the other contract forms. */
 function withUnits(products: ProductChoice[]) {
@@ -40,7 +29,7 @@ function withUnits(products: ProductChoice[]) {
  * shop's merchandises, with the quantity asked. Sent as productId and quantity
  * fields, in order.
  */
-function NewContractLines({ products, initial }: { products: ProductChoice[]; initial?: ContractDraftLine[] }) {
+function NewContractLines({ products, initial }: { products: ProductChoice[]; initial?: ContractDraft["lines"] }) {
   const [lines, setLines] = useState<{ key: number; productId: number | null; quantity?: number }[]>(() =>
     initial ? initial.map((l, key) => ({ key, ...l })) : [{ key: 0, productId: null }],
   );

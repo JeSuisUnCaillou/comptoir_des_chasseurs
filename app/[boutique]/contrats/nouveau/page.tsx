@@ -1,31 +1,20 @@
 import Link from "next/link";
-import { ContractForm, type ContractDraft } from "@/components/contract-forms";
+import { ContractForm } from "@/components/contract-forms";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
-import { contractOf } from "@/lib/contracts";
+import { contractDraft } from "@/lib/contracts";
 import { shopPath } from "@/lib/paths";
 import { activeProducts } from "@/lib/products";
 
-/**
- * A new contract; `?depuis=<id>` fills it in with that contract of the shop
- * (« Dupliquer » on a paid one), but for its merchandises archived since.
- */
+/** A new contract; `?depuis=<id>` fills it in like that contract of the shop (« Dupliquer » on a paid one). */
 export default async function NewContract({ searchParams }: { searchParams: Promise<{ depuis?: string | string[] }> }) {
   const member = await requireMember();
   const from = Number((await searchParams).depuis);
-  const [products, source] = await Promise.all([
-    activeProducts(member.shopId),
-    Number.isInteger(from) && from > 0 ? contractOf(member.shopId, from) : undefined,
-  ]);
-  const active = new Set(products.map((p) => p.id));
-  const draft: ContractDraft | undefined = source && {
-    name: source.name,
-    client: source.client,
-    dueOn: source.dueOn,
-    price: source.price,
-    deliverableByAll: source.deliverableByAll,
-    lines: source.lines.filter((l) => active.has(l.productId)).map((l) => ({ productId: l.productId, quantity: l.quantity })),
-  };
+  const products = await activeProducts(member.shopId);
+  const draft =
+    Number.isInteger(from) && from > 0
+      ? await contractDraft(member.shopId, from, new Set(products.map((p) => p.id)))
+      : undefined;
   return (
     <>
       <PageHead title="Nouveau contrat">

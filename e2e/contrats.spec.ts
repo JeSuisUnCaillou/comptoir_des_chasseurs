@@ -742,6 +742,21 @@ test("des marchandises prises : leur sortie ne se touche pas à la main, une ven
   await stock("10");
 });
 
+/**
+ * Opens the page of « Contrats payés » that shows `contract`: the others push it
+ * to a later page as they deliver theirs. Returns its card there.
+ */
+async function paidCard(page: Page, contract: string) {
+  const paid = page.getByRole("region", { name: "Contrats payés" });
+  for (let n = 1; n <= 50; n++) {
+    await page.goto(`${COMPTOIR}/contrats?page=${n}`);
+    await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
+    const card = paid.getByRole("article", { name: contract, exact: true });
+    if ((await card.count()) > 0) return card;
+  }
+  throw new Error(`${contract} n'est sur aucune page des contrats payés`);
+}
+
 test("un contrat payé se duplique : un nouveau contrat pareil, en cours, sans ses marchandises archivées", async ({ browser, page }) => {
   const contract = uniqueName("Commande à refaire");
   const pelt = uniqueName("Peau redemandée");
@@ -755,14 +770,13 @@ test("un contrat payé se duplique : un nouveau contrat pareil, en cours, sans s
   await page.goto(`${COMPTOIR}/contrats`);
   const open = page.getByRole("region", { name: "Contrats en cours" });
   const unpaid = page.getByRole("region", { name: "Livrés, argent attendu" });
-  const paid = page.getByRole("region", { name: "Contrats payés" });
 
   // Not paid yet: nothing to duplicate.
   await deliverContract(open.getByRole("article", { name: contract, exact: true }), page);
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
   await expect(unpaid.getByRole("link", { name: `Dupliquer ${contract}` })).toHaveCount(0);
   await unpaid.getByRole("button", { name: `Mettre 150 septims en caisse pour ${contract}` }).click();
-  await expect(paid.getByRole("article", { name: contract, exact: true }).getByText("Payé", { exact: true })).toBeVisible();
+  await expect(unpaid.getByRole("article", { name: contract, exact: true })).toHaveCount(0);
 
   // A gérant archives the horns since.
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
@@ -774,11 +788,12 @@ test("un contrat payé se duplique : un nouveau contrat pareil, en cours, sans s
 
   // Any member sees it on the paid card, not only who wrote it.
   const { page: employee } = await newEmployeePage(browser, "employe-duplique");
-  await employee.goto(`${COMPTOIR}/contrats`);
-  await expect(employee.getByRole("region", { name: "Contrats payés" }).getByRole("link", { name: `Dupliquer ${contract}` })).toBeVisible();
+  await expect((await paidCard(employee, contract)).getByRole("link", { name: `Dupliquer ${contract}` })).toBeVisible();
 
   // Duplicated: the new contract's form says the same, but for the archived merchandise.
-  await paid.getByRole("link", { name: `Dupliquer ${contract}` }).click();
+  const paidOne = await paidCard(page, contract);
+  await expect(paidOne.getByText("Payé", { exact: true })).toBeVisible();
+  await paidOne.getByRole("link", { name: `Dupliquer ${contract}` }).click();
   await expect(page.getByRole("heading", { name: "Nouveau contrat" })).toBeVisible();
   const form = page.getByRole("form", { name: "Le contrat" });
   await expect(form.getByLabel("Nom du contrat")).toHaveValue(contract);
@@ -798,10 +813,9 @@ test("un contrat payé se duplique : un nouveau contrat pareil, en cours, sans s
   await expect(copy).toContainText("150 septims");
   await expect(copy.getByRole("list", { name: `Marchandises de ${contract}` }).getByRole("listitem")).toHaveCount(2);
   await expect(copy.getByRole("button", { name: `Prendre les marchandises de ${contract}` })).toBeVisible();
-  await expect(paid.getByRole("article", { name: contract, exact: true }).getByText("Payé", { exact: true })).toBeVisible();
 
-  // Its page duplicates it too.
-  await paid.getByRole("link", { name: `Modifier ${contract}` }).click();
+  // Its page duplicates it too, and it stays paid.
+  await (await paidCard(page, contract)).getByRole("link", { name: `Modifier ${contract}` }).click();
   await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
   await page.getByRole("link", { name: "Dupliquer" }).click();
   await expect(page.getByRole("form", { name: "Le contrat" }).getByLabel("Nom du contrat")).toHaveValue(contract);
