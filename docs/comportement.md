@@ -34,14 +34,16 @@ fichier à jour dans le même commit.
   boutique (connexion, Mes boutiques, invitation), « Codex enchanté » et le
   logo du Codex.
 - L'adresse d'une page collée dans Discord (ou un autre site qui montre un
-  aperçu des liens) s'affiche avec le nom de la page et de la boutique
+  aperçu des liens : WhatsApp, Facebook, X…) s'affiche avec le nom de la page et de la boutique
   (« Carte · Le comptoir des chasseurs »), une phrase qui dit ce qu'est la
-  page, et le logo de la boutique si elle en a un. Le robot de Discord n'est
+  page, et le logo de la boutique, sinon celui du Codex, sous « Codex
+  enchanté ». Le robot de Discord n'est
   pas connecté : l'aperçu ne dit rien d'autre de la boutique, ni le nom d'un
   contrat, d'un contact ou d'un membre (une fiche s'annonce comme sa liste).
   Un lien d'invitation annonce la boutique et le rôle offert, sans le nom de
   l'invité. Hors d'une boutique, ou pour une boutique qui n'existe pas,
-  l'aperçu est celui du Codex.
+  l'aperçu est celui du Codex : « Codex enchanté », sa phrase et son logo.
+  La page des [bardes](#les-bardes-de-libreciel) a le sien.
 - Dans l'en-tête de chaque page d'une boutique (sauf la [Carte](#carte), qui
   n'en a pas), entre le nom de la boutique
   et celui du membre, quatre boutons pareils, aucun mis en avant :
@@ -1169,7 +1171,10 @@ Ne comptent pas :
   cours continue même si le filtre la cache. Rien de gardé : « Aucune
   musique ne correspond. ».
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
-  membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
+  membres. Seule la carte de Mes boutiques mène d'elles aux bardes. Son
+  onglet porte son nom et son dessin (un luth et une note) ; son adresse
+  collée dans Discord s'annonce « Les bardes de Libreciel », « Les musiques
+  des bardes de Libreciel. », avec ce dessin, sans rien du Codex.
 - Son adresse est réservée : aucune boutique ne la prend. Sa première
   adresse, `/les-bardes-de-libre-ciel`, y mène.
 - **Se connecter** : en haut, « Pour envoyer une musique » puis « Se

@@ -23,6 +23,10 @@ de Vendeaume, pour un serveur de jeu de rôle.
   dans la base.
 - Tests e2e : [Playwright](https://playwright.dev)
 
+Les images des aperçus de liens (`public/apercu-*.png`) sont dessinées
+depuis les logos SVG de `public/` par `npm run apercus`, à relancer après
+avoir changé l'un d'eux.
+
 Où vit le code (pages, Server Actions, services de `lib/`, domaine pur) :
 [docs/architecture.md](docs/architecture.md). `npm run lint` vérifie les types
 et le sens des imports.

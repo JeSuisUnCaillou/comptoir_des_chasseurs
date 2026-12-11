@@ -14,8 +14,9 @@ export const dynamic = "force-dynamic";
 
 /** The preview of the link where it's pasted (Discord…): the shop it opens. */
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
-  const invitation = await invitationOf((await params).token.slice(0, 100));
-  return invitation ? previewMetadata(await invitationLinkPreview(invitation)) : {};
+  const token = (await params).token.slice(0, 100);
+  const invitation = await invitationOf(token);
+  return invitation ? previewMetadata(await invitationLinkPreview(invitation), invitationPath(token)) : {};
 }
 
 /**

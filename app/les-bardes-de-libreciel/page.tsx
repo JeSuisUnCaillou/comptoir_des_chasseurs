@@ -3,6 +3,9 @@ import { LogIn, LogOut, Upload } from "lucide-react";
 import { logoutBard } from "./actions";
 import { currentBard } from "@/lib/auth/bard-session";
 import { discordConfigured } from "@/lib/auth/discord";
+import { previewMetadata } from "@/lib/link-preview";
+import { BARDES_LOGO } from "@/lib/logo";
+import { BARDES_PREVIEW } from "@/lib/page-previews";
 import { BARDES_PATH } from "@/lib/paths";
 import { storageConfigured } from "@/lib/song-storage";
 import { listSongs } from "@/lib/songs";
@@ -12,10 +15,14 @@ import { SongUploadForm } from "@/components/song-upload-form";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Les bardes de Libreciel",
-  description: "Les musiques des bardes de Libreciel.",
-};
+/** Its own tab and link preview: its name and mark, nothing of the shops. */
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: BARDES_PREVIEW.title,
+    icons: { icon: { url: BARDES_LOGO, type: "image/svg+xml" } },
+    ...(await previewMetadata(BARDES_PREVIEW, BARDES_PATH)),
+  };
+}
 
 /**
  * /les-bardes-de-libreciel: the bards' album, apart from the shops and open

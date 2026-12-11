@@ -3,12 +3,11 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import type { MemberRole, Shop } from "@/lib/db/schema";
 import { shopLogoPath } from "@/lib/logo";
-import { APP_NAME, pagePreview } from "@/lib/page-previews";
+import { APP_NAME, APP_PREVIEW_IMAGE, type LinkPreview, pagePreview } from "@/lib/page-previews";
+import { PATH_HEADER } from "@/lib/auth/return-path";
 import { slugOf } from "@/lib/paths";
 import { shopLogoVersion } from "@/lib/shop-logos";
 import { shopBySlug } from "@/lib/shops";
-
-export type LinkPreview = { title: string; description: string; image: string | null };
 
 /**
  * The preview of a link to `path` (with or without its query string), for
@@ -25,8 +24,8 @@ export async function shopLinkPreview(path: string): Promise<LinkPreview | null>
   return {
     title: `${page.page} · ${shop.name}`,
     description: page.description,
-    // Discord shows no SVG: the app's own mark is left out.
-    image: logo === null ? null : shopLogoPath(shop.slug, logo),
+    image: logo === null ? APP_PREVIEW_IMAGE : shopLogoPath(shop.slug, logo),
+    siteName: APP_NAME,
   };
 }
 
@@ -43,22 +42,40 @@ export async function invitationLinkPreview(invitation: { shop: Shop; role: Memb
       role === "gerant"
         ? `Une invitation à gérer la boutique « ${shop.name} ».`
         : `Une invitation à rejoindre la boutique « ${shop.name} » comme employé.`,
-    image: logo === null ? null : shopLogoPath(shop.slug, logo),
+    image: logo === null ? APP_PREVIEW_IMAGE : shopLogoPath(shop.slug, logo),
+    siteName: APP_NAME,
   };
 }
 
+/** The address being visited (/…, with its query string), as proxy.ts passes it. */
+export async function visitedPath(): Promise<string> {
+  return (await headers()).get(PATH_HEADER) ?? "/";
+}
+
 /**
- * The page's metadata for a link preview: Open Graph title, description and
- * image (as an absolute address on the site being visited). The browser tab's
- * title is left alone.
+ * The page's metadata for a link preview, as Discord, WhatsApp, Facebook or
+ * X read it: Open Graph and Twitter title, description, image and the
+ * address `path` of the shared page, all absolute on the site being visited
+ * (the app answers on several domains). The browser tab's title is left alone.
  */
-export async function previewMetadata(preview: LinkPreview): Promise<Metadata> {
+export async function previewMetadata(preview: LinkPreview, path: string): Promise<Metadata> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";
-  const images = preview.image && host ? [{ url: new URL(preview.image, `${proto}://${host}`).href }] : undefined;
+  const absolute = (address: string) => (host ? new URL(address, `${proto}://${host}`).href : undefined);
+  const { title, description, siteName } = preview;
+  const image = absolute(preview.image);
   return {
-    description: preview.description,
-    openGraph: { title: preview.title, description: preview.description, siteName: APP_NAME, type: "website", images },
+    description,
+    openGraph: {
+      title,
+      description,
+      siteName,
+      type: "website",
+      locale: "fr_FR",
+      url: absolute(path),
+      images: image ? [{ url: image, alt: title }] : undefined,
+    },
+    twitter: { card: "summary", title, description, images: image ? [image] : undefined },
   };
 }

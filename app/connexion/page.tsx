@@ -23,8 +23,9 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
  * is: its preview names that page and its shop rather than the login page.
  */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const preview = await shopLinkPreview(safeReturnPath((await searchParams)[RETURN_PARAM]));
-  return preview ? previewMetadata(preview) : {};
+  const returnPath = safeReturnPath((await searchParams)[RETURN_PARAM]);
+  const preview = await shopLinkPreview(returnPath);
+  return preview ? previewMetadata(preview, returnPath) : {};
 }
 
 export default async function Connexion({ searchParams }: Props) {
