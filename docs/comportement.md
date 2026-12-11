@@ -16,7 +16,7 @@ fichier à jour dans le même commit.
 - [Contacts](#contacts)
 - [Carte](#carte) : les lieux notés par les membres, par créature, sur plusieurs cartes
 - [Gérer les marchandises](#gérer-les-marchandises) : clients privilégiés, forgeron, catégories
-- [Marchandises](#marchandises) : stock et prix, mouvements, régularisation, la page de chaque marchandise
+- [Marchandises](#marchandises) : stock et prix, mouvements, dépôt par captures, régularisation, la page de chaque marchandise
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
@@ -866,6 +866,36 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
   du stock » d'office), inscrits ensemble comme un Mouvement de stock, et
   ramène à la page Marchandises qui les confirme. Une marchandise déjà juste n'a pas
   de mouvement ; une marchandise absente des captures garde son stock.
+
+### Déposer par captures
+
+Le bouton « Déposer par captures », pour tous les membres, à gauche de
+« Mouvement de stock » sur la page Marchandises, ouvre sa page
+(`/<slug>/inventaire/depot-captures`). Un membre y met au coffre commun
+quelques objets de **son propre inventaire** (Caillou, 2026-12-11, #516) :
+
+- Il donne quelques captures de son inventaire, prises au coffre de la
+  boutique, de son côté (la même liste SkyUI que le coffre), triée par nom,
+  en gardant au moins 1 ligne de la capture d'avant. Pas besoin d'aller
+  jusqu'au bas : seul ce qu'il coche compte.
+- Elles sont lues comme pour la régularisation (lecture dans le navigateur,
+  recollage, lignes d'un même objet additionnées, marchandise trouvée par un
+  nom du jeu retenu, son nom, l'animal d'une peau ou un nom approchant,
+  « Nom approchant » en orange ; « À propos des captures » au-dessus).
+- « Marchandises de la boutique » liste les objets reconnus : une case à
+  cocher, le nom lu et ses lignes (toucher le nom montre les lignes des
+  captures), la marchandise (modifiable), son stock et la quantité à
+  déposer, celle lue d'office. Rien n'est coché d'office ; taper une
+  quantité ou choisir une marchandise coche l'objet.
+- « Autres objets », replié, liste le reste sur « Ignorer » : sa case ne se
+  coche qu'une fois une marchandise choisie, et ce nom du jeu est retenu
+  comme pour la régularisation.
+- « Chercher un objet » filtre la liste par le nom lu ou la marchandise.
+- « Déposer N objets », avec un motif commun (« Dépôt de mon inventaire »
+  d'office), inscrit une entrée en stock par marchandise cochée (les objets
+  d'une même marchandise s'additionnent), ensemble comme un Mouvement de
+  stock, et ramène à la page Marchandises qui les confirme. Le reste du
+  stock ne bouge pas.
 
 ### Nouvelle marchandise
 

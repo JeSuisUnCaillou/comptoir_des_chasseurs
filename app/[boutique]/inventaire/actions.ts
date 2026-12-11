@@ -16,7 +16,7 @@ import {
   recordMovements,
   restoreMovements,
 } from "@/lib/stock";
-import { recordCount, type CountLine } from "@/lib/stock-count";
+import { recordCount, recordDeposit, type CountLine, type DepositLine } from "@/lib/stock-count";
 import { MAX_COUNT_LINES, NEW_PRODUCT } from "@/lib/game-count";
 import { MAX_LINES, lineMessage } from "@/lib/transaction-kinds";
 
@@ -167,6 +167,36 @@ export async function recordGameCount(_prev: MoveState, formData: FormData): Pro
     };
   }
   redirect(shopPath(member.shop.slug, `/inventaire?inscrit=${written.join(",")}`));
+}
+
+/**
+ * Items picked from screenshots of the member's own inventory, put into the
+ * stock with one reason; the rest of the stock is left as it is.
+ */
+export async function recordPickedDeposit(_prev: MoveState, formData: FormData): Promise<MoveState> {
+  const member = await requireMember();
+  const reason = text(formData, "reason", 200);
+  const productIds = formData.getAll("productId").map((v) => (v === "" ? NaN : Number(v)));
+  const quantities = formData.getAll("quantity").map(Number);
+  const readNames = formData.getAll("readName").map((v) => String(v).slice(0, 100));
+  const count = productIds.length;
+  if (count === 0) return { ok: false, message: "Coche au moins un objet à déposer." };
+  if (count > MAX_COUNT_LINES) return { ok: false, message: `Pas plus de ${MAX_COUNT_LINES} objets à la fois.` };
+  if (quantities.length !== count || readNames.length !== count) {
+    return { ok: false, message: "Formulaire incomplet, recharge la page." };
+  }
+  const lines: DepositLine[] = [];
+  for (let i = 0; i < count; i++) {
+    if (!Number.isInteger(productIds[i])) return { ok: false, message: `${readNames[i]} : choisis sa marchandise.` };
+    if (!isQuantity(quantities[i])) return { ok: false, message: `${readNames[i]} : ${QUANTITY_ERROR}` };
+    lines.push({ productId: productIds[i], quantity: quantities[i], readName: readNames[i] });
+  }
+  if (!reason) return { ok: false, message: "Précise la raison." };
+
+  const result = await attempt(() => recordDeposit(member, lines, reason));
+  if (!result.ok) return result;
+  revalidateShop();
+  redirect(shopPath(member.shop.slug, `/inventaire?inscrit=${result.value.join(",")}`));
 }
 
 /**

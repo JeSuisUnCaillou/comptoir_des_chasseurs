@@ -1,4 +1,4 @@
-import { Archive, ArrowLeftRight, ScanText } from "lucide-react";
+import { Archive, ArrowLeftRight, ImageDown, ScanText } from "lucide-react";
 import Link from "next/link";
 import { LiveSearch } from "@/components/live-search";
 import { ManageProductsLink } from "@/components/manage-products-link";
@@ -106,6 +106,9 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
             <Archive size={18} style={{ verticalAlign: "-2px" }} /> Réserves
           </h2>
           <div className="move-actions">
+            <Link className="btn" href={at("/inventaire/depot-captures")}>
+              <ImageDown size={16} /> Déposer par captures
+            </Link>
             {/* A manager counts the chest first: the count is the main button, on the right; the movement is the side door. */}
             <Link className={isGerant(member) ? "btn" : "btn btn-primary"} href={at("/inventaire/mouvement")}>
               <ArrowLeftRight size={16} /> Mouvement de stock
