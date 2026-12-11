@@ -5,6 +5,8 @@ import { touchingBlocks } from "./blocs";
 import { loginAsGerant, uniqueName } from "./helpers";
 
 const BARDES = "/les-bardes-de-libreciel";
+/** Its heading, which sometimes says « Bordelibre » for a joke. */
+const BARDES_HEADING = /^Les bardes de (Libreciel|Bordelibre)$/;
 
 // Discord is played by e2e/fake-discord.mjs, started by playwright.config.ts.
 
@@ -55,7 +57,7 @@ test("la carte des bardes de Libreciel, sur Mes boutiques, mène à leur page, o
   await expect(elsewhere.getByRole("heading", { name: "Les bardes de Libreciel" })).toBeVisible();
   await elsewhere.getByRole("link", { name: "Entrer chez les bardes de Libreciel" }).click();
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
   await expect(page).toHaveTitle("Les bardes de Libreciel");
   await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toBeVisible();
   await expect(page.getByTestId("bard-name")).toHaveCount(0);
@@ -64,13 +66,26 @@ test("la carte des bardes de Libreciel, sur Mes boutiques, mène à leur page, o
 test("la première adresse des bardes, « Libre-Ciel », mène à leur page", async ({ page }) => {
   await page.goto("/les-bardes-de-libre-ciel");
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
+});
+
+test("le titre des bardes dit parfois « Bordelibre », sans toucher à l'onglet", async ({ page }) => {
+  // About one load in four: forty loads all saying Libreciel happen once in 100,000 runs.
+  const seen = new Set<string>();
+  for (let load = 0; load < 40 && seen.size < 2; load++) {
+    await page.goto(BARDES);
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(BARDES_HEADING);
+    seen.add((await heading.textContent()) ?? "");
+    await expect(page).toHaveTitle("Les bardes de Libreciel");
+  }
+  expect([...seen].sort()).toEqual(["Les bardes de Bordelibre", "Les bardes de Libreciel"]);
 });
 
 test("la page des bardes s'ouvre sans compte et ne mène à aucune boutique", async ({ page }) => {
   await page.goto(BARDES);
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
   // Signing in is said to be for sending songs, right before its button.
   await expect(page.locator(".bardes-account")).toContainText(/Pour envoyer une musique\s*Se connecter avec Discord/);
   const links = await page.getByRole("link").evaluateAll((all) => all.map((a) => new URL((a as HTMLAnchorElement).href).pathname));

@@ -15,6 +15,13 @@ import { SongUploadForm } from "@/components/song-upload-form";
 
 export const dynamic = "force-dynamic";
 
+/** About one load in four, the heading jokes: « Bordelibre » for Libreciel. */
+const JOKE_ODDS = 0.25;
+
+function headingPlace(): string {
+  return Math.random() < JOKE_ODDS ? "Bordelibre" : "Libreciel";
+}
+
 /** Its own tab and link preview: its name and mark, nothing of the shops. */
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -29,7 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * to anyone, signed in or not: a small header for signing in and sending a
  * song (in a window), the songs, and the player at the bottom of the screen.
  * A bard signs in with Discord to send their own, and changes them from the
- * pencil by each of them.
+ * pencil by each of them. The heading is drawn on the server, per request,
+ * so the browser never redraws it; the tab and link preview keep the name.
  */
 export default async function Bardes({ searchParams }: { searchParams: Promise<{ discord?: string }> }) {
   const [bard, { discord }, songs] = await Promise.all([currentBard(), searchParams, listSongs()]);
@@ -37,7 +45,7 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
   return (
     <div className="bardes">
       <header className="bardes-header">
-        <h1>Les bardes de Libreciel</h1>
+        <h1>Les bardes de {headingPlace()}</h1>
         <div className="bardes-account">
           {bard ? (
             <>
