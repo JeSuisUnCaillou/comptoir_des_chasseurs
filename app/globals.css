@@ -2531,16 +2531,14 @@ tr.fresh td {
   text-overflow: ellipsis;
 }
 
-/* Drawn by hand, from edge to edge: at the start the gold is all on the
-   left, at the end all on the right. A native thumb stops half its width
-   short of each end, so the thumb is invisible and the dot is drawn too. */
-.bardes-progress {
+/* The bar and the volume, drawn by hand from edge to edge: at the start
+   the gold is all on the left, at the end all on the right. A native thumb
+   stops half its width short of each end, so the thumb is invisible and
+   the dot is drawn too, at --done (components/bards-player.tsx). */
+.bardes-range {
   -webkit-appearance: none;
   appearance: none;
-  display: block;
-  width: 100%;
   height: 16px;
-  margin: 4px 0 0;
   padding: 0;
   border: 0;
   background:
@@ -2550,12 +2548,12 @@ tr.fresh td {
   cursor: pointer;
 }
 
-.bardes-progress:disabled {
+.bardes-range:disabled {
   background: linear-gradient(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.18)) center / 100% 4px no-repeat;
   cursor: default;
 }
 
-.bardes-progress::-webkit-slider-thumb {
+.bardes-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 0;
@@ -2564,11 +2562,17 @@ tr.fresh td {
   background: none;
 }
 
-.bardes-progress::-moz-range-thumb {
+.bardes-range::-moz-range-thumb {
   width: 0;
   height: 16px;
   border: 0;
   background: none;
+}
+
+.bardes-progress {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
 }
 
 .bardes-controls {
@@ -2589,7 +2593,7 @@ tr.fresh td {
   width: 100%;
   max-width: 90px;
   min-width: 40px;
-  accent-color: var(--gold);
+  margin: 0;
 }
 
 .bardes-main {

@@ -159,6 +159,11 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
     element.currentTime = element.duration;
   });
   await expect(progress).toHaveAttribute("style", /--done: ?100%/);
+  // The volume too: all gold at full volume, none once muted.
+  const volume = visitor.getByRole("slider", { name: "Volume" });
+  await expect(volume).toHaveAttribute("style", /--done: ?100%/);
+  await visitor.getByRole("button", { name: "Couper le son" }).click();
+  await expect(volume).toHaveAttribute("style", /--done: ?0%/);
 });
 
 test("une musique jouée met son ancre dans l'adresse, et ce lien la joue chez qui le reçoit", async ({ page, browser }) => {
