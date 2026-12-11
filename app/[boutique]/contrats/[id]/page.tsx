@@ -1,3 +1,4 @@
+import { Copy } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
@@ -123,15 +124,22 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                     contract.price ? `Quand les ${septims(contract.price)} arrivent` : "Quand l'argent arrive"
                   }, ${gerant ? "« Argent reçu » les met" : "un gérant les met"} en caisse.`}
             </p>
-            {gerant && (
+            {(gerant || contract.paid) && (
               <div className="contract-steps">
-                {!contract.paid && <ContractStepButton id={contract.id} step="payer" label="Argent reçu" primary />}
-                <ContractStepButton
-                  id={contract.id}
-                  step="annuler"
-                  label="Annuler la livraison"
-                  confirm={undeliverQuestion(contract.name)}
-                />
+                {gerant && !contract.paid && <ContractStepButton id={contract.id} step="payer" label="Argent reçu" primary />}
+                {gerant && (
+                  <ContractStepButton
+                    id={contract.id}
+                    step="annuler"
+                    label="Annuler la livraison"
+                    confirm={undeliverQuestion(contract.name)}
+                  />
+                )}
+                {contract.paid && (
+                  <Link className="btn" href={at(`/contrats/nouveau?depuis=${contract.id}`)}>
+                    <Copy size={16} aria-hidden /> Dupliquer
+                  </Link>
+                )}
               </div>
             )}
           </>

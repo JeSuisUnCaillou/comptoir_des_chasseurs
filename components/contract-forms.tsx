@@ -17,6 +17,19 @@ import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_AMOUNT,
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
 
+/** A merchandise asked by a contract being written, filled in beforehand. */
+export type ContractDraftLine = { productId: number; quantity: number };
+
+/** What a new contract starts from: a copy of another (« Dupliquer »). */
+export type ContractDraft = {
+  name: string;
+  client: string;
+  dueOn: string | null;
+  price: number | null;
+  deliverableByAll: boolean;
+  lines: ContractDraftLine[];
+};
+
 /** "Biche (peau)": the unit tells which merchandise, as in the other contract forms. */
 function withUnits(products: ProductChoice[]) {
   return products.map((p) => ({ id: p.id, name: `${p.name} (${p.unit})`, aliases: p.aliases }));
@@ -27,9 +40,11 @@ function withUnits(products: ProductChoice[]) {
  * shop's merchandises, with the quantity asked. Sent as productId and quantity
  * fields, in order.
  */
-function NewContractLines({ products }: { products: ProductChoice[] }) {
-  const [lines, setLines] = useState<{ key: number; productId: number | null }[]>([{ key: 0, productId: null }]);
-  const nextKey = useRef(1);
+function NewContractLines({ products, initial }: { products: ProductChoice[]; initial?: ContractDraftLine[] }) {
+  const [lines, setLines] = useState<{ key: number; productId: number | null; quantity?: number }[]>(() =>
+    initial ? initial.map((l, key) => ({ key, ...l })) : [{ key: 0, productId: null }],
+  );
+  const nextKey = useRef(lines.length);
   const choices = withUnits(products);
   const add = () => {
     const key = nextKey.current++;
@@ -62,7 +77,16 @@ function NewContractLines({ products }: { products: ProductChoice[] }) {
               </div>
               <div className="field">
                 <label htmlFor={`${id}-quantity`}>Quantité demandée</label>
-                <input id={`${id}-quantity`} name="quantity" type="number" min={1} max={MAX_QUANTITY} step={1} required />
+                <input
+                  id={`${id}-quantity`}
+                  name="quantity"
+                  type="number"
+                  min={1}
+                  max={MAX_QUANTITY}
+                  step={1}
+                  required
+                  defaultValue={line.quantity}
+                />
               </div>
               <button
                 type="button"
@@ -99,10 +123,14 @@ function Status({ state }: { state: ContractFormState }) {
   );
 }
 
-/** A contract's name, client and day; a new one (`products` given) also takes its merchandises. */
+/**
+ * A contract's name, client and day; a new one (`products` given) also takes
+ * its merchandises, filled in from `draft` when it copies another.
+ */
 export function ContractForm({
   contract,
   products,
+  draft,
 }: {
   contract?: {
     id: number;
@@ -114,8 +142,10 @@ export function ContractForm({
     deliverableByAll: boolean;
   };
   products?: ProductChoice[];
+  draft?: ContractDraft;
 }) {
   const [state, action, pending] = useActionState<ContractFormState, FormData>(saveContract, null);
+  const filled = contract ?? draft;
   return (
     <form onSubmit={keepValues(action)} aria-label="Le contrat">
       {contract && <input type="hidden" name="id" value={contract.id} />}
@@ -127,7 +157,7 @@ export function ContractForm({
             name="name"
             required
             maxLength={CONTRACT_NAME_MAX}
-            defaultValue={contract?.name}
+            defaultValue={filled?.name}
             placeholder="ex. Commande de la semaine"
           />
         </div>
@@ -137,13 +167,13 @@ export function ContractForm({
             id="c-client"
             name="client"
             maxLength={CONTRACT_CLIENT_MAX}
-            defaultValue={contract?.client}
+            defaultValue={filled?.client}
             placeholder="ex. Jarl de Vendeaume"
           />
         </div>
         <div className="field">
           <label htmlFor="c-due">Échéance</label>
-          <input id="c-due" name="dueOn" type="date" defaultValue={contract?.dueOn ?? ""} />
+          <input id="c-due" name="dueOn" type="date" defaultValue={filled?.dueOn ?? ""} />
         </div>
         <div className="field">
           <label htmlFor="c-price">Prix (septims)</label>
@@ -154,7 +184,7 @@ export function ContractForm({
             min={0}
             max={MAX_AMOUNT}
             step={1}
-            defaultValue={contract?.price ?? ""}
+            defaultValue={filled?.price ?? ""}
             aria-describedby="c-price-help"
           />
           <span id="c-price-help" className="small muted">
@@ -169,11 +199,11 @@ export function ContractForm({
         contract.deliverableByAll && <input type="hidden" name="deliverableByAll" value="on" />
       ) : (
         <label className="check">
-          <input type="checkbox" name="deliverableByAll" defaultChecked={contract?.deliverableByAll} /> Livrable par tous
+          <input type="checkbox" name="deliverableByAll" defaultChecked={filled?.deliverableByAll} /> Livrable par tous
           les employés
         </label>
       )}
-      {!contract && products && <NewContractLines products={products} />}
+      {!contract && products && <NewContractLines products={products} initial={draft?.lines} />}
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {contract ? "Enregistrer le contrat" : "Créer le contrat"}
       </button>

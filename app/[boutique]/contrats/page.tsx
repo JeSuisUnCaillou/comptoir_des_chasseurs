@@ -76,7 +76,14 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
           </div>
           <div className="contract-grid">
             {paid.contracts.map((c) => (
-              <ContractCard key={c.id} contract={c} editHref={editHref(c)} today={today} canReceive={isGerant(member)} />
+              <ContractCard
+                key={c.id}
+                contract={c}
+                editHref={editHref(c)}
+                today={today}
+                canReceive={isGerant(member)}
+                duplicateHref={at(`/contrats/nouveau?depuis=${c.id}`)}
+              />
             ))}
           </div>
           <Pagination
