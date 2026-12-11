@@ -555,7 +555,8 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - **Elle s'ouvre verrouillée** (Caillou, 2026-11-29, « pour éviter les
   erreurs ») : on ne peut que la zoomer et la faire glisser. Par-dessus la
   carte, en haut à droite, le petit bouton doré « Modifier la carte » ; dans la
-  barre, une ligne (« Un lieu manque ou te semble faux ? Corrige-le. ») ; déverrouillée, « Clique pour ajouter
+  barre, une ligne (« 67 points. Un lieu manque ou te semble faux ? Corrige-le. »,
+  avec le nombre de points de la carte, Caillou, 2026-12-11) ; déverrouillée, « Clique pour ajouter
   ou modifier un point. » (Caillou, 2026-12-03). Un clic sur un
   point ouvre une petite fiche, comme celle qui le modifie : son nom, qui
   l'a posé (« Posé par Lomone. ») et les deux derniers autres membres qui
