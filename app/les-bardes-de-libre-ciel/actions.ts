@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { currentBard, endBardSession } from "@/lib/auth/bard-session";
 import { UserError, attempt } from "@/lib/errors";
 import { BARDES_PATH } from "@/lib/paths";
-import { countPlay, finishSong, prepareSong, type SongDraft } from "@/lib/songs";
+import { countPlay, editSong, finishSong, prepareSong, removeSong, type SongDraft } from "@/lib/songs";
 
 export async function logoutBard() {
   await endBardSession();
@@ -14,7 +14,7 @@ export async function logoutBard() {
 
 async function signedInBard() {
   const bard = await currentBard();
-  if (!bard) throw new UserError("Connecte-toi avec Discord pour envoyer une musique.");
+  if (!bard) throw new UserError("Connecte-toi avec Discord pour gérer tes musiques.");
   return bard;
 }
 
@@ -40,4 +40,20 @@ export async function finishSongAction(ticket: string) {
 /** A song was listened to: anyone may count it, no account needed to listen. */
 export async function countPlayAction(songId: number) {
   await countPlay(Number(songId));
+}
+
+/** A bard renames one of their songs. */
+export async function editSongAction(songId: number, draft: { title: string; artist: string }) {
+  const done = await attempt(async () =>
+    editSong(await signedInBard(), Number(songId), { title: String(draft.title ?? ""), artist: String(draft.artist ?? "") }),
+  );
+  if (done.ok) revalidatePath(BARDES_PATH);
+  return done;
+}
+
+/** A bard takes one of their songs off the album. */
+export async function removeSongAction(songId: number) {
+  const done = await attempt(async () => removeSong(await signedInBard(), Number(songId)));
+  if (done.ok) revalidatePath(BARDES_PATH);
+  return done;
 }

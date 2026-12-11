@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { LogIn, LogOut, Upload } from "lucide-react";
+import { ListMusic, LogIn, LogOut, Upload } from "lucide-react";
 import { logoutBard } from "./actions";
 import { currentBard } from "@/lib/auth/bard-session";
 import { discordConfigured } from "@/lib/auth/discord";
 import { BARDES_PATH } from "@/lib/paths";
 import { storageConfigured } from "@/lib/song-storage";
-import { listSongs } from "@/lib/songs";
+import { listSongs, mySongs } from "@/lib/songs";
+import { MySongs } from "@/components/my-songs";
 import { BardsPlayer } from "@/components/bards-player";
 import { SongUploadForm } from "@/components/song-upload-form";
 
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
  */
 export default async function Bardes({ searchParams }: { searchParams: Promise<{ discord?: string }> }) {
   const [bard, { discord }, songs] = await Promise.all([currentBard(), searchParams, listSongs()]);
+  const mine = bard ? await mySongs(bard.id) : [];
 
   return (
     <div className="bardes">
@@ -65,6 +67,14 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
               <Upload size={14} /> Envoyer une musique
             </summary>
             <SongUploadForm />
+          </details>
+        )}
+        {mine.length > 0 && (
+          <details className="bardes-send">
+            <summary className="btn btn-small">
+              <ListMusic size={14} /> Mes musiques
+            </summary>
+            <MySongs songs={mine} />
           </details>
         )}
       </aside>

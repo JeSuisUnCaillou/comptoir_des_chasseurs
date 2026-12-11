@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { SignJWT, jwtVerify } from "jose";
 import { authKey } from "@/lib/auth/key";
 import { getDb, schema } from "@/lib/db";
@@ -56,6 +56,49 @@ export async function countPlay(songId: number) {
 
 export type ListedSong = Awaited<ReturnType<typeof listSongs>>[number];
 
+/** The songs `bardId` sent, the latest first: the ones they may change or remove. */
+export async function mySongs(bardId: number) {
+  return getDb()
+    .select({ id: schema.songs.id, title: schema.songs.title, artist: schema.songs.artist })
+    .from(schema.songs)
+    .where(eq(schema.songs.bardId, bardId))
+    .orderBy(desc(schema.songs.createdAt), desc(schema.songs.id));
+}
+
+export type MySong = Awaited<ReturnType<typeof mySongs>>[number];
+
+/** A title and an artist as a song keeps them, or why not. */
+function songNames(draft: { title: string; artist: string }) {
+  const title = draft.title.trim().slice(0, SONG_TITLE_MAX);
+  const artist = draft.artist.trim().slice(0, SONG_ARTIST_MAX);
+  if (!title) throw new UserError("Donne un titre à ta musique.");
+  if (!artist) throw new UserError("Donne le nom de l'artiste.");
+  return { title, artist };
+}
+
+/** Renames one of the bard's own songs. */
+export async function editSong(bard: Bard, songId: number, draft: { title: string; artist: string }) {
+  const names = songNames(draft);
+  const [changed] = await getDb()
+    .update(schema.songs)
+    .set(names)
+    .where(and(eq(schema.songs.id, songId), eq(schema.songs.bardId, bard.id)))
+    .returning({ id: schema.songs.id });
+  if (!changed) throw new UserError("Cette musique n'est pas à toi.");
+  return names;
+}
+
+/** Takes one of the bard's own songs off the album, and its file out of the storage. */
+export async function removeSong(bard: Bard, songId: number) {
+  const [removed] = await getDb()
+    .delete(schema.songs)
+    .where(and(eq(schema.songs.id, songId), eq(schema.songs.bardId, bard.id)))
+    .returning({ path: schema.songs.path });
+  if (!removed) throw new UserError("Cette musique n'est pas à toi.");
+  // The song is already gone from the page; a file the storage keeps is only an orphan (#489).
+  await deleteStoredFile(removed.path).catch(() => {});
+}
+
 /** Refuses a song the bard may not add now: too many of theirs, or no room left for `size` more bytes. */
 async function checkRoom(bardId: number, size: number) {
   const db = getDb();
@@ -69,10 +112,7 @@ async function checkRoom(bardId: number, size: number) {
 
 /** Checks the song announced and gives where to send its file, and the ticket that finishes it. */
 export async function prepareSong(bard: Bard, draft: SongDraft) {
-  const title = draft.title.trim().slice(0, SONG_TITLE_MAX);
-  const artist = draft.artist.trim().slice(0, SONG_ARTIST_MAX);
-  if (!title) throw new UserError("Donne un titre à ta musique.");
-  if (!artist) throw new UserError("Donne le nom de l'artiste.");
+  const { title, artist } = songNames(draft);
   const extension = SONG_TYPES[draft.type];
   if (!extension) throw new UserError(`Envoie une musique en ${SONG_FORMATS_LABEL}.`);
   if (!Number.isInteger(draft.size) || draft.size <= 0) throw new UserError("Ce fichier est vide.");

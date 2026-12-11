@@ -2388,6 +2388,29 @@ tr.fresh td {
   display: none;
 }
 
+.my-songs {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bardes-send:not([open]) .my-songs {
+  display: none;
+}
+
+.my-song {
+  padding: 18px;
+}
+
+.my-song-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .song-upload input[type="file"] {
   max-width: 100%;
 }
