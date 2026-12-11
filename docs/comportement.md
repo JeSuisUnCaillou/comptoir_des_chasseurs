@@ -1145,6 +1145,12 @@ Ne comptent pas :
   dans le sens où l'on allait. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
   du téléphone ou les boutons d'un casque.
+- **Lien vers une musique** : la musique jouée met son ancre dans
+  l'adresse (`/les-bardes-de-libreciel#musique-12`), sans ajouter de pas à
+  l'historique. Ce lien, copié et ouvert ailleurs (ou collé dans le même
+  onglet), va à cette musique et la joue ; un navigateur qui refuse de jouer
+  avant un premier toucher la montre prête dans le lecteur, et « Lecture »
+  la lance.
 - **Chercher** : au-dessus des musiques, « Chercher une chanson ou un
   artiste » garde celles dont le titre ou l'artiste contient le texte
   (sans tenir compte des accents ni des majuscules), et « Artiste », un
@@ -1156,8 +1162,8 @@ Ne comptent pas :
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
 - Son adresse est réservée : aucune boutique ne la prend. Sa première
   adresse, `/les-bardes-de-libre-ciel`, y mène.
-- **Se connecter** : en haut, « Se connecter avec Discord » (quand l'app
-  Discord est configurée) fait du visiteur un **barde**, pour envoyer ses
+- **Se connecter** : en haut, « Pour envoyer une musique » puis « Se
+  connecter avec Discord » (quand l'app Discord est configurée) fait du visiteur un **barde**, pour envoyer ses
   musiques. Son compte naît à sa première connexion et prend son nom
   Discord, mis à jour à chaque connexion ; la page montre « Connecté : »
   son nom et « Se déconnecter ». Une connexion annulée ou refusée par

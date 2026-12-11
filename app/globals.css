@@ -2418,6 +2418,8 @@ tr.fresh td {
   align-items: center;
   gap: 4px;
   border-radius: 3px;
+  /* Reached by a link (#musique-12): clear of the player at the bottom. */
+  scroll-margin: 16px 0 calc(var(--bardes-bar) + 16px);
 }
 
 .bardes-row:nth-child(odd) {

@@ -11,6 +11,11 @@ import { listenCounts } from "@/lib/song-rules.mjs";
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
 
+/** The anchor naming a song in the page's address, and its row's id: « musique-12 ». */
+function anchor(id: number) {
+  return `musique-${id}`;
+}
+
 export type PlayerSong = { id: number; title: string; artist: string; src: string | null; plays: number; bardId: number };
 
 /** « 1 écoute », « 12 écoutes ». */
@@ -141,6 +146,32 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     }
   }, [volume, muted]);
 
+  // The address names the song playing (#musique-12): copied, the link plays it again.
+  useEffect(() => {
+    if (currentId === null) return;
+    const hash = `#${anchor(currentId)}`;
+    // replaceState: no step in the browser's history per song, and no hashchange.
+    if (window.location.hash !== hash) window.history.replaceState(window.history.state, "", hash);
+  }, [currentId]);
+
+  // A link to a song, opened or pasted in this tab: that song, played (or ready,
+  // when the browser refuses to play before a tap). The row's id scrolls to it.
+  const latestSongs = useRef(songs);
+  useEffect(() => {
+    latestSongs.current = songs;
+  }, [songs]);
+  useEffect(() => {
+    function playLinked() {
+      const song = latestSongs.current.find((candidate) => `#${anchor(candidate.id)}` === window.location.hash && candidate.src);
+      if (!song) return;
+      direction.current = 1;
+      play(song);
+    }
+    playLinked();
+    window.addEventListener("hashchange", playLinked);
+    return () => window.removeEventListener("hashchange", playLinked);
+  }, [play]);
+
   // The phone's lock screen and the headphones' buttons: what plays, set once per song…
   useEffect(() => {
     if (!("mediaSession" in navigator) || !current) return;
@@ -236,7 +267,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       ) : (
         <ul className="bardes-songs" aria-label="Musiques">
           {shown.map((song) => (
-            <li key={song.id} className="bardes-row">
+            <li key={song.id} id={anchor(song.id)} className="bardes-row">
               {song.bardId === bardId && (
                 <button
                   type="button"

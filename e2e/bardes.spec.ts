@@ -71,6 +71,8 @@ test("la page des bardes s'ouvre sans compte et ne mène à aucune boutique", as
   await page.goto(BARDES);
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
+  // Signing in is said to be for sending songs, right before its button.
+  await expect(page.locator(".bardes-account")).toContainText(/Pour envoyer une musique\s*Se connecter avec Discord/);
   const links = await page.getByRole("link").evaluateAll((all) => all.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
   expect(links).toEqual([`${BARDES}/connexion`]);
 });
@@ -157,6 +159,34 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
     element.currentTime = element.duration;
   });
   await expect(progress).toHaveAttribute("style", /--done: ?100%/);
+});
+
+test("une musique jouée met son ancre dans l'adresse, et ce lien la joue chez qui le reçoit", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Lydia"));
+  const songs = [
+    { title: uniqueName("Le Serment"), artist: uniqueName("Lydia") },
+    { title: uniqueName("Le Retour"), artist: uniqueName("Lydia") },
+  ];
+  for (const song of songs) await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+
+  // Played, the song names itself in the address.
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button").click();
+  await expect(listener.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+  await expect(listener).toHaveURL(new RegExp(`${BARDES}#musique-\\d+$`));
+  const link = listener.url();
+
+  // That link, given to someone else, opens on that song, and the next one changes the address.
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(link);
+  await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+  await expect(friend.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button")).toHaveAttribute("aria-current", "true");
+  await friend.getByRole("listitem").filter({ hasText: songs[1].title }).getByRole("button").click();
+  await expect(friend).not.toHaveURL(link);
+  // Pasted in the same tab, a link plays its song again.
+  await friend.goto(link);
+  await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
 });
 
 test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {

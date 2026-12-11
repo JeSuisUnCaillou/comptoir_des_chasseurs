@@ -50,10 +50,13 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
             </>
           ) : (
             discordConfigured() && (
-              // A plain link: the route sends the visitor on to Discord.
-              <a className="btn btn-small btn-discord" href={`${BARDES_PATH}/connexion`}>
-                <LogIn size={14} /> Se connecter avec Discord
-              </a>
+              <>
+                <span className="small muted">Pour envoyer une musique</span>
+                {/* A plain link: the route sends the visitor on to Discord. */}
+                <a className="btn btn-small btn-discord" href={`${BARDES_PATH}/connexion`}>
+                  <LogIn size={14} /> Se connecter avec Discord
+                </a>
+              </>
             )
           )}
         </div>
