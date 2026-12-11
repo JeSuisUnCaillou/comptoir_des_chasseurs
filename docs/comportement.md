@@ -1053,6 +1053,12 @@ Recettes et Contacts dans le menu.
     carte (« Livrés, argent attendu » et « Contrats payés ») et sur sa
     fiche, annule sa vente au registre (les marchandises reviennent dans le
     stock) et remet le contrat en cours, sans quitter la page.
+  - « Dupliquer », sur la carte d'un contrat payé (pour tout membre) et sur
+    sa fiche, ouvre « Nouveau contrat » rempli comme lui : nom, client,
+    échéance, prix, « Livrable par tous » et ses marchandises, sauf celles
+    archivées depuis. On y change ce qu'on veut avant « Créer le contrat » :
+    le nouveau est en cours, ni pris, ni livré, ni payé, et l'ancien reste
+    payé.
   - Le contrat suit sa vente : la mettre en caisse au registre le dit payé,
     l'annuler entière au registre le remet en cours ; en annuler une ligne
     seule ne change rien au contrat. La rétablir au registre le livre de

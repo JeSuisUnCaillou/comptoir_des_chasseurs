@@ -1,4 +1,4 @@
-import { CalendarDays, Coins, PenLine, User } from "lucide-react";
+import { CalendarDays, Coins, Copy, PenLine, User } from "lucide-react";
 import Link from "next/link";
 import { ContractStepButton } from "@/components/contract-forms";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
@@ -74,7 +74,8 @@ export function DeliverySteps({ contract, ready, taken }: { contract: ContractWi
  * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its buttons to take
  * its merchandises out of the stock, put them back, and deliver it;
  * `canReceive` (a gérant) puts the septims of a delivered one in the till,
- * and undoes its delivery.
+ * and undoes its delivery. `duplicateHref`, on a paid one, opens a new
+ * contract filled in like it.
  */
 export function ContractCard({
   contract,
@@ -82,13 +83,16 @@ export function ContractCard({
   today,
   canDeliver,
   canReceive,
+  duplicateHref,
 }: {
   contract: ContractWithLines;
   editHref?: string;
   today: string;
   canDeliver?: boolean;
   canReceive?: boolean;
+  duplicateHref?: string;
 }) {
+  const duplicate = contract.paid && duplicateHref;
   const { lines } = contract;
   const progress = contractProgress(lines);
   const { allReady, late, taken, out } = contractStatus(contract, today);
@@ -190,9 +194,9 @@ export function ContractCard({
         </>
       )}
       {canDeliver && !contract.delivered && lines.length > 0 && <DeliverySteps contract={contract} ready={allReady} taken={taken} />}
-      {canReceive && contract.delivered && (
+      {((canReceive && contract.delivered) || duplicate) && (
         <div className="contract-steps">
-          {!contract.paid && (
+          {canReceive && !contract.paid && (
             <ContractStepButton
               id={contract.id}
               step="payer"
@@ -201,13 +205,20 @@ export function ContractCard({
               ariaLabel={`Mettre ${septims(contract.price ?? 0)} en caisse pour ${contract.name}`}
             />
           )}
-          <ContractStepButton
-            id={contract.id}
-            step="annuler"
-            label="Annuler la livraison"
-            ariaLabel={`Annuler la livraison de ${contract.name}`}
-            confirm={undeliverQuestion(contract.name)}
-          />
+          {canReceive && contract.delivered && (
+            <ContractStepButton
+              id={contract.id}
+              step="annuler"
+              label="Annuler la livraison"
+              ariaLabel={`Annuler la livraison de ${contract.name}`}
+              confirm={undeliverQuestion(contract.name)}
+            />
+          )}
+          {duplicate && (
+            <Link className="btn" href={duplicate} aria-label={`Dupliquer ${contract.name}`}>
+              <Copy size={16} aria-hidden /> Dupliquer
+            </Link>
+          )}
         </div>
       )}
     </article>

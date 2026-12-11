@@ -180,6 +180,21 @@ export async function contractOf(shopId: number, id: number) {
   return contract;
 }
 
+/** What a new contract starts from when it copies another (« Dupliquer »). */
+export type ContractDraft = ContractValues & { lines: { productId: number; quantity: number }[] };
+
+/**
+ * A new contract filled in like the shop's contract `id`: the same values and
+ * merchandises, but those no longer in `active` (archived since). Undefined if unknown.
+ */
+export async function contractDraft(shopId: number, id: number, active: Set<number>): Promise<ContractDraft | undefined> {
+  const source = await contractOf(shopId, id);
+  if (!source) return undefined;
+  const { name, client, dueOn, price, deliverableByAll } = source;
+  const lines = source.lines.filter((l) => active.has(l.productId)).map(({ productId, quantity }) => ({ productId, quantity }));
+  return { name, client, dueOn, price, deliverableByAll, lines };
+}
+
 /** A contract asks only for active merchandises of its shop: refuses any other. */
 async function assertActive(db: Tx | ReturnType<typeof getDb>, shopId: number, ids: number[]) {
   if (ids.length === 0) return;

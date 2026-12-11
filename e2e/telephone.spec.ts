@@ -501,6 +501,11 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await page.goto(`${COMPTOIR}/contrats/${deliveredId}`);
   await deliverContract(page, page);
   await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+  // Another, without a price, paid as soon as delivered: « Dupliquer » on its card and its page, and its copy being written.
+  const paidId = await createContract(uniqueName("Commande payée du Jarl de Vendeaume"), [[spare, 1]]);
+  await page.goto(`${COMPTOIR}/contrats/${paidId}`);
+  await deliverContract(page, page);
+  await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
   // Another, its merchandises taken out: « Reposer » beside « Livrer », on its card and its page.
   const takenId = await createContract(uniqueName("Commande prise du Jarl de Vendeaume"), [[spare, 2]]);
   await page.goto(`${COMPTOIR}/contrats/${takenId}`);
@@ -548,6 +553,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/contrats/${contractId}`,
     `${COMPTOIR}/contrats/${deliveredId}`,
     `${COMPTOIR}/contrats/${takenId}`,
+    `${COMPTOIR}/contrats/${paidId}`,
+    `${COMPTOIR}/contrats/nouveau?depuis=${paidId}`,
     `${COMPTOIR}/recettes`,
     `${COMPTOIR}/recettes/nouvelle`,
     `${COMPTOIR}/recettes/${recipeId}`,
