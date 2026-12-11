@@ -19,7 +19,6 @@ import { movementCount, recentMovements, type MovementFilter } from "@/lib/stock
 import { shopCategories } from "@/lib/categories";
 import { dayRange } from "@/lib/dates";
 import { memberNames } from "@/lib/members";
-import { tillTotals } from "@/lib/register";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { stockItem } from "@/components/stock-item";
 
@@ -67,22 +66,23 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
     ),
   ).toString();
   const back = `${PATH}${query ? `?${query}` : ""}`;
-  const [products, movements, total, till, groups, categories, blacksmith] = await Promise.all([
+  const [products, movements, total, groups, categories, blacksmith] = await Promise.all([
     activeProducts(member.shopId),
     recentMovements(member.shopId, filter, { limit: PAGE_SIZE, offset: offsetOf(page) }),
     movementCount(member.shopId, filter),
-    tillTotals(member.shopId),
     privilegedGroups(member.shopId),
     shopCategories(member.shopId),
     blacksmithLeatherPrice(member.shopId),
   ]);
   const edit = isGerant(member);
-  // Hides and leather are counted apart in a shop that has them; other goods are only numbered.
+  // Hides, leather and meats are counted apart in a shop that has them; other goods are only numbered.
   const sum = (of: CategorizedProduct[]) => of.reduce((total, p) => total + p.stock, 0);
   const hides = products.filter((p) => p.hides);
   const leather = products.filter((p) => p.leather);
   const hasHides = categories.some((c) => c.hides);
-  const others = products.filter((p) => !p.hides && !p.leather).length;
+  const meat = products.filter((p) => p.meat);
+  const hasMeat = categories.some((c) => c.meat);
+  const others = products.filter((p) => !p.hides && !p.leather && !p.meat).length;
 
   // Coming back from the Mouvement de stock form: confirm the movements just written, in the order they were typed.
   const writtenIds = (param(search.inscrit) ?? "").split(",").map(Number);
@@ -119,10 +119,6 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
           </div>
         </div>
         <div className="stats">
-          <div className="stat stat-accent-gold" data-testid="caisse-inventaire">
-            <div className="stat-label">Septims en caisse</div>
-            <div className={`stat-value ${till.balance < 0 ? "minus" : ""}`}>{septims(till.balance)}</div>
-          </div>
           {hasHides && (
             <div className="stat">
               <div className="stat-label">Peaux en réserve</div>
@@ -139,8 +135,16 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
               </div>
             </div>
           )}
+          {hasMeat && (
+            <div className="stat">
+              <div className="stat-label">Viandes en réserve</div>
+              <div className="stat-value" data-testid="total-viandes">
+                {formatNumber(sum(meat))}
+              </div>
+            </div>
+          )}
           <div className="stat">
-            <div className="stat-label">{hasHides || leather.length > 0 ? "Autres marchandises" : "Marchandises"}</div>
+            <div className="stat-label">{hasHides || leather.length > 0 || hasMeat ? "Autres marchandises" : "Marchandises"}</div>
             <div className="stat-value">{formatNumber(others)}</div>
           </div>
         </div>

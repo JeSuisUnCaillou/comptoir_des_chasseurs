@@ -152,7 +152,8 @@ export const shopMembers = pgTable(
 /**
  * A shop's own category of merchandise, which its gérants rename, add,
  * reorder and delete. `hides` marks the category of hides: their merchandises turn into
- * leather by batches and show their batches on the Marchandises page.
+ * leather by batches and show their batches on the Marchandises page. `meat`
+ * marks the category of meats, counted apart on the Marchandises page.
  */
 export const productCategories = pgTable(
   "product_categories",
@@ -161,6 +162,7 @@ export const productCategories = pgTable(
     shopId: shopColumn(),
     name: text("name").notNull(),
     hides: boolean("hides").notNull().default(false),
+    meat: boolean("meat").notNull().default(false),
     // Its place among the shop's categories, set by a gérant; ties (the
     // categories of before) go by creation.
     position: integer("position").notNull().default(0),

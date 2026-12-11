@@ -12,11 +12,12 @@ const DUPLICATE_PRODUCT_NAME = "Il y a déjà une marchandise à ce nom.";
 /** A merchandise created where the archived ones are not shown. */
 export const DUPLICATE_MAYBE_ARCHIVED = `${DUPLICATE_PRODUCT_NAME} Elle est peut-être archivée : regarde dans « Gérer les marchandises ».`;
 
-/** A merchandise's columns, with its category's name and whether it holds hides. */
+/** A merchandise's columns, with its category's name and whether it holds hides or meats. */
 const withCategory = {
   ...getTableColumns(schema.products),
   categoryName: schema.productCategories.name,
   hides: schema.productCategories.hides,
+  meat: schema.productCategories.meat,
   categoryPosition: schema.productCategories.position,
 };
 
