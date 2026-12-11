@@ -1,10 +1,38 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { endBardSession } from "@/lib/auth/bard-session";
+import { currentBard, endBardSession } from "@/lib/auth/bard-session";
+import { UserError, attempt } from "@/lib/errors";
 import { BARDES_PATH } from "@/lib/paths";
+import { finishSong, prepareSong, type SongDraft } from "@/lib/songs";
 
 export async function logoutBard() {
   await endBardSession();
   redirect(BARDES_PATH);
+}
+
+async function signedInBard() {
+  const bard = await currentBard();
+  if (!bard) throw new UserError("Connecte-toi avec Discord pour envoyer une musique.");
+  return bard;
+}
+
+/** First step of sending a song: where the browser sends the file, and the ticket for the second. */
+export async function prepareSongAction(draft: SongDraft) {
+  return attempt(async () =>
+    prepareSong(await signedInBard(), {
+      title: String(draft.title ?? ""),
+      artist: String(draft.artist ?? ""),
+      size: Number(draft.size),
+      type: String(draft.type ?? ""),
+    }),
+  );
+}
+
+/** Second step, once the file is sent: the song joins the page. */
+export async function finishSongAction(ticket: string) {
+  const done = await attempt(async () => finishSong(await signedInBard(), String(ticket)));
+  if (done.ok) revalidatePath(BARDES_PATH);
+  return done;
 }
