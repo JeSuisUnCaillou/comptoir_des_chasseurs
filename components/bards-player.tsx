@@ -347,7 +347,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
           </span>
         </div>
         <input
-          className="bardes-progress"
+          className="bardes-range bardes-progress"
           type="range"
           // How far the song is, for the gold part of the bar (app/globals.css).
           style={{ "--done": `${duration ? (Math.min(time, duration) / duration) * 100 : 0}%` } as CSSProperties}
@@ -372,8 +372,10 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
               {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
             </button>
             <input
+              className="bardes-range"
               type="range"
               aria-label="Volume"
+              style={{ "--done": `${muted ? 0 : volume * 100}%` } as CSSProperties}
               min={0}
               max={1}
               step={0.05}
