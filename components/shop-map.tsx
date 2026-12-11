@@ -201,7 +201,9 @@ export function ShopMap({
         {action}
         {/* Both lines take their room, the other one hidden: the bar keeps its height when the map locks or unlocks. */}
         <p className="small muted map-help">
-          <span className={unlocked ? "map-help-off" : undefined}>Un lieu manque ou te semble faux ? Corrige-le.</span>
+          <span className={unlocked ? "map-help-off" : undefined}>
+            {points.length} {points.length > 1 ? "points" : "point"}. Un lieu manque ou te semble faux ? Corrige-le.
+          </span>
           <span className={unlocked ? undefined : "map-help-off"}>Clique pour ajouter ou modifier un point.</span>
         </p>
         <MapFilter options={filterOptions} total={points.length} chosen={filter} onChange={setFilter} />
