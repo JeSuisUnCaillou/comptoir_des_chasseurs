@@ -1130,9 +1130,13 @@ Ne comptent pas :
   précédente / lecture / suivante, « Répéter l'album » (allumé d'abord) et
   « Lecture aléatoire ». Toucher une musique de la liste la joue et la
   marque. Une musique finie laisse la place à la suivante ; après la
-  dernière, l'album reprend du début s'il se répète, sinon s'arrête ; en
-  aléatoire, la suivante est tirée parmi les autres. « Précédente » après
-  trois secondes revient au début de la musique. La lecture continue écran
+  dernière, l'album reprend du début s'il se répète, sinon s'arrête. En
+  aléatoire, la suivante est tirée parmi celles pas encore jouées (toutes de
+  nouveau quand l'album se répète, sinon il s'arrête une fois chacune
+  jouée), et « Précédente » revient à celle jouée avant. « Précédente »
+  après trois secondes revient au début de la musique ; avant d'avoir rien
+  choisi, « Lecture » joue la première et « Précédente » la dernière. Une
+  musique qui ne se charge pas (réseau coupé, fichier absent) est sautée. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
   du téléphone ou les boutons d'un casque.
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs

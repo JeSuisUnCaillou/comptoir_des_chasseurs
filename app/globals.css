@@ -2383,6 +2383,11 @@ tr.fresh td {
   margin: 16px 0 0;
 }
 
+/* Closed, the form takes no room at all (a closed details only hides it from sight). */
+.bardes-send:not([open]) .song-upload {
+  display: none;
+}
+
 .song-upload input[type="file"] {
   max-width: 100%;
 }

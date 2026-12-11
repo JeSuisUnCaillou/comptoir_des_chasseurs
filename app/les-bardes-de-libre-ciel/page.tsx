@@ -68,7 +68,7 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
           </details>
         )}
       </aside>
-      <main className="bardes-album">
+      <main>
         <BardsPlayer songs={songs} />
       </main>
     </div>

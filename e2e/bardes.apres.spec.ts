@@ -23,6 +23,7 @@ test("l'album plein refuse toute nouvelle musique, puis la reprend une fois de l
     await sql`
       insert into songs (bard_id, title, artist, path, size)
       select id, 'Le grand album', 'Inge', ${`${filler}.mp3`}, 900 * 1024 * 1024 from bards where discord_id = ${discord.id}`;
+    await page.getByText("Envoyer une musique", { exact: true }).click();
     const form = page.getByRole("form", { name: "Envoyer une musique" });
     const send = async (title: string) => {
       await form.getByLabel("Fichier").setInputFiles(path.join(__dirname, "fixtures", "chanson.mp3"));

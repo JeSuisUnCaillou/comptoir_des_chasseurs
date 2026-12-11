@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export type PlayerSong = { id: number; title: string; artist: string; src: string | null };
 
@@ -19,7 +19,12 @@ function clock(seconds: number) {
  */
 export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const playable = songs.filter((song) => song.src);
+  const playable = useMemo(() => songs.filter((song) => song.src), [songs]);
+  // The songs played, in order: « Précédente » goes back along it when shuffling,
+  // and a shuffle without repeat ends once every song had its turn.
+  const history = useRef<number[]>([]);
+  // Songs that failed one after the other: past the whole album, the player gives up.
+  const failures = useRef(0);
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -30,31 +35,52 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const [shuffle, setShuffle] = useState(false);
   const current = playable.find((song) => song.id === currentId) ?? null;
 
-  const play = useCallback((song: PlayerSong) => {
+  const play = useCallback((song: PlayerSong, remember = true) => {
     const element = audio.current;
     if (!element || !song.src) return;
+    if (remember && history.current.at(-1) !== song.id) history.current.push(song.id);
     setCurrentId(song.id);
     if (element.getAttribute("src") !== song.src) {
       element.src = song.src;
       setTime(0);
       setDuration(0);
     }
+    // A failed load fires the element's error event, which moves on; a refused play (no tap yet) just stops.
     element.play().catch(() => setPlaying(false));
   }, []);
 
-  /** The song after (or before) the current one: at random when shuffling, from the top again when repeating. */
+  /**
+   * The song after (or before) the current one: from the top again when
+   * repeating, else none past the end. Shuffling, the next is drawn among
+   * those not played yet (all of them again when repeating), and the one
+   * before is the one played before.
+   */
   const neighbour = useCallback(
-    (step: 1 | -1) => {
+    (step: 1 | -1): { song: PlayerSong; back?: boolean } | null => {
       if (playable.length === 0) return null;
-      const index = playable.findIndex((song) => song.id === currentId);
-      if (shuffle && playable.length > 1) {
-        const others = playable.filter((song) => song.id !== currentId);
-        return others[Math.floor(Math.random() * others.length)];
+      if (shuffle) {
+        if (step === -1) {
+          const previous = history.current.at(-2);
+          const song = playable.find((candidate) => candidate.id === previous);
+          return song ? { song, back: true } : null;
+        }
+        const played = new Set(history.current);
+        let left = playable.filter((song) => !played.has(song.id));
+        if (left.length === 0) {
+          if (!repeat) return null;
+          history.current = currentId === null ? [] : [currentId];
+          left = playable.filter((song) => song.id !== currentId);
+          if (left.length === 0) left = playable;
+        }
+        return { song: left[Math.floor(Math.random() * left.length)] };
       }
+      const index = playable.findIndex((song) => song.id === currentId);
+      // Nothing chosen yet: the first song, or the last one going back.
+      if (index === -1) return { song: step === 1 ? playable[0] : playable[playable.length - 1] };
       const next = index + step;
-      if (next >= 0 && next < playable.length) return playable[next];
+      if (next >= 0 && next < playable.length) return { song: playable[next] };
       if (!repeat) return null;
-      return playable[(next + playable.length) % playable.length];
+      return { song: playable[(next + playable.length) % playable.length] };
     },
     [playable, currentId, shuffle, repeat],
   );
@@ -67,8 +93,10 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
         element.currentTime = 0;
         return;
       }
-      const song = neighbour(step);
-      if (song) play(song);
+      const found = neighbour(step);
+      if (!found) return;
+      if (found.back) history.current.pop();
+      play(found.song, !found.back);
     },
     [neighbour, play],
   );
@@ -77,8 +105,8 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     const element = audio.current;
     if (!element) return;
     if (!current) {
-      const first = shuffle ? neighbour(1) : playable[0];
-      if (first) play(first);
+      const first = neighbour(1);
+      if (first) play(first.song);
     } else if (element.paused) {
       element.play().catch(() => setPlaying(false));
     } else {
@@ -93,7 +121,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     }
   }, [volume, muted]);
 
-  // The phone's lock screen and the headphones' buttons.
+  // The phone's lock screen and the headphones' buttons: what plays, set once per song…
   useEffect(() => {
     if (!("mediaSession" in navigator) || !current) return;
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -101,11 +129,20 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
       artist: current.artist,
       album: "Les bardes de Libre-Ciel",
     });
+  }, [current]);
+
+  // …and the buttons, set once, reaching the latest skip through a ref.
+  const latestSkip = useRef(skip);
+  useEffect(() => {
+    latestSkip.current = skip;
+  }, [skip]);
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
     const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
       ["play", () => audio.current?.play()],
       ["pause", () => audio.current?.pause()],
-      ["previoustrack", () => skip(-1)],
-      ["nexttrack", () => skip(1)],
+      ["previoustrack", () => latestSkip.current(-1)],
+      ["nexttrack", () => latestSkip.current(1)],
       [
         "seekto",
         (details) => {
@@ -118,7 +155,15 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
         navigator.mediaSession.setActionHandler(action, handler);
       } catch {}
     }
-  }, [current, skip]);
+  }, []);
+
+  /** At the end of a song, or when it can't be played (the network dropped, the file is gone): the next one. */
+  function goOn(failed: boolean) {
+    failures.current = failed ? failures.current + 1 : 0;
+    if (failures.current > playable.length) return;
+    const next = neighbour(1);
+    if (next) play(next.song);
+  }
 
   return (
     <>
@@ -135,7 +180,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
                 disabled={!song.src}
                 onClick={() => play(song)}
               >
-                <span className="bardes-song-title">{song.title}</span>
+                <span>{song.title}</span>
                 <span className="bardes-song-artist">{song.artist}</span>
               </button>
             </li>
@@ -149,13 +194,14 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
           preload="none"
           data-testid="bardes-audio"
           onPlay={() => setPlaying(true)}
+          onPlaying={() => {
+            failures.current = 0;
+          }}
+          onError={() => goOn(true)}
           onPause={() => setPlaying(false)}
           onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
           onDurationChange={(event) => setDuration(event.currentTarget.duration)}
-          onEnded={() => {
-            const next = neighbour(1);
-            if (next) play(next);
-          }}
+          onEnded={() => goOn(false)}
         />
         <div className="bardes-now">
           <span className="bardes-time" aria-label="Temps écoulé">

@@ -29,16 +29,33 @@ function currentTime(page: Page) {
   return page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.currentTime);
 }
 
+/** Moves the player to `seconds` into the song it plays, once it knows the song's length. */
+async function seek(page: Page, seconds: number | "end") {
+  await expect.poll(() => page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.duration || 0)).toBeGreaterThan(0);
+  await page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement, at) => {
+    element.currentTime = at === "end" ? element.duration - 0.3 : at;
+  }, seconds);
+}
+
+/** Brings the song playing to its last moment, so it ends by itself. */
+function endSong(page: Page) {
+  return seek(page, "end");
+}
+
 /** From 320 to 1600 px, the page as it is now neither overflows nor sticks two blocks together. */
 async function expectLayoutHolds(page: Page) {
   for (let width = 320; width <= 1600; width += 80) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
     expect(await touchingBlocks(page), `${width} px`).toEqual([]);
-    // The player at the bottom leaves the end of the page readable, its buttons in the screen.
-    for (const name of ["Musique précédente", "Lecture", "Musique suivante", "Lecture aléatoire"]) {
-      await expect(page.getByRole("button", { name, exact: true }).or(page.getByRole("button", { name: "Pause" })).first()).toBeInViewport();
-    }
+    // Scrolled to the bottom, the end of the page shows above the player fixed there.
+    const hidden = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const bar = document.querySelector(".bardes-bar")!.getBoundingClientRect();
+      const blocks = [...document.querySelectorAll(".bardes-card, .bardes-songs li, .bardes-empty")];
+      return blocks.filter((block) => block.getBoundingClientRect().bottom > bar.top + 1).map((block) => block.textContent);
+    });
+    expect(hidden, `${width} px`).toEqual([]);
   }
 }
 
@@ -197,14 +214,30 @@ test("le lecteur enchaîne les musiques, saute en avant et en arrière, et rép�
   await listener.getByRole("button", { name: "Musique précédente" }).click();
   await expect(nowPlaying).toHaveText(`${second.title} Mjoll`);
 
+  // « Précédente » a while into a song starts it again.
+  await seek(listener, 4);
+  await listener.getByRole("button", { name: "Musique précédente" }).click();
+  await expect(nowPlaying).toHaveText(`${second.title} Mjoll`);
+  await expect.poll(() => currentTime(listener)).toBeLessThan(3);
+
   // At its end, the song hands over to the next one by itself.
-  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0);
-  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
-    element.currentTime = Math.max(0, element.duration - 0.3);
-  });
-  await expect(nowPlaying).not.toHaveText(`${second.title} Mjoll`);
+  await endSong(listener);
+  await expect(nowPlaying).toHaveText(after);
+
+  // After the last song, the album starts again from the top; without repeat, it stops there.
+  const last = listener.getByRole("list", { name: "Musiques" }).getByRole("button").last();
+  await last.click();
+  await endSong(listener);
+  await expect(nowPlaying).toHaveText(order[0]);
+  await listener.getByRole("button", { name: "Répéter l'album" }).click();
+  await last.click();
+  await endSong(listener);
+  await expect(listener.getByRole("button", { name: "Lecture", exact: true })).toBeVisible();
+  await expect(nowPlaying).toHaveText(order[order.length - 1]);
+  await listener.getByRole("button", { name: "Répéter l'album" }).click();
 
   // Pause, and the modes.
+  await listener.getByRole("button", { name: `${second.title} Mjoll` }).click();
   await listener.getByRole("button", { name: "Pause" }).click();
   await expect(listener.getByRole("button", { name: "Lecture", exact: true })).toBeVisible();
   const repeat = listener.getByRole("button", { name: "Répéter l'album" });
