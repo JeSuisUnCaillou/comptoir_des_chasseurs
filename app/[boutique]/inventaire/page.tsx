@@ -118,32 +118,32 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
           </div>
         </div>
         {(hasHides || leather.length > 0 || hasMeat) && (
-        <div className="stats">
-          {hasHides && (
-            <div className="stat">
-              <div className="stat-label">Peaux en réserve</div>
-              <div className="stat-value" data-testid="total-peaux">
-                {formatNumber(sum(hides))}
+          <div className="stats">
+            {hasHides && (
+              <div className="stat">
+                <div className="stat-label">Peaux en réserve</div>
+                <div className="stat-value" data-testid="total-peaux">
+                  {formatNumber(sum(hides))}
+                </div>
               </div>
-            </div>
-          )}
-          {leather.length > 0 && (
-            <div className="stat">
-              <div className="stat-label">Cuirs en réserve</div>
-              <div className="stat-value" data-testid="total-cuirs">
-                {formatNumber(sum(leather))}
+            )}
+            {leather.length > 0 && (
+              <div className="stat">
+                <div className="stat-label">Cuirs en réserve</div>
+                <div className="stat-value" data-testid="total-cuirs">
+                  {formatNumber(sum(leather))}
+                </div>
               </div>
-            </div>
-          )}
-          {hasMeat && (
-            <div className="stat">
-              <div className="stat-label">Viandes en réserve</div>
-              <div className="stat-value" data-testid="total-viandes">
-                {formatNumber(sum(meat))}
+            )}
+            {hasMeat && (
+              <div className="stat">
+                <div className="stat-label">Viandes en réserve</div>
+                <div className="stat-value" data-testid="total-viandes">
+                  {formatNumber(sum(meat))}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
         )}
       </section>
 
