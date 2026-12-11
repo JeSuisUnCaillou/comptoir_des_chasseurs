@@ -218,9 +218,12 @@ test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement l
   await closeWindow(page);
   await expect(row(renamed.title)).toContainText(renamed.artist);
   await expect(row(song.title)).toHaveCount(0);
+  // Opened again, the window starts afresh, with the new names.
+  await row(renamed.title).getByRole("button", { name: `Modifier « ${renamed.title} »` }).click();
+  await expect(form.getByLabel("Titre")).toHaveValue(renamed.title);
+  await expect(form.getByRole("alert")).toHaveCount(0);
 
   // Removed, once confirmed: gone for everyone.
-  await row(renamed.title).getByRole("button", { name: `Modifier « ${renamed.title} »` }).click();
   page.once("dialog", (dialog) => dialog.accept());
   await form.getByRole("button", { name: "Retirer" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -34,7 +34,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
   const audio = useRef<HTMLAudioElement>(null);
   // The bard's own song being changed, in its window.
   const editDialog = useRef<HTMLDialogElement>(null);
-  const [editing, setEditing] = useState<PlayerSong | null>(null);
+  // Counted, so each opening starts a fresh form, without the last message.
+  const [editing, setEditing] = useState<{ song: PlayerSong; opening: number } | null>(null);
   const [search, setSearch] = useState("");
   const [artist, setArtist] = useState("");
   const artists = useMemo(
@@ -242,7 +243,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
                   className="bardes-icon bardes-edit"
                   aria-label={`Modifier « ${song.title} »`}
                   onClick={() => {
-                    setEditing(song);
+                    setEditing((last) => ({ song, opening: (last?.opening ?? 0) + 1 }));
                     editDialog.current?.showModal();
                   }}
                 >
@@ -271,9 +272,9 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       <BardsDialog dialog={editDialog} label="Modifier la musique">
         {editing && (
           <SongEditForm
-            key={editing.id}
+            key={editing.opening}
             // Its latest names, once saved.
-            song={songs.find((song) => song.id === editing.id) ?? editing}
+            song={songs.find((song) => song.id === editing.song.id) ?? editing.song}
             onRemoved={() => editDialog.current?.close()}
           />
         )}
