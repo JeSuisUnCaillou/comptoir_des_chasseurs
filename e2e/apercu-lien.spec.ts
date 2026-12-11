@@ -90,7 +90,7 @@ test("hors d'une boutique, ou pour une boutique qui n'existe pas, l'aperçu est 
 test("la page des bardes s'annonce avec son nom et son image, sans rien des boutiques", async ({ request }) => {
   const shown = await preview(request, "/les-bardes-de-libreciel");
   expect(shown.title).toBe("Les bardes de Libreciel");
-  expect(shown.description).toBe("L'album des bardes, à écouter d'une traite.");
+  expect(shown.description).toBe("Les musiques des bardes de Libreciel.");
   expect(shown.url).toMatch(/^https?:\/\/[^/]+\/les-bardes-de-libreciel$/);
   await expectPng(request, shown.image, "/apercu-bardes.png");
   expect(shown.twitter).toEqual({ card: "summary", title: "Les bardes de Libreciel", image: shown.image });

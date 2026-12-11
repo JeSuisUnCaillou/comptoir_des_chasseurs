@@ -28,7 +28,7 @@ export const APP_PREVIEW: LinkPreview = {
 /** The bards' page: nothing of the app or its shops, its own mark (public/bardes.svg). */
 export const BARDES_PREVIEW: LinkPreview = {
   title: "Les bardes de Libreciel",
-  description: "L'album des bardes, à écouter d'une traite.",
+  description: "Les musiques des bardes de Libreciel.",
   image: "/apercu-bardes.png",
 };
 

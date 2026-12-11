@@ -1157,8 +1157,8 @@ Ne comptent pas :
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes. Son
   onglet porte son nom et son dessin (un luth et une note) ; son adresse
-  collée dans Discord s'annonce « Les bardes de Libreciel », « L'album des
-  bardes, à écouter d'une traite. », avec ce dessin, sans rien du Codex.
+  collée dans Discord s'annonce « Les bardes de Libreciel », « Les musiques
+  des bardes de Libreciel. », avec ce dessin, sans rien du Codex.
 - Son adresse est réservée : aucune boutique ne la prend. Sa première
   adresse, `/les-bardes-de-libre-ciel`, y mène.
 - **Se connecter** : en haut, « Se connecter avec Discord » (quand l'app
