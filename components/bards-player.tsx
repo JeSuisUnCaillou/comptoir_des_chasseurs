@@ -2,7 +2,10 @@
 
 import { Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { nextSong } from "@/lib/song-queue.mjs";
+import { Combobox, type Choice } from "@/components/combobox";
+import { nextSong, songMatches } from "@/lib/song-queue.mjs";
+
+const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
 
 export type PlayerSong = { id: number; title: string; artist: string; src: string | null };
 
@@ -20,7 +23,15 @@ function clock(seconds: number) {
  */
 export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const audio = useRef<HTMLAudioElement>(null);
-  const playable = useMemo(() => songs.filter((song) => song.src), [songs]);
+  const [search, setSearch] = useState("");
+  const [artist, setArtist] = useState("");
+  const artists = useMemo(
+    () => [ALL_ARTISTS, ...[...new Set(songs.map((song) => song.artist))].sort((a, b) => a.localeCompare(b, "fr")).map((name) => ({ id: name, name }))],
+    [songs],
+  );
+  // The songs shown, as searched and filtered: the player goes through these.
+  const shown = useMemo(() => songs.filter((song) => songMatches(song, { search, artist })), [songs, search, artist]);
+  const playable = useMemo(() => shown.filter((song) => song.src), [shown]);
   // The songs played, in order: « Précédente » goes back along it when shuffling,
   // and a shuffle without repeat ends once every song had its turn.
   const history = useRef<number[]>([]);
@@ -36,7 +47,8 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const [muted, setMuted] = useState(false);
   const [repeat, setRepeat] = useState(true);
   const [shuffle, setShuffle] = useState(false);
-  const current = playable.find((song) => song.id === currentId) ?? null;
+  // The song playing stays shown in the bar even once filtered out of the list.
+  const current = songs.find((song) => song.id === currentId && song.src) ?? null;
 
   const play = useCallback((song: PlayerSong, remember = true) => {
     const element = audio.current;
@@ -156,11 +168,38 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
 
   return (
     <>
+      {songs.length > 0 && (
+        <div className="bardes-filters" role="search" aria-label="Chercher dans l'album">
+          <input
+            type="search"
+            aria-label="Chercher une chanson ou un artiste"
+            placeholder="Chercher une chanson ou un artiste"
+            value={search}
+            maxLength={100}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <div className="bardes-artist">
+            <label htmlFor="bardes-artiste" className="sr-only">
+              Artiste
+            </label>
+            <Combobox
+              id="bardes-artiste"
+              choices={artists}
+              listLabel="Artistes"
+              emptyText="Aucun artiste ne correspond."
+              value={artist}
+              onChange={(id) => setArtist(id)}
+            />
+          </div>
+        </div>
+      )}
       {songs.length === 0 ? (
         <p className="muted bardes-empty">Aucune musique pour l&apos;instant.</p>
+      ) : shown.length === 0 ? (
+        <p className="muted bardes-empty">Aucune musique ne correspond.</p>
       ) : (
         <ul className="bardes-songs" aria-label="Musiques">
-          {songs.map((song) => (
+          {shown.map((song) => (
             <li key={song.id}>
               <button
                 type="button"

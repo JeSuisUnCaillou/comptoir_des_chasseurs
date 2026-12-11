@@ -39,3 +39,14 @@ test("en aléatoire, « Précédente » revient à celle jouée avant", () => {
   assert.deepEqual(nextSong(queue({ shuffle: true, step: -1, currentId: 2, history: [3, 1, 2] })), { id: 1, history: [3, 1] });
   assert.equal(nextSong(queue({ shuffle: true, step: -1, currentId: 3, history: [3] })), null);
 });
+
+test("chercher une chanson par son titre ou son artiste, sans tenir compte des accents ni des majuscules", async () => {
+  const { songMatches } = await import("../lib/song-queue.mjs");
+  const song = { title: "L'Écho des Montagnes", artist: "Mjoll la Lionne" };
+  assert.equal(songMatches(song, {}), true);
+  assert.equal(songMatches(song, { search: "echo" }), true);
+  assert.equal(songMatches(song, { search: "LIONNE" }), true);
+  assert.equal(songMatches(song, { search: "dragon" }), false);
+  assert.equal(songMatches(song, { artist: "Mjoll la Lionne", search: "mont" }), true);
+  assert.equal(songMatches(song, { artist: "Sven" }), false);
+});

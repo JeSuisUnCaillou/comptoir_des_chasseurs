@@ -172,3 +172,51 @@ test("un barde garde trente musiques au plus", async ({ page }) => {
   const form = await sendSong(page, { title: uniqueName("La trente et unième"), artist: "Talsgar" });
   await expect(form.getByRole("alert")).toHaveText("Tu as déjà 30 musiques : c'est le plus.");
 });
+
+test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîné", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Mikael"));
+  const mikael = uniqueName("Mikael le Barde");
+  const sven = uniqueName("Sven le Barde");
+  const songs = [
+    { title: uniqueName("Ragnar le Rouge"), artist: mikael },
+    { title: uniqueName("L'Écho de Vendeaume"), artist: mikael },
+    { title: uniqueName("Ode à Lucia"), artist: sven },
+  ];
+  for (const song of songs) {
+    const form = await sendSong(page, song);
+    await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  }
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  const list = listener.getByRole("list", { name: "Musiques" }).getByRole("button");
+  const search = listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" });
+
+  // A title, found without its accent nor its case.
+  await search.fill(songs[1].title.replace("L'Écho", "l'echo"));
+  await expect(list).toHaveText([`${songs[1].title}${mikael}`]);
+  // An artist's name finds all their songs.
+  await search.fill(mikael.toUpperCase());
+  await expect(list).toHaveText([`${songs[1].title}${mikael}`, `${songs[0].title}${mikael}`]);
+  await search.fill(uniqueName("Personne"));
+  await expect(listener.getByText("Aucune musique ne correspond.")).toBeVisible();
+  await search.fill("");
+
+  // One artist only, picked by typing: the player goes through their songs alone.
+  const artist = listener.getByRole("combobox", { name: "Artiste" });
+  await artist.fill(sven);
+  await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: sven, exact: true }).click();
+  await expect(list).toHaveText([`${songs[2].title}${sven}`]);
+  await artist.fill(mikael);
+  await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: mikael, exact: true }).click();
+  await expect(list).toHaveText([`${songs[1].title}${mikael}`, `${songs[0].title}${mikael}`]);
+  const nowPlaying = listener.getByTestId("now-playing");
+  await listener.getByRole("button", { name: "Lecture", exact: true }).click();
+  await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);
+  await listener.getByRole("button", { name: "Musique suivante" }).click();
+  await expect(nowPlaying).toHaveText(`${songs[0].title} ${mikael}`);
+  // Past their last song, back to their first: never another artist.
+  await listener.getByRole("button", { name: "Musique suivante" }).click();
+  await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);
+  await expectLayoutHolds(listener);
+});

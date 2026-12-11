@@ -2392,6 +2392,23 @@ tr.fresh td {
   max-width: 100%;
 }
 
+.bardes-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bardes-filters > input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.bardes-artist {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
 .bardes-empty {
   padding: 24px;
   text-align: center;
