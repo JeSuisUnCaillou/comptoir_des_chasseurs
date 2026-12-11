@@ -263,7 +263,9 @@ page ; l'écriture enregistrée ramène au registre.
 - **Plusieurs marchandises** par écriture, 25 au plus (§ Pagination) : « Ajouter une marchandise », la corbeille pour en
   retirer une. La ligne ajoutée reçoit le curseur dans son choix de
   marchandise, prête à taper ; la liste s'ouvre dès qu'on tape (ou avec ↓),
-  pas avant, pour ne pas cacher le bouton.
+  pas avant, pour ne pas cacher le bouton. La page défile juste assez pour
+  garder le bouton de confirmation à l'écran, sans faire sortir la nouvelle
+  ligne par le haut.
 - Une ligne par marchandise : article, quantité, montant. Une ligne porte sur
   une marchandise du stock ou sur un article libre hors stock. Choisir
   « Autre article (hors stock)… » après avoir tapé un texte dans le champ
@@ -765,7 +767,7 @@ sans septims :
 - une marchandise par ligne, sans cadre, alignée sur le reste du formulaire
   (Caillou, 2026-12-08), avec sa quantité et son stock après le
   mouvement (« Ajouter une marchandise », qui met le curseur dans la nouvelle ligne
-  comme pour un achat, la corbeille, 25 au plus) ;
+  et garde le bouton à l'écran comme pour un achat, la corbeille, 25 au plus) ;
 - un motif commun.
 
 Tout est inscrit ensemble ou rien, jamais sous zéro. L'enregistrement ramène
