@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { EntryButtons, LineButtons, hasEntryButtons, hasLineButtons } from "@/components/entry-buttons";
 import { AmountCell, CancelledNote, DateCell, KindCell, PartyCell, entryPlace } from "@/components/entry-cells";
 import { SettleButton } from "@/components/settle-button";
@@ -7,6 +8,7 @@ import { formatNumber } from "@/lib/pricing";
 import { counterpartyLabel, isCashKind, signedAmount } from "@/lib/transaction-kinds";
 import type { RegisterEntry } from "@/lib/register";
 import { canActOn } from "@/lib/policies";
+import { shopPath } from "@/lib/paths";
 
 export function RegisterTable({
   entries,
@@ -17,7 +19,7 @@ export function RegisterTable({
 }: {
   entries: RegisterEntry[];
   member: { id: number; role: MemberRole };
-  /** The shop's address, for the link that edits a line's septims. */
+  /** The shop's address, for the links to a line's merchandise and to edit its septims. */
   shopSlug: string;
   showNotes?: boolean;
   /** Lines just written, shown fresh. */
@@ -69,7 +71,9 @@ export function RegisterTable({
               >
                 <DateCell at={e.createdAt} place={place} />
                 <KindCell kind={e.kind} place={place} />
-                <td className="cell-label">{e.label}</td>
+                <td className="cell-label">
+                  {e.productId == null ? e.label : <Link href={shopPath(shopSlug, `/inventaire/${e.productId}`)}>{e.label}</Link>}
+                </td>
                 <td className={`num cell-qty${cash ? " cell-none" : ""}`}>{cash ? "—" : formatNumber(e.quantity)}</td>
                 <AmountCell money={signedAmount(e.kind, e.amount)} cancelled={cancelled} waiting={waiting} />
                 <PartyCell

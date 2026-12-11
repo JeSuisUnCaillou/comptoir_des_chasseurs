@@ -923,7 +923,8 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
 ### La page d'une marchandise
 
 À `/<boutique>/inventaire/<id>`, pour tout membre, ouverte par « Voir
-l'historique » dans sa fiche ou par son nom dans l'historique des mouvements.
+l'historique » dans sa fiche ou par son nom dans l'historique des mouvements
+et dans le registre (Achat / Vente, accueil, À régler).
 Une marchandise archivée garde sa page, marquée « Archivée ».
 
 - Caractéristiques : sa catégorie, son stock, son rachat
