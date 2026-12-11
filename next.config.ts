@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { FIRST_SHOP_SLUG, SHOP_PAGES } from "./lib/paths";
+import { BARDES_PATH, FIRST_SHOP_SLUG, OLD_BARDES_PATH, SHOP_PAGES } from "./lib/paths";
 
 const nextConfig: NextConfig = {
   // The image of a shop's map goes up through a Server Action (MAP_MAX_BYTES in
@@ -8,11 +8,15 @@ const nextConfig: NextConfig = {
   // Before shops, the comptoir's pages were at the root (/inventaire…):
   // bookmarks and old links still lead there.
   async redirects() {
-    return SHOP_PAGES.map((page) => ({
-      source: `/${page}/:path*`,
-      destination: `/${FIRST_SHOP_SLUG}/${page}/:path*`,
-      permanent: false,
-    }));
+    return [
+      ...SHOP_PAGES.map((page) => ({
+        source: `/${page}/:path*`,
+        destination: `/${FIRST_SHOP_SLUG}/${page}/:path*`,
+        permanent: false,
+      })),
+      // The bards' page was first spelt « Libre-Ciel ».
+      { source: `${OLD_BARDES_PATH}/:path*`, destination: `${BARDES_PATH}/:path*`, permanent: false },
+    ];
   },
 };
 

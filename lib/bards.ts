@@ -5,7 +5,7 @@ import { getDb, schema } from "@/lib/db";
 import type { Bard } from "@/lib/db/schema";
 
 /**
- * The bards of Libre-Ciel: their accounts, apart from the shops' members.
+ * The bards of Libreciel: their accounts, apart from the shops' members.
  */
 
 /** The bard of this Discord account, made at their first sign-in; their name follows Discord's. */

@@ -3,7 +3,7 @@
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { finishSongAction, prepareSongAction } from "@/app/les-bardes-de-libre-ciel/actions";
+import { finishSongAction, prepareSongAction } from "@/app/les-bardes-de-libreciel/actions";
 import {
   SONG_ACCEPT,
   SONG_ARTIST_MAX,
@@ -71,7 +71,7 @@ export function SongUploadForm() {
 
   const sending = progress !== null;
   return (
-    <form ref={form} className="panel song-upload" aria-label="Envoyer une musique" onSubmit={submit}>
+    <form ref={form} className="song-upload" aria-label="Envoyer une musique" onSubmit={submit}>
       <div className="field">
         <label htmlFor="song-file">Fichier</label>
         <input id="song-file" name="file" type="file" accept={SONG_ACCEPT} required />

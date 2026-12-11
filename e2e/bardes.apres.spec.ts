@@ -7,7 +7,7 @@ import { uniqueName } from "./helpers";
 // after the other tests, one at a time.
 test.describe.configure({ mode: "serial" });
 
-const BARDES = "/les-bardes-de-libre-ciel";
+const BARDES = "/les-bardes-de-libreciel";
 
 test("l'album plein refuse toute nouvelle musique, puis la reprend une fois de la place faite", async ({ page }) => {
   const discord = { id: String(Math.floor(Math.random() * 1e15)), name: uniqueName("Inge") };
@@ -24,7 +24,7 @@ test("l'album plein refuse toute nouvelle musique, puis la reprend une fois de l
     await sql`
       insert into songs (bard_id, title, artist, path, size)
       select id, 'Le grand album', 'Inge', ${`${filler}.mp3`}, 900 * 1024 * 1024 from bards where discord_id = ${discord.id}`;
-    await page.getByText("Envoyer une musique", { exact: true }).click();
+    await page.getByRole("button", { name: "Envoyer une musique" }).click();
     const form = page.getByRole("form", { name: "Envoyer une musique" });
     const send = async (title: string) => {
       await form.getByLabel("Fichier").setInputFiles(path.join(__dirname, "fixtures", "chanson.mp3"));
@@ -55,7 +55,7 @@ async function bardSends(page: Page, titles: string[]) {
     await page.getByLabel("Nom Discord").fill(uniqueName("Mjoll"));
     await page.getByRole("button", { name: "Autoriser" }).click();
   }
-  await page.getByText("Envoyer une musique", { exact: true }).click();
+  await page.getByRole("button", { name: "Envoyer une musique" }).click();
   const form = page.getByRole("form", { name: "Envoyer une musique" });
   for (const title of titles) {
     await form.getByLabel("Fichier").setInputFiles(path.join(__dirname, "fixtures", "chanson.mp3"));

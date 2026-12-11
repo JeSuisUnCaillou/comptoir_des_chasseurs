@@ -718,7 +718,7 @@ export const fabricationProducts = pgTable(
 ).enableRLS();
 
 /**
- * A bard of Libre-Ciel: someone who signed in with Discord on the bards' page
+ * A bard of Libreciel: someone who signed in with Discord on the bards' page
  * to send their songs. Apart from the shops' members: a bard enters no shop,
  * and a member is no bard until they sign in there.
  */

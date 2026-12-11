@@ -21,7 +21,7 @@ export type DiscordUser = { id: string; name: string; username: string };
 /**
  * Where the flow goes back to: sign in, link Discord to the signed-in member,
  * take an invitation link with Discord (creating the account if need be), or
- * sign in as a bard of Libre-Ciel, apart from the shops.
+ * sign in as a bard of Libreciel, apart from the shops.
  */
 export type DiscordFlow =
   | { mode: "login"; returnPath: string }

@@ -1,15 +1,17 @@
 "use client";
 
-import { Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Pause, Pencil, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { countPlayAction } from "@/app/les-bardes-de-libre-ciel/actions";
+import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
+import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
+import { SongEditForm } from "@/components/song-edit-form";
 import { nextSong, songMatches } from "@/lib/song-queue.mjs";
 import { listenCounts } from "@/lib/song-rules.mjs";
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
 
-export type PlayerSong = { id: number; title: string; artist: string; src: string | null; plays: number };
+export type PlayerSong = { id: number; title: string; artist: string; src: string | null; plays: number; bardId: number };
 
 /** « 1 écoute », « 12 écoutes ». */
 function plays(n: number) {
@@ -28,8 +30,11 @@ function clock(seconds: number) {
  * that plays them one after another, screen off or in another tab, and from
  * the phone's lock screen (Media Session).
  */
-export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
+export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: number | null }) {
   const audio = useRef<HTMLAudioElement>(null);
+  // The bard's own song being changed, in its window.
+  const editDialog = useRef<HTMLDialogElement>(null);
+  const [editing, setEditing] = useState<PlayerSong | null>(null);
   const [search, setSearch] = useState("");
   const [artist, setArtist] = useState("");
   const artists = useMemo(
@@ -141,7 +146,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.title,
       artist: current.artist,
-      album: "Les bardes de Libre-Ciel",
+      album: "Les bardes de Libreciel",
     });
   }, [current]);
 
@@ -230,7 +235,20 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
       ) : (
         <ul className="bardes-songs" aria-label="Musiques">
           {shown.map((song) => (
-            <li key={song.id}>
+            <li key={song.id} className="bardes-row">
+              {song.bardId === bardId && (
+                <button
+                  type="button"
+                  className="bardes-icon bardes-edit"
+                  aria-label={`Modifier « ${song.title} »`}
+                  onClick={() => {
+                    setEditing(song);
+                    editDialog.current?.showModal();
+                  }}
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
               <button
                 type="button"
                 className="bardes-song"
@@ -249,6 +267,17 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
           ))}
         </ul>
       )}
+
+      <BardsDialog dialog={editDialog} label="Modifier la musique">
+        {editing && (
+          <SongEditForm
+            key={editing.id}
+            // Its latest names, once saved.
+            song={songs.find((song) => song.id === editing.id) ?? editing}
+            onRemoved={() => editDialog.current?.close()}
+          />
+        )}
+      </BardsDialog>
 
       <section className="bardes-bar" aria-label="Lecteur">
         <audio
