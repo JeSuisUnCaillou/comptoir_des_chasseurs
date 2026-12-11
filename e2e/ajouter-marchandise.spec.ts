@@ -23,3 +23,22 @@ test("ajouter une marchandise met le curseur dans le choix de la nouvelle ligne"
     await expect(box).toHaveValue(product);
   }
 });
+
+test("ajouter une marchandise garde le bouton de confirmation à l'écran", async ({ browser }) => {
+  const { page } = await newEmployeePage(browser, "defile");
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [url, region, submit] of [
+    ["/inventaire/mouvement", "Inscrire un mouvement de stock", "Inscrire le mouvement"],
+    ["/achat-vente/achat", "Inscrire un achat", "Confirmer l'achat"],
+    ["/achat-vente/vente", "Inscrire une vente", "Confirmer la vente"],
+  ] as const) {
+    await page.goto(url);
+    const form = page.getByRole("region", { name: region });
+    for (const n of [2, 3, 4, 5]) {
+      await form.getByRole("button", { name: "Ajouter une marchandise" }).click();
+      const line = form.getByRole("group", { name: `Marchandise ${n}` });
+      await expect(line.getByRole("combobox", { name: "Marchandise" })).toBeInViewport();
+      await expect(form.getByRole("button", { name: submit })).toBeInViewport();
+    }
+  }
+});

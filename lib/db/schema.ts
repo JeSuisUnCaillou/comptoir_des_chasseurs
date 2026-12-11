@@ -716,3 +716,47 @@ export const fabricationProducts = pgTable(
     check("fabrication_products_quantity_positive", sql`${t.quantity} > 0`),
   ],
 ).enableRLS();
+
+/**
+ * A bard of Libreciel: someone who signed in with Discord on the bards' page
+ * to send their songs. Apart from the shops' members: a bard enters no shop,
+ * and a member is no bard until they sign in there.
+ */
+export const bards = pgTable(
+  "bards",
+  {
+    id: serial("id").primaryKey(),
+    discordId: text("discord_id").notNull(),
+    // The name shown on Discord, refreshed at each sign-in.
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("bards_discord_id_idx").on(t.discordId)],
+).enableRLS();
+
+export type Bard = typeof bards.$inferSelect;
+
+/**
+ * A song a bard sent to the bards' page. Its file is in Supabase Storage
+ * (lib/song-storage.ts), at `path` in the songs' bucket.
+ */
+export const songs = pgTable(
+  "songs",
+  {
+    id: serial("id").primaryKey(),
+    bardId: integer("bard_id")
+      .notNull()
+      .references(() => bards.id),
+    title: text("title").notNull(),
+    artist: text("artist").notNull(),
+    path: text("path").notNull(),
+    // In bytes: all songs together stay under the free plan's storage.
+    size: integer("size").notNull(),
+    // Times listened to (lib/song-rules.mjs, listenCounts).
+    plays: integer("plays").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("songs_path_idx").on(t.path), index("songs_bard_idx").on(t.bardId)],
+).enableRLS();
+
+export type Song = typeof songs.$inferSelect;

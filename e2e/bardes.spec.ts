@@ -1,20 +1,375 @@
-import { expect, test } from "@playwright/test";
-import { loginAsGerant } from "./helpers";
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { touchingBlocks } from "./blocs";
+import { loginAsGerant, uniqueName } from "./helpers";
 
-test("la carte des bardes de Libre-Ciel, sur Mes boutiques, mène à leur page", async ({ page }) => {
+const BARDES = "/les-bardes-de-libreciel";
+
+// Discord is played by e2e/fake-discord.mjs, started by playwright.config.ts.
+
+/** A Discord account unique to this test. */
+function discordAccount(prefix: string) {
+  return { id: String(Math.floor(Math.random() * 1e15)), name: uniqueName(prefix) };
+}
+
+/** Signs in as a bard from the bards' page, on the fake Discord. */
+async function signInAsBard(page: Page, account: { id: string; name: string }) {
+  await page.goto(BARDES);
+  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await expect(page.getByRole("heading", { name: "Faux Discord" })).toBeVisible();
+  await page.getByLabel("Identifiant Discord").fill(account.id);
+  await page.getByLabel("Nom Discord").fill(account.name);
+  await page.getByRole("button", { name: "Autoriser" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+}
+
+/** Where the player is in the song it plays, in seconds. */
+function currentTime(page: Page) {
+  return page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.currentTime);
+}
+
+/** From 320 to 1600 px, the page as it is now neither overflows nor sticks two blocks together. */
+async function expectLayoutHolds(page: Page) {
+  for (let width = 320; width <= 1600; width += 80) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
+    expect(await touchingBlocks(page), `${width} px`).toEqual([]);
+    // Scrolled to the bottom, the end of the page shows above the player fixed there.
+    const hidden = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const bar = document.querySelector(".bardes-bar")!.getBoundingClientRect();
+      const blocks = [...document.querySelectorAll(".bardes-header, .bardes-songs li, .bardes-empty")];
+      return blocks.filter((block) => block.getBoundingClientRect().bottom > bar.top + 1).map((block) => block.textContent);
+    });
+    expect(hidden, `${width} px`).toEqual([]);
+  }
+}
+
+test("la carte des bardes de Libreciel, sur Mes boutiques, mène à leur page, où le membre n'est pas barde", async ({
+  page,
+}) => {
   await loginAsGerant(page);
   await page.goto("/boutiques");
   const elsewhere = page.getByRole("region", { name: "Ailleurs" });
-  await expect(elsewhere.getByRole("heading", { name: "Les bardes de Libre-Ciel" })).toBeVisible();
-  await elsewhere.getByRole("link", { name: "Entrer chez les bardes de Libre-Ciel" }).click();
-  await expect(page).toHaveURL(/\/les-bardes-de-libre-ciel$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libre-Ciel");
-  await expect(page).toHaveTitle("Les bardes de Libre-Ciel");
+  await expect(elsewhere.getByRole("heading", { name: "Les bardes de Libreciel" })).toBeVisible();
+  await elsewhere.getByRole("link", { name: "Entrer chez les bardes de Libreciel" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
+  await expect(page).toHaveTitle("Les bardes de Libreciel");
+  await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toBeVisible();
+  await expect(page.getByTestId("bard-name")).toHaveCount(0);
+});
+
+test("la première adresse des bardes, « Libre-Ciel », mène à leur page", async ({ page }) => {
+  await page.goto("/les-bardes-de-libre-ciel");
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
 });
 
 test("la page des bardes s'ouvre sans compte et ne mène à aucune boutique", async ({ page }) => {
-  await page.goto("/les-bardes-de-libre-ciel");
-  await expect(page).toHaveURL(/\/les-bardes-de-libre-ciel$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libre-Ciel");
-  await expect(page.getByRole("link")).toHaveCount(0);
+  await page.goto(BARDES);
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Les bardes de Libreciel");
+  // Signing in is said to be for sending songs, right before its button.
+  await expect(page.locator(".bardes-account")).toContainText(/Pour envoyer une musique\s*Se connecter avec Discord/);
+  const links = await page.getByRole("link").evaluateAll((all) => all.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
+  expect(links).toEqual([`${BARDES}/connexion`]);
+});
+
+test("un barde se connecte avec Discord, sans entrer dans les boutiques, et se déconnecte", async ({ page }) => {
+  const discord = discordAccount("Sven");
+  await signInAsBard(page, discord);
+  await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
+  await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toHaveCount(0);
+  await expectLayoutHolds(page);
+
+  // A bard is no member: the shops still ask to sign in.
+  await page.goto("/boutiques");
+  await expect(page).toHaveURL(/\/connexion/);
+  await page.goto(BARDES);
+  await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
+
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+  await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toBeVisible();
+  await expect(page.getByTestId("bard-name")).toHaveCount(0);
+
+  // Back with a new Discord name: the same bard, under that name.
+  const renamed = { id: discord.id, name: uniqueName("Sven le Barde") };
+  await signInAsBard(page, renamed);
+  await expect(page.getByTestId("bard-name")).toHaveText(renamed.name);
+});
+
+test("une connexion de barde annulée sur Discord le dit sur la page des bardes", async ({ page }) => {
+  await page.goto(BARDES);
+  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page).toHaveURL(new RegExp(`${BARDES}\\?discord=erreur$`));
+  await expect(page.getByRole("alert").filter({ hasText: "Discord" })).toHaveText(
+    "La connexion avec Discord n'a pas abouti. Réessaie.",
+  );
+  await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toBeVisible();
+});
+
+const SONG = path.join(__dirname, "fixtures", "chanson.mp3");
+
+/** Sends a song from the bards' page, as the signed-in bard. */
+async function sendSong(page: Page, song: { title: string; artist: string }, file: string | Parameters<Page["setInputFiles"]>[1] = SONG) {
+  const form = page.getByRole("form", { name: "Envoyer une musique" });
+  if (!(await form.isVisible())) await page.getByRole("button", { name: "Envoyer une musique" }).click();
+  await form.getByLabel("Fichier").setInputFiles(file);
+  await form.getByLabel("Titre").fill(song.title);
+  await form.getByLabel("Artiste").fill(song.artist);
+  await form.getByRole("button", { name: "Envoyer la musique" }).click();
+  return form;
+}
+
+/** Closes the window open over the page. */
+async function closeWindow(page: Page) {
+  await page.getByRole("dialog").getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+test("un barde envoie une musique avec son titre et son artiste, que tout le monde écoute", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Lucia"));
+  const song = { title: uniqueName("Le Dragonborn arrive"), artist: uniqueName("Les Voix de Libreciel") };
+  const form = await sendSong(page, song);
+  await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  await expect(form.getByLabel("Titre")).toHaveValue("");
+  await expectLayoutHolds(page);
+  // The window over the album: closed, the song is there.
+  await closeWindow(page);
+  const line = page.getByRole("list", { name: "Musiques" }).getByRole("listitem").filter({ hasText: song.title });
+  await expect(line).toContainText(song.artist);
+
+  // Anyone, signed in or not, hears it.
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto(BARDES);
+  await expect(visitor.getByRole("button", { name: "Envoyer une musique" })).toHaveCount(0);
+  await visitor.getByRole("button", { name: `${song.title} ${song.artist}` }).click();
+  await expect(visitor.getByTestId("now-playing")).toHaveText(`${song.title} ${song.artist}`);
+  await expect(visitor.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect.poll(() => currentTime(visitor)).toBeGreaterThan(0);
+
+  // The bar runs from edge to edge: its gold part follows the song, all of it at the end.
+  const progress = visitor.getByRole("slider", { name: "Avancer dans la musique" });
+  await visitor.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.pause();
+    element.currentTime = element.duration;
+  });
+  await expect(progress).toHaveAttribute("style", /--done: ?100%/);
+});
+
+test("une musique jouée met son ancre dans l'adresse, et ce lien la joue chez qui le reçoit", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Lydia"));
+  const songs = [
+    { title: uniqueName("Le Serment"), artist: uniqueName("Lydia") },
+    { title: uniqueName("Le Retour"), artist: uniqueName("Lydia") },
+  ];
+  for (const song of songs) await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+
+  // Played, the song names itself in the address.
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button").click();
+  await expect(listener.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+  await expect(listener).toHaveURL(new RegExp(`${BARDES}#musique-\\d+$`));
+  const link = listener.url();
+
+  // That link, given to someone else, opens on that song, and the next one changes the address.
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(link);
+  await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+  await expect(friend.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button")).toHaveAttribute("aria-current", "true");
+  await friend.getByRole("listitem").filter({ hasText: songs[1].title }).getByRole("button").click();
+  await expect(friend).not.toHaveURL(link);
+  // Pasted in the same tab, a link plays its song again.
+  await friend.goto(link);
+  await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+});
+
+test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Sven"));
+  const song = { title: uniqueName("Chant de la vaisselle"), artist: uniqueName("Sven") };
+  const form = await sendSong(page, song);
+  await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(song.title);
+  // Repeat off: the song stops at its end instead of starting again.
+  await listener.getByRole("button", { name: "Répéter l'album" }).click();
+  const line = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
+  await expect(line).toContainText("0 écoute");
+
+  // Skipped to its end at once: not listened to.
+  await line.click();
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0);
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = element.duration;
+  });
+  await expect(listener.getByRole("button", { name: "Lecture", exact: true })).toBeVisible();
+  await expect(line).toContainText("0 écoute");
+
+  // Heard (the six seconds of the fixture, past half of it): one listen, kept for everyone.
+  await line.click();
+  await expect(line).toContainText("1 écoute", { timeout: 15_000 });
+  // The count is sent without waiting: read the page again until it shows.
+  await expect
+    .poll(async () => {
+      await listener.reload();
+      return listener.getByRole("button", { name: song.title }).textContent();
+    })
+    .toContain("1 écoute");
+});
+
+test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement les siennes", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Talsgar"));
+  const song = { title: uniqueName("Chant du Grand Arbre"), artist: uniqueName("Talsgar") };
+  const inge = discordAccount("Inge");
+  await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  await closeWindow(page);
+  const list = page.getByRole("list", { name: "Musiques" });
+  const row = (title: string) => list.getByRole("listitem").filter({ hasText: title });
+
+  // Another bard has no pencil on it.
+  const other = await (await browser.newContext()).newPage();
+  await signInAsBard(other, inge);
+  await expect(other.getByRole("listitem").filter({ hasText: song.title })).toBeVisible();
+  await expect(other.getByRole("button", { name: `Modifier « ${song.title} »` })).toHaveCount(0);
+
+  // Renamed from its pencil: the album shows the new title and artist.
+  await row(song.title).getByRole("button", { name: `Modifier « ${song.title} »` }).click();
+  const form = page.getByRole("dialog", { name: "Modifier la musique" }).getByRole("form", { name: "Modifier la musique" });
+  await expect(form.getByLabel("Titre")).toHaveValue(song.title);
+  const renamed = { title: uniqueName("Chant de l'Arbre d'Or"), artist: uniqueName("Talsgar le Vagabond") };
+  await form.getByLabel("Titre").fill(renamed.title);
+  await form.getByLabel("Artiste").fill(renamed.artist);
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByRole("status")).toHaveText("Enregistré.");
+  // An empty title is refused.
+  await form.getByLabel("Titre").fill(" ");
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Donne un titre à ta musique.");
+  await expectLayoutHolds(page);
+  await closeWindow(page);
+  await expect(row(renamed.title)).toContainText(renamed.artist);
+  await expect(row(song.title)).toHaveCount(0);
+  // Opened again, the window starts afresh, with the new names.
+  await row(renamed.title).getByRole("button", { name: `Modifier « ${renamed.title} »` }).click();
+  await expect(form.getByLabel("Titre")).toHaveValue(renamed.title);
+  await expect(form.getByRole("alert")).toHaveCount(0);
+
+  // Removed, once confirmed: gone for everyone.
+  page.once("dialog", (dialog) => dialog.accept());
+  await form.getByRole("button", { name: "Retirer" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(row(renamed.title)).toHaveCount(0);
+  await other.reload();
+  await expect(other.getByRole("listitem").filter({ hasText: renamed.title })).toHaveCount(0);
+
+  // The server keeps to the bard's own: a song given to another bard meanwhile is refused.
+  const third = { title: uniqueName("Chant d'Inge"), artist: uniqueName("Inge") };
+  await expect((await sendSong(page, third)).getByRole("status")).toHaveText(`« ${third.title} » est en ligne.`);
+  await closeWindow(page);
+  await row(third.title).getByRole("button", { name: `Modifier « ${third.title} »` }).click();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`update songs set bard_id = (select id from bards where discord_id = ${inge.id}) where title = ${third.title}`;
+  } finally {
+    await sql.end();
+  }
+  await form.getByLabel("Artiste").fill(uniqueName("Usurpateur"));
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Cette musique n'est pas à toi.");
+  page.once("dialog", (dialog) => dialog.accept());
+  await form.getByRole("button", { name: "Retirer" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Cette musique n'est pas à toi.");
+  await closeWindow(page);
+  await expect(row(third.title)).toContainText(third.artist);
+});
+
+test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
+  await signInAsBard(page, discordAccount("Mikael"));
+  const heavy = { title: uniqueName("Trop longue"), artist: "Mikael" };
+  let form = await sendSong(page, heavy, {
+    name: "longue.mp3",
+    mimeType: "audio/mpeg",
+    buffer: Buffer.alloc(15 * 1024 * 1024 + 1, 0xff),
+  });
+  await expect(form.getByRole("alert")).toHaveText("Une musique fait 15 Mo au plus.");
+
+  const fake = { title: uniqueName("Pas une chanson"), artist: "Mikael" };
+  form = await sendSong(page, fake, { name: "image.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("<html>pas du son</html>") });
+  await expect(form.getByRole("alert")).toHaveText("Envoie une musique en MP3, OGG, M4A, AAC, FLAC, WAV ou WebM.");
+
+  await page.reload();
+  await expect(page.getByText(heavy.title)).toHaveCount(0);
+  await expect(page.getByText(fake.title)).toHaveCount(0);
+});
+
+test("un barde garde trente musiques au plus", async ({ page }) => {
+  const discord = discordAccount("Talsgar");
+  await signInAsBard(page, discord);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into songs (bard_id, title, artist, path, size)
+      select b.id, 'Couplet ' || n, 'Talsgar', b.id || '/couplet-' || n || '.mp3', 1000
+      from bards b, generate_series(1, 30) n
+      where b.discord_id = ${discord.id}`;
+  } finally {
+    await sql.end();
+  }
+  const form = await sendSong(page, { title: uniqueName("La trente et unième"), artist: "Talsgar" });
+  await expect(form.getByRole("alert")).toHaveText("Tu as déjà 30 musiques : c'est le plus.");
+});
+
+test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîné", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Mikael"));
+  const mikael = uniqueName("Mikael le Barde");
+  const sven = uniqueName("Sven le Barde");
+  const songs = [
+    { title: uniqueName("Ragnar le Rouge"), artist: mikael },
+    { title: uniqueName("L'Écho de Vendeaume"), artist: mikael },
+    { title: uniqueName("Ode à Lucia"), artist: sven },
+  ];
+  for (const song of songs) {
+    const form = await sendSong(page, song);
+    await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  }
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  const list = listener.getByRole("list", { name: "Musiques" }).getByRole("button");
+  const search = listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" });
+
+  // A title, found without its accent nor its case.
+  await search.fill(songs[1].title.replace("L'Écho", "l'echo"));
+  await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`]);
+  // An artist's name finds all their songs.
+  await search.fill(mikael.toUpperCase());
+  await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`, `${songs[0].title}${mikael}0 écoute`]);
+  await search.fill(uniqueName("Personne"));
+  await expect(listener.getByText("Aucune musique ne correspond.")).toBeVisible();
+  await search.fill("");
+
+  // One artist only, picked by typing: the player goes through their songs alone.
+  const artist = listener.getByRole("combobox", { name: "Artiste" });
+  await artist.fill(sven);
+  await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: sven, exact: true }).click();
+  await expect(list).toHaveText([`${songs[2].title}${sven}0 écoute`]);
+  await artist.fill(mikael);
+  await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: mikael, exact: true }).click();
+  await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`, `${songs[0].title}${mikael}0 écoute`]);
+  const nowPlaying = listener.getByTestId("now-playing");
+  await listener.getByRole("button", { name: "Lecture", exact: true }).click();
+  await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);
+  await listener.getByRole("button", { name: "Musique suivante" }).click();
+  await expect(nowPlaying).toHaveText(`${songs[0].title} ${mikael}`);
+  // Past their last song, back to their first: never another artist.
+  await listener.getByRole("button", { name: "Musique suivante" }).click();
+  await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);
+  await expectLayoutHolds(listener);
 });

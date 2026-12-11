@@ -1,0 +1,428 @@
+"use client";
+
+import { Pause, Pencil, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
+import { BardsDialog } from "@/components/bards-modal";
+import { Combobox, type Choice } from "@/components/combobox";
+import { SongEditForm } from "@/components/song-edit-form";
+import { nextSong, songMatches } from "@/lib/song-queue.mjs";
+import { listenCounts } from "@/lib/song-rules.mjs";
+
+const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
+
+/** The anchor naming a song in the page's address, and its row's id: « musique-12 ». */
+function anchor(id: number) {
+  return `musique-${id}`;
+}
+
+export type PlayerSong = { id: number; title: string; artist: string; src: string | null; plays: number; bardId: number };
+
+/** « 1 écoute », « 12 écoutes ». */
+function plays(n: number) {
+  return `${n} écoute${n > 1 ? "s" : ""}`;
+}
+
+/** 3:07 for 187 seconds. */
+function clock(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const whole = Math.floor(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+/**
+ * The bards' album: the list of songs, and a bar at the bottom of the screen
+ * that plays them one after another, screen off or in another tab, and from
+ * the phone's lock screen (Media Session).
+ */
+export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: number | null }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  // The bard's own song being changed, in its window.
+  const editDialog = useRef<HTMLDialogElement>(null);
+  // Counted, so each opening starts a fresh form, without the last message.
+  const [editing, setEditing] = useState<{ song: PlayerSong; opening: number } | null>(null);
+  const [search, setSearch] = useState("");
+  const [artist, setArtist] = useState("");
+  const artists = useMemo(
+    () => [ALL_ARTISTS, ...[...new Set(songs.map((song) => song.artist))].sort((a, b) => a.localeCompare(b, "fr")).map((name) => ({ id: name, name }))],
+    [songs],
+  );
+  // The songs shown, as searched and filtered: the player goes through these.
+  const shown = useMemo(() => songs.filter((song) => songMatches(song, { search, artist })), [songs, search, artist]);
+  const playable = useMemo(() => shown.filter((song) => song.src), [shown]);
+  // The songs played, in order: « Précédente » goes back along it when shuffling,
+  // and a shuffle without repeat ends once every song had its turn.
+  const history = useRef<number[]>([]);
+  // Songs that failed one after the other: past the whole album, the player gives up.
+  const failures = useRef(0);
+  // Which way the listener last moved: a song that fails is passed over the same way.
+  const direction = useRef<1 | -1>(1);
+  // What's been heard of the song playing, to count it once (listenCounts).
+  const heard = useRef({ seconds: 0, at: 0, counted: false });
+  // Listens counted since the page opened, on top of the page's counts.
+  const [counted, setCounted] = useState<Record<number, number>>({});
+  const [currentId, setCurrentId] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [repeat, setRepeat] = useState(true);
+  const [shuffle, setShuffle] = useState(false);
+  // The song playing stays shown in the bar even once filtered out of the list.
+  const current = songs.find((song) => song.id === currentId && song.src) ?? null;
+
+  const play = useCallback((song: PlayerSong, remember = true) => {
+    const element = audio.current;
+    if (!element || !song.src) return;
+    if (remember && history.current.at(-1) !== song.id) history.current.push(song.id);
+    heard.current = { seconds: 0, at: 0, counted: false };
+    setCurrentId(song.id);
+    if (element.getAttribute("src") !== song.src) {
+      element.src = song.src;
+      setTime(0);
+      setDuration(0);
+    }
+    // A failed load fires the element's error event, which moves on; a refused play (no tap yet) just stops.
+    element.play().catch(() => setPlaying(false));
+  }, []);
+
+  /** The song after (or before) the current one (lib/song-queue.mjs), and what's played once it plays. */
+  const neighbour = useCallback(
+    (step: 1 | -1) => {
+      const found = nextSong({
+        ids: playable.map((song) => song.id),
+        currentId,
+        step,
+        shuffle,
+        repeat,
+        history: history.current,
+      });
+      const song = found && playable.find((candidate) => candidate.id === found.id);
+      return song ? { song, history: found.history } : null;
+    },
+    [playable, currentId, shuffle, repeat],
+  );
+
+  const skip = useCallback(
+    (step: 1 | -1) => {
+      const element = audio.current;
+      // Back to the start of the song when it has been playing a while, like any player.
+      if (step === -1 && element && element.currentTime > 3) {
+        element.currentTime = 0;
+        return;
+      }
+      const found = neighbour(step);
+      if (!found) return;
+      direction.current = step;
+      history.current = found.history;
+      play(found.song, false);
+    },
+    [neighbour, play],
+  );
+
+  /** Plays on where the song was paused. */
+  const resume = useCallback(() => {
+    audio.current?.play().catch(() => setPlaying(false));
+  }, []);
+  const latestResume = useRef(resume);
+
+  function toggle() {
+    const element = audio.current;
+    if (!element) return;
+    if (!current) {
+      skip(1);
+    } else if (element.paused) {
+      resume();
+    } else {
+      element.pause();
+    }
+  }
+
+  useEffect(() => {
+    if (audio.current) {
+      audio.current.volume = volume;
+      audio.current.muted = muted;
+    }
+  }, [volume, muted]);
+
+  // The address names the song playing (#musique-12): copied, the link plays it again.
+  useEffect(() => {
+    if (currentId === null) return;
+    const hash = `#${anchor(currentId)}`;
+    // replaceState: no step in the browser's history per song, and no hashchange.
+    if (window.location.hash !== hash) window.history.replaceState(window.history.state, "", hash);
+  }, [currentId]);
+
+  // A link to a song, opened or pasted in this tab: that song, played (or ready,
+  // when the browser refuses to play before a tap). The row's id scrolls to it.
+  const latestSongs = useRef(songs);
+  useEffect(() => {
+    latestSongs.current = songs;
+  }, [songs]);
+  useEffect(() => {
+    function playLinked() {
+      const song = latestSongs.current.find((candidate) => `#${anchor(candidate.id)}` === window.location.hash && candidate.src);
+      if (!song) return;
+      direction.current = 1;
+      play(song);
+    }
+    playLinked();
+    window.addEventListener("hashchange", playLinked);
+    return () => window.removeEventListener("hashchange", playLinked);
+  }, [play]);
+
+  // The phone's lock screen and the headphones' buttons: what plays, set once per song…
+  useEffect(() => {
+    if (!("mediaSession" in navigator) || !current) return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: current.title,
+      artist: current.artist,
+      album: "Les bardes de Libreciel",
+    });
+  }, [current]);
+
+  // …and the buttons, set once, reaching the latest skip through a ref.
+  const latestSkip = useRef(skip);
+  useEffect(() => {
+    latestSkip.current = skip;
+  }, [skip]);
+  useEffect(() => {
+    if (!("mediaSession" in navigator)) return;
+    const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+      ["play", () => latestResume.current()],
+      ["pause", () => audio.current?.pause()],
+      ["previoustrack", () => latestSkip.current(-1)],
+      ["nexttrack", () => latestSkip.current(1)],
+      [
+        "seekto",
+        (details) => {
+          if (audio.current && details.seekTime !== undefined) audio.current.currentTime = details.seekTime;
+        },
+      ],
+    ];
+    for (const [action, handler] of handlers) {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler);
+      } catch {}
+    }
+  }, []);
+
+  /** Counts the song playing as listened to, once. */
+  function countListen() {
+    if (heard.current.counted || currentId === null) return;
+    heard.current.counted = true;
+    const id = currentId;
+    setCounted((all) => ({ ...all, [id]: (all[id] ?? 0) + 1 }));
+    countPlayAction(id).catch(() => {});
+  }
+
+  /** Adds what was just heard; a jump in the bar isn't listening. */
+  function listen(element: HTMLAudioElement) {
+    const step = element.currentTime - heard.current.at;
+    heard.current.at = element.currentTime;
+    if (element.paused || step <= 0 || step > 2) return;
+    heard.current.seconds += step;
+    if (listenCounts(heard.current.seconds, element.duration)) countListen();
+  }
+
+  /** At the end of a song, or when it can't be played (the network dropped, the file is gone): the next one. */
+  function goOn(failed: boolean) {
+    failures.current = failed ? failures.current + 1 : 0;
+    if (failures.current > playable.length) return;
+    skip(failed ? direction.current : 1);
+  }
+
+  return (
+    <>
+      {songs.length > 0 && (
+        <div className="bardes-filters" role="search" aria-label="Chercher dans l'album">
+          <input
+            type="search"
+            aria-label="Chercher une chanson ou un artiste"
+            placeholder="Chercher une chanson ou un artiste"
+            value={search}
+            maxLength={100}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <div className="bardes-artist">
+            <label htmlFor="bardes-artiste" className="sr-only">
+              Artiste
+            </label>
+            <Combobox
+              id="bardes-artiste"
+              choices={artists}
+              listLabel="Artistes"
+              emptyText="Aucun artiste ne correspond."
+              value={artist}
+              onChange={(id) => setArtist(id)}
+            />
+          </div>
+        </div>
+      )}
+      {songs.length === 0 ? (
+        <p className="muted bardes-empty">Aucune musique pour l&apos;instant.</p>
+      ) : shown.length === 0 ? (
+        <p className="muted bardes-empty">Aucune musique ne correspond.</p>
+      ) : (
+        <ul className="bardes-songs" aria-label="Musiques">
+          {shown.map((song) => (
+            <li key={song.id} id={anchor(song.id)} className="bardes-row">
+              {song.bardId === bardId && (
+                <button
+                  type="button"
+                  className="bardes-icon bardes-edit"
+                  aria-label={`Modifier « ${song.title} »`}
+                  onClick={() => {
+                    setEditing((last) => ({ song, opening: (last?.opening ?? 0) + 1 }));
+                    editDialog.current?.showModal();
+                  }}
+                >
+                  <Pencil size={16} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="bardes-song"
+                aria-current={song.id === currentId ? "true" : undefined}
+                disabled={!song.src}
+                onClick={() => {
+                  direction.current = 1;
+                  play(song);
+                }}
+              >
+                <span>{song.title}</span>
+                <span className="bardes-song-artist">{song.artist}</span>
+                <span className="bardes-song-plays">{plays(song.plays + (counted[song.id] ?? 0))}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <BardsDialog dialog={editDialog} label="Modifier la musique">
+        {editing && (
+          <SongEditForm
+            key={editing.opening}
+            // Its latest names, once saved.
+            song={songs.find((song) => song.id === editing.song.id) ?? editing.song}
+            onRemoved={() => editDialog.current?.close()}
+          />
+        )}
+      </BardsDialog>
+
+      <section className="bardes-bar" aria-label="Lecteur">
+        <audio
+          ref={audio}
+          preload="none"
+          data-testid="bardes-audio"
+          onPlay={() => setPlaying(true)}
+          onPlaying={() => {
+            failures.current = 0;
+          }}
+          onError={() => goOn(true)}
+          onPause={() => setPlaying(false)}
+          onTimeUpdate={(event) => {
+            setTime(event.currentTarget.currentTime);
+            listen(event.currentTarget);
+          }}
+          onDurationChange={(event) => setDuration(event.currentTarget.duration)}
+          onEnded={() => goOn(false)}
+        />
+        <div className="bardes-now">
+          <span className="bardes-time" aria-label="Temps écoulé">
+            {clock(time)}
+          </span>
+          <span className="bardes-now-song" aria-live="polite" data-testid="now-playing">
+            {current ? (
+              <>
+                <strong>{current.title}</strong> <span className="muted">{current.artist}</span>
+              </>
+            ) : (
+              "Choisis une musique"
+            )}
+          </span>
+          <span className="bardes-time" aria-label="Durée">
+            {clock(duration)}
+          </span>
+        </div>
+        <input
+          className="bardes-progress"
+          type="range"
+          // How far the song is, for the gold part of the bar (app/globals.css).
+          style={{ "--done": `${duration ? (Math.min(time, duration) / duration) * 100 : 0}%` } as CSSProperties}
+          aria-label="Avancer dans la musique"
+          min={0}
+          max={duration || 0}
+          step="any"
+          value={Math.min(time, duration || 0)}
+          disabled={!current || !duration}
+          onChange={(event) => {
+            if (audio.current) audio.current.currentTime = Number(event.target.value);
+          }}
+        />
+        <div className="bardes-controls">
+          <div className="bardes-volume">
+            <button
+              type="button"
+              className="bardes-icon"
+              aria-label={muted ? "Remettre le son" : "Couper le son"}
+              onClick={() => setMuted(!muted)}
+            >
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
+            <input
+              type="range"
+              aria-label="Volume"
+              min={0}
+              max={1}
+              step={0.05}
+              value={muted ? 0 : volume}
+              onChange={(event) => {
+                setVolume(Number(event.target.value));
+                setMuted(false);
+              }}
+            />
+          </div>
+          <div className="bardes-main">
+            <button type="button" className="bardes-icon" aria-label="Musique précédente" onClick={() => skip(-1)}>
+              <SkipBack size={26} />
+            </button>
+            <button
+              type="button"
+              className="bardes-icon bardes-play"
+              aria-label={playing ? "Pause" : "Lecture"}
+              disabled={playable.length === 0}
+              onClick={toggle}
+            >
+              {playing ? <Pause size={34} /> : <Play size={34} />}
+            </button>
+            <button type="button" className="bardes-icon" aria-label="Musique suivante" onClick={() => skip(1)}>
+              <SkipForward size={26} />
+            </button>
+          </div>
+          <div className="bardes-modes">
+            <button
+              type="button"
+              className="bardes-icon"
+              aria-label="Répéter l'album"
+              aria-pressed={repeat}
+              onClick={() => setRepeat(!repeat)}
+            >
+              <Repeat size={18} />
+            </button>
+            <button
+              type="button"
+              className="bardes-icon"
+              aria-label="Lecture aléatoire"
+              aria-pressed={shuffle}
+              onClick={() => setShuffle(!shuffle)}
+            >
+              <Shuffle size={18} />
+            </button>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

@@ -3,7 +3,7 @@ import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb, schema } from "@/lib/db";
 import type { Product, TransactionKind } from "@/lib/db/schema";
-import { sellTotal } from "@/lib/pricing";
+import { buyTotal, sellTotal } from "@/lib/pricing";
 import { movementEntryKey, movementStateColumns } from "@/lib/stock";
 import {
   entryKeyColumn,
@@ -45,10 +45,18 @@ function goodsValue(p: JoinedPrices, quantity: number) {
   return sellTotal({ ...p, buyQty, sellQty, bulkQty }, quantity)?.value ?? null;
 }
 
+/** What `quantity` units cost the shop at today's buyback price; null without one. */
+function buyCost(p: JoinedPrices, quantity: number) {
+  const { buyQty, sellQty, bulkQty } = p;
+  if (buyQty == null || sellQty == null || bulkQty == null) return null;
+  return buyTotal({ ...p, buyQty, sellQty, bulkQty }, quantity)?.value ?? null;
+}
+
 /**
  * The stock a member moved by hand on the shop's Inventaire between two
  * instants (hunts, transformations, losses…), without the movements of sales
- * and buybacks nor the cancelled ones, and what it is worth at today's sale prices.
+ * and buybacks, of contracts and fabrications, nor the cancelled ones, and
+ * what it is worth at today's sale prices.
  */
 export async function memberHandStock(shopId: number, memberId: number, from: Date, to: Date): Promise<HandStock> {
   const m = schema.stockMovements;
@@ -63,6 +71,8 @@ export async function memberHandStock(shopId: number, memberId: number, from: Da
         isNull(m.transactionId),
         // Merchandises taken out for a contract leave with its sale, not by hand.
         isNull(m.contractId),
+        // A fabrication's movements are counted by `memberFabrications`.
+        isNull(m.fabricationId),
         isNull(m.cancelledAt),
         gte(m.createdAt, from),
         lt(m.createdAt, to),
@@ -76,6 +86,60 @@ export async function memberHandStock(shopId: number, memberId: number, from: Da
     if (value == null) result.unpriced++;
     else result.value += Math.sign(move.delta) * value;
   }
+  return result;
+}
+
+export type FabricationGain = {
+  /** Fabrications counted. */
+  count: number;
+  /** Their products, at today's sale prices. */
+  made: number;
+  /** Their resources, at today's buyback prices. */
+  cost: number;
+  /** What they gained: `made` − `cost`. */
+  gain: number;
+  /** Movements left out because their merchandise has no price on that side. */
+  unpriced: number;
+};
+
+/**
+ * The fabrications a member started that were laid in the stock between two
+ * instants, whoever laid them, and what they gained: their products at
+ * today's sale prices, wholesale included, minus their resources at today's
+ * buyback prices.
+ */
+export async function memberFabrications(shopId: number, memberId: number, from: Date, to: Date): Promise<FabricationGain> {
+  const f = schema.fabrications;
+  const m = schema.stockMovements;
+  const [fabrications, moves] = await Promise.all([
+    getDb()
+      .select({ count: sql<number>`count(*)::int` })
+      .from(f)
+      .where(and(eq(f.shopId, shopId), eq(f.memberId, memberId), gte(f.finishedAt, from), lt(f.finishedAt, to))),
+    getDb()
+      .select({ delta: m.delta, ...priceColumns })
+      .from(m)
+      .innerJoin(f, eq(f.id, m.fabricationId))
+      .innerJoin(schema.products, eq(schema.products.id, m.productId))
+      .where(
+        and(
+          eq(f.shopId, shopId),
+          eq(f.memberId, memberId),
+          gte(f.finishedAt, from),
+          lt(f.finishedAt, to),
+          isNull(m.cancelledAt),
+        ),
+      ),
+  ]);
+  const result: FabricationGain = { count: fabrications[0]?.count ?? 0, made: 0, cost: 0, gain: 0, unpriced: 0 };
+  for (const move of moves) {
+    const units = Math.abs(move.delta);
+    const value = move.delta > 0 ? goodsValue(move, units) : buyCost(move, units);
+    if (value == null) result.unpriced++;
+    else if (move.delta > 0) result.made += value;
+    else result.cost += value;
+  }
+  result.gain = result.made - result.cost;
   return result;
 }
 

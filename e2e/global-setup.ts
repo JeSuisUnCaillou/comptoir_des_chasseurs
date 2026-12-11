@@ -16,6 +16,8 @@ export default async function globalSetup() {
     // Members and everything they recorded go; the seeded price grid stays.
     await sql`truncate members restart identity cascade`;
     await sql`update products set stock = 0`;
+    // The bards and their songs, whose files the fake storage forgot when it stopped.
+    await sql`truncate bards restart identity cascade`;
     // Shops other than the first are made by the tests: they go with what they sell.
     await sql`delete from suppliers where shop_id <> 1`;
     await sql`delete from products where shop_id <> 1`;

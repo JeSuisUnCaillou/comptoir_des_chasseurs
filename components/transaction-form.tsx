@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { CategorySelect, defaultCategory, type CategoryChoice } from "@/components/category-select";
+import { keepSubmitVisible } from "@/components/keep-submit-visible";
 import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
 import { ProductCombobox, choicesByCategory } from "@/components/product-combobox";
 import { recordTransaction, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
@@ -174,6 +175,7 @@ export function TransactionForm({
     const key = nextKey.current++;
     flushSync(() => setLines((all) => [...all, newLine(key)]));
     focusCombobox(`t-${key}-product`);
+    keepSubmitVisible(`t-${key}-product`);
   }
 
   function update(key: number, change: Partial<Line>) {

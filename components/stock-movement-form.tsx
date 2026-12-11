@@ -5,6 +5,7 @@ import { useActionState, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { recordStockMovement, type MoveState } from "@/app/[boutique]/inventaire/actions";
 import { keepValues } from "@/components/keep-values";
+import { keepSubmitVisible } from "@/components/keep-submit-visible";
 import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox, choicesByCategory } from "@/components/product-combobox";
 import type { CategorizedProduct } from "@/lib/products";
@@ -61,6 +62,7 @@ export function StockMovementForm({
     const key = nextKey.current++;
     flushSync(() => setLines((all) => [...all, newLine(key)]));
     focusCombobox(`m-${key}-product`);
+    keepSubmitVisible(`m-${key}-product`);
   }
 
   function update(key: number, change: Partial<Line>) {

@@ -20,7 +20,7 @@ fichier à jour dans le même commit.
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
-- [Les bardes de Libre-Ciel](#les-bardes-de-libre-ciel) : une page à part, ouverte à tous
+- [Les bardes de Libreciel](#les-bardes-de-libreciel) : une page à part, ouverte à tous
 - [Rôles et comptes](#rôles-et-comptes)
 
 ## Partout
@@ -139,7 +139,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   une carte par boutique du compte : son logo (s'il y en a un), son nom, son adresse, son nombre de
   membres actifs, le rôle du compte (badge Gérant ou Employé), un bouton
   « Entrer » et, pour un gérant, un lien vers ses Réglages. Sous elles,
-  « Ailleurs » : la carte des [bardes de Libre-Ciel](#les-bardes-de-libre-ciel),
+  « Ailleurs » : la carte des [bardes de Libreciel](#les-bardes-de-libreciel),
   pour tous les comptes.
 - Seul le super admin y **ouvre une boutique**, en lui donnant un nom : il en
   devient le gérant, et elle prend l'adresse tirée du nom (« Forge de
@@ -263,7 +263,9 @@ page ; l'écriture enregistrée ramène au registre.
 - **Plusieurs marchandises** par écriture, 25 au plus (§ Pagination) : « Ajouter une marchandise », la corbeille pour en
   retirer une. La ligne ajoutée reçoit le curseur dans son choix de
   marchandise, prête à taper ; la liste s'ouvre dès qu'on tape (ou avec ↓),
-  pas avant, pour ne pas cacher le bouton.
+  pas avant, pour ne pas cacher le bouton. La page défile juste assez pour
+  garder le bouton de confirmation à l'écran, sans faire sortir la nouvelle
+  ligne par le haut.
 - Une ligne par marchandise : article, quantité, montant. Une ligne porte sur
   une marchandise du stock ou sur un article libre hors stock. Choisir
   « Autre article (hors stock)… » après avoir tapé un texte dans le champ
@@ -765,7 +767,7 @@ sans septims :
 - une marchandise par ligne, sans cadre, alignée sur le reste du formulaire
   (Caillou, 2026-12-08), avec sa quantité et son stock après le
   mouvement (« Ajouter une marchandise », qui met le curseur dans la nouvelle ligne
-  comme pour un achat, la corbeille, 25 au plus) ;
+  et garde le bouton à l'écran comme pour un achat, la corbeille, 25 au plus) ;
 - un motif commun.
 
 Tout est inscrit ensemble ou rien, jamais sous zéro. L'enregistrement ramène
@@ -977,6 +979,8 @@ touche ni la caisse ni le registre, seulement le stock.
 - Les mouvements d'une fabrication sont dans l'historique de la page Marchandises et
   l'activité de qui les a faits, sans bouton « Modifier » ni « Annuler » :
   ils changent avec leur fabrication.
+- Le bénéfice d'une fabrication posée compte dans l'activité de qui l'a
+  lancée (voir [Activité d'un membre](#activité-dun-membre)).
 
 ## Contrats
 
@@ -1092,7 +1096,9 @@ laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première
 (dates modifiables ; le lien de retour ramène à cette période par défaut),
 dans une seule liste paginée : ses
 achats, ventes, mouvements de caisse et mouvements de stock faits à la main
-(ceux des achats et des ventes sont leur ligne). Les colonnes « Client /
+(ceux des achats et des ventes sont leur ligne), ainsi que ses mouvements de
+fabrication et les marchandises qu'il a prises pour un contrat, sans
+boutons : ils changent avec leur fabrication ou leur contrat. Les colonnes « Client /
 vendeur » et « Notes / motif » : un mouvement de stock n'a ni client ni
 vendeur, son motif est dans la seconde. Le membre lui-même et les gérants
 y ont les boutons du registre sur ses achats, ventes, mouvements de caisse
@@ -1103,7 +1109,8 @@ stock](#annuler-ou-modifier-un-mouvement-de-stock)).
 En tête, le **bilan en caisse**, en grand : ventes − achats ± mouvements de
 caisse, ce que la caisse a gagné ou perdu par ce membre sur la période. À
 côté, en plus petit, les trois totaux qui le font, et à part l'inventaire,
-qui n'est pas de l'argent de la caisse :
+puis juste en dessous la fabrication, qui ne sont pas de l'argent de la
+caisse :
 
 | Total | Ce qu'il compte |
 | --- | --- |
@@ -1111,7 +1118,8 @@ qui n'est pas de l'argent de la caisse :
 | Ventes | septims encaissés |
 | Achats | septims payés |
 | Mouvements de caisse | septims entrés − sortis, sans marchandise |
-| Inventaire, à part | unités entrées et sorties à la main (hors achats et ventes), et leur valeur au prix de vente d'aujourd'hui, gros compris |
+| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de vente d'aujourd'hui, gros compris |
+| Fabrication, à part | bénéfice des fabrications qu'il a lancées et qui ont été posées sur la période, par qui que ce soit : leurs produits au prix de vente d'aujourd'hui, gros compris, moins leurs ressources au prix d'achat d'aujourd'hui ; avec le nombre de fabrications et ces deux montants |
 
 Ne comptent pas :
 
@@ -1119,18 +1127,84 @@ Ne comptent pas :
 - les lignes *Pas encore en caisse*, qui portent ce statut dans la liste,
   ainsi que le bouton de leur écriture ;
 - dans la valeur de l'inventaire, une marchandise sans prix de vente ; la
-  page le dit.
+  page le dit ;
+- les fabrications en cours ou annulées ; dans leur bénéfice, un produit
+  sans prix de vente ou une ressource sans prix d'achat ; la page le dit.
 
-## Les bardes de Libre-Ciel
+## Les bardes de Libreciel
 
-- `/les-bardes-de-libre-ciel` : une page à part des boutiques, qui s'ouvre
-  sans compte. Pour l'instant, son titre et « Aucune musique pour
-  l'instant. » ; ses musiques viennent ensuite
-  ([#480](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/480)
-  à [#485](https://github.com/JeSuisUnCaillou/comptoir_des_chasseurs/issues/485)).
+- `/les-bardes-de-libreciel` : une page à part des boutiques, qui s'ouvre
+  sans compte : l'album des bardes de Keizaal, à écouter d'une traite (en
+  faisant la vaisselle ou du sport). En haut, un petit bandeau : le titre,
+  la connexion et l'envoi, qui s'ouvre dans une fenêtre par-dessus la page
+  (rien ne bouge en dessous ; « Fermer », Échap ou un clic à côté la
+  ferment) ; puis les musiques, la dernière envoyée en tête, chacune avec son titre et son
+  artiste, et combien de fois elle a été écoutée (« 3 écoutes ») ; sans
+  musique, « Aucune musique pour l'instant. ». Une écoute compte une fois
+  dix secondes entendues (la moitié d'une musique plus courte), une fois
+  par lecture : une musique passée aussitôt, ou sautée par la barre, ne
+  compte pas. Un visiteur sans compte compte aussi.
+- **Le lecteur**, en bas de l'écran, sur le modèle des
+  [deux minutes du peuple](https://github.com/JeSuisUnCaillou/deuxminutesdupeuple) :
+  le temps écoulé, la musique en cours (« Choisis une musique » avant), sa
+  durée, une barre pour avancer, le volume et « Couper le son »,
+  précédente / lecture / suivante, « Répéter l'album » (allumé d'abord) et
+  « Lecture aléatoire ». Toucher une musique de la liste la joue et la
+  marque. Une musique finie laisse la place à la suivante ; après la
+  dernière, l'album reprend du début s'il se répète, sinon s'arrête. En
+  aléatoire, la suivante est tirée parmi celles pas encore jouées (toutes de
+  nouveau quand l'album se répète, sinon il s'arrête une fois chacune
+  jouée), et « Précédente » revient à celle jouée avant. « Précédente »
+  après trois secondes revient au début de la musique ; avant d'avoir rien
+  choisi, « Lecture » joue la première et « Précédente » la dernière. Une
+  musique qui ne se charge pas (réseau coupé, fichier absent) est sautée,
+  dans le sens où l'on allait. La lecture continue écran
+  éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
+  du téléphone ou les boutons d'un casque.
+- **Lien vers une musique** : la musique jouée met son ancre dans
+  l'adresse (`/les-bardes-de-libreciel#musique-12`), sans ajouter de pas à
+  l'historique. Ce lien, copié et ouvert ailleurs (ou collé dans le même
+  onglet), va à cette musique et la joue ; un navigateur qui refuse de jouer
+  avant un premier toucher la montre prête dans le lecteur, et « Lecture »
+  la lance.
+- **Chercher** : au-dessus des musiques, « Chercher une chanson ou un
+  artiste » garde celles dont le titre ou l'artiste contient le texte
+  (sans tenir compte des accents ni des majuscules), et « Artiste », un
+  choix qui se cherche en tapant, n'en garde qu'un (« Tous les artistes »
+  d'abord). Le lecteur n'enchaîne alors que les musiques gardées ; celle en
+  cours continue même si le filtre la cache. Rien de gardé : « Aucune
+  musique ne correspond. ».
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
-- Son adresse est réservée : aucune boutique ne la prend.
+- Son adresse est réservée : aucune boutique ne la prend. Sa première
+  adresse, `/les-bardes-de-libre-ciel`, y mène.
+- **Se connecter** : en haut, « Pour envoyer une musique » puis « Se
+  connecter avec Discord » (quand l'app Discord est configurée) fait du visiteur un **barde**, pour envoyer ses
+  musiques. Son compte naît à sa première connexion et prend son nom
+  Discord, mis à jour à chaque connexion ; la page montre « Connecté : »
+  son nom et « Se déconnecter ». Une connexion annulée ou refusée par
+  Discord le dit sur la page.
+- Les bardes sont à part des membres des boutiques, comme une boutique de
+  plus : un barde connecté n'entre dans aucune boutique, et un membre
+  connecté à sa boutique n'est pas barde sans se connecter ici. Les deux
+  connexions ont chacune leur cookie et ne se ferment pas l'une l'autre.
+- **Envoyer une musique** (barde connecté) : dans le bandeau, « Envoyer une
+  musique » ouvre le formulaire dans une fenêtre : un fichier, un titre (100 caractères au
+  plus) et un artiste (60). Formats MP3, OGG, M4A,
+  AAC, FLAC, WAV ou WebM, 15 Mo au plus : une bonne chanson de cinq minutes
+  passe. Le bouton montre l'avancée de l'envoi ; la musique arrive alors en
+  tête de la liste et « « titre » est en ligne. » le dit.
+- Sont refusés, avec un message : un fichier trop lourd, un fichier qui
+  n'est pas de l'audio (même renommé en .mp3 : l'app lit ses premiers
+  octets), une 31ᵉ musique du même barde (« Tu as déjà 30 musiques : c'est
+  le plus. »), et toute musique quand l'album atteint 900 Mo (« L'album est
+  plein. »), pour rester dans l'offre gratuite.
+- **Modifier ses musiques** (barde connecté) : dans la liste, un crayon à
+  gauche du titre de chacune de ses musiques, et seulement des siennes,
+  ouvre « Modifier la musique » dans une fenêtre : son titre et son artiste
+  à changer (« Enregistrer », « Enregistré. ») et « Retirer », qui demande
+  confirmation puis l'ôte de l'album pour tout le monde, fichier compris.
+  Un titre ou un artiste vide est refusé.
 
 ## Rôles et comptes
 
@@ -1144,7 +1218,8 @@ Ne comptent pas :
   d'autre par un lien d'invitation (voir [Mes boutiques](#mes-boutiques)).
 - Un compte peut être lié à un compte Discord, par son propriétaire seulement
   (voir [Connexion](#connexion)). Un compte Discord n'est lié qu'à un seul
-  compte. Discord ne crée un compte que par un lien d'invitation.
+  compte. Discord ne crée un compte que par un lien d'invitation (un compte
+  de barde, sur la [page des bardes](#les-bardes-de-libreciel), est à part).
 
 ### Qui peut quoi
 

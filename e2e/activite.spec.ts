@@ -1,5 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createProduct, createTransactions, loginAsGerant, memberRow, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import {
+  COMPTOIR,
+  createContract,
+  createProduct,
+  createRecipe,
+  createTransactions,
+  loginAsGerant,
+  memberRow,
+  newEmployeePage,
+  pickProduct,
+  uniqueName,
+} from "./helpers";
 
 /** Writes a sale or a purchase at the tariff through its form, and returns the test id of its register row. */
 async function record(page: Page, kind: "vente" | "achat", product: string, quantity: number) {
@@ -95,7 +106,7 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   await page.getByLabel("Au", { exact: true }).fill("2020-01-31");
   await page.getByRole("button", { name: "Filtrer" }).click();
   await expect(page).toHaveURL(/du=2020-01-01&au=2020-01-31/);
-  for (const tile of ["bilan-caisse", "total-achats", "total-ventes", "total-inventaire", "total-caisse"]) {
+  for (const tile of ["bilan-caisse", "total-achats", "total-ventes", "total-inventaire", "total-fabrication", "total-caisse"]) {
     await expect(page.getByTestId(tile).locator(".stat-value")).toHaveText("0 septim");
   }
   await expect(page.getByText("Aucune activité sur cette période.")).toBeVisible();
@@ -103,6 +114,75 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   // Back to the last 7 days.
   await page.getByRole("link", { name: "7 derniers jours" }).click();
   await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+30 septims");
+});
+
+test("la fabrication a son bénéfice à part, hors de l'inventaire, et ses mouvements sont listés sans boutons", async ({ page, browser }) => {
+  // Resources bought 2 and 5 septims a unit, the armour sold 40.
+  const leather = uniqueName("Cuir fabriqué");
+  const iron = uniqueName("Lingot fabriqué");
+  const armor = uniqueName("Armure fabriquée");
+  await createProduct(leather, { buyPrice: 2, sellPrice: 3, stock: 12, unit: "cuir", category: "Autres ressources" });
+  await createProduct(iron, { buyPrice: 5, sellPrice: 8, stock: 3, unit: "lingot", category: "Autres ressources" });
+  await createProduct(armor, { buyPrice: 20, sellPrice: 40, unit: "pièce", category: "Autres ressources" });
+  await createRecipe([[leather, 4], [iron, 1]], [[armor, 1]]);
+  const { page: employee, username } = await newEmployeePage(browser, "aa-forgeron");
+
+  // Made twice and laid in the stock: 8 leathers and 2 ingots for 2 armours.
+  await employee.goto(`${COMPTOIR}/recettes`);
+  const recipe = employee.getByRole("article", { name: armor, exact: true });
+  await recipe.getByLabel("Combien de fois").fill("2");
+  await recipe.getByRole("button", { name: "Prendre les ressources" }).click();
+  const made = employee.getByRole("article", { name: `Fabrication ${armor} × 2`, exact: true });
+  await made.getByRole("button", { name: "Poser dans l'inventaire" }).click();
+  await expect(made).toHaveCount(0);
+  // Another one under way: its resources are out, nothing laid yet, it does not count.
+  await recipe.getByLabel("Combien de fois").fill("1");
+  await recipe.getByRole("button", { name: "Prendre les ressources" }).click();
+  await expect(employee.getByRole("article", { name: `Fabrication ${armor}`, exact: true })).toBeVisible();
+  await employee.context().close();
+
+  await loginAsGerant(page);
+  await openActivity(page, username);
+  // 2 armours at 40 = 80, minus 8 leathers at 2 and 2 ingots at 5 = 26.
+  const fabrication = page.getByTestId("total-fabrication");
+  await expect(fabrication.locator(".stat-label")).toHaveText("Fabrication, à part");
+  await expect(fabrication.locator(".stat-value")).toHaveText("+54 septims");
+  await expect(fabrication).toContainText("1 fabrication(s) posée(s) : 80 septims de produits au prix de vente − 26 septims");
+  // Not by hand: the stock total leaves them out.
+  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("0 septim");
+  await expect(page.getByTestId("total-inventaire")).toContainText("(+0 / −0)");
+  // The movements of both fabrications are listed, without buttons: they change with their fabrication.
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(5);
+  await expect(lines.filter({ hasText: `Fabrication : ${armor} × 2` })).toHaveCount(3);
+  await expect(lines.getByRole("button")).toHaveCount(0);
+  await expect(lines.getByRole("link", { name: /Modifier/ })).toHaveCount(0);
+});
+
+test("les marchandises prises pour un contrat sont listées sans boutons, hors de l'inventaire", async ({ page, browser }) => {
+  const hide = uniqueName("Peau du contrat");
+  await createProduct(hide, { buyPrice: 2, sellPrice: 3, stock: 10 });
+  const { page: employee, username } = await newEmployeePage(browser, "aa-porteur");
+  const contract = uniqueName("Contrat porté");
+  await createContract(contract, [[hide, 6]], { author: username });
+
+  // Taken to carry them to the client.
+  await employee.goto(`${COMPTOIR}/contrats`);
+  await employee.getByRole("button", { name: `Prendre les marchandises de ${contract}` }).click();
+  await expect(employee.getByRole("button", { name: `Reposer les marchandises de ${contract}` })).toBeVisible();
+  await employee.context().close();
+
+  await loginAsGerant(page);
+  await openActivity(page, username);
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(hide);
+  await expect(lines).toContainText("−6");
+  await expect(lines.getByRole("button")).toHaveCount(0);
+  await expect(lines.getByRole("link", { name: /Modifier/ })).toHaveCount(0);
+  // They leave with the contract's sale, not by hand.
+  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("0 septim");
+  await expect(page.getByTestId("total-inventaire")).toContainText("(+0 / −0)");
 });
 
 test("chacun ouvre son activité depuis son nom, un employé ne voit que la sienne", async ({ page, browser }) => {

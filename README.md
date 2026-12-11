@@ -132,9 +132,14 @@ les règles de la relecture (marchandise reconnue ou supposée, écarts,
 points à vérifier, avertissements sur les captures). Un défaut de lecture
 remonté devient un cas de plus dans `tests/game-count.test.mjs`.
 
+`npm run test:lecteur-bardes` (lancé par la CI) vérifie seul, sans
+navigateur, l'ordre où le lecteur des bardes joue l'album
+(`lib/song-queue.mjs`) : suivante, précédente, répéter, aléatoire.
+
 Les tests vident la base : ils refusent de tourner si le nom de la base
 (dans `DATABASE_URL`) ne contient pas `test`. Playwright lance aussi un faux
-Discord (`e2e/fake-discord.mjs`, port 3999) et le donne à l'app.
+Discord (`e2e/fake-discord.mjs`, port 3999) et un faux stockage Supabase
+(`e2e/fake-storage.mjs`, port 3998), et les donne à l'app.
 
 ## Intégration et déploiement continus
 
@@ -192,7 +197,27 @@ ni Supabase Auth) et garde ses propres sessions. Pour l'activer :
    Preview) ou de `.env.local`.
 
 Sans ces deux variables, le bouton « Se connecter avec Discord » n'apparaît
-pas. Ce que fait la connexion Discord : [docs/comportement.md](docs/comportement.md#connexion).
+pas. La page des bardes de Libreciel se sert de la même application et de la
+même adresse de retour : rien d'autre à déclarer. Ce que fait la connexion Discord : [docs/comportement.md](docs/comportement.md#connexion).
+
+## Musiques des bardes
+
+Les fichiers des musiques de la [page des bardes](docs/comportement.md#les-bardes-de-libreciel)
+vivent dans Supabase Storage (offre gratuite : 1 Go de fichiers, 5 Go de
+sortie par mois), dans le bucket public `bardes` du projet de prod (Zurich),
+et ceux des previews dans le projet des previews. L'app parle à l'API HTTP de
+Storage avec la clé de service, côté serveur (`lib/song-storage.ts`), sans
+dépendance ; le navigateur envoie le fichier directement à Storage par une
+adresse signée, puisque Vercel refuse une requête de plus de 4,5 Mo.
+
+- Variables : `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`, posées par
+  l'intégration Supabase de Vercel ; `PREVIEW_SUPABASE_URL` et
+  `PREVIEW_SUPABASE_SERVICE_ROLE_KEY` sur les previews (`lib/storage-env.mjs`).
+  Sans elles, la page liste les musiques mais n'offre pas d'en envoyer.
+- Chaque déploiement crée ou règle le bucket (`scripts/bardes-bucket.mjs`,
+  lancé par `scripts/vercel-build.sh`) : public, avec la taille et les
+  formats de `lib/song-rules.mjs`, qui tient aussi le plafond de l'album,
+  sous le 1 Go gratuit.
 
 ## Liens de connexion des previews
 

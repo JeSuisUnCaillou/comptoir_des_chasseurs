@@ -2,11 +2,13 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { discordUser, finishDiscordFlow, rememberPendingDiscord } from "@/lib/auth/discord";
 import { loginUrl } from "@/lib/auth/return-path";
+import { startBardSession } from "@/lib/auth/bard-session";
 import { currentAccount, startSession } from "@/lib/auth/session";
+import { bardFromDiscord } from "@/lib/bards";
 import { attempt } from "@/lib/errors";
 import { takeInvitationWithDiscord } from "@/lib/invitations";
 import { accountByDiscordId, canSignIn, linkDiscord } from "@/lib/members";
-import { invitationPath, shopPath } from "@/lib/paths";
+import { BARDES_PATH, invitationPath, shopPath } from "@/lib/paths";
 
 /** Where Discord sends the visitor back, with a code that says who they are. */
 export async function GET(request: NextRequest) {
@@ -15,6 +17,12 @@ export async function GET(request: NextRequest) {
   if (!flow) redirect("/connexion?discord=erreur");
   const code = params.get("code");
   const user = code ? await discordUser(request.nextUrl.origin, code) : null;
+
+  if (flow.mode === "bard") {
+    if (!user) redirect(`${BARDES_PATH}?discord=erreur`);
+    await startBardSession(await bardFromDiscord(user));
+    redirect(BARDES_PATH);
+  }
 
   if (flow.mode === "invite") {
     const here = invitationPath(flow.token);
