@@ -82,7 +82,6 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
   const hasHides = categories.some((c) => c.hides);
   const meat = products.filter((p) => p.meat);
   const hasMeat = categories.some((c) => c.meat);
-  const others = products.filter((p) => !p.hides && !p.leather && !p.meat).length;
 
   // Coming back from the Mouvement de stock form: confirm the movements just written, in the order they were typed.
   const writtenIds = (param(search.inscrit) ?? "").split(",").map(Number);
@@ -118,6 +117,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
             )}
           </div>
         </div>
+        {(hasHides || leather.length > 0 || hasMeat) && (
         <div className="stats">
           {hasHides && (
             <div className="stat">
@@ -143,11 +143,8 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
               </div>
             </div>
           )}
-          <div className="stat">
-            <div className="stat-label">{hasHides || leather.length > 0 || hasMeat ? "Autres marchandises" : "Marchandises"}</div>
-            <div className="stat-value">{formatNumber(others)}</div>
-          </div>
         </div>
+        )}
       </section>
 
       <section className="panel" aria-labelledby="stock-titre">

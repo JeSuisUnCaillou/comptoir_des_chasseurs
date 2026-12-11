@@ -275,7 +275,7 @@ test("un gérant fixe les prix d'une nouvelle marchandise en la créant", async 
   await expect(page.getByLabel("Cuirs obtenus")).toHaveValue("1");
 });
 
-test("la page Marchandises compte les viandes en réserve, à droite des cuirs, sans les septims en caisse", async ({ page }) => {
+test("la page Marchandises compte les viandes en réserve, à droite des cuirs, sans les septims en caisse ni les autres marchandises", async ({ page }) => {
   // A stock far above what other tests write, so their meats cannot blur the delta.
   const total = page.getByTestId("total-viandes");
   const read = async () => {
@@ -287,6 +287,7 @@ test("la page Marchandises compte les viandes en réserve, à droite des cuirs, 
   const reserves = page.getByRole("region", { name: "Réserves" });
   await expect(reserves.getByText("Viandes en réserve")).toBeVisible();
   await expect(reserves.getByText("Septims en caisse")).toHaveCount(0);
+  await expect(reserves.getByText("Autres marchandises")).toHaveCount(0);
   const leather = (await page.getByTestId("total-cuirs").boundingBox())!;
   const meat = (await total.boundingBox())!;
   expect(meat.x).toBeGreaterThan(leather.x);

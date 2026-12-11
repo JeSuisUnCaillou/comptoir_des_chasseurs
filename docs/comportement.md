@@ -716,10 +716,9 @@ des Tarifs (`/<slug>/tarifs`) y mène.
 ### En tête
 
 Les peaux en réserve (si la boutique a une catégorie des peaux), les cuirs
-en réserve (si elle a du cuir), les viandes en réserve (si elle a une
-catégorie des viandes), et le nombre des autres marchandises
-(« Marchandises » s'il n'y a ni peaux, ni cuir, ni viandes). Les septims en
-caisse n'y sont pas : ils sont au Grand livre.
+en réserve (si elle a du cuir) et les viandes en réserve (si elle a une
+catégorie des viandes). Ni les septims en caisse (ils sont au Grand
+livre), ni le nombre des autres marchandises.
 
 ### Stock et prix
 
