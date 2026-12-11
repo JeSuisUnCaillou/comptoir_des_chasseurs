@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { currentBard, endBardSession } from "@/lib/auth/bard-session";
 import { UserError, attempt } from "@/lib/errors";
 import { BARDES_PATH } from "@/lib/paths";
-import { finishSong, prepareSong, type SongDraft } from "@/lib/songs";
+import { countPlay, finishSong, prepareSong, type SongDraft } from "@/lib/songs";
 
 export async function logoutBard() {
   await endBardSession();
@@ -35,4 +35,9 @@ export async function finishSongAction(ticket: string) {
   const done = await attempt(async () => finishSong(await signedInBard(), String(ticket)));
   if (done.ok) revalidatePath(BARDES_PATH);
   return done;
+}
+
+/** A song was listened to: anyone may count it, no account needed to listen. */
+export async function countPlayAction(songId: number) {
+  await countPlay(Number(songId));
 }

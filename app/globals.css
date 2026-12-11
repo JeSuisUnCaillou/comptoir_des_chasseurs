@@ -2468,6 +2468,15 @@ tr.fresh td {
   font-size: 13px;
 }
 
+/* The listens, at the end of the row. */
+.bardes-song-plays {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .bardes-bar {
   position: fixed;
   left: 50%;

@@ -137,6 +137,41 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
   await expect.poll(() => currentTime(visitor)).toBeGreaterThan(0);
 });
 
+test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Sven"));
+  const song = { title: uniqueName("Chant de la vaisselle"), artist: uniqueName("Sven") };
+  const form = await sendSong(page, song);
+  await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(song.title);
+  // Repeat off: the song stops at its end instead of starting again.
+  await listener.getByRole("button", { name: "Répéter l'album" }).click();
+  const line = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
+  await expect(line).toContainText("0 écoute");
+
+  // Skipped to its end at once: not listened to.
+  await line.click();
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0);
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = element.duration;
+  });
+  await expect(listener.getByRole("button", { name: "Lecture", exact: true })).toBeVisible();
+  await expect(line).toContainText("0 écoute");
+
+  // Heard (the six seconds of the fixture, past half of it): one listen, kept for everyone.
+  await line.click();
+  await expect(line).toContainText("1 écoute", { timeout: 15_000 });
+  // The count is sent without waiting: read the page again until it shows.
+  await expect
+    .poll(async () => {
+      await listener.reload();
+      return listener.getByRole("button", { name: song.title }).textContent();
+    })
+    .toContain("1 écoute");
+});
+
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
   await signInAsBard(page, discordAccount("Mikael"));
   const heavy = { title: uniqueName("Trop longue"), artist: "Mikael" };
@@ -194,10 +229,10 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
 
   // A title, found without its accent nor its case.
   await search.fill(songs[1].title.replace("L'Écho", "l'echo"));
-  await expect(list).toHaveText([`${songs[1].title}${mikael}`]);
+  await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`]);
   // An artist's name finds all their songs.
   await search.fill(mikael.toUpperCase());
-  await expect(list).toHaveText([`${songs[1].title}${mikael}`, `${songs[0].title}${mikael}`]);
+  await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`, `${songs[0].title}${mikael}0 écoute`]);
   await search.fill(uniqueName("Personne"));
   await expect(listener.getByText("Aucune musique ne correspond.")).toBeVisible();
   await search.fill("");
@@ -206,10 +241,10 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
   const artist = listener.getByRole("combobox", { name: "Artiste" });
   await artist.fill(sven);
   await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: sven, exact: true }).click();
-  await expect(list).toHaveText([`${songs[2].title}${sven}`]);
+  await expect(list).toHaveText([`${songs[2].title}${sven}0 écoute`]);
   await artist.fill(mikael);
   await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: mikael, exact: true }).click();
-  await expect(list).toHaveText([`${songs[1].title}${mikael}`, `${songs[0].title}${mikael}`]);
+  await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`, `${songs[0].title}${mikael}0 écoute`]);
   const nowPlaying = listener.getByTestId("now-playing");
   await listener.getByRole("button", { name: "Lecture", exact: true }).click();
   await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);

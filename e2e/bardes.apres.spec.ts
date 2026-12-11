@@ -100,7 +100,7 @@ test("le lecteur enchaîne l'album, saute une musique qui ne se charge pas, et l
   await listener.goto(BARDES);
   const songs = listener.getByRole("list", { name: "Musiques" }).getByRole("button");
   // The latest first.
-  await expect(songs).toHaveText([`${evening}Mjoll`, `${broken}Mjoll`, `${morning}Mjoll`]);
+  await expect(songs).toHaveText([`${evening}Mjoll0 écoute`, `${broken}Mjoll0 écoute`, `${morning}Mjoll0 écoute`]);
   const nowPlaying = listener.getByTestId("now-playing");
   await expect(nowPlaying).toHaveText("Choisis une musique");
 
