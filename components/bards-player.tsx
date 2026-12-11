@@ -2,12 +2,19 @@
 
 import { Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { countPlayAction } from "@/app/les-bardes-de-libre-ciel/actions";
 import { Combobox, type Choice } from "@/components/combobox";
 import { nextSong, songMatches } from "@/lib/song-queue.mjs";
+import { PLAY_COUNTS_AFTER } from "@/lib/song-rules.mjs";
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
 
-export type PlayerSong = { id: number; title: string; artist: string; src: string | null };
+export type PlayerSong = { id: number; title: string; artist: string; src: string | null; plays: number };
+
+/** « 1 écoute », « 12 écoutes ». */
+function plays(n: number) {
+  return `${n} écoute${n > 1 ? "s" : ""}`;
+}
 
 /** 3:07 for 187 seconds. */
 function clock(seconds: number) {
@@ -39,6 +46,10 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const failures = useRef(0);
   // Which way the listener last moved: a song that fails is passed over the same way.
   const direction = useRef<1 | -1>(1);
+  // What's been heard of the song playing, to count it once (PLAY_COUNTS_AFTER).
+  const heard = useRef({ seconds: 0, at: 0, counted: false });
+  // Listens counted since the page opened, on top of the page's counts.
+  const [counted, setCounted] = useState<Record<number, number>>({});
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -54,6 +65,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     const element = audio.current;
     if (!element || !song.src) return;
     if (remember && history.current.at(-1) !== song.id) history.current.push(song.id);
+    heard.current = { seconds: 0, at: 0, counted: false };
     setCurrentId(song.id);
     if (element.getAttribute("src") !== song.src) {
       element.src = song.src;
@@ -159,6 +171,24 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     }
   }, []);
 
+  /** Counts the song playing as listened to, once. */
+  function countListen() {
+    if (heard.current.counted || currentId === null) return;
+    heard.current.counted = true;
+    const id = currentId;
+    setCounted((all) => ({ ...all, [id]: (all[id] ?? 0) + 1 }));
+    countPlayAction(id).catch(() => {});
+  }
+
+  /** Adds what was just heard; a jump in the bar isn't listening. */
+  function listen(element: HTMLAudioElement) {
+    const step = element.currentTime - heard.current.at;
+    heard.current.at = element.currentTime;
+    if (element.paused || step <= 0 || step > 2) return;
+    heard.current.seconds += step;
+    if (heard.current.seconds >= PLAY_COUNTS_AFTER) countListen();
+  }
+
   /** At the end of a song, or when it can't be played (the network dropped, the file is gone): the next one. */
   function goOn(failed: boolean) {
     failures.current = failed ? failures.current + 1 : 0;
@@ -213,6 +243,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
               >
                 <span>{song.title}</span>
                 <span className="bardes-song-artist">{song.artist}</span>
+                <span className="bardes-song-plays">{plays(song.plays + (counted[song.id] ?? 0))}</span>
               </button>
             </li>
           ))}
@@ -230,9 +261,16 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
           }}
           onError={() => goOn(true)}
           onPause={() => setPlaying(false)}
-          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+          onTimeUpdate={(event) => {
+            setTime(event.currentTarget.currentTime);
+            listen(event.currentTarget);
+          }}
           onDurationChange={(event) => setDuration(event.currentTarget.duration)}
-          onEnded={() => goOn(false)}
+          onEnded={(event) => {
+            // A song shorter than PLAY_COUNTS_AFTER counts once half of it was heard.
+            if (heard.current.seconds >= Math.min(PLAY_COUNTS_AFTER, event.currentTarget.duration / 2)) countListen();
+            goOn(false);
+          }}
         />
         <div className="bardes-now">
           <span className="bardes-time" aria-label="Temps écoulé">

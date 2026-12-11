@@ -1122,7 +1122,11 @@ Ne comptent pas :
   faisant la vaisselle ou du sport). Sur le côté (au-dessus sur un
   téléphone), une carte avec le titre, la connexion et l'envoi ; au milieu,
   les musiques, la dernière envoyée en tête, chacune avec son titre et son
-  artiste ; sans musique, « Aucune musique pour l'instant. ».
+  artiste, et combien de fois elle a été écoutée (« 3 écoutes ») ; sans
+  musique, « Aucune musique pour l'instant. ». Une écoute compte une fois
+  dix secondes entendues (la moitié d'une musique plus courte), une fois
+  par lecture : une musique passée aussitôt, ou sautée par la barre, ne
+  compte pas. Un visiteur sans compte compte aussi.
 - **Le lecteur**, en bas de l'écran, sur le modèle des
   [deux minutes du peuple](https://github.com/JeSuisUnCaillou/deuxminutesdupeuple) :
   le temps écoulé, la musique en cours (« Choisis une musique » avant), sa

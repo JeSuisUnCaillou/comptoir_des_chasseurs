@@ -38,10 +38,20 @@ export async function listSongs() {
       title: schema.songs.title,
       artist: schema.songs.artist,
       path: schema.songs.path,
+      plays: schema.songs.plays,
     })
     .from(schema.songs)
     .orderBy(desc(schema.songs.createdAt), desc(schema.songs.id));
   return rows.map(({ path, ...song }) => ({ ...song, src: songUrl(path) }));
+}
+
+/** One more listen of the song (the player says when: lib/song-rules.mjs, PLAY_COUNTS_AFTER). */
+export async function countPlay(songId: number) {
+  if (!Number.isInteger(songId) || songId <= 0) return;
+  await getDb()
+    .update(schema.songs)
+    .set({ plays: sql`${schema.songs.plays} + 1` })
+    .where(eq(schema.songs.id, songId));
 }
 
 export type ListedSong = Awaited<ReturnType<typeof listSongs>>[number];
