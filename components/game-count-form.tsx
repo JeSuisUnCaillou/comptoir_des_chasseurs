@@ -10,17 +10,12 @@ import {
   countedProducts,
   NEW_PRODUCT,
   normalizeName,
-  inListOrder,
   proposeProducts,
-  readingWarnings,
-  splitForCount,
-  stitchPages,
-  sumItems,
   type CountCheck,
   type ReadItem,
   type ReviewedItem,
 } from "@/lib/game-count";
-import { LineStrip, readScreenshots } from "@/components/game-count-reading";
+import { LineStrip, readItems } from "@/components/game-count-reading";
 import { formatNumber } from "@/lib/pricing";
 
 export type CountProduct = Pick<CategorizedProduct, "id" | "name" | "stock" | "categoryId" | "categoryName" | "categoryPosition">;
@@ -103,26 +98,16 @@ export function GameCountForm({
   }, [state, products]);
 
   async function read(list: FileList | null) {
-    // Shown in the order they were saved; they are stitched in the order of the list (inListOrder).
-    const sorted = [...(list ?? [])].sort(
-      (a, b) =>
-        Math.floor(a.lastModified / 1000) - Math.floor(b.lastModified / 1000) ||
-        a.name.localeCompare(b.name, undefined, { numeric: true }),
-    );
-    if (sorted.length === 0) return;
+    if (!list || list.length === 0) return;
     setError(null);
     setRows(null);
     setWarnings([]);
     setShown(new Set());
     setChecking(false);
-    setFiles(sorted);
-    setReading({ done: 0, of: sorted.length });
     try {
-      const taken = await readScreenshots(sorted, (done) => setReading({ done, of: sorted.length }));
-      const pages = inListOrder(taken, (p) => p.lines);
-      const { lines, overlaps } = stitchPages(pages.map((p) => p.lines));
-      const { kept: items, left } = splitForCount(sumItems(lines));
-      setWarnings(readingWarnings(pages, overlaps, left));
+      const { files, items, warnings } = await readItems(list, (done, of) => setReading({ done, of }));
+      setFiles(files);
+      setWarnings(warnings);
       if (items.length === 0) {
         setError("Aucun objet lu sur ces captures. Prends-les en plein écran, sur la liste d'un coffre.");
         return;

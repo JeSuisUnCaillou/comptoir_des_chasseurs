@@ -8,7 +8,10 @@ import { isGerant } from "@/lib/policies";
 import { activeIn, DUPLICATE_MAYBE_ARCHIVED, insertProduct } from "@/lib/products";
 import { moveStock } from "@/lib/stock";
 
-/** Counting a chest from the game: the only writer of the game names tied to merchandises. */
+/**
+ * Counting a chest from the game, and depositing items picked from screenshots
+ * of one's own inventory: the only writers of the game names tied to merchandises.
+ */
 
 /**
  * An item of a chest counted from the game, tied by the gérant to a
@@ -49,6 +52,31 @@ export async function recordCount(member: Pick<ShopMember, "id" | "shopId" | "ro
   }
 }
 
+/** An item picked from screenshots of a member's own inventory, to put in the chest. */
+export type DepositLine = { productId: number; quantity: number; readName: string };
+
+/**
+ * Puts the items a member picked from their own inventory into the stock, as
+ * stock entries with one reason, all together or not at all: the rest of the
+ * stock is left as it is. Items tied to the same merchandise add up. Each
+ * game name tied to a merchandise other than its own is remembered, as for a
+ * count. Any member. Returns the movements' ids.
+ */
+export async function recordDeposit(member: Pick<ShopMember, "id" | "shopId">, given: DepositLine[], reason: string) {
+  return getDb().transaction(async (tx) => {
+    const quantities = sumByProduct(given.map(({ productId, quantity }) => ({ productId, counted: quantity })));
+    const products = await lockCounted(tx, member.shopId, [...quantities.keys()]);
+    await rememberAliases(tx, member.shopId, given, products);
+    const written: number[] = [];
+    for (const product of products) {
+      const moved = await moveStock(tx, member.shopId, product.id, quantities.get(product.id)!, member.id, reason);
+      if (!moved.ok) throw new UserError(`${product.name} : ${moved.error}`);
+      written.push(moved.id);
+    }
+    return written;
+  });
+}
+
 /** Creates the new merchandises, one per normalized new name, and ties every line to a merchandise. */
 async function createMissing(tx: Tx, shopId: number, given: CountLine[]) {
   const created = new Map<string, number>();
@@ -82,7 +110,7 @@ async function lockCounted(tx: Tx, shopId: number, ids: number[]): Promise<Count
 }
 
 /** Remembers each game name tied to a merchandise other than its own, for the next count. */
-async function rememberAliases(tx: Tx, shopId: number, lines: TiedLine[], products: CountedProduct[]) {
+async function rememberAliases(tx: Tx, shopId: number, lines: Pick<TiedLine, "productId" | "readName">[], products: CountedProduct[]) {
   for (const { productId, readName } of lines) {
     const name = normalizeName(readName);
     const product = products.find((p) => p.id === productId)!;

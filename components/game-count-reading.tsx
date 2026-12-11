@@ -7,7 +7,18 @@
 // knows nothing of the OCR engine.
 
 import { useEffect, useRef } from "react";
-import { parseOcrPage, type OcrLine, type ReadLine, type ReadPage } from "@/lib/game-count";
+import {
+  inListOrder,
+  parseOcrPage,
+  readingWarnings,
+  splitForCount,
+  stitchPages,
+  sumItems,
+  type OcrLine,
+  type ReadItem,
+  type ReadLine,
+  type ReadPage,
+} from "@/lib/game-count";
 
 /**
  * A screen of the game the app reads, and how: where its lines are on a
@@ -129,6 +140,30 @@ export async function readScreenshots(files: File[], onProgress: (done: number) 
   } finally {
     await ocr.terminate();
   }
+}
+
+/**
+ * The items of a list of the game from its screenshots, given in any order:
+ * the screenshots in the order they were saved (to show their lines), the
+ * items of the list summed, at most MAX_COUNT_LINES, and what to tell about
+ * the screenshots.
+ */
+export async function readItems(
+  list: FileList | File[],
+  onProgress: (done: number, of: number) => void,
+): Promise<{ files: File[]; items: ReadItem[]; warnings: string[] }> {
+  // Shown in the order they were saved; they are stitched in the order of the list (inListOrder).
+  const files = [...list].sort(
+    (a, b) =>
+      Math.floor(a.lastModified / 1000) - Math.floor(b.lastModified / 1000) ||
+      a.name.localeCompare(b.name, undefined, { numeric: true }),
+  );
+  onProgress(0, files.length);
+  const taken = await readScreenshots(files, (done) => onProgress(done, files.length));
+  const pages = inListOrder(taken, (p) => p.lines);
+  const { lines, overlaps } = stitchPages(pages.map((p) => p.lines));
+  const { kept: items, left } = splitForCount(sumItems(lines));
+  return { files, items, warnings: readingWarnings(pages, overlaps, left) };
 }
 
 /** A line of a screenshot as the game shows it, drawn from the screenshot itself. */

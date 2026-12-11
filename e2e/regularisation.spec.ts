@@ -1,47 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { copyFileSync, mkdtempSync, utimesSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
 import postgres from "postgres";
-import { GERANT, COMPTOIR, newEmployeePage, loginAsGerant, pickProduct, uniqueName } from "./helpers";
+import { shopWithStock, upload } from "./coffre";
+import { COMPTOIR, newEmployeePage, loginAsGerant, pickProduct, uniqueName } from "./helpers";
 
 // Three screenshots of a chest in the game, taken while scrolling down: their
 // lines overlap, and most items show on several lines (stolen or not).
 const SCREENSHOTS = ["ScreenShot138.jpg", "ScreenShot139.jpg", "ScreenShot140.jpg"].map(
   (name) => `${__dirname}/fixtures/coffre/${name}`,
 );
-
-/**
- * A shop of its own, so that its merchandises can bear the game's names
- * without other tests touching their stock. Returns its address.
- */
-async function shopWithStock(stock: Record<string, number>, aliases: Record<string, string> = {}) {
-  const name = uniqueName("Coffre");
-  const slug = name.toLowerCase();
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
-  try {
-    const [shop] = await sql`insert into shops (name, slug) values (${name}, ${slug}) returning id`;
-    await sql`
-      insert into shop_members (shop_id, member_id, role)
-      select ${shop.id}, id, 'gerant' from members where username = ${GERANT.username}`;
-    const [category] = await sql`
-      insert into product_categories (shop_id, name, hides) values (${shop.id}, 'Peaux', true) returning id`;
-    for (const [product, units] of Object.entries(stock)) {
-      await sql`
-        insert into products (shop_id, name, category_id, unit, stock)
-        values (${shop.id}, ${product}, ${category.id}, 'peau', ${units})`;
-    }
-    // Names of the game the shop retained before, as the app writes them: normalized.
-    for (const [name, product] of Object.entries(aliases)) {
-      await sql`
-        insert into product_aliases (shop_id, name, product_id)
-        select ${shop.id}, ${name}, id from products where shop_id = ${shop.id} and name = ${product}`;
-    }
-  } finally {
-    await sql.end();
-  }
-  return `/${slug}`;
-}
 
 /** Writes the count, through the checks when the OCR was unsure of a number; then the answer shows. */
 async function inscribe(review: Locator) {
@@ -51,21 +17,6 @@ async function inscribe(review: Locator) {
     review.getByRole("alert").or(review.getByRole("status")).or(review.page().getByText(/^Mouvement de stock inscrit/)).first(),
   ).toBeVisible();
   if (await checks.isVisible()) await checks.getByRole("button", { name: "Inscrire quand même" }).click();
-}
-
-/** Gives the screenshots, saved a minute apart in the order given, as the game would; `names` renames them. */
-async function upload(page: Page, files: string[], names?: string[]) {
-  const dir = mkdtempSync(join(tmpdir(), "coffre-"));
-  const start = Date.now() / 1000 - files.length * 60;
-  const copies = files.map((file, i) => {
-    const copy = join(dir, names?.[i] ?? basename(file));
-    copyFileSync(file, copy);
-    utimesSync(copy, start + i * 60, start + i * 60);
-    return copy;
-  });
-  const field = page.getByLabel("Captures du coffre");
-  await expect(field).toBeEnabled();
-  await field.setInputFiles(copies);
 }
 
 const fixtures = (...names: string[]) => names.map((name) => `${__dirname}/fixtures/coffre/ScreenShot${name}.jpg`);
