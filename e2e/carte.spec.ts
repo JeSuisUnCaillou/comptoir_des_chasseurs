@@ -132,7 +132,7 @@ test("en rentrant de chasse, un membre dépose sa récolte depuis la barre de la
     await page.setViewportSize({ width, height: 900 });
     const map = (await page.getByTestId("carte").boundingBox())!;
     const link = (await stock.boundingBox())!;
-    const help = (await bar.getByText("Un lieu manque ou te semble faux ? Corrige-le.").boundingBox())!;
+    const help = (await bar.getByText(/Un lieu manque ou te semble faux \? Corrige-le\./).boundingBox())!;
     // « Déposer du stock » in the bar, with its whole name, before the help.
     await expect(stock).toHaveText("Déposer du stock", { useInnerText: true });
     expect(link.y + link.height).toBeLessThanOrEqual(map.y);
@@ -284,7 +284,8 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
   await expectMapDrawn(page, 1600);
-  await expect(page.getByText("Un lieu manque ou te semble faux ? Corrige-le.")).toBeVisible();
+  // The bar counts the map's points before its help.
+  await expect(page.getByText("1 point. Un lieu manque ou te semble faux ? Corrige-le.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Modifier la carte" })).toBeVisible();
   const marker = pin(page, `${lair} · Ours`);
 
@@ -921,3 +922,15 @@ for (const opened of [false, true]) {
     await expect.poll(async () => Math.abs((await marker.boundingBox())!.x - before.x)).toBeLessThan(2);
   });
 }
+
+test("la barre de la carte compte ses points", async ({ page }) => {
+  const mapId = await createMap(uniqueName("Carte comptée"));
+  await createMapPoints(GERANT.username, mapId, [
+    [uniqueName("Repaire"), "Ours", 0.4, 0.4],
+    [uniqueName("Tertre"), "Draugr", 0.6, 0.6],
+  ]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await expect(page.getByText("2 points. Un lieu manque ou te semble faux ? Corrige-le.")).toBeVisible();
+});
