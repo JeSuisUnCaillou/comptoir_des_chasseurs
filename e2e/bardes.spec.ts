@@ -24,12 +24,25 @@ async function signInAsBard(page: Page, account: { id: string; name: string }) {
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
 }
 
+/** Where the player is in the song it plays, in seconds. */
+function currentTime(page: Page) {
+  return page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.currentTime);
+}
+
 /** From 320 to 1600 px, the page as it is now neither overflows nor sticks two blocks together. */
 async function expectLayoutHolds(page: Page) {
   for (let width = 320; width <= 1600; width += 80) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
     expect(await touchingBlocks(page), `${width} px`).toEqual([]);
+    // Scrolled to the bottom, the end of the page shows above the player fixed there.
+    const hidden = await page.evaluate(() => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const bar = document.querySelector(".bardes-bar")!.getBoundingClientRect();
+      const blocks = [...document.querySelectorAll(".bardes-card, .bardes-songs li, .bardes-empty")];
+      return blocks.filter((block) => block.getBoundingClientRect().bottom > bar.top + 1).map((block) => block.textContent);
+    });
+    expect(hidden, `${width} px`).toEqual([]);
   }
 }
 
@@ -96,6 +109,7 @@ const SONG = path.join(__dirname, "fixtures", "chanson.mp3");
 /** Sends a song from the bards' page, as the signed-in bard. */
 async function sendSong(page: Page, song: { title: string; artist: string }, file: string | Parameters<Page["setInputFiles"]>[1] = SONG) {
   const form = page.getByRole("form", { name: "Envoyer une musique" });
+  if (!(await form.isVisible())) await page.getByText("Envoyer une musique", { exact: true }).click();
   await form.getByLabel("Fichier").setInputFiles(file);
   await form.getByLabel("Titre").fill(song.title);
   await form.getByLabel("Artiste").fill(song.artist);
@@ -116,13 +130,11 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
   // Anyone, signed in or not, hears it.
   const visitor = await (await browser.newContext()).newPage();
   await visitor.goto(BARDES);
-  await expect(visitor.getByRole("form", { name: "Envoyer une musique" })).toHaveCount(0);
-  const audio = visitor.getByLabel(`Écouter ${song.title}`);
-  await audio.evaluate((element: HTMLAudioElement) => {
-    element.muted = true;
-    return element.play();
-  });
-  await expect.poll(() => audio.evaluate((element: HTMLAudioElement) => element.currentTime)).toBeGreaterThan(0);
+  await expect(visitor.getByText("Envoyer une musique", { exact: true })).toHaveCount(0);
+  await visitor.getByRole("button", { name: `${song.title} ${song.artist}` }).click();
+  await expect(visitor.getByTestId("now-playing")).toHaveText(`${song.title} ${song.artist}`);
+  await expect(visitor.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect.poll(() => currentTime(visitor)).toBeGreaterThan(0);
 });
 
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
