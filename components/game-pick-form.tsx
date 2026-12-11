@@ -162,7 +162,6 @@ export function GamePickForm({ products, aliases }: { products: PickProduct[]; a
           type="number"
           min={1}
           step={1}
-          required={row.picked}
           className={row.doubtful ? "doubtful" : undefined}
           title={row.doubtful ? "Nombre peut-être mal lu : vérifie sur la capture" : undefined}
           value={row.quantity}

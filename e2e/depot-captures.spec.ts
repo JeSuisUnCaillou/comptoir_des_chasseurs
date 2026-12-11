@@ -42,16 +42,19 @@ test("un employé coche des objets de son inventaire et seuls ceux-là entrent a
   await expect(deer.getByRole("checkbox")).toBeChecked();
   await expect(deer.getByLabel("Quantité")).toHaveValue("14");
 
+  // Ticked too: its pelts add up with the Deer Pelt's, in one entry for Biche.
+  await biche.getByLabel("Quantité").fill("6");
+
   // A search narrows the list, by what was read or by the merchandise.
   await form.getByLabel("Chercher un objet").fill("loup");
   await expect(loup).toBeVisible();
   await expect(biche).toBeHidden();
   await form.getByLabel("Chercher un objet").fill("");
 
-  await form.getByRole("button", { name: "Déposer 2 objets" }).click();
+  await form.getByRole("button", { name: "Déposer 3 objets" }).click();
   await expect(page).toHaveURL(new RegExp(`${shop}/inventaire\\?inscrit=`));
   // Only what was ticked: the bear pelts read on the screenshots stay out.
-  await expect(page.getByText(/^Mouvement de stock inscrit/)).toHaveText("Mouvement de stock inscrit : +14 Biche, +10 Loup.");
+  await expect(page.getByText(/^Mouvement de stock inscrit/)).toHaveText("Mouvement de stock inscrit : +20 Biche, +10 Loup.");
   await expect(page.getByText("Dépôt de mon inventaire").first()).toBeVisible();
 
   // The game name tied by the employee is remembered for the next time.
