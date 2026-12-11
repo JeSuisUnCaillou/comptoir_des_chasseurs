@@ -1137,7 +1137,9 @@ Ne comptent pas :
 
 - `/les-bardes-de-libreciel` : une page à part des boutiques, qui s'ouvre
   sans compte : l'album des bardes de Keizaal, à écouter d'une traite (en
-  faisant la vaisselle ou du sport). En haut, un petit bandeau : le titre,
+  faisant la vaisselle ou du sport). En haut, un petit bandeau : le titre
+  (« Les bardes de Libreciel », et pour rire, environ une fois sur quatre,
+  « Les bardes de Bordelibre » ; l'onglet et l'aperçu gardent le vrai nom),
   la connexion et l'envoi, qui s'ouvre dans une fenêtre par-dessus la page
   (rien ne bouge en dessous ; « Fermer », Échap ou un clic à côté la
   ferment) ; puis les musiques, la dernière envoyée en tête, chacune avec son titre et son
