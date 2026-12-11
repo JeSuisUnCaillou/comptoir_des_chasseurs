@@ -172,6 +172,45 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
     .toContain("1 écoute");
 });
 
+test("un barde renomme ou retire ses musiques, et seulement les siennes", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Talsgar"));
+  const song = { title: uniqueName("Chant du Grand Arbre"), artist: uniqueName("Talsgar") };
+  await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  const list = page.getByRole("list", { name: "Musiques", exact: true });
+
+  // Another bard has none of his to manage.
+  const other = await (await browser.newContext()).newPage();
+  await signInAsBard(other, discordAccount("Inge"));
+  await expect(other.getByText("Mes musiques", { exact: true })).toHaveCount(0);
+
+  // Renamed: the album shows the new title and artist.
+  await page.getByText("Mes musiques", { exact: true }).click();
+  const form = page.getByRole("form", { name: `Modifier « ${song.title} »` });
+  const renamed = { title: uniqueName("Chant de l'Arbre d'Or"), artist: uniqueName("Talsgar le Vagabond") };
+  await form.getByLabel("Titre").fill(renamed.title);
+  await form.getByLabel("Artiste").fill(renamed.artist);
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  // The form now bears the new title.
+  const edited = page.getByRole("form", { name: `Modifier « ${renamed.title} »` });
+  await expect(edited.getByRole("status")).toHaveText("Enregistré.");
+  await expect(list.getByRole("button", { name: renamed.title })).toContainText(renamed.artist);
+  await expect(list.getByRole("button", { name: song.title })).toHaveCount(0);
+  // An empty title is refused.
+  await edited.getByLabel("Titre").fill(" ");
+  await edited.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(edited.getByRole("alert")).toHaveText("Donne un titre à ta musique.");
+  await edited.getByLabel("Titre").fill(renamed.title);
+  await expectLayoutHolds(page);
+
+  // Removed, once confirmed: gone for everyone.
+  page.once("dialog", (dialog) => dialog.accept());
+  await edited.getByRole("button", { name: "Retirer" }).click();
+  await expect(list.getByRole("button", { name: renamed.title })).toHaveCount(0);
+  await expect(page.getByText("Mes musiques", { exact: true })).toHaveCount(0);
+  await other.reload();
+  await expect(other.getByRole("button", { name: renamed.title })).toHaveCount(0);
+});
+
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
   await signInAsBard(page, discordAccount("Mikael"));
   const heavy = { title: uniqueName("Trop longue"), artist: "Mikael" };

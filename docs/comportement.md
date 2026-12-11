@@ -1175,6 +1175,11 @@ Ne comptent pas :
   octets), une 31ᵉ musique du même barde (« Tu as déjà 30 musiques : c'est
   le plus. »), et toute musique quand l'album atteint 900 Mo (« L'album est
   plein. »), pour rester dans l'offre gratuite.
+- **Mes musiques** (barde qui en a envoyé) : dans la carte, « Mes
+  musiques » ouvre ses musiques, et seulement les siennes, chacune avec son
+  titre et son artiste à changer (« Enregistrer », « Enregistré. ») et
+  « Retirer », qui demande confirmation puis l'ôte de l'album pour tout le
+  monde, fichier compris. Un titre ou un artiste vide est refusé.
 
 ## Rôles et comptes
 
