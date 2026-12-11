@@ -6,7 +6,13 @@ import { GERANT, createProduct, createStockMovement, loginAsGerant, newEmployeeP
  * A register line naming a product, with the stock movement it writes, as the
  * Achat-Vente form does; `cancelled`, cancelled with its movement put back.
  */
-async function createTradeLine(product: string, kind: "vente" | "rachat", quantity: number, amount: number, { cancelled = false } = {}) {
+async function createTradeLine(
+  product: string,
+  kind: "vente" | "rachat",
+  quantity: number,
+  amount: number,
+  { cancelled = false, by = GERANT.username } = {},
+) {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const delta = kind === "vente" ? -quantity : quantity;
   try {
@@ -14,7 +20,7 @@ async function createTradeLine(product: string, kind: "vente" | "rachat", quanti
       const [line] = await tx`
         insert into transactions (shop_id, kind, product_id, label, quantity, amount, counterparty, member_id, cancelled_at)
         select 1, ${kind}::transaction_kind, p.id, p.name, ${quantity}, ${amount}, 'Faendal', m.id, ${cancelled ? sql`now()` : null}
-        from products p, members m where p.shop_id = 1 and p.name = ${product} and m.username = ${GERANT.username}
+        from products p, members m where p.shop_id = 1 and p.name = ${product} and m.username = ${by}
         returning id, product_id, member_id`;
       const [moved] = await tx`
         update products set stock = stock + ${cancelled ? 0 : delta} where id = ${line.product_id} returning stock`;
@@ -68,6 +74,31 @@ test("la page d'une marchandise montre ses caractéristiques, ses achats et vent
   await expect(employee.getByTestId("historique-total")).toHaveText("4 mouvement(s)");
   await employee.getByTestId("historique").getByRole("link", { name }).first().click();
   await expect(employee.getByRole("heading", { name, level: 1 })).toBeVisible();
+});
+
+test("le nom d'une marchandise dans le registre mène à sa page, un article libre reste du texte", async ({ browser }) => {
+  const name = uniqueName("Peau de loup");
+  await createProduct(name, { stock: 10 });
+  const { page, username } = await newEmployeePage(browser, "hadvar");
+  await createTradeLine(name, "vente", 2, 6, { by: username });
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const free = uniqueName("Bougie");
+  const [{ id }] = await sql`
+    insert into transactions (shop_id, kind, label, quantity, amount, member_id)
+    select 1, 'vente', ${free}, 1, 3, id from members where username = ${username}
+    returning member_id as id`;
+  await sql.end();
+
+  // Only this employee's sales: the lines stay on the first page whatever the other tests write.
+  await page.goto(`/achat-vente?type=vente&employe=${id}`);
+  const register = page.getByTestId("registre");
+  await expect(register.getByText(free, { exact: true })).toBeVisible();
+  await expect(register.getByRole("link", { name: free })).toHaveCount(0);
+  await register.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  const rows = page.getByRole("region", { name: "Historique" }).getByTestId("historique").locator("tbody tr");
+  await expect(rows.first()).toContainText("Vente · Faendal");
+  await expect(rows.first()).toContainText(/−2.*6 septims.*8 peaux/);
 });
 
 test("un gérant modifie une marchandise depuis sa page, et y revient", async ({ page }) => {
