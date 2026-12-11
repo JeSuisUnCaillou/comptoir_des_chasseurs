@@ -5,18 +5,23 @@ import { useActionState, useEffect, useState } from "react";
 import { recordPickedDeposit, type MoveState } from "@/app/[boutique]/inventaire/actions";
 import { LineStrip, readItems } from "@/components/game-count-reading";
 import { ProductCombobox, choicesByCategory } from "@/components/product-combobox";
-import { proposeProducts, type ReadItem } from "@/lib/game-count";
+import { NEW_PRODUCT, proposeProducts, type ReadItem } from "@/lib/game-count";
 import { formatNumber } from "@/lib/pricing";
 import { matchesSearch } from "@/lib/product-search";
 import type { CategorizedProduct } from "@/lib/products";
 
 export type PickProduct = Pick<CategorizedProduct, "id" | "name" | "aliases" | "stock" | "categoryId" | "categoryName" | "categoryPosition">;
 
-const IGNORE = [{ id: "", name: "Ignorer" }];
+/** The choices that are not a merchandise of the shop: leave the item out, or create its merchandise. */
+const EXTRAS = [
+  { id: "", name: "Ignorer" },
+  { id: NEW_PRODUCT, name: "Nouvelle marchandise" },
+];
 
 /**
  * An item read on the member's inventory: the merchandise it is ("" when
- * none), how many go to the chest, and whether it does (`picked`).
+ * none, NEW_PRODUCT to create it as `newName` in `categoryId`), how many go
+ * to the chest, and whether it does (`picked`).
  * `recognized`: the app found its merchandise, or proposed the closest name
  * (`guessed`, until the member picks it or changes it); it stays in its part
  * of the list while the member changes it. `doubtful`: the OCR was not sure
@@ -30,6 +35,8 @@ type Row = ReadItem & {
   recognized: boolean;
   guessed: boolean;
   doubtful: boolean;
+  newName: string;
+  categoryId: string;
 };
 
 /**
@@ -37,7 +44,15 @@ type Row = ReadItem & {
  * of it, lets the member tick the items that go and how many, and writes
  * them in as stock entries. Nothing else of the stock changes.
  */
-export function GamePickForm({ products, aliases }: { products: PickProduct[]; aliases: { name: string; productId: number }[] }) {
+export function GamePickForm({
+  products,
+  aliases,
+  categories,
+}: {
+  products: PickProduct[];
+  aliases: { name: string; productId: number }[];
+  categories: { id: number; name: string }[];
+}) {
   const [state, action, pending] = useActionState<MoveState, FormData>(recordPickedDeposit, null);
   const [reading, setReading] = useState<{ done: number; of: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +95,8 @@ export function GamePickForm({ products, aliases }: { products: PickProduct[]; a
             recognized: Boolean(product ?? guess),
             guessed: Boolean(guess),
             doubtful: item.lines.some((l) => l.doubtful),
+            newName: item.name,
+            categoryId: String(categories[0]?.id ?? ""),
           };
         }),
       );
@@ -117,6 +134,7 @@ export function GamePickForm({ products, aliases }: { products: PickProduct[]; a
   /** One item on one row: ticked or not, what was read, its merchandise, its stock and how many go. */
   function itemLine(row: Row) {
     const product = productOf(row);
+    const creating = row.productId === NEW_PRODUCT;
     const open = shown.has(row.n);
     return (
       <fieldset key={row.n} className="pick-line" aria-label={row.name} hidden={!visible(row)}>
@@ -148,14 +166,14 @@ export function GamePickForm({ products, aliases }: { products: PickProduct[]; a
           <ProductCombobox
             id={`p-${row.n}`}
             products={choices}
-            extras={IGNORE}
+            extras={categories.length > 0 ? EXTRAS : EXTRAS.slice(0, 1)}
             value={row.productId}
             onChange={(productId) => update(row.n, { productId, guessed: false, picked: productId !== "" })}
           />
           {row.guessed && row.productId && <span className="pick-guess">Nom approchant</span>}
         </div>
         <span className="count-stock" data-testid="stock">
-          {product ? formatNumber(product.stock) : ""}
+          {product ? formatNumber(product.stock) : creating ? "0" : ""}
         </span>
         <input
           aria-label="Quantité"
@@ -167,6 +185,24 @@ export function GamePickForm({ products, aliases }: { products: PickProduct[]; a
           value={row.quantity}
           onChange={(ev) => update(row.n, { quantity: ev.target.value, doubtful: false, picked: Boolean(row.productId) })}
         />
+        {creating && (
+          <div className="count-new pick-new">
+            <label>
+              Nom
+              <input maxLength={100} value={row.newName} onChange={(ev) => update(row.n, { newName: ev.target.value })} />
+            </label>
+            <label>
+              Catégorie
+              <select value={row.categoryId} onChange={(ev) => update(row.n, { categoryId: ev.target.value })}>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
         {open && (
           <div className="count-strips" id={`lines-${row.n}`}>
             {row.lines.map((line, i) => (
@@ -261,6 +297,8 @@ export function GamePickForm({ products, aliases }: { products: PickProduct[]; a
               <input type="hidden" name="productId" value={row.productId} />
               <input type="hidden" name="quantity" value={row.quantity} />
               <input type="hidden" name="readName" value={row.name} />
+              <input type="hidden" name="newName" value={row.productId === NEW_PRODUCT ? row.newName : ""} />
+              <input type="hidden" name="categoryId" value={row.productId === NEW_PRODUCT ? row.categoryId : ""} />
             </span>
           ))}
           <div className="field">

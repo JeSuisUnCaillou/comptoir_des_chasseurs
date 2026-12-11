@@ -76,6 +76,8 @@ test("la liste à cocher tient de 320 à 1600 px", async ({ browser }) => {
   await expect(form).toBeVisible({ timeout: 180_000 });
   await form.getByText(/^Autres objets/).click();
   await form.getByRole("group", { name: "Peau de biche" }).getByLabel("Quantité").fill("3");
+  // A merchandise to create: its name and category under its row.
+  await pickProduct(form.getByRole("group", { name: "Peau de chèvre" }), "Nouvelle marchandise");
   for (let width = 320; width <= 1600; width += 80) {
     await page.setViewportSize({ width, height: 900 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), `${width} px`).toBeLessThanOrEqual(width);
@@ -101,4 +103,31 @@ test("on passe du Mouvement de stock au dépôt par captures, et retour", async 
   await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
   // Back on the deposit side.
   await expect(page.getByRole("radio", { name: "Déposer du stock" })).toBeChecked();
+});
+
+test("un objet que la boutique ne connaît pas devient une nouvelle marchandise au dépôt", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const { page, username } = await newEmployeePage(browser, "farkas");
+  const shop = await shopWithStock({ Biche: 1 }, {}, username);
+  await page.goto(`${shop}/inventaire/depot-captures`);
+  await upload(page, SCREENSHOTS.slice(1, 2), undefined, FIELD);
+  const form = page.getByRole("form", { name: "Choisir ce qui va au coffre" });
+  await expect(form).toBeVisible({ timeout: 180_000 });
+  await form.getByText(/^Autres objets/).click();
+  const renard = form.getByRole("group", { name: "Peau de renard", exact: true });
+  await pickProduct(renard, "Nouvelle marchandise");
+  await expect(renard.getByRole("checkbox")).toBeChecked();
+  await expect(renard.getByLabel("Catégorie")).toHaveValue(/\d+/);
+
+  // A name already taken, even archived, is refused and nothing is written.
+  await renard.getByLabel("Nom").fill("Biche");
+  await form.getByRole("button", { name: "Déposer 1 objet" }).click();
+  await expect(form.getByRole("alert")).toContainText("peut-être archivée");
+
+  const name = `Renard ${Date.now()}`;
+  await renard.getByLabel("Nom").fill(name);
+  await renard.getByLabel("Quantité").fill("30");
+  await form.getByRole("button", { name: "Déposer 1 objet" }).click();
+  await expect(page).toHaveURL(new RegExp(`${shop}/inventaire\\?inscrit=`));
+  await expect(page.getByText(/^Mouvement de stock inscrit/)).toHaveText(`Mouvement de stock inscrit : +30 ${name}.`);
 });

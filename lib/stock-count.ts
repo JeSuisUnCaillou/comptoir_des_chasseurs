@@ -52,29 +52,46 @@ export async function recordCount(member: Pick<ShopMember, "id" | "shopId" | "ro
   }
 }
 
-/** An item picked from screenshots of a member's own inventory, to put in the chest. */
-export type DepositLine = { productId: number; quantity: number; readName: string };
+/**
+ * An item picked from screenshots of a member's own inventory, to put in the
+ * chest: tied to a merchandise of the shop, or to a new one to create (`newName`).
+ */
+export type DepositLine = { quantity: number; readName: string } & (
+  | { productId: number }
+  | { newName: string; categoryId: number }
+);
 
 /**
  * Puts the items a member picked from their own inventory into the stock, as
  * stock entries with one reason, all together or not at all: the rest of the
- * stock is left as it is. Items tied to the same merchandise add up. Each
- * game name tied to a merchandise other than its own is remembered, as for a
- * count. Any member. Returns the movements' ids.
+ * stock is left as it is. The new merchandises are created first, without
+ * prices; items tied to the same new name make one. Items tied to the same
+ * merchandise add up. Each game name tied to a merchandise other than its
+ * own is remembered, as for a count. Any member. Returns the movements' ids.
  */
 export async function recordDeposit(member: Pick<ShopMember, "id" | "shopId">, given: DepositLine[], reason: string) {
-  return getDb().transaction(async (tx) => {
-    const quantities = sumByProduct(given.map(({ productId, quantity }) => ({ productId, counted: quantity })));
-    const products = await lockCounted(tx, member.shopId, [...quantities.keys()]);
-    await rememberAliases(tx, member.shopId, given, products);
-    const written: number[] = [];
-    for (const product of products) {
-      const moved = await moveStock(tx, member.shopId, product.id, quantities.get(product.id)!, member.id, reason);
-      if (!moved.ok) throw new UserError(`${product.name} : ${moved.error}`);
-      written.push(moved.id);
-    }
-    return written;
-  });
+  try {
+    return await getDb().transaction(async (tx) => {
+      const { lines } = await createMissing(
+        tx,
+        member.shopId,
+        given.map(({ quantity, ...line }) => ({ ...line, counted: quantity })),
+      );
+      const quantities = sumByProduct(lines);
+      const products = await lockCounted(tx, member.shopId, [...quantities.keys()]);
+      await rememberAliases(tx, member.shopId, lines, products);
+      const written: number[] = [];
+      for (const product of products) {
+        const moved = await moveStock(tx, member.shopId, product.id, quantities.get(product.id)!, member.id, reason);
+        if (!moved.ok) throw new UserError(`${product.name} : ${moved.error}`);
+        written.push(moved.id);
+      }
+      return written;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new UserError(DUPLICATE_MAYBE_ARCHIVED);
+    throw error;
+  }
 }
 
 /** Creates the new merchandises, one per normalized new name, and ties every line to a merchandise. */

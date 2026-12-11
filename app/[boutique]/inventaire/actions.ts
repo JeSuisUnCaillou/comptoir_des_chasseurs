@@ -176,20 +176,31 @@ export async function recordGameCount(_prev: MoveState, formData: FormData): Pro
 export async function recordPickedDeposit(_prev: MoveState, formData: FormData): Promise<MoveState> {
   const member = await requireMember();
   const reason = text(formData, "reason", 200);
-  const productIds = formData.getAll("productId").map((v) => (v === "" ? NaN : Number(v)));
+  const productIds = formData.getAll("productId").map(String);
   const quantities = formData.getAll("quantity").map(Number);
   const readNames = formData.getAll("readName").map((v) => String(v).slice(0, 100));
+  const newNames = formData.getAll("newName").map((v) => String(v).trim().slice(0, 100));
+  const categoryIds = formData.getAll("categoryId").map(Number);
   const count = productIds.length;
   if (count === 0) return { ok: false, message: "Coche au moins un objet à déposer." };
   if (count > MAX_COUNT_LINES) return { ok: false, message: `Pas plus de ${MAX_COUNT_LINES} objets à la fois.` };
-  if (quantities.length !== count || readNames.length !== count) {
+  if ([quantities, readNames, newNames, categoryIds].some((field) => field.length !== count)) {
     return { ok: false, message: "Formulaire incomplet, recharge la page." };
   }
   const lines: DepositLine[] = [];
   for (let i = 0; i < count; i++) {
-    if (!Number.isInteger(productIds[i])) return { ok: false, message: `${readNames[i]} : choisis sa marchandise.` };
-    if (!isQuantity(quantities[i])) return { ok: false, message: `${readNames[i]} : ${QUANTITY_ERROR}` };
-    lines.push({ productId: productIds[i], quantity: quantities[i], readName: readNames[i] });
+    const quantity = quantities[i];
+    const readName = readNames[i];
+    if (!isQuantity(quantity)) return { ok: false, message: `${readName} : ${QUANTITY_ERROR}` };
+    if (productIds[i] === NEW_PRODUCT) {
+      if (!newNames[i]) return { ok: false, message: `${readName} : donne un nom à la nouvelle marchandise.` };
+      if (!Number.isInteger(categoryIds[i])) return { ok: false, message: `${readName} : choisis sa catégorie.` };
+      lines.push({ newName: newNames[i], categoryId: categoryIds[i], quantity, readName });
+      continue;
+    }
+    const productId = productIds[i] === "" ? NaN : Number(productIds[i]);
+    if (!Number.isInteger(productId)) return { ok: false, message: `${readName} : choisis sa marchandise.` };
+    lines.push({ productId, quantity, readName });
   }
   if (!reason) return { ok: false, message: "Précise la raison." };
 

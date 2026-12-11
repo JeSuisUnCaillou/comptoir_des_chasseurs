@@ -3537,6 +3537,11 @@ button.count-read[aria-expanded="true"] .count-chevron {
   color: var(--orange);
 }
 
+/* The name and category of a merchandise to create, under its row. */
+.pick-line .pick-new {
+  grid-column: 2 / -1;
+}
+
 @container pick (max-width: 480px) {
   .pick-head {
     display: none;
