@@ -275,33 +275,28 @@ test("un gérant fixe les prix d'une nouvelle marchandise en la créant", async 
   await expect(page.getByLabel("Cuirs obtenus")).toHaveValue("1");
 });
 
-test("l'inventaire montre les septims en caisse, sans ceux qui attendent la caisse", async ({ page, browser }) => {
-  // Amounts far above what other tests write, so their lines cannot blur the deltas.
-  const { username } = await newEmployeePage(browser, "ralof");
-  const tile = page.getByTestId("caisse-inventaire");
+test("la page Marchandises compte les viandes en réserve, à droite des cuirs, sans les septims en caisse ni les autres marchandises", async ({ page }) => {
+  // A stock far above what other tests write, so their meats cannot blur the delta.
+  const total = page.getByTestId("total-viandes");
   const read = async () => {
     await page.goto("/inventaire");
-    await expect(tile).toContainText("Septims en caisse");
-    return Number((await tile.locator(".stat-value").textContent())!.replace(/[^\d−-]/g, "").replace("−", "-"));
-  };
-  const near = (delta: number, expected: number) => {
-    expect(delta).toBeGreaterThan(expected - 10_000);
-    expect(delta).toBeLessThan(expected + 10_000);
+    return Number((await total.textContent())!.replace(/\D/g, ""));
   };
   await loginAsGerant(page);
-
   const before = await read();
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
-  try {
-    await sql`
-      insert into transactions (shop_id, kind, label, quantity, amount, member_id, till_pending)
-      select 1, 'vente'::transaction_kind, ${uniqueName("Vente encaissée")}, 1, 5000000, id, false from members where username = ${username}
-      union all
-      select 1, 'vente'::transaction_kind, ${uniqueName("Vente en attente")}, 1, 7000000, id, true from members where username = ${username}`;
-  } finally {
-    await sql.end();
-  }
-  near((await read()) - before, 5_000_000);
+  const reserves = page.getByRole("region", { name: "Réserves" });
+  await expect(reserves.getByText("Viandes en réserve")).toBeVisible();
+  await expect(reserves.getByText("Septims en caisse")).toHaveCount(0);
+  await expect(reserves.getByText("Autres marchandises")).toHaveCount(0);
+  const leather = (await page.getByTestId("total-cuirs").boundingBox())!;
+  const meat = (await total.boundingBox())!;
+  expect(meat.x).toBeGreaterThan(leather.x);
+  expect(Math.abs(meat.y - leather.y)).toBeLessThan(1);
+
+  await createProduct(uniqueName("Gigot"), { category: "Viandes et venaison", unit: "pièce", stock: 3_000_000 });
+  const delta = (await read()) - before;
+  expect(delta).toBeGreaterThan(3_000_000 - 10_000);
+  expect(delta).toBeLessThan(3_000_000 + 10_000);
 });
 
 test("un gérant va de la page Marchandises à Gérer les marchandises, pas un employé", async ({ page, browser }) => {

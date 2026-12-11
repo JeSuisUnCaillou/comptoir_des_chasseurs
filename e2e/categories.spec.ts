@@ -59,6 +59,7 @@ test("une nouvelle boutique commence avec « Autres marchandises », que son gé
   await expect(page.getByRole("region", { name: "Plantes" })).toHaveCount(0);
   await expect(page.getByTestId("total-peaux")).toHaveCount(0);
   await expect(page.getByTestId("total-cuirs")).toHaveCount(0);
+  await expect(page.getByTestId("total-viandes")).toHaveCount(0);
   await page.getByLabel("Catégorie").selectOption("Plantes");
   await expect(page.getByText("Aucune marchandise ne correspond.")).toBeVisible();
   await page.getByLabel("Catégorie").selectOption("Potions");
@@ -81,6 +82,7 @@ test("le comptoir garde ses catégories, et les peaux leur transformation en cui
   await page.goto("/inventaire");
   await expect(page.getByTestId("total-peaux")).toBeVisible();
   await expect(page.getByTestId("total-cuirs")).toBeVisible();
+  await expect(page.getByTestId("total-viandes")).toBeVisible();
 });
 
 test("un gérant réordonne ses catégories en les glissant, ou au clavier, et tout l'app suit cet ordre", async ({ page }) => {

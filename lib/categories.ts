@@ -15,7 +15,7 @@ const DUPLICATE = "Il y a déjà une catégorie à ce nom.";
 export async function shopCategories(shopId: number) {
   const c = schema.productCategories;
   return getDb()
-    .select({ id: c.id, name: c.name, hides: c.hides, products: count(schema.products.id) })
+    .select({ id: c.id, name: c.name, hides: c.hides, meat: c.meat, products: count(schema.products.id) })
     .from(c)
     .leftJoin(schema.products, eq(schema.products.categoryId, c.id))
     .where(eq(c.shopId, shopId))

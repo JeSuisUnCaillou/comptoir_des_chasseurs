@@ -707,7 +707,8 @@ flèches haut et bas sur la poignée la montent ou la descendent d'un cran.
   « Cuirs obtenus », transformation et bénéfice par lot dans la page
   Marchandises, total « Peaux en réserve »).
   Son Cuir, rangé dans Autres ressources, reste le cuir : total « Cuirs en
-  réserve ». Ces deux
+  réserve ». Sa catégorie des viandes le reste même renommée : total
+  « Viandes en réserve ». Ces
   marques ne se règlent pas dans l'app : une autre boutique n'en a pas.
 
 ## Marchandises
@@ -718,11 +719,10 @@ des Tarifs (`/<slug>/tarifs`) y mène.
 
 ### En tête
 
-Les septims en caisse, calculés comme la trésorerie du Grand livre, sans
-les septims *Pas encore en caisse*. Puis les peaux en réserve (si la
-boutique a une catégorie des peaux), les cuirs en réserve (si elle a du
-cuir), et le nombre des autres marchandises (« Marchandises » s'il n'y a ni
-peaux ni cuir).
+Les peaux en réserve (si la boutique a une catégorie des peaux), les cuirs
+en réserve (si elle a du cuir) et les viandes en réserve (si elle a une
+catégorie des viandes). Ni les septims en caisse (ils sont au Grand
+livre), ni le nombre des autres marchandises.
 
 ### Stock et prix
 
