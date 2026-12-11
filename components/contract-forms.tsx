@@ -18,7 +18,6 @@ import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_AMOUNT,
 
 type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
 
-
 /** "Biche (peau)": the unit tells which merchandise, as in the other contract forms. */
 function withUnits(products: ProductChoice[]) {
   return products.map((p) => ({ id: p.id, name: `${p.name} (${p.unit})`, aliases: p.aliases }));
