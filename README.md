@@ -132,6 +132,10 @@ les règles de la relecture (marchandise reconnue ou supposée, écarts,
 points à vérifier, avertissements sur les captures). Un défaut de lecture
 remonté devient un cas de plus dans `tests/game-count.test.mjs`.
 
+`npm run test:lecteur-bardes` (lancé par la CI) vérifie seul, sans
+navigateur, l'ordre où le lecteur des bardes joue l'album
+(`lib/song-queue.mjs`) : suivante, précédente, répéter, aléatoire.
+
 Les tests vident la base : ils refusent de tourner si le nom de la base
 (dans `DATABASE_URL`) ne contient pas `test`. Playwright lance aussi un faux
 Discord (`e2e/fake-discord.mjs`, port 3999) et un faux stockage Supabase

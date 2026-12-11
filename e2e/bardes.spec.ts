@@ -29,19 +29,6 @@ function currentTime(page: Page) {
   return page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.currentTime);
 }
 
-/** Moves the player to `seconds` into the song it plays, once it knows the song's length. */
-async function seek(page: Page, seconds: number | "end") {
-  await expect.poll(() => page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => element.duration || 0)).toBeGreaterThan(0);
-  await page.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement, at) => {
-    element.currentTime = at === "end" ? element.duration - 0.3 : at;
-  }, seconds);
-}
-
-/** Brings the song playing to its last moment, so it ends by itself. */
-function endSong(page: Page) {
-  return seek(page, "end");
-}
-
 /** From 320 to 1600 px, the page as it is now neither overflows nor sticks two blocks together. */
 async function expectLayoutHolds(page: Page) {
   for (let width = 320; width <= 1600; width += 80) {
