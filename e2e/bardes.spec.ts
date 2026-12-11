@@ -175,12 +175,13 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
 test("un barde renomme ou retire ses musiques, et seulement les siennes", async ({ page, browser }) => {
   await signInAsBard(page, discordAccount("Talsgar"));
   const song = { title: uniqueName("Chant du Grand Arbre"), artist: uniqueName("Talsgar") };
+  const inge = discordAccount("Inge");
   await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
   const list = page.getByRole("list", { name: "Musiques", exact: true });
 
   // Another bard has none of his to manage.
   const other = await (await browser.newContext()).newPage();
-  await signInAsBard(other, discordAccount("Inge"));
+  await signInAsBard(other, inge);
   await expect(other.getByText("Mes musiques", { exact: true })).toHaveCount(0);
 
   // Renamed: the album shows the new title and artist.
@@ -209,6 +210,26 @@ test("un barde renomme ou retire ses musiques, et seulement les siennes", async 
   await expect(page.getByText("Mes musiques", { exact: true })).toHaveCount(0);
   await other.reload();
   await expect(other.getByRole("button", { name: renamed.title })).toHaveCount(0);
+
+  // The server keeps to the bard's own: a song given to another bard meanwhile is refused.
+  const third = { title: uniqueName("Chant d'Inge"), artist: uniqueName("Inge") };
+  await expect((await sendSong(page, third)).getByRole("status")).toHaveText(`« ${third.title} » est en ligne.`);
+  await page.getByText("Mes musiques", { exact: true }).click();
+  const stale = page.getByRole("form", { name: `Modifier « ${third.title} »` });
+  await expect(stale).toBeVisible();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`update songs set bard_id = (select id from bards where discord_id = ${inge.id}) where title = ${third.title}`;
+  } finally {
+    await sql.end();
+  }
+  await stale.getByLabel("Artiste").fill(uniqueName("Usurpateur"));
+  await stale.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(stale.getByRole("alert")).toHaveText("Cette musique n'est pas à toi.");
+  page.once("dialog", (dialog) => dialog.accept());
+  await stale.getByRole("button", { name: "Retirer" }).click();
+  await expect(stale.getByRole("alert")).toHaveText("Cette musique n'est pas à toi.");
+  await expect(list.getByRole("button", { name: third.title })).toContainText(third.artist);
 });
 
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
