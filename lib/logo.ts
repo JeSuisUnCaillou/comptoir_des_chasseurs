@@ -12,6 +12,9 @@ export const LOGO_MAX_BYTES = 400 * 1024;
 /** The default mark of the app, for a shop without a logo and the pages outside shops. */
 export const APP_LOGO = "/icon.svg";
 
+/** The bards' mark, for their page, apart from the shops. */
+export const BARDES_LOGO = "/bardes.svg";
+
 /** Where the logo of the shop `slug` is served; `version` changes with each upload. */
 export function shopLogoPath(slug: string, version: number | null) {
   return version === null ? APP_LOGO : `/${slug}/logo?v=${version}`;

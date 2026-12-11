@@ -22,6 +22,7 @@ import { HeaderActions } from "@/components/header-actions";
 import { NavLink } from "@/components/nav-link";
 import { logout } from "@/app/connexion/actions";
 import { requireMember } from "@/lib/auth/session";
+import { previewMetadata, shopLinkPreview, visitedPath } from "@/lib/link-preview";
 import { APP_LOGO, shopLogoPath } from "@/lib/logo";
 import { shopPath } from "@/lib/paths";
 import { isGerant } from "@/lib/policies";
@@ -33,12 +34,13 @@ import { pendingTotals, stockReminderCount } from "@/lib/register";
 
 export const dynamic = "force-dynamic";
 
-/** Browser tab: the shop's name and logo, on every page of the shop. */
+/** Browser tab: the shop's name and logo, on every page of the shop; and the page's link preview. */
 export async function generateMetadata(): Promise<Metadata> {
   const shop = await currentShop();
-  const logo = await shopLogoVersion(shop.id);
+  const path = await visitedPath();
+  const [logo, preview] = await Promise.all([shopLogoVersion(shop.id), shopLinkPreview(path)]);
   const icon = logo === null ? { url: APP_LOGO, type: "image/svg+xml" } : { url: shopLogoPath(shop.slug, logo), type: "image/png" };
-  return { title: shop.name, icons: { icon } };
+  return { title: shop.name, icons: { icon }, ...(preview ? await previewMetadata(preview, path) : {}) };
 }
 
 export default async function ShopLayout({ children }: { children: ReactNode }) {

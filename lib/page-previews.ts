@@ -7,6 +7,31 @@
 export const APP_NAME = "Codex enchanté";
 export const APP_DESCRIPTION = "Stock, achats et ventes des boutiques d'un serveur de jeu de rôle";
 
+/**
+ * What a link shows where it's pasted. `image` is an address on the site, a
+ * PNG: Discord shows no SVG. `siteName`, the small line above the title, is
+ * left out of the bards' page, which is apart from the shops.
+ */
+export type LinkPreview = { title: string; description: string; image: string; siteName?: string };
+
+/** The app's mark as a PNG (public/icon.svg drawn by `npm run apercus`). */
+export const APP_PREVIEW_IMAGE = "/apercu-codex.png";
+
+/** Outside shops, or for a shop that doesn't exist: the app itself. */
+export const APP_PREVIEW: LinkPreview = {
+  title: APP_NAME,
+  description: APP_DESCRIPTION,
+  image: APP_PREVIEW_IMAGE,
+  siteName: APP_NAME,
+};
+
+/** The bards' page: nothing of the app or its shops, its own mark (public/bardes.svg). */
+export const BARDES_PREVIEW: LinkPreview = {
+  title: "Les bardes de Libreciel",
+  description: "L'album des bardes, à écouter d'une traite.",
+  image: "/apercu-bardes.png",
+};
+
 export type PagePreview = { page: string; description: string };
 
 /**
