@@ -761,7 +761,9 @@ listées, avec ou sans prix.
 ### Mouvement de stock
 
 Le bouton « Mouvement de stock » (ici et sur le Grand livre) ouvre son
-formulaire sur sa propre page. Il fait entrer ou sortir des marchandises,
+formulaire sur sa propre page. Sous le titre, à côté du retour, « Déposer
+par captures » mène à cette page (et elle ramène ici, sur « Déposer du
+stock »), comme on passe d'un achat à une vente (Caillou, 2026-12-12). Il fait entrer ou sortir des marchandises,
 sans septims :
 
 - le sens, « Déposer du stock » ou « Sortir du stock » (Caillou, 2026-12-08 ;

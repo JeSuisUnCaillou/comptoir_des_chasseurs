@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ImageDown } from "lucide-react";
 import Link from "next/link";
 import { STOCK_IN } from "@/components/header-actions";
 import { PageHead } from "@/components/page-head";
@@ -22,9 +22,12 @@ export default async function MouvementDeStock({ searchParams }: { searchParams:
         Des marchandises entrent ou sortent du stock sans septims : arrivage, transformation, perte,
         correction…
       </PageHead>
-      <p>
+      <p className="row-actions">
         <Link className="btn btn-small btn-ghost" href={shopPath(member.shop.slug, "/inventaire")}>
           <ArrowLeft size={14} /> Retour à l&apos;inventaire
+        </Link>
+        <Link className="btn btn-small btn-ghost" href={shopPath(member.shop.slug, "/inventaire/depot-captures")}>
+          <ImageDown size={14} /> Déposer par captures
         </Link>
       </p>
       <section className="panel" style={{ maxWidth: 760 }} aria-label="Inscrire un mouvement de stock">

@@ -91,3 +91,14 @@ test("la liste à cocher tient de 320 à 1600 px", async ({ browser }) => {
     await page.screenshot({ path: `test-results/depot-captures-${width}.png`, fullPage: true });
   }
 });
+
+test("on passe du Mouvement de stock au dépôt par captures, et retour", async ({ browser }) => {
+  const { page } = await newEmployeePage(browser, "vilkas");
+  await page.goto("/inventaire/mouvement");
+  await page.getByRole("main").getByRole("link", { name: "Déposer par captures" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Déposer par captures" })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Mouvement de stock" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Mouvement de stock" })).toBeVisible();
+  // Back on the deposit side.
+  await expect(page.getByRole("radio", { name: "Déposer du stock" })).toBeChecked();
+});

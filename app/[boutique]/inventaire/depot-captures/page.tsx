@@ -1,4 +1,5 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight } from "lucide-react";
+import { STOCK_IN } from "@/components/header-actions";
 import Link from "next/link";
 import { GamePickForm } from "@/components/game-pick-form";
 import { PageHead } from "@/components/page-head";
@@ -16,9 +17,12 @@ export default async function DeposerParCaptures() {
       <PageHead title="Déposer par captures">
         Donne quelques captures de ton inventaire, coche ce que tu mets au coffre : le reste du stock ne bouge pas.
       </PageHead>
-      <p>
+      <p className="row-actions">
         <Link className="btn btn-small btn-ghost" href={shopPath(member.shop.slug, "/inventaire")}>
           <ArrowLeft size={14} /> Retour à l&apos;inventaire
+        </Link>
+        <Link className="btn btn-small btn-ghost" href={shopPath(member.shop.slug, `/inventaire/mouvement?sens=${STOCK_IN}`)}>
+          <ArrowLeftRight size={14} /> Mouvement de stock
         </Link>
       </p>
       <section className="panel" aria-label="Déposer depuis ton inventaire">
