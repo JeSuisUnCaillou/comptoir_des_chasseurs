@@ -149,6 +149,14 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
   await expect(visitor.getByTestId("now-playing")).toHaveText(`${song.title} ${song.artist}`);
   await expect(visitor.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect.poll(() => currentTime(visitor)).toBeGreaterThan(0);
+
+  // The bar runs from edge to edge: its gold part follows the song, all of it at the end.
+  const progress = visitor.getByRole("slider", { name: "Avancer dans la musique" });
+  await visitor.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.pause();
+    element.currentTime = element.duration;
+  });
+  await expect(progress).toHaveAttribute("style", /--done: ?100%/);
 });
 
 test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {

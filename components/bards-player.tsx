@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Pencil, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
@@ -318,6 +318,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
         <input
           className="bardes-progress"
           type="range"
+          // How far the song is, for the gold part of the bar (app/globals.css).
+          style={{ "--done": `${duration ? (Math.min(time, duration) / duration) * 100 : 0}%` } as CSSProperties}
           aria-label="Avancer dans la musique"
           min={0}
           max={duration || 0}
