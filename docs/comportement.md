@@ -20,7 +20,7 @@ fichier à jour dans le même commit.
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
-- [Les bardes de Libre-Ciel](#les-bardes-de-libre-ciel) : une page à part, ouverte à tous
+- [Les bardes de Libreciel](#les-bardes-de-libreciel) : une page à part, ouverte à tous
 - [Rôles et comptes](#rôles-et-comptes)
 
 ## Partout
@@ -139,7 +139,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   une carte par boutique du compte : son logo (s'il y en a un), son nom, son adresse, son nombre de
   membres actifs, le rôle du compte (badge Gérant ou Employé), un bouton
   « Entrer » et, pour un gérant, un lien vers ses Réglages. Sous elles,
-  « Ailleurs » : la carte des [bardes de Libre-Ciel](#les-bardes-de-libre-ciel),
+  « Ailleurs » : la carte des [bardes de Libreciel](#les-bardes-de-libreciel),
   pour tous les comptes.
 - Seul le super admin y **ouvre une boutique**, en lui donnant un nom : il en
   devient le gérant, et elle prend l'adresse tirée du nom (« Forge de
@@ -1115,13 +1115,14 @@ Ne comptent pas :
 - dans la valeur de l'inventaire, une marchandise sans prix de vente ; la
   page le dit.
 
-## Les bardes de Libre-Ciel
+## Les bardes de Libreciel
 
-- `/les-bardes-de-libre-ciel` : une page à part des boutiques, qui s'ouvre
+- `/les-bardes-de-libreciel` : une page à part des boutiques, qui s'ouvre
   sans compte : l'album des bardes de Keizaal, à écouter d'une traite (en
-  faisant la vaisselle ou du sport). Sur le côté (au-dessus sur un
-  téléphone), une carte avec le titre, la connexion et l'envoi ; au milieu,
-  les musiques, la dernière envoyée en tête, chacune avec son titre et son
+  faisant la vaisselle ou du sport). En haut, un petit bandeau : le titre,
+  la connexion et l'envoi, qui s'ouvre dans une fenêtre par-dessus la page
+  (rien ne bouge en dessous ; « Fermer », Échap ou un clic à côté la
+  ferment) ; puis les musiques, la dernière envoyée en tête, chacune avec son titre et son
   artiste, et combien de fois elle a été écoutée (« 3 écoutes ») ; sans
   musique, « Aucune musique pour l'instant. ». Une écoute compte une fois
   dix secondes entendues (la moitié d'une musique plus courte), une fois
@@ -1153,7 +1154,8 @@ Ne comptent pas :
   musique ne correspond. ».
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
-- Son adresse est réservée : aucune boutique ne la prend.
+- Son adresse est réservée : aucune boutique ne la prend. Sa première
+  adresse, `/les-bardes-de-libre-ciel`, y mène.
 - **Se connecter** : en haut, « Se connecter avec Discord » (quand l'app
   Discord est configurée) fait du visiteur un **barde**, pour envoyer ses
   musiques. Son compte naît à sa première connexion et prend son nom
@@ -1164,8 +1166,8 @@ Ne comptent pas :
   plus : un barde connecté n'entre dans aucune boutique, et un membre
   connecté à sa boutique n'est pas barde sans se connecter ici. Les deux
   connexions ont chacune leur cookie et ne se ferment pas l'une l'autre.
-- **Envoyer une musique** (barde connecté) : dans la carte, « Envoyer une
-  musique » ouvre le formulaire : un fichier, un titre (100 caractères au
+- **Envoyer une musique** (barde connecté) : dans le bandeau, « Envoyer une
+  musique » ouvre le formulaire dans une fenêtre : un fichier, un titre (100 caractères au
   plus) et un artiste (60). Formats MP3, OGG, M4A,
   AAC, FLAC, WAV ou WebM, 15 Mo au plus : une bonne chanson de cinq minutes
   passe. Le bouton montre l'avancée de l'envoi ; la musique arrive alors en
@@ -1175,11 +1177,12 @@ Ne comptent pas :
   octets), une 31ᵉ musique du même barde (« Tu as déjà 30 musiques : c'est
   le plus. »), et toute musique quand l'album atteint 900 Mo (« L'album est
   plein. »), pour rester dans l'offre gratuite.
-- **Mes musiques** (barde qui en a envoyé) : dans la carte, « Mes
-  musiques » ouvre ses musiques, et seulement les siennes, chacune avec son
-  titre et son artiste à changer (« Enregistrer », « Enregistré. ») et
-  « Retirer », qui demande confirmation puis l'ôte de l'album pour tout le
-  monde, fichier compris. Un titre ou un artiste vide est refusé.
+- **Modifier ses musiques** (barde connecté) : dans la liste, un crayon à
+  gauche du titre de chacune de ses musiques, et seulement des siennes,
+  ouvre « Modifier la musique » dans une fenêtre : son titre et son artiste
+  à changer (« Enregistrer », « Enregistré. ») et « Retirer », qui demande
+  confirmation puis l'ôte de l'album pour tout le monde, fichier compris.
+  Un titre ou un artiste vide est refusé.
 
 ## Rôles et comptes
 
@@ -1194,7 +1197,7 @@ Ne comptent pas :
 - Un compte peut être lié à un compte Discord, par son propriétaire seulement
   (voir [Connexion](#connexion)). Un compte Discord n'est lié qu'à un seul
   compte. Discord ne crée un compte que par un lien d'invitation (un compte
-  de barde, sur la [page des bardes](#les-bardes-de-libre-ciel), est à part).
+  de barde, sur la [page des bardes](#les-bardes-de-libreciel), est à part).
 
 ### Qui peut quoi
 

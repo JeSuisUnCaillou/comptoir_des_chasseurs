@@ -109,12 +109,12 @@ export default async function Boutiques() {
                 <div className="shop-card-head">
                   <Music size={22} className="shop-card-icon" aria-hidden="true" />
                 </div>
-                <h2 id="bardes">Les bardes de Libre-Ciel</h2>
+                <h2 id="bardes">Les bardes de Libreciel</h2>
                 <p className="small muted shop-card-meta">
                   <span>{BARDES_PATH}</span>
                 </p>
                 <div className="shop-card-actions">
-                  <Link className="btn btn-small btn-enter" href={BARDES_PATH} aria-label="Entrer chez les bardes de Libre-Ciel">
+                  <Link className="btn btn-small btn-enter" href={BARDES_PATH} aria-label="Entrer chez les bardes de Libreciel">
                     <DoorOpen size={14} /> Entrer
                   </Link>
                 </div>

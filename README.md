@@ -197,12 +197,12 @@ ni Supabase Auth) et garde ses propres sessions. Pour l'activer :
    Preview) ou de `.env.local`.
 
 Sans ces deux variables, le bouton « Se connecter avec Discord » n'apparaît
-pas. La page des bardes de Libre-Ciel se sert de la même application et de la
+pas. La page des bardes de Libreciel se sert de la même application et de la
 même adresse de retour : rien d'autre à déclarer. Ce que fait la connexion Discord : [docs/comportement.md](docs/comportement.md#connexion).
 
 ## Musiques des bardes
 
-Les fichiers des musiques de la [page des bardes](docs/comportement.md#les-bardes-de-libre-ciel)
+Les fichiers des musiques de la [page des bardes](docs/comportement.md#les-bardes-de-libreciel)
 vivent dans Supabase Storage (offre gratuite : 1 Go de fichiers, 5 Go de
 sortie par mois), dans le bucket public `bardes` du projet de prod (Zurich),
 et ceux des previews dans le projet des previews. L'app parle à l'API HTTP de

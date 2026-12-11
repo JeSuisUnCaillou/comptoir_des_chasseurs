@@ -24,7 +24,10 @@ export const SHOP_PAGES = [
 ] as const;
 
 /** The bards' page: open to anyone, apart from the shops. */
-export const BARDES_PATH = "/les-bardes-de-libre-ciel";
+export const BARDES_PATH = "/les-bardes-de-libreciel";
+
+/** Its first address (2026-12-10), sent on to it (next.config.ts). */
+export const OLD_BARDES_PATH = "/les-bardes-de-libre-ciel";
 
 /** First segments that are no shop: the app's own pages, and the old addresses of the comptoir's pages. */
 export const RESERVED_SLUGS: readonly string[] = [
@@ -34,6 +37,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "connexion",
   "invitation",
   BARDES_PATH.slice(1),
+  OLD_BARDES_PATH.slice(1),
   ...SHOP_PAGES,
 ];
 

@@ -39,6 +39,7 @@ export async function listSongs() {
       artist: schema.songs.artist,
       path: schema.songs.path,
       plays: schema.songs.plays,
+      bardId: schema.songs.bardId,
     })
     .from(schema.songs)
     .orderBy(desc(schema.songs.createdAt), desc(schema.songs.id));
@@ -55,17 +56,6 @@ export async function countPlay(songId: number) {
 }
 
 export type ListedSong = Awaited<ReturnType<typeof listSongs>>[number];
-
-/** The songs `bardId` sent, the latest first: the ones they may change or remove. */
-export async function mySongs(bardId: number) {
-  return getDb()
-    .select({ id: schema.songs.id, title: schema.songs.title, artist: schema.songs.artist })
-    .from(schema.songs)
-    .where(eq(schema.songs.bardId, bardId))
-    .orderBy(desc(schema.songs.createdAt), desc(schema.songs.id));
-}
-
-export type MySong = Awaited<ReturnType<typeof mySongs>>[number];
 
 /** A title and an artist as a song keeps them, or why not. */
 function songNames(draft: { title: string; artist: string }) {
