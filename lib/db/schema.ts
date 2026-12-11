@@ -752,7 +752,7 @@ export const songs = pgTable(
     path: text("path").notNull(),
     // In bytes: all songs together stay under the free plan's storage.
     size: integer("size").notNull(),
-    // Times listened to (lib/song-rules.mjs, PLAY_COUNTS_AFTER).
+    // Times listened to (lib/song-rules.mjs, listenCounts).
     plays: integer("plays").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

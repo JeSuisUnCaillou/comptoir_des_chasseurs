@@ -1,7 +1,8 @@
-// The order of the bards' player (lib/song-queue.mjs), without a browser.
+// The order of the bards' player (lib/song-queue.mjs) and when a listen counts (lib/song-rules.mjs), without a browser.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { nextSong } from "../lib/song-queue.mjs";
+import { listenCounts } from "../lib/song-rules.mjs";
 
 const ids = [1, 2, 3];
 const queue = (over) => ({ ids, currentId: null, step: 1, shuffle: false, repeat: true, history: [], ...over });
@@ -49,4 +50,14 @@ test("chercher une chanson par son titre ou son artiste, sans tenir compte des a
   assert.equal(songMatches(song, { search: "dragon" }), false);
   assert.equal(songMatches(song, { artist: "Mjoll la Lionne", search: "mont" }), true);
   assert.equal(songMatches(song, { artist: "Sven" }), false);
+});
+
+test("une écoute compte à dix secondes, ou à la moitié d'une musique plus courte", () => {
+  assert.equal(listenCounts(9.9, 180), false);
+  assert.equal(listenCounts(10, 180), true);
+  assert.equal(listenCounts(5.9, 12), false);
+  assert.equal(listenCounts(6, 12), true);
+  // Before the duration is known, the ten seconds.
+  assert.equal(listenCounts(6, NaN), false);
+  assert.equal(listenCounts(10, NaN), true);
 });

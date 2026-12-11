@@ -45,7 +45,7 @@ export async function listSongs() {
   return rows.map(({ path, ...song }) => ({ ...song, src: songUrl(path) }));
 }
 
-/** One more listen of the song (the player says when: lib/song-rules.mjs, PLAY_COUNTS_AFTER). */
+/** One more listen of the song (the player says when: lib/song-rules.mjs, listenCounts). */
 export async function countPlay(songId: number) {
   if (!Number.isInteger(songId) || songId <= 0) return;
   await getDb()

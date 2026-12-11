@@ -146,6 +146,7 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
   const listener = await (await browser.newContext()).newPage();
   await listener.goto(BARDES);
   await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(song.title);
+  // Repeat off: the song stops at its end instead of starting again.
   await listener.getByRole("button", { name: "Répéter l'album" }).click();
   const line = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
   await expect(line).toContainText("0 écoute");
@@ -162,8 +163,13 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
   // Heard (the six seconds of the fixture, past half of it): one listen, kept for everyone.
   await line.click();
   await expect(line).toContainText("1 écoute", { timeout: 15_000 });
-  await listener.reload();
-  await expect(listener.getByRole("button", { name: song.title })).toContainText("1 écoute");
+  // The count is sent without waiting: read the page again until it shows.
+  await expect
+    .poll(async () => {
+      await listener.reload();
+      return listener.getByRole("button", { name: song.title }).textContent();
+    })
+    .toContain("1 écoute");
 });
 
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {

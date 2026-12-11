@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { countPlayAction } from "@/app/les-bardes-de-libre-ciel/actions";
 import { Combobox, type Choice } from "@/components/combobox";
 import { nextSong, songMatches } from "@/lib/song-queue.mjs";
-import { PLAY_COUNTS_AFTER } from "@/lib/song-rules.mjs";
+import { listenCounts } from "@/lib/song-rules.mjs";
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
 
@@ -46,7 +46,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const failures = useRef(0);
   // Which way the listener last moved: a song that fails is passed over the same way.
   const direction = useRef<1 | -1>(1);
-  // What's been heard of the song playing, to count it once (PLAY_COUNTS_AFTER).
+  // What's been heard of the song playing, to count it once (listenCounts).
   const heard = useRef({ seconds: 0, at: 0, counted: false });
   // Listens counted since the page opened, on top of the page's counts.
   const [counted, setCounted] = useState<Record<number, number>>({});
@@ -186,7 +186,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     heard.current.at = element.currentTime;
     if (element.paused || step <= 0 || step > 2) return;
     heard.current.seconds += step;
-    if (heard.current.seconds >= PLAY_COUNTS_AFTER) countListen();
+    if (listenCounts(heard.current.seconds, element.duration)) countListen();
   }
 
   /** At the end of a song, or when it can't be played (the network dropped, the file is gone): the next one. */
@@ -266,11 +266,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
             listen(event.currentTarget);
           }}
           onDurationChange={(event) => setDuration(event.currentTarget.duration)}
-          onEnded={(event) => {
-            // A song shorter than PLAY_COUNTS_AFTER counts once half of it was heard.
-            if (heard.current.seconds >= Math.min(PLAY_COUNTS_AFTER, event.currentTarget.duration / 2)) countListen();
-            goOn(false);
-          }}
+          onEnded={() => goOn(false)}
         />
         <div className="bardes-now">
           <span className="bardes-time" aria-label="Temps écoulé">
