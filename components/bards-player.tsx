@@ -2,6 +2,7 @@
 
 import { Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { nextSong } from "@/lib/song-queue.mjs";
 
 export type PlayerSong = { id: number; title: string; artist: string; src: string | null };
 
@@ -25,6 +26,8 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   const history = useRef<number[]>([]);
   // Songs that failed one after the other: past the whole album, the player gives up.
   const failures = useRef(0);
+  // Which way the listener last moved: a song that fails is passed over the same way.
+  const direction = useRef<1 | -1>(1);
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -49,38 +52,19 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
     element.play().catch(() => setPlaying(false));
   }, []);
 
-  /**
-   * The song after (or before) the current one: from the top again when
-   * repeating, else none past the end. Shuffling, the next is drawn among
-   * those not played yet (all of them again when repeating), and the one
-   * before is the one played before.
-   */
+  /** The song after (or before) the current one (lib/song-queue.mjs), and what's played once it plays. */
   const neighbour = useCallback(
-    (step: 1 | -1): { song: PlayerSong; back?: boolean } | null => {
-      if (playable.length === 0) return null;
-      if (shuffle) {
-        if (step === -1) {
-          const previous = history.current.at(-2);
-          const song = playable.find((candidate) => candidate.id === previous);
-          return song ? { song, back: true } : null;
-        }
-        const played = new Set(history.current);
-        let left = playable.filter((song) => !played.has(song.id));
-        if (left.length === 0) {
-          if (!repeat) return null;
-          history.current = currentId === null ? [] : [currentId];
-          left = playable.filter((song) => song.id !== currentId);
-          if (left.length === 0) left = playable;
-        }
-        return { song: left[Math.floor(Math.random() * left.length)] };
-      }
-      const index = playable.findIndex((song) => song.id === currentId);
-      // Nothing chosen yet: the first song, or the last one going back.
-      if (index === -1) return { song: step === 1 ? playable[0] : playable[playable.length - 1] };
-      const next = index + step;
-      if (next >= 0 && next < playable.length) return { song: playable[next] };
-      if (!repeat) return null;
-      return { song: playable[(next + playable.length) % playable.length] };
+    (step: 1 | -1) => {
+      const found = nextSong({
+        ids: playable.map((song) => song.id),
+        currentId,
+        step,
+        shuffle,
+        repeat,
+        history: history.current,
+      });
+      const song = found && playable.find((candidate) => candidate.id === found.id);
+      return song ? { song, history: found.history } : null;
     },
     [playable, currentId, shuffle, repeat],
   );
@@ -95,20 +79,26 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
       }
       const found = neighbour(step);
       if (!found) return;
-      if (found.back) history.current.pop();
-      play(found.song, !found.back);
+      direction.current = step;
+      history.current = found.history;
+      play(found.song, false);
     },
     [neighbour, play],
   );
+
+  /** Plays on where the song was paused. */
+  const resume = useCallback(() => {
+    audio.current?.play().catch(() => setPlaying(false));
+  }, []);
+  const latestResume = useRef(resume);
 
   function toggle() {
     const element = audio.current;
     if (!element) return;
     if (!current) {
-      const first = neighbour(1);
-      if (first) play(first.song);
+      skip(1);
     } else if (element.paused) {
-      element.play().catch(() => setPlaying(false));
+      resume();
     } else {
       element.pause();
     }
@@ -139,7 +129,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
     const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
-      ["play", () => audio.current?.play()],
+      ["play", () => latestResume.current()],
       ["pause", () => audio.current?.pause()],
       ["previoustrack", () => latestSkip.current(-1)],
       ["nexttrack", () => latestSkip.current(1)],
@@ -161,8 +151,7 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
   function goOn(failed: boolean) {
     failures.current = failed ? failures.current + 1 : 0;
     if (failures.current > playable.length) return;
-    const next = neighbour(1);
-    if (next) play(next.song);
+    skip(failed ? direction.current : 1);
   }
 
   return (
@@ -178,7 +167,10 @@ export function BardsPlayer({ songs }: { songs: PlayerSong[] }) {
                 className="bardes-song"
                 aria-current={song.id === currentId ? "true" : undefined}
                 disabled={!song.src}
-                onClick={() => play(song)}
+                onClick={() => {
+                  direction.current = 1;
+                  play(song);
+                }}
               >
                 <span>{song.title}</span>
                 <span className="bardes-song-artist">{song.artist}</span>

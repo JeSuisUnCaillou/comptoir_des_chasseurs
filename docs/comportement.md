@@ -1136,7 +1136,8 @@ Ne comptent pas :
   jouée), et « Précédente » revient à celle jouée avant. « Précédente »
   après trois secondes revient au début de la musique ; avant d'avoir rien
   choisi, « Lecture » joue la première et « Précédente » la dernière. Une
-  musique qui ne se charge pas (réseau coupé, fichier absent) est sautée. La lecture continue écran
+  musique qui ne se charge pas (réseau coupé, fichier absent) est sautée,
+  dans le sens où l'on allait. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
   du téléphone ou les boutons d'un casque.
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
