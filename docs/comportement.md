@@ -1140,6 +1140,13 @@ Ne comptent pas :
   dans le sens où l'on allait. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
   du téléphone ou les boutons d'un casque.
+- **Chercher** : au-dessus des musiques, « Chercher une chanson ou un
+  artiste » garde celles dont le titre ou l'artiste contient le texte
+  (sans tenir compte des accents ni des majuscules), et « Artiste », un
+  choix qui se cherche en tapant, n'en garde qu'un (« Tous les artistes »
+  d'abord). Le lecteur n'enchaîne alors que les musiques gardées ; celle en
+  cours continue même si le filtre la cache. Rien de gardé : « Aucune
+  musique ne correspond. ».
 - Elle n'a aucun lien vers les boutiques : elle n'est pas pour leurs
   membres. Seule la carte de Mes boutiques mène d'elles aux bardes.
 - Son adresse est réservée : aucune boutique ne la prend.
