@@ -247,7 +247,7 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
   await listener.goto(BARDES);
   await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(song.title);
   // Repeat off: the song stops at its end instead of starting again.
-  await listener.getByRole("button", { name: "Répéter l'album" }).click();
+  await listener.getByRole("button", { name: "Ne plus répéter" }).click();
   const line = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
   await expect(line).toContainText("0 écoute");
 
@@ -270,6 +270,14 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
       return listener.getByRole("button", { name: song.title }).textContent();
     })
     .toContain("1 écoute");
+
+  // Repeating the song: each time round is one more listen.
+  await listener.getByRole("button", { name: "Ne plus répéter" }).click();
+  await listener.getByRole("button", { name: "Répéter la musique" }).click();
+  const again = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
+  await again.click();
+  await expect(again).toContainText("3 écoutes", { timeout: 20_000 });
+  await expect(listener.getByTestId("now-playing")).toHaveText(`${song.title} ${song.artist}`);
 });
 
 test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement les siennes", async ({ page, browser }) => {

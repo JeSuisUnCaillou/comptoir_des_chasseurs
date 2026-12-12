@@ -2630,11 +2630,13 @@ tr.fresh td {
   cursor: default;
 }
 
-.bardes-icon[aria-pressed="false"] {
+.bardes-icon[aria-pressed="false"],
+.bardes-icon[data-on="false"] {
   color: var(--muted);
 }
 
-.bardes-icon[aria-pressed="true"] {
+.bardes-icon[aria-pressed="true"],
+.bardes-icon[data-on="true"] {
   color: var(--gold);
 }
 

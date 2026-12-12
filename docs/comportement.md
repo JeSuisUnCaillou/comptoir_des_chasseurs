@@ -1186,10 +1186,17 @@ Ne comptent pas :
   [deux minutes du peuple](https://github.com/JeSuisUnCaillou/deuxminutesdupeuple) :
   le temps écoulé, la musique en cours (« Choisis une musique » avant), sa
   durée, une barre pour avancer, le volume et « Couper le son »,
-  précédente / lecture / suivante, « Répéter l'album » (allumé d'abord) et
-  « Lecture aléatoire ». Toucher une musique de la liste la joue et la
-  marque. Une musique finie laisse la place à la suivante ; après la
-  dernière, l'album reprend du début s'il se répète, sinon s'arrête. En
+  précédente / lecture / suivante, la répétition et « Lecture aléatoire ».
+  La répétition passe, à chaque toucher, de rien à la musique (« Répéter
+  la musique »), puis à l'album (« Répéter l'album », allumé d'abord), puis
+  de nouveau à rien (« Ne plus répéter ») ; répéter la musique éteint
+  l'aléatoire, et l'aléatoire allumé pendant qu'elle se répète répète
+  l'album à la place, comme aux deux minutes du peuple. Toucher une musique
+  de la liste la joue et la marque. Une musique finie reprend du début
+  quand elle se répète (une écoute de plus), sinon laisse la place à la
+  suivante ; après la dernière, l'album reprend du début s'il se répète,
+  sinon s'arrête. « Suivante » et « Précédente » changent de musique même
+  quand elle se répète, et font alors le tour de l'album. En
   aléatoire, la suivante est tirée parmi celles pas encore jouées (toutes de
   nouveau quand l'album se répète, sinon il s'arrête une fois chacune
   jouée), et « Précédente » revient à celle jouée avant. « Précédente »
