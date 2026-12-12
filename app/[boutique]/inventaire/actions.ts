@@ -22,6 +22,13 @@ import { MAX_LINES, lineMessage } from "@/lib/transaction-kinds";
 
 export type MoveState = { ok: boolean; message: string } | null;
 
+/** A merchandise to create for an item read on screenshots, or why the form is refused. */
+function newProduct(readName: string, newName: string, categoryId: number): { error: string } | { newName: string; categoryId: number } {
+  if (!newName) return { error: `${readName} : donne un nom à la nouvelle marchandise.` };
+  if (!Number.isInteger(categoryId)) return { error: `${readName} : choisis sa catégorie.` };
+  return { newName, categoryId };
+}
+
 export async function recordMovement(_prev: MoveState, formData: FormData): Promise<MoveState> {
   const member = await requireMember();
   const productId = Number(formData.get("productId"));
@@ -140,9 +147,9 @@ export async function recordGameCount(_prev: MoveState, formData: FormData): Pro
       return { ok: false, message: `${readNames[i]} : le compte doit être ${COUNT_RANGE}.` };
     }
     if (productIds[i] === NEW_PRODUCT) {
-      if (!newNames[i]) return { ok: false, message: `${readNames[i]} : donne un nom à la nouvelle marchandise.` };
-      if (!Number.isInteger(categoryIds[i])) return { ok: false, message: `${readNames[i]} : choisis sa catégorie.` };
-      lines.push({ newName: newNames[i], categoryId: categoryIds[i], counted, readName });
+      const made = newProduct(readNames[i], newNames[i], categoryIds[i]);
+      if ("error" in made) return { ok: false, message: made.error };
+      lines.push({ ...made, counted, readName });
       continue;
     }
     const productId = Number(productIds[i]);
@@ -193,9 +200,9 @@ export async function recordPickedDeposit(_prev: MoveState, formData: FormData):
     const readName = readNames[i];
     if (!isQuantity(quantity)) return { ok: false, message: `${readName} : ${QUANTITY_ERROR}` };
     if (productIds[i] === NEW_PRODUCT) {
-      if (!newNames[i]) return { ok: false, message: `${readName} : donne un nom à la nouvelle marchandise.` };
-      if (!Number.isInteger(categoryIds[i])) return { ok: false, message: `${readName} : choisis sa catégorie.` };
-      lines.push({ newName: newNames[i], categoryId: categoryIds[i], quantity, readName });
+      const made = newProduct(readName, newNames[i], categoryIds[i]);
+      if ("error" in made) return { ok: false, message: made.error };
+      lines.push({ ...made, quantity, readName });
       continue;
     }
     const productId = productIds[i] === "" ? NaN : Number(productIds[i]);
