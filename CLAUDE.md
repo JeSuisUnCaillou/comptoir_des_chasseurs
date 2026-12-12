@@ -72,6 +72,10 @@ traînent (2026-11-11). Ce qu'on découvre en route sans le faire part dans une
 nouvelle issue, pas dans un commentaire TODO. Pèse le gain contre le coût :
 c'est une petite app pour une dizaine de joueurs.
 
+Un gros chantier se découpe avant le code : une issue par petite
+fonctionnalité, une PR chacune, livrées une à une (« Essaie pas de faire
+tout d'un coup », 2026-12-10, plan tout-en-un refusé).
+
 Une issue ouverte en route n'est pas rangée pour toujours : le propriétaire
 veut qu'elle soit traitée, et souvent par un autre fil que celui qui l'a
 ouverte (2026-11-17). Un fil qui ouvre des issues (revue, recherche UX,
