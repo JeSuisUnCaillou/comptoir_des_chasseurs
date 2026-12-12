@@ -219,7 +219,7 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
   await listener.goto(BARDES);
   await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(song.title);
   // Repeat off: the song stops at its end instead of starting again.
-  await listener.getByRole("button", { name: "Répéter l'album" }).click();
+  await listener.getByRole("button", { name: "Ne plus répéter" }).click();
   const line = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
   await expect(line).toContainText("0 écoute");
 
