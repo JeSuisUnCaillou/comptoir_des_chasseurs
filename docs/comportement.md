@@ -1210,8 +1210,14 @@ Ne comptent pas :
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
   du téléphone ou les boutons d'un casque.
 - **Lien vers une musique** : la musique jouée met son ancre dans
-  l'adresse (`/les-bardes-de-libreciel#musique-12`), sans ajouter de pas à
-  l'historique. Ce lien, copié et ouvert ailleurs (ou collé dans le même
+  l'adresse, son artiste puis son titre, sans accents ni majuscules, joints
+  par des tirets (`/les-bardes-de-libreciel#lydia-le-serment`), sans ajouter
+  de pas à l'historique. Deux musiques au même artiste et au même titre : la
+  plus ancienne garde l'ancre, la suivante prend `-2`, puis `-3`… Le lien
+  suit les noms : corriger l'artiste ou le titre le change, et supprimer
+  l'aînée de deux jumelles rend son ancre à la cadette. Un nom sans
+  lettre ni chiffre garde `#musique-12`. Les anciens liens
+  (`#musique-12`) jouent toujours leur musique, et l'adresse prend son nom. Ce lien, copié et ouvert ailleurs (ou collé dans le même
   onglet), va à cette musique et la joue ; un navigateur qui refuse de jouer
   avant un premier toucher la montre prête dans le lecteur, et « Lecture »
   la lance.
