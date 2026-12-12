@@ -892,7 +892,10 @@ quelques objets de **son propre inventaire** (Caillou, 2026-12-11, #516) :
   quantité ou choisir une marchandise coche l'objet.
 - « Autres objets », replié, liste le reste sur « Ignorer » : sa case ne se
   coche qu'une fois une marchandise choisie, et ce nom du jeu est retenu
-  comme pour la régularisation.
+  comme pour la régularisation. Il peut aussi devenir une « Nouvelle
+  marchandise » (#517) : son nom (le nom lu d'office) et sa catégorie se
+  règlent sous sa ligne ; elle est créée sans prix avec le dépôt, tout ou
+  rien, et un nom déjà pris, même archivé, est refusé.
 - « Chercher un objet » filtre la liste par le nom lu ou la marchandise.
 - « Déposer N objets », avec un motif commun (« Dépôt de mon inventaire »
   d'office), inscrit une entrée en stock par marchandise cochée (les objets
