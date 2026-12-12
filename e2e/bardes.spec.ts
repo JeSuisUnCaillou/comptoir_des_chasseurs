@@ -181,10 +181,11 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
   await expect(volume).toHaveAttribute("style", /--done: ?0%/);
 });
 
-test("une musique jouée met son ancre dans l'adresse, et ce lien la joue chez qui le reçoit", async ({ page, browser }) => {
+test("une musique jouée met son artiste et son titre dans l'adresse, et ce lien la joue chez qui le reçoit", async ({ page, browser }) => {
   await signInAsBard(page, discordAccount("Lydia"));
+  const tag = uniqueName("x").slice(2);
   const songs = [
-    { title: uniqueName("Le Serment"), artist: uniqueName("Lydia") },
+    { title: `Le Serment de l'Été ${tag}`, artist: `Lydia ${tag}` },
     { title: uniqueName("Le Retour"), artist: uniqueName("Lydia") },
   ];
   for (const song of songs) await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
@@ -194,7 +195,7 @@ test("une musique jouée met son ancre dans l'adresse, et ce lien la joue chez q
   await listener.goto(BARDES);
   await listener.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button").click();
   await expect(listener.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
-  await expect(listener).toHaveURL(new RegExp(`${BARDES}#musique-\\d+$`));
+  await expect(listener).toHaveURL(new RegExp(`${BARDES}#lydia-${tag}-le-serment-de-l-ete-${tag}$`));
   const link = listener.url();
 
   // That link, given to someone else, opens on that song, and the next one changes the address.
@@ -207,6 +208,33 @@ test("une musique jouée met son ancre dans l'adresse, et ce lien la joue chez q
   // Pasted in the same tab, a link plays its song again.
   await friend.goto(link);
   await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+
+  // An old link, by the song's number, still plays it, and the address takes its name.
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const [{ id }] = await sql`select id from songs where title = ${songs[1].title}`.finally(() => sql.end());
+  const old = await (await browser.newContext()).newPage();
+  await old.goto(`${BARDES}#musique-${id}`);
+  await expect(old.getByTestId("now-playing")).toHaveText(`${songs[1].title} ${songs[1].artist}`);
+  await expect(old).toHaveURL(new RegExp(`${BARDES}#${songs[1].artist.toLowerCase()}-${songs[1].title.toLowerCase().replaceAll(" ", "-")}$`));
+});
+
+test("deux musiques au même artiste et au même titre ont chacune leur lien", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Lydia"));
+  const tag = uniqueName("x").slice(2);
+  const song = { title: `Double ${tag}`, artist: `Echo ${tag}` };
+  for (let i = 0; i < 2; i++) await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  const twins = listener.getByRole("listitem").filter({ hasText: song.title });
+  await expect(twins).toHaveCount(2);
+  const links: string[] = [];
+  for (const twin of [twins.first(), twins.last()]) {
+    await twin.getByRole("button").first().click();
+    await expect(twin.getByRole("button").first()).toHaveAttribute("aria-current", "true");
+    links.push(new URL(listener.url()).hash);
+  }
+  expect(links.sort()).toEqual([`#echo-${tag}-double-${tag}`, `#echo-${tag}-double-${tag}-2`]);
 });
 
 test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {

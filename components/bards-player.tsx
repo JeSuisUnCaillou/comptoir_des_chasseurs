@@ -6,15 +6,11 @@ import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
 import { SongEditForm } from "@/components/song-edit-form";
+import { songAnchors, songOfAnchor } from "@/lib/song-anchors.mjs";
 import { nextSong, songMatches } from "@/lib/song-queue.mjs";
 import { listenCounts } from "@/lib/song-rules.mjs";
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
-
-/** The anchor naming a song in the page's address, and its row's id: « musique-12 ». */
-function anchor(id: number) {
-  return `musique-${id}`;
-}
 
 export type PlayerSong = { id: number; title: string; artist: string; src: string | null; plays: number; bardId: number };
 
@@ -47,6 +43,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     () => [ALL_ARTISTS, ...[...new Set(songs.map((song) => song.artist))].sort((a, b) => a.localeCompare(b, "fr")).map((name) => ({ id: name, name }))],
     [songs],
   );
+  // The anchor naming each song in the page's address, and its row's id: « lydia-le-serment ».
+  const anchors = useMemo(() => songAnchors(songs), [songs]);
   // The songs shown, as searched and filtered: the player goes through these.
   const shown = useMemo(() => songs.filter((song) => songMatches(song, { search, artist })), [songs, search, artist]);
   const playable = useMemo(() => shown.filter((song) => song.src), [shown]);
@@ -146,24 +144,33 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     }
   }, [volume, muted]);
 
-  // The address names the song playing (#musique-12): copied, the link plays it again.
+  // The address names the song playing (#lydia-le-serment): copied, the link plays it again.
   useEffect(() => {
-    if (currentId === null) return;
-    const hash = `#${anchor(currentId)}`;
+    const name = currentId === null ? undefined : anchors.get(currentId);
+    if (!name) return;
+    const hash = `#${name}`;
     // replaceState: no step in the browser's history per song, and no hashchange.
     if (window.location.hash !== hash) window.history.replaceState(window.history.state, "", hash);
-  }, [currentId]);
+  }, [currentId, anchors]);
 
   // A link to a song, opened or pasted in this tab: that song, played (or ready,
   // when the browser refuses to play before a tap). The row's id scrolls to it.
-  const latestSongs = useRef(songs);
+  // An old link (#musique-12) still finds its song, and the address takes its name.
+  const latestSongs = useRef({ songs, anchors });
   useEffect(() => {
-    latestSongs.current = songs;
-  }, [songs]);
+    latestSongs.current = { songs, anchors };
+  }, [songs, anchors]);
   useEffect(() => {
     function playLinked() {
-      const song = latestSongs.current.find((candidate) => `#${anchor(candidate.id)}` === window.location.hash && candidate.src);
+      const { songs, anchors } = latestSongs.current;
+      const id = songOfAnchor(window.location.hash, anchors);
+      const song = songs.find((candidate) => candidate.id === id && candidate.src);
       if (!song) return;
+      const hash = `#${anchors.get(song.id)}`;
+      if (window.location.hash !== hash) {
+        window.history.replaceState(window.history.state, "", hash);
+        document.getElementById(hash.slice(1))?.scrollIntoView();
+      }
       direction.current = 1;
       play(song);
     }
@@ -267,7 +274,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       ) : (
         <ul className="bardes-songs" aria-label="Musiques">
           {shown.map((song) => (
-            <li key={song.id} id={anchor(song.id)} className="bardes-row">
+            <li key={song.id} id={anchors.get(song.id)} className="bardes-row">
               {song.bardId === bardId && (
                 <button
                   type="button"

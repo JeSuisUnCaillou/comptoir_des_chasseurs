@@ -12,7 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node scripts/migrate.mjs",
     "db:check-rls": "node scripts/check-rls.mjs",
-    "test:lecteur-bardes": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/song-queue.test.mjs",
+    "test:lecteur-bardes": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/song-queue.test.mjs tests/song-anchors.test.mjs",
     "test:lien-preview": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/preview-login.test.mjs",
     "preview:lien": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/preview/lien-connexion.mjs",
     "preview:copie-prod": "node scripts/preview/copy-prod.mjs",
