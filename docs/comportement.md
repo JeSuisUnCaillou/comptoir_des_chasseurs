@@ -1003,7 +1003,8 @@ Recettes et Contacts dans le menu.
   et ce qui manque (« Manque 20 peaux ») ou « Prêt » ; un stock au-delà de
   la demande se dit (« 80 en stock »). En tête, la progression d'ensemble :
   la moyenne des marchandises, chacune comptant autant quelle que soit sa
-  quantité, et combien sont prêtes (« 2 marchandises prêtes sur 3 »).
+  quantité, et combien sont prêtes (« 2 marchandises prêtes sur 3 ») ;
+  un contrat d'une seule marchandise n'a que sa ligne.
 - L'étiquette dit « En cours », ou « Prêt à livrer » quand tout est en
   stock ; « Échéance passée » s'ajoute après le jour dit (heure de Paris).
 - Le stock compté est celui de la page Marchandises : deux contrats qui demandent

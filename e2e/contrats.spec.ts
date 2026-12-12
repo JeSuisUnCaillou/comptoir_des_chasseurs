@@ -166,7 +166,11 @@ test("un contrat dont l'échéance est passée le dit, et un nom vide est refus�
   await page.goto(`${COMPTOIR}/contrats`);
   await expect(card(page, contract).getByText("Échéance passée", { exact: true })).toBeVisible();
   await expect(card(page, contract)).toContainText("Pour le 15 janvier 2020");
-  await expect(card(page, contract)).toContainText("50 %");
+  // One merchandise: its own line and bar, without the whole's that would repeat them.
+  await expect(line(page, contract, hide)).toContainText("5 / 10 peaux");
+  await expect(card(page, contract).getByRole("progressbar", { name: hide })).toHaveAttribute("aria-valuenow", "50");
+  await expect(card(page, contract).getByRole("progressbar")).toHaveCount(1);
+  await expect(card(page, contract)).not.toContainText("prête sur");
 
   await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
   await page.getByLabel("Nom du contrat").fill("   ");
