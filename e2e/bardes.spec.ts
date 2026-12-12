@@ -242,6 +242,14 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
       return listener.getByRole("button", { name: song.title }).textContent();
     })
     .toContain("1 écoute");
+
+  // Repeating the song: each time round is one more listen.
+  await listener.getByRole("button", { name: "Ne plus répéter" }).click();
+  await listener.getByRole("button", { name: "Répéter la musique" }).click();
+  const again = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
+  await again.click();
+  await expect(again).toContainText("3 écoutes", { timeout: 20_000 });
+  await expect(listener.getByTestId("now-playing")).toHaveText(`${song.title} ${song.artist}`);
 });
 
 test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement les siennes", async ({ page, browser }) => {
