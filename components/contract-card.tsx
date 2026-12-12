@@ -69,8 +69,9 @@ export function DeliverySteps({ contract, ready, taken }: { contract: ContractWi
 
 /**
  * A contract's card: each merchandise it asks for against the stock now, and
- * how far the whole is. `editHref` is the address of its page, for a gérant;
- * `today` ("YYYY-MM-DD", in Paris) tells an open contract past its day.
+ * how far the whole is when it asks for more than one. `editHref` is the
+ * address of its page, for a gérant; `today` ("YYYY-MM-DD", in Paris) tells
+ * an open contract past its day.
  * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its buttons to take
  * its merchandises out of the stock, put them back, and deliver it;
  * `canReceive` (a gérant) puts the septims of a delivered one in the till,
@@ -158,16 +159,20 @@ export function ContractCard({
         </ul>
       ) : (
         <>
-          <div className="contract-total">
-            <span>
-              <strong>{progress.percent} %</strong>{" "}
-              <span className="small muted">
-                {formatNumber(progress.ready)} marchandise{progress.ready > 1 ? "s" : ""} prête
-                {progress.ready > 1 ? "s" : ""} sur {formatNumber(progress.total)}
-              </span>
-            </span>
-          </div>
-          <ProgressBar percent={progress.percent} label={`Progression de ${contract.name}`} done={allReady} />
+          {lines.length > 1 && (
+            <>
+              <div className="contract-total">
+                <span>
+                  <strong>{progress.percent} %</strong>{" "}
+                  <span className="small muted">
+                    {formatNumber(progress.ready)} marchandise{progress.ready > 1 ? "s" : ""} prête
+                    {progress.ready > 1 ? "s" : ""} sur {formatNumber(progress.total)}
+                  </span>
+                </span>
+              </div>
+              <ProgressBar percent={progress.percent} label={`Progression de ${contract.name}`} done={allReady} />
+            </>
+          )}
           <ul className="contract-lines" aria-label={`Marchandises de ${contract.name}`}>
             {lines.map((line) => {
               const p = lineProgress(line);
