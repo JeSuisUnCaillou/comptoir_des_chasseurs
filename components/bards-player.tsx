@@ -1,13 +1,20 @@
 "use client";
 
-import { Pause, Pencil, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { Pause, Pencil, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
 import { SongEditForm } from "@/components/song-edit-form";
-import { nextSong, songMatches } from "@/lib/song-queue.mjs";
+import { nextSong, songMatches, tapMode, type RepeatMode } from "@/lib/song-queue.mjs";
 import { listenCounts } from "@/lib/song-rules.mjs";
+
+// What a tap on the repeat button does, by the mode it's in (lib/song-queue.mjs).
+const REPEAT_TAP: Record<RepeatMode, string> = {
+  off: "Répéter la musique",
+  one: "Répéter l'album",
+  all: "Ne plus répéter",
+};
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
 
@@ -67,8 +74,9 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
-  const [repeat, setRepeat] = useState(true);
-  const [shuffle, setShuffle] = useState(false);
+  // The album repeats at first; the song alone and shuffling exclude each other (tapMode).
+  const [modes, setModes] = useState<{ repeat: RepeatMode; shuffle: boolean }>({ repeat: "all", shuffle: false });
+  const { repeat, shuffle } = modes;
   // The song playing stays shown in the bar even once filtered out of the list.
   const current = songs.find((song) => song.id === currentId && song.src) ?? null;
 
@@ -95,7 +103,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
         currentId,
         step,
         shuffle,
-        repeat,
+        // Skipping by hand goes on through the album even when the song repeats.
+        repeat: repeat !== "off",
         history: history.current,
       });
       const song = found && playable.find((candidate) => candidate.id === found.id);
@@ -226,9 +235,16 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     if (listenCounts(heard.current.seconds, element.duration)) countListen();
   }
 
-  /** At the end of a song, or when it can't be played (the network dropped, the file is gone): the next one. */
+  /**
+   * At the end of a song, the same one again when it repeats, else the next;
+   * when it can't be played (the network dropped, the file is gone), the next.
+   */
   function goOn(failed: boolean) {
     failures.current = failed ? failures.current + 1 : 0;
+    if (!failed && repeat === "one" && current) {
+      play(current, false);
+      return;
+    }
     if (failures.current > playable.length) return;
     skip(failed ? direction.current : 1);
   }
@@ -407,20 +423,21 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
             <button
               type="button"
               className="bardes-icon"
-              aria-label="Répéter l'album"
-              aria-pressed={repeat}
-              onClick={() => setRepeat(!repeat)}
+              aria-label={REPEAT_TAP[repeat]}
+              title={REPEAT_TAP[repeat]}
+              data-on={repeat !== "off"}
+              onClick={() => setModes(tapMode(modes, "repeat"))}
             >
-              <Repeat size={18} />
+              {repeat === "one" ? <Repeat1 size={22} /> : <Repeat size={22} />}
             </button>
             <button
               type="button"
               className="bardes-icon"
               aria-label="Lecture aléatoire"
               aria-pressed={shuffle}
-              onClick={() => setShuffle(!shuffle)}
+              onClick={() => setModes(tapMode(modes, "shuffle"))}
             >
-              <Shuffle size={18} />
+              <Shuffle size={22} />
             </button>
           </div>
         </div>

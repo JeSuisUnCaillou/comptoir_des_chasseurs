@@ -1,7 +1,7 @@
 // The order of the bards' player (lib/song-queue.mjs) and when a listen counts (lib/song-rules.mjs), without a browser.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextSong } from "../lib/song-queue.mjs";
+import { nextSong, tapMode } from "../lib/song-queue.mjs";
 import { listenCounts } from "../lib/song-rules.mjs";
 
 const ids = [1, 2, 3];
@@ -39,6 +39,22 @@ test("en aléatoire, une fois chacune jouée : de nouveau toutes sauf la derniè
 test("en aléatoire, « Précédente » revient à celle jouée avant", () => {
   assert.deepEqual(nextSong(queue({ shuffle: true, step: -1, currentId: 2, history: [3, 1, 2] })), { id: 1, history: [3, 1] });
   assert.equal(nextSong(queue({ shuffle: true, step: -1, currentId: 3, history: [3] })), null);
+});
+
+test("répéter : aucune, la musique, l'album, et de nouveau aucune", () => {
+  const off = { repeat: "off", shuffle: false };
+  assert.deepEqual(tapMode(off, "repeat"), { repeat: "one", shuffle: false });
+  assert.deepEqual(tapMode({ repeat: "one", shuffle: false }, "repeat"), { repeat: "all", shuffle: false });
+  assert.deepEqual(tapMode({ repeat: "all", shuffle: true }, "repeat"), { repeat: "off", shuffle: true });
+});
+
+test("répéter la musique et l'aléatoire s'excluent", () => {
+  // Repeating the song turns shuffling off…
+  assert.deepEqual(tapMode({ repeat: "off", shuffle: true }, "repeat"), { repeat: "one", shuffle: false });
+  // …and shuffling while the song repeats repeats the album instead.
+  assert.deepEqual(tapMode({ repeat: "one", shuffle: false }, "shuffle"), { repeat: "all", shuffle: true });
+  assert.deepEqual(tapMode({ repeat: "off", shuffle: false }, "shuffle"), { repeat: "off", shuffle: true });
+  assert.deepEqual(tapMode({ repeat: "all", shuffle: true }, "shuffle"), { repeat: "all", shuffle: false });
 });
 
 test("chercher une chanson par son titre ou son artiste, sans tenir compte des accents ni des majuscules", async () => {
