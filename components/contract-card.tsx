@@ -69,9 +69,9 @@ export function DeliverySteps({ contract, ready, taken }: { contract: ContractWi
 
 /**
  * A contract's card: each merchandise it asks for against the stock now, and
- * how far the whole is when it asks for more than one. `editHref` is the
- * address of its page, for a gérant; `today` ("YYYY-MM-DD", in Paris) tells
- * an open contract past its day.
+ * how far the whole is (for a single one, its percentage on its line).
+ * `editHref` is the address of its page, for a gérant; `today`
+ * ("YYYY-MM-DD", in Paris) tells an open contract past its day.
  * `canDeliver` (`canDeliver` of `lib/policies.ts`) shows its buttons to take
  * its merchandises out of the stock, put them back, and deliver it;
  * `canReceive` (a gérant) puts the septims of a delivered one in the till,
@@ -185,6 +185,7 @@ export function ContractCard({
                   </div>
                   <ProgressBar percent={p.percent} label={line.productName} done={p.done} />
                   <span className={`small ${p.done ? "plus" : "muted"}`}>
+                    {lines.length === 1 && `${p.percent} % · `}
                     {p.done ? "Prêt" : `Manque ${formatNumber(p.missing)} ${plural(line.unit, p.missing)}`}
                     {line.stock > line.quantity && ` · ${formatNumber(line.stock)} en stock`}
                   </span>

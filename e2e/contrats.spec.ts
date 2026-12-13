@@ -168,6 +168,7 @@ test("un contrat dont l'échéance est passée le dit, et un nom vide est refus�
   await expect(card(page, contract)).toContainText("Pour le 15 janvier 2020");
   // One merchandise: its own line and bar, without the whole's that would repeat them.
   await expect(line(page, contract, hide)).toContainText("5 / 10 peaux");
+  await expect(line(page, contract, hide)).toContainText("50 % · Manque 5 peaux");
   await expect(card(page, contract).getByRole("progressbar", { name: hide })).toHaveAttribute("aria-valuenow", "50");
   await expect(card(page, contract).getByRole("progressbar")).toHaveCount(1);
   await expect(card(page, contract)).not.toContainText("prête sur");
