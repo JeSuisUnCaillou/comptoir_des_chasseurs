@@ -1210,7 +1210,10 @@ Ne comptent pas :
   musique qui ne se charge pas (réseau coupé, fichier absent) est sautée,
   dans le sens où l'on allait. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
-  du téléphone ou les boutons d'un casque.
+  du téléphone ou les boutons d'un casque. Une fois une musique écoutée
+  (comme pour les écoutes), la suivante se charge déjà : écran éteint, le
+  téléphone peut couper le réseau de la page à la fin d'une musique, et la
+  suivante joue quand même.
 - **Lien vers une musique** : la musique jouée met son ancre dans
   l'adresse, son artiste puis son titre, sans accents ni majuscules, joints
   par des tirets (`/les-bardes-de-libreciel#lydia-le-serment`), sans ajouter

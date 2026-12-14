@@ -429,3 +429,37 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
   await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);
   await expectLayoutHolds(listener);
 });
+
+test("la musique suivante est chargée pendant la précédente, et joue même sans réseau à la fin", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Olava"));
+  const olava = uniqueName("Olava la Barde");
+  const songs = [
+    { title: uniqueName("Berceuse du Givre"), artist: olava },
+    { title: uniqueName("Chant de Solitude"), artist: olava },
+  ];
+  for (const song of songs) {
+    const form = await sendSong(page, song);
+    await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  }
+
+  const context = await browser.newContext();
+  const listener = await context.newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(olava);
+  const nowPlaying = listener.getByTestId("now-playing");
+  // The last sent comes first: it plays, then the other.
+  const fetched = listener.waitForResponse((response) => response.request().resourceType() === "fetch" && /\/object\/public\//.test(response.url()));
+  await listener.getByRole("button", { name: `${songs[1].title} ${olava}` }).click();
+  await expect(nowPlaying).toHaveText(`${songs[1].title} ${olava}`);
+  // Listened to (half the fixture's six seconds), the next one is fetched.
+  await (await fetched).finished();
+
+  // The phone asleep, its network gone: at the end of the song, the next one still plays.
+  await context.setOffline(true);
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = element.duration - 0.2;
+  });
+  await expect(nowPlaying).toHaveText(`${songs[0].title} ${olava}`);
+  await expect(listener.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0.5);
+});
