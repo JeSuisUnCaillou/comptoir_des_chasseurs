@@ -76,8 +76,10 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   // Money paid and cashed; the sale the gérant cancelled is left out.
   await expect(page.getByTestId("total-achats").locator(".stat-value")).toHaveText("−10 septims");
   await expect(page.getByTestId("total-ventes").locator(".stat-value")).toHaveText("+12 septims");
-  // Only the hunt: the stock of the purchase and the sales is theirs. 10 hides at 3 septims.
-  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+30 septims");
+  // Only the hunt: the stock of the purchase and the sales is theirs. 10 hides
+  // at the buyback price, 2 septims: what they would have been paid.
+  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+20 septims");
+  await expect(page.getByTestId("total-inventaire")).toContainText("comptées au prix de rachat");
   await expect(page.getByTestId("total-inventaire")).toContainText("(+10 / −0)");
   await expect(page.getByTestId("total-caisse").locator(".stat-value")).toHaveText("+20 septims");
   // The default period is the last 7 days, shown in the form.
@@ -113,7 +115,34 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
 
   // Back to the last 7 days.
   await page.getByRole("link", { name: "7 derniers jours" }).click();
-  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+30 septims");
+  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+20 septims");
+});
+
+test("l'inventaire d'un membre compte ce qu'on lui aurait racheté, lot compris, sans les marchandises sans prix de rachat", async ({ page, browser }) => {
+  // Bought back 1 septim for 4 units, sold 5 septims a unit.
+  const meat = uniqueName("Viande de lot");
+  await createProduct(meat, { buyPrice: 1, buyQty: 4, sellPrice: 5, category: "Viandes et venaison" });
+  // Never bought back: left out.
+  const horn = uniqueName("Corne sans rachat");
+  await createProduct(horn, { buyPrice: null, sellPrice: 7 });
+  const { page: employee, username } = await newEmployeePage(browser, "aa-faendal");
+  await employee.goto("/inventaire");
+  for (const [product, quantity] of [[meat, "8"], [horn, "3"]]) {
+    await employee.getByLabel("Rechercher une marchandise").fill(product);
+    const card = employee.getByTestId(`stock-${product}`);
+    await card.getByRole("button", { name: "Déposer du stock" }).click();
+    await card.getByLabel("Quantité ajoutée").fill(quantity);
+    await card.getByLabel("Motif").fill("chasse");
+    await card.getByRole("button", { name: "Valider" }).click();
+    await expect(card.getByTestId("stock-value")).toHaveText(quantity);
+  }
+
+  await loginAsGerant(page);
+  await openActivity(page, username);
+  // 8 units of meat, two lots at 1 septim: not 40 septims at the sale price.
+  await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+2 septims");
+  await expect(page.getByTestId("total-inventaire")).toContainText("(+11 / −0)");
+  await expect(page.getByText("1 mouvement(s) de stock laissé(s) de côté : leur marchandise n'a pas de prix de rachat.")).toBeVisible();
 });
 
 test("la fabrication a son bénéfice à part, hors de l'inventaire, et ses mouvements sont listés sans boutons", async ({ page, browser }) => {
