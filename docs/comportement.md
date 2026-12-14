@@ -1159,7 +1159,7 @@ caisse :
 | Ventes | septims encaissés |
 | Achats | septims payés |
 | Mouvements de caisse | septims entrés − sortis, sans marchandise |
-| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de vente d'aujourd'hui, gros compris |
+| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de rachat d'aujourd'hui : ce que la boutique lui aurait payé |
 | Fabrication, à part | bénéfice des fabrications qu'il a lancées et qui ont été posées sur la période, par qui que ce soit : leurs produits au prix de vente d'aujourd'hui, gros compris, moins leurs ressources au prix d'achat d'aujourd'hui ; avec le nombre de fabrications et ces deux montants |
 
 Ne comptent pas :
@@ -1167,7 +1167,7 @@ Ne comptent pas :
 - les lignes annulées ;
 - les lignes *Pas encore en caisse*, qui portent ce statut dans la liste,
   ainsi que le bouton de leur écriture ;
-- dans la valeur de l'inventaire, une marchandise sans prix de vente ; la
+- dans la valeur de l'inventaire, une marchandise sans prix de rachat ; la
   page le dit ;
 - les fabrications en cours ou annulées ; dans leur bénéfice, un produit
   sans prix de vente ou une ressource sans prix d'achat ; la page le dit.
