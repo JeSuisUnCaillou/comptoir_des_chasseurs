@@ -78,17 +78,41 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
   // The song playing stays shown in the bar even once filtered out of the list.
   const current = songs.find((song) => song.id === currentId && song.src) ?? null;
 
-  const play = useCallback((song: PlayerSong, remember = true) => {
+  // The song in the audio element, whatever its source (its address, or its file fetched ahead).
+  const loadedId = useRef<number | null>(null);
+  // The song coming next, its file fetched while the one before plays (#541):
+  // screen off, a phone may put the page to sleep or cut its network once a
+  // song ends, and the next one, waiting for the network then, stays silent.
+  const upcoming = useRef<{ key: string; song: PlayerSong; history: number[]; url: string | null; fetching: AbortController } | null>(
+    null,
+  );
+
+  /** Forgets the song fetched ahead, and its file unless it plays. */
+  const dropUpcoming = useCallback(() => {
+    const ready = upcoming.current;
+    if (!ready) return;
+    upcoming.current = null;
+    ready.fetching.abort();
+    if (ready.url && audio.current?.getAttribute("src") !== ready.url) URL.revokeObjectURL(ready.url);
+  }, []);
+  useEffect(() => dropUpcoming, [dropUpcoming]);
+
+  const play = useCallback((song: PlayerSong, remember = true, file: string | null = null) => {
     const element = audio.current;
     if (!element || !song.src) return;
     if (remember && history.current.at(-1) !== song.id) history.current.push(song.id);
     heard.current = { seconds: 0, at: 0, counted: false };
     setCurrentId(song.id);
-    if (element.getAttribute("src") !== song.src) {
-      element.src = song.src;
+    // The same song again keeps what's loaded; another takes its file fetched ahead, or its address.
+    const src = file ?? (loadedId.current === song.id ? element.getAttribute("src") : null) ?? song.src;
+    const before = element.getAttribute("src");
+    if (before !== src) {
+      element.src = src;
+      if (before?.startsWith("blob:")) URL.revokeObjectURL(before);
       setTime(0);
       setDuration(0);
     }
+    loadedId.current = song.id;
     // A failed load fires the element's error event, which moves on; a refused play (no tap yet) just stops.
     element.play().catch(() => setPlaying(false));
   }, []);
@@ -110,6 +134,25 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     },
     [playable, currentId, shuffle, repeat],
   );
+  // What decides the next song: once any of it changes, the song fetched ahead may no longer be it.
+  const queueKey = `${currentId}|${shuffle}|${repeat !== "off"}|${playable.map((song) => song.id).join(",")}`;
+
+  /** Fetches the next song's file while this one plays, once. */
+  function fetchUpcoming() {
+    if (upcoming.current?.key === queueKey) return;
+    dropUpcoming();
+    const found = neighbour(1);
+    if (!found || found.song.id === currentId || !found.song.src) return;
+    const ready = { key: queueKey, ...found, url: null as string | null, fetching: new AbortController() };
+    upcoming.current = ready;
+    fetch(found.song.src, { signal: ready.fetching.signal })
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(String(response.status)))))
+      .then((blob) => {
+        if (upcoming.current === ready) ready.url = URL.createObjectURL(blob);
+      })
+      // Not fetched (network, storage refusing it): the song plays from its address, as before.
+      .catch(() => {});
+  }
 
   const skip = useCallback(
     (step: 1 | -1) => {
@@ -119,13 +162,15 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
         element.currentTime = 0;
         return;
       }
-      const found = neighbour(step);
+      // Forward, the song fetched ahead when it's still the next one: no network needed.
+      const ready = step === 1 && upcoming.current?.key === queueKey ? upcoming.current : null;
+      const found = ready ?? neighbour(step);
       if (!found) return;
       direction.current = step;
       history.current = found.history;
-      play(found.song, false);
+      play(found.song, false, ready?.url ?? null);
     },
-    [neighbour, play],
+    [neighbour, play, queueKey],
   );
 
   /** Plays on where the song was paused. */
@@ -239,7 +284,10 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     heard.current.at = element.currentTime;
     if (element.paused || step <= 0 || step > 2) return;
     heard.current.seconds += step;
-    if (listenCounts(heard.current.seconds, element.duration)) countListen();
+    if (!listenCounts(heard.current.seconds, element.duration)) return;
+    countListen();
+    // A song listened to is likely heard to its end: the next one gets ready.
+    if (repeat !== "one") fetchUpcoming();
   }
 
   /**
@@ -339,12 +387,19 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
           ref={audio}
           preload="none"
           data-testid="bardes-audio"
-          onPlay={() => setPlaying(true)}
+          onPlay={() => {
+            setPlaying(true);
+            // The phone keeps the page awake for a player that says it plays.
+            if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+          }}
           onPlaying={() => {
             failures.current = 0;
           }}
           onError={() => goOn(true)}
-          onPause={() => setPlaying(false)}
+          onPause={() => {
+            setPlaying(false);
+            if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+          }}
           onTimeUpdate={(event) => {
             setTime(event.currentTarget.currentTime);
             listen(event.currentTarget);
