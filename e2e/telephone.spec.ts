@@ -428,7 +428,8 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
 test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne coupe un tableau ni ne colle deux blocs", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  // About 40 pages at 17 widths: 4.6 min alone on a session (2026-12-15), more beside the other workers.
+  test.setTimeout(480_000);
   // A pending sale of millions: the longest amount and button a register card holds.
   const product = uniqueName("Couronne de Nordique");
   await createProduct(product, { stock: 1, sellPrice: 7_000_000 });
