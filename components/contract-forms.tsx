@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import {
   contractStep,
@@ -13,30 +13,97 @@ import { keepValues } from "@/components/keep-values";
 import type { ContractDraft } from "@/lib/contracts";
 import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox } from "@/components/product-combobox";
-import { ProductField } from "@/components/product-field";
+import { appliedRate, formatNumber, plural, rate, saleValue, septims } from "@/lib/pricing";
+import type { CategorizedProduct } from "@/lib/products";
 import { CONTRACT_CLIENT_MAX, CONTRACT_LINES_MAX, CONTRACT_NAME_MAX, MAX_AMOUNT, MAX_QUANTITY } from "@/lib/forms";
 
-type ProductChoice = { id: number; name: string; unit: string; aliases?: readonly string[] };
+/** A merchandise a contract can ask for, with what the form shows of it: its stock and its sale tariff. */
+export type ContractProduct = Pick<
+  CategorizedProduct,
+  | "id"
+  | "name"
+  | "unit"
+  | "stock"
+  | "buyPrice"
+  | "buyQty"
+  | "sellPrice"
+  | "sellQty"
+  | "bulkMin"
+  | "bulkPrice"
+  | "bulkQty"
+> & { aliases?: readonly string[] };
 
 /** "Biche (peau)": the unit tells which merchandise, as in the other contract forms. */
-function withUnits(products: ProductChoice[]) {
+function withUnits(products: ContractProduct[]) {
   return products.map((p) => ({ id: p.id, name: `${p.name} (${p.unit})`, aliases: p.aliases }));
 }
+
+/** A whole quantity above zero, or 0 while the field holds none. */
+function wholeQuantity(typed: string) {
+  const n = Number(typed);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+/** Under a picked merchandise, as on a sale: its stock and the sale price for that quantity. */
+function ProductFigures({ product, quantity }: { product: ContractProduct; quantity: number }) {
+  const r = appliedRate(product, "vente", quantity || 1);
+  return (
+    <>
+      <span className="small muted" data-testid="stock-dispo">
+        En stock :{" "}
+        <strong className="tx-figure">
+          {formatNumber(product.stock)} {plural(product.unit, product.stock)}
+        </strong>
+      </span>
+      <span className="small muted" data-testid="prix-de-vente">
+        Prix de vente :{" "}
+        {r ? (
+          <>
+            <strong className="tx-figure">{rate(r.price, r.qty)}</strong>
+            {r.bulk ? " (prix de gros)" : ""}
+          </>
+        ) : (
+          "aucun tarif"
+        )}
+      </span>
+    </>
+  );
+}
+
+/** Under a contract's price: what its merchandises would sell for. */
+function SaleValueHint({ value, unpriced }: ReturnType<typeof saleValue>) {
+  return (
+    <span id="c-price-value" className="small muted" data-testid="valeur-a-la-vente">
+      Valeur à la vente : <strong className="tx-figure">{septims(value)}</strong>
+      {unpriced > 0 && ` (${unpriced} sans tarif)`}
+    </span>
+  );
+}
+
+/** A line of a contract being written; the quantity is kept as typed. */
+type NewLine = { key: number; productId: number | null; quantity: string };
 
 /**
  * The merchandises of a contract being written, one line each: picked from the
  * shop's merchandises, with the quantity asked. Sent as productId and quantity
  * fields, in order.
  */
-function NewContractLines({ products, initial }: { products: ProductChoice[]; initial?: ContractDraft["lines"] }) {
-  const [lines, setLines] = useState<{ key: number; productId: number | null; quantity?: number }[]>(() =>
-    initial ? initial.map((l, key) => ({ key, ...l })) : [{ key: 0, productId: null }],
-  );
+function NewContractLines({
+  products,
+  lines,
+  setLines,
+}: {
+  products: ContractProduct[];
+  lines: NewLine[];
+  setLines: Dispatch<SetStateAction<NewLine[]>>;
+}) {
   const nextKey = useRef(lines.length);
   const choices = withUnits(products);
+  const update = (key: number, change: Partial<NewLine>) =>
+    setLines((all) => all.map((l) => (l.key === key ? { ...l, ...change } : l)));
   const add = () => {
     const key = nextKey.current++;
-    setLines((all) => [...all, { key, productId: null }]);
+    setLines((all) => [...all, { key, productId: null, quantity: "" }]);
     // Once the new line is drawn, the cursor waits in its merchandise.
     setTimeout(() => focusCombobox(`n-${key}-product`));
   };
@@ -46,6 +113,7 @@ function NewContractLines({ products, initial }: { products: ProductChoice[]; in
       {lines.length === 0 && <p className="small muted">Aucune marchandise : tu pourras en ajouter depuis sa fiche.</p>}
       {lines.map((line, index) => {
         const id = `n-${line.key}`;
+        const product = products.find((p) => p.id === line.productId);
         return (
           <fieldset key={line.key} className="tx-line" aria-label={`Marchandise ${index + 1}`}>
             <div className="contract-new-line">
@@ -58,10 +126,9 @@ function NewContractLines({ products, initial }: { products: ProductChoice[]; in
                   placeholder="Choisir ou taper un nom…"
                   products={choices}
                   value={line.productId}
-                  onChange={(productId) =>
-                    setLines((all) => all.map((l) => (l.key === line.key ? { ...l, productId } : l)))
-                  }
+                  onChange={(productId) => update(line.key, { productId: productId ?? null })}
                 />
+                {product && <ProductFigures product={product} quantity={wholeQuantity(line.quantity)} />}
               </div>
               <div className="field">
                 <label htmlFor={`${id}-quantity`}>Quantité demandée</label>
@@ -73,7 +140,8 @@ function NewContractLines({ products, initial }: { products: ProductChoice[]; in
                   max={MAX_QUANTITY}
                   step={1}
                   required
-                  defaultValue={line.quantity}
+                  value={line.quantity}
+                  onChange={(ev) => update(line.key, { quantity: ev.target.value })}
                 />
               </div>
               <button
@@ -113,12 +181,15 @@ function Status({ state }: { state: ContractFormState }) {
 
 /**
  * A contract's name, client and day; a new one (`products` given) also takes
- * its merchandises, filled in from `draft` when it copies another.
+ * its merchandises, filled in from `draft` when it copies another. Under its
+ * price, what its merchandises would sell for: worked out as they are picked
+ * on a new one, given (`value`) for one already written.
  */
 export function ContractForm({
   contract,
   products,
   draft,
+  value,
 }: {
   contract?: {
     id: number;
@@ -129,11 +200,25 @@ export function ContractForm({
     delivered: boolean;
     deliverableByAll: boolean;
   };
-  products?: ProductChoice[];
+  products?: ContractProduct[];
   draft?: ContractDraft;
+  value?: ReturnType<typeof saleValue>;
 }) {
   const [state, action, pending] = useActionState<ContractFormState, FormData>(saveContract, null);
   const filled = contract ?? draft;
+  const [lines, setLines] = useState<NewLine[]>(() =>
+    draft
+      ? draft.lines.map((l, key) => ({ key, productId: l.productId, quantity: String(l.quantity) }))
+      : [{ key: 0, productId: null, quantity: "" }],
+  );
+  // A line counts once its merchandise and quantity are filled in.
+  const picked = lines.flatMap((l) => {
+    const quantity = wholeQuantity(l.quantity);
+    return l.productId != null && quantity > 0
+      ? [{ product: products?.find((p) => p.id === l.productId), quantity }]
+      : [];
+  });
+  const shownValue = value ?? (products && picked.length > 0 ? saleValue(picked) : undefined);
   return (
     <form onSubmit={keepValues(action)} aria-label="Le contrat">
       {contract && <input type="hidden" name="id" value={contract.id} />}
@@ -173,13 +258,14 @@ export function ContractForm({
             max={MAX_AMOUNT}
             step={1}
             defaultValue={filled?.price ?? ""}
-            aria-describedby="c-price-help"
+            aria-describedby={shownValue ? "c-price-help c-price-value" : "c-price-help"}
           />
           <span id="c-price-help" className="small muted">
             {contract?.delivered
               ? "Le changer change aussi sa vente au registre."
               : "Ce qu'on nous paiera à la livraison."}
           </span>
+          {shownValue && <SaleValueHint {...shownValue} />}
         </div>
       </div>
       {contract?.delivered ? (
@@ -191,7 +277,7 @@ export function ContractForm({
           les employés
         </label>
       )}
-      {!contract && products && <NewContractLines products={products} initial={draft?.lines} />}
+      {!contract && products && <NewContractLines products={products} lines={lines} setLines={setLines} />}
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {contract ? "Enregistrer le contrat" : "Créer le contrat"}
       </button>
@@ -200,30 +286,48 @@ export function ContractForm({
   );
 }
 
-export function ContractLineForm({
-  contractId,
-  products,
-}: {
-  contractId: number;
-  products: ProductChoice[];
-}) {
+export function ContractLineForm({ contractId, products }: { contractId: number; products: ContractProduct[] }) {
   const [state, action, pending] = useActionState<ContractFormState, FormData>(saveContractLine, null);
+  const [productId, setProductId] = useState<number | null>(null);
+  const [quantity, setQuantity] = useState("");
+  const product = products.find((p) => p.id === productId);
+  // Saved, the form starts over empty.
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  if (state?.ok && state.at != null && state.at !== savedAt) {
+    setSavedAt(state.at);
+    setProductId(null);
+    setQuantity("");
+  }
   return (
     <form onSubmit={keepValues(action)} key={state?.ok ? state.at : "form"} aria-label="Demander une marchandise">
       <input type="hidden" name="contractId" value={contractId} />
       <div className="form-grid">
         <div className="field span-2">
           <label htmlFor="l-product">Marchandise</label>
-          <ProductField
+          <ProductCombobox
             id="l-product"
             name="productId"
             required
+            placeholder="Choisir ou taper un nom…"
             products={withUnits(products)}
+            value={productId}
+            onChange={(id) => setProductId(id ?? null)}
           />
+          {product && <ProductFigures product={product} quantity={wholeQuantity(quantity)} />}
         </div>
         <div className="field">
           <label htmlFor="l-quantity">Quantité demandée</label>
-          <input id="l-quantity" name="quantity" type="number" min={1} max={MAX_QUANTITY} step={1} required />
+          <input
+            id="l-quantity"
+            name="quantity"
+            type="number"
+            min={1}
+            max={MAX_QUANTITY}
+            step={1}
+            required
+            value={quantity}
+            onChange={(ev) => setQuantity(ev.target.value)}
+          />
         </div>
       </div>
       <button className="btn" type="submit" disabled={pending}>
