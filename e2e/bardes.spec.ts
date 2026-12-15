@@ -500,6 +500,15 @@ test("sur Android, un son muet tourne sous les musiques et ne s'arrête pas entr
   await expect(nowPlaying).toHaveText(`${songs[0].title} ${brelyna}`);
   await expect.poll(() => currentTime(listener)).toBeGreaterThan(0.5);
   await expect(silence).toHaveAttribute("data-pauses", "0");
+  // The phone's media controls name the song, with the bards' lute, and know it plays.
+  expect(
+    await listener.evaluate(() => ({
+      title: navigator.mediaSession.metadata?.title,
+      artist: navigator.mediaSession.metadata?.artist,
+      artwork: navigator.mediaSession.metadata?.artwork.map((image) => new URL(image.src).pathname),
+      state: navigator.mediaSession.playbackState,
+    })),
+  ).toEqual({ title: songs[0].title, artist: brelyna, artwork: ["/apercu-bardes.png"], state: "playing" });
   expect(await silent()).toBe(false);
 
   // Paused by the listener: the loop stops too.
