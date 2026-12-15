@@ -7,6 +7,7 @@ import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
 import { needsSilentLoop, silentLoop } from "@/components/silent-loop";
 import { SongEditForm } from "@/components/song-edit-form";
+import { BARDES_PREVIEW } from "@/lib/page-previews";
 import { songAnchors, songOfAnchor } from "@/lib/song-anchors.mjs";
 import { nextSong, songMatches, tapMode, type RepeatMode } from "@/lib/song-queue.mjs";
 import { listenCounts } from "@/lib/song-rules.mjs";
@@ -269,6 +270,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       title: current.title,
       artist: current.artist,
       album: "Les bardes de Libreciel",
+      // The bards' lute, square, for the phone's media controls (SVG isn't shown there).
+      artwork: [{ src: BARDES_PREVIEW.image, sizes: "512x512", type: "image/png" }],
     });
   }, [current]);
 
@@ -297,6 +300,18 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       } catch {}
     }
   }, []);
+
+  /** Where the song is, for the bar of the phone's media controls. */
+  function showPosition(element: HTMLAudioElement) {
+    if (!("mediaSession" in navigator) || !Number.isFinite(element.duration) || element.duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: element.duration,
+        playbackRate: element.playbackRate,
+        position: Math.min(element.currentTime, element.duration),
+      });
+    } catch {}
+  }
 
   /** Counts the song playing as listened to, once. */
   function countListen() {
@@ -422,9 +437,11 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
             // The phone keeps the page awake for a player that says it plays.
             if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
           }}
-          onPlaying={() => {
+          onPlaying={(event) => {
             failures.current = 0;
+            showPosition(event.currentTarget);
           }}
+          onSeeked={(event) => showPosition(event.currentTarget)}
           onError={() => goOn(true)}
           onPause={(event) => {
             setPlaying(false);
@@ -436,7 +453,10 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
             setTime(event.currentTarget.currentTime);
             listen(event.currentTarget);
           }}
-          onDurationChange={(event) => setDuration(event.currentTarget.duration)}
+          onDurationChange={(event) => {
+            setDuration(event.currentTarget.duration);
+            showPosition(event.currentTarget);
+          }}
           onEnded={() => goOn(false)}
         />
         <audio ref={silence} loop preload="none" data-testid="bardes-silence" />

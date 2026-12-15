@@ -1218,7 +1218,8 @@ Ne comptent pas :
   musique qui ne se charge pas (réseau coupé, fichier absent) est sautée,
   dans le sens où l'on allait. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
-  du téléphone ou les boutons d'un casque. Une fois une musique écoutée
+  du téléphone ou les boutons d'un casque : ses raccourcis montrent le titre,
+  l'artiste, le luth des bardes et où en est la musique. Une fois une musique écoutée
   (comme pour les écoutes), la suivante se charge déjà : écran éteint, le
   téléphone peut couper le réseau de la page à la fin d'une musique, et la
   suivante joue quand même. Sur Android, un son qu'on n'entend pas tourne en boucle sous
