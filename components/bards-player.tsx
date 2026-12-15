@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
+import { needsSilentLoop, silentLoop } from "@/components/silent-loop";
 import { SongEditForm } from "@/components/song-edit-form";
 import { songAnchors, songOfAnchor } from "@/lib/song-anchors.mjs";
 import { nextSong, songMatches, tapMode, type RepeatMode } from "@/lib/song-queue.mjs";
@@ -97,6 +98,33 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
   }, []);
   useEffect(() => dropUpcoming, [dropUpcoming]);
 
+  // Android only: a near-silent loop under the songs, so media never stops
+  // between two of them and the screen locked doesn't mute the next (#550).
+  const silence = useRef<HTMLAudioElement>(null);
+  const holdSession = useCallback((on: boolean) => {
+    const element = silence.current;
+    if (!element || !needsSilentLoop()) return;
+    if (!on) {
+      element.pause();
+      return;
+    }
+    if (!element.getAttribute("src")) element.src = URL.createObjectURL(silentLoop());
+    element.play().catch(() => {});
+  }, []);
+  useEffect(
+    () => () => {
+      const src = silence.current?.getAttribute("src");
+      silence.current?.pause();
+      if (src) URL.revokeObjectURL(src);
+    },
+    [],
+  );
+  /** A play the browser refused (no tap yet): nothing plays. */
+  const refused = useCallback(() => {
+    setPlaying(false);
+    holdSession(false);
+  }, [holdSession]);
+
   const play = useCallback((song: PlayerSong, remember = true, file: string | null = null) => {
     const element = audio.current;
     if (!element || !song.src) return;
@@ -114,8 +142,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     }
     loadedId.current = song.id;
     // A failed load fires the element's error event, which moves on; a refused play (no tap yet) just stops.
-    element.play().catch(() => setPlaying(false));
-  }, []);
+    element.play().catch(refused);
+  }, [refused]);
 
   /** The song after (or before) the current one (lib/song-queue.mjs), and what's played once it plays. */
   const neighbour = useCallback(
@@ -160,23 +188,24 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       // Back to the start of the song when it has been playing a while, like any player.
       if (step === -1 && element && element.currentTime > 3) {
         element.currentTime = 0;
-        return;
+        return true;
       }
       // Forward, the song fetched ahead when it's still the next one: no network needed.
       const ready = step === 1 && upcoming.current?.key === queueKey ? upcoming.current : null;
       const found = ready ?? neighbour(step);
-      if (!found) return;
+      if (!found) return false;
       direction.current = step;
       history.current = found.history;
       play(found.song, false, ready?.url ?? null);
+      return true;
     },
     [neighbour, play, queueKey],
   );
 
   /** Plays on where the song was paused. */
   const resume = useCallback(() => {
-    audio.current?.play().catch(() => setPlaying(false));
-  }, []);
+    audio.current?.play().catch(refused);
+  }, [refused]);
   const latestResume = useRef(resume);
 
   function toggle() {
@@ -300,8 +329,8 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       play(current, false);
       return;
     }
-    if (failures.current > playable.length) return;
-    skip(failed ? direction.current : 1);
+    // The album over, or nothing left that plays: the loop stops with it.
+    if (failures.current > playable.length || !skip(failed ? direction.current : 1)) holdSession(false);
   }
 
   return (
@@ -389,6 +418,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
           data-testid="bardes-audio"
           onPlay={() => {
             setPlaying(true);
+            holdSession(true);
             // The phone keeps the page awake for a player that says it plays.
             if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
           }}
@@ -396,8 +426,10 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
             failures.current = 0;
           }}
           onError={() => goOn(true)}
-          onPause={() => {
+          onPause={(event) => {
             setPlaying(false);
+            // A song that ends pauses too: the loop goes on into the next one.
+            if (!event.currentTarget.ended) holdSession(false);
             if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
           }}
           onTimeUpdate={(event) => {
@@ -407,6 +439,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
           onDurationChange={(event) => setDuration(event.currentTarget.duration)}
           onEnded={() => goOn(false)}
         />
+        <audio ref={silence} loop preload="none" data-testid="bardes-silence" />
         <div className="bardes-now">
           <span className="bardes-time" aria-label="Temps écoulé">
             {clock(time)}

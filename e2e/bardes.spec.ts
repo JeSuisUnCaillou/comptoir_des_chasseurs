@@ -463,3 +463,46 @@ test("la musique suivante est chargée pendant la précédente, et joue même sa
   await expect(listener.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect.poll(() => currentTime(listener)).toBeGreaterThan(0.5);
 });
+
+test("sur Android, un son muet tourne sous les musiques et ne s'arrête pas entre deux, seulement à la pause", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Brelyna"));
+  const brelyna = uniqueName("Brelyna la Barde");
+  const songs = [
+    { title: uniqueName("Neige sur Fortdhiver"), artist: brelyna },
+    { title: uniqueName("Le Collège en fête"), artist: brelyna },
+  ];
+  for (const song of songs) {
+    const form = await sendSong(page, song);
+    await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  }
+
+  const phone = await browser.newContext({
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  const listener = await phone.newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(brelyna);
+  const silence = listener.getByTestId("bardes-silence");
+  const silent = () => silence.evaluate((element: HTMLAudioElement) => element.paused);
+  await listener.getByRole("button", { name: `${songs[1].title} ${brelyna}` }).click();
+  await expect.poll(silent).toBe(false);
+  // Every pause of the loop from now on is seen.
+  await silence.evaluate((element: HTMLAudioElement) => {
+    element.dataset.pauses = "0";
+    element.addEventListener("pause", () => (element.dataset.pauses = String(Number(element.dataset.pauses) + 1)));
+  });
+
+  // The song ends, the next one plays: the loop never stopped in between.
+  const nowPlaying = listener.getByTestId("now-playing");
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = element.duration - 0.2;
+  });
+  await expect(nowPlaying).toHaveText(`${songs[0].title} ${brelyna}`);
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0.5);
+  await expect(silence).toHaveAttribute("data-pauses", "0");
+  expect(await silent()).toBe(false);
+
+  // Paused by the listener: the loop stops too.
+  await listener.getByRole("button", { name: "Pause" }).click();
+  await expect.poll(silent).toBe(true);
+});
