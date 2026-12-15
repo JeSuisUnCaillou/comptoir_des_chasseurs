@@ -17,6 +17,8 @@ test("un gérant crée un compte employé, qui peut entrer", async ({ page, brow
   const username = uniqueName("einar").toLowerCase();
   await loginAsGerant(page);
   await page.getByRole("link", { name: "Membres" }).click();
+  await page.getByRole("link", { name: "Inviter un employé" }).click();
+  await expect(page.getByRole("heading", { name: "Inviter un employé", level: 1 })).toBeVisible();
 
   const form = page.getByRole("region", { name: "Créer un compte" });
   await form.getByLabel("Identifiant").fill(username);
@@ -32,11 +34,13 @@ test("un gérant crée un compte employé, qui peut entrer", async ({ page, brow
   await expect(employee.getByRole("link", { name: "Membres" })).toHaveCount(0);
   await employee.goto("/membres");
   await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+  await employee.goto("/membres/inviter");
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
 });
 
 test("un identifiant déjà pris est refusé", async ({ page }) => {
   await loginAsGerant(page);
-  await page.goto("/membres");
+  await page.goto("/membres/inviter");
   const form = page.getByRole("region", { name: "Créer un compte" });
   await form.getByLabel("Identifiant").fill("Lomone");
   await form.getByLabel("Nom affiché (RP)").fill("Imposteur");
@@ -131,7 +135,7 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
   await employee.reload();
   await expect(employee.getByTestId("member-name")).toHaveText(`${username} Merilis`);
   await employee.getByRole("link", { name: "Membres" }).click();
-  await expect(employee.getByRole("heading", { name: "Créer un compte" })).toBeVisible();
+  await expect(employee.getByRole("heading", { name: "Comptes" })).toBeVisible();
 });
 
 test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ browser }) => {

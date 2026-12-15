@@ -3,10 +3,10 @@ import { ALERT, COMPTOIR, createMember, loginAs, loginAsGerant, memberRow, uniqu
 
 // "Entrer avec Discord" goes through e2e/fake-discord.mjs, started by playwright.config.ts.
 
-/** In Membres, creates an employé invitation link and returns it. */
+/** In Inviter un employé, creates an employé invitation link and returns it. */
 async function createEmployeeLink(page: Page, name?: string) {
-  await page.goto(`${COMPTOIR}/membres`);
-  const section = page.getByRole("region", { name: "Inviter un employé" });
+  await page.goto(`${COMPTOIR}/membres/inviter`);
+  const section = page.getByRole("region", { name: "Lien d'invitation" });
   if (name) await section.getByLabel("Nom de l'employé (facultatif)").fill(name);
   await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   await expect(section.getByRole("status")).toContainText(name ? `Lien créé pour ${name}.` : "Lien créé.");

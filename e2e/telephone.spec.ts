@@ -95,6 +95,7 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     [`${COMPTOIR}/recettes`, "Recettes"],
     [`${COMPTOIR}/recettes/nouvelle`, "Nouvelle recette"],
     ["/membres", "Membres"],
+    ["/membres/inviter", "Inviter un employé"],
     ["/boutiques", "Mes boutiques"],
     // Its heading sometimes says « Bordelibre »: only its start is sure.
     ["/les-bardes-de-libreciel", "Les bardes de "],
@@ -458,7 +459,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await page.goto(COMPTOIR);
   const edit = (await page.getByRole("link", { name: `Modifier « ${parchment} 1 »` }).getAttribute("href"))!;
   // An invitation link, listed under the button that made it.
-  await page.goto("/membres");
+  await page.goto("/membres/inviter");
   await page.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   await expect(page.getByLabel("Nouveau lien d'invitation")).toBeVisible();
   // A contact's own page, and a merchandise's.
@@ -563,6 +564,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/recettes/${recipeId}`,
     `${COMPTOIR}/recettes/${archivedRecipeId}`,
     "/membres",
+    "/membres/inviter",
     "/boutiques",
     "/les-bardes-de-libreciel",
     "/mot-de-passe",
@@ -669,7 +671,7 @@ test("le balayage des largeurs voit une liste trop longue pour être choisie san
 test("le balayage des largeurs voit un bouton collé à la liste sous lui", async ({ page }) => {
   // The sixth stuck block the owner saw (#167): the invitation list right under its button.
   await loginAsGerant(page);
-  await page.goto("/membres");
+  await page.goto("/membres/inviter");
   await page.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   await expect(page.getByLabel("Nouveau lien d'invitation")).toBeVisible();
   expect(await touchingBlocks(page)).toEqual([]);
@@ -700,9 +702,9 @@ test("au téléphone, les en-têtes de la page Marchandises restent au-dessus de
 test("au téléphone, inviter un employé et la page du lien ne débordent pas", async ({ page, browser }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await loginAsGerant(page);
-  await page.goto(`${COMPTOIR}/membres`);
+  await page.goto(`${COMPTOIR}/membres/inviter`);
   await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-  const section = page.getByRole("region", { name: "Inviter un employé" });
+  const section = page.getByRole("region", { name: "Lien d'invitation" });
   await section.getByLabel("Nom de l'employé (facultatif)").fill(uniqueName("Ingrid-Pierre-Brisée"));
   await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   const link = await section.getByLabel("Nouveau lien d'invitation").inputValue();
@@ -721,8 +723,8 @@ test("de 320 à 1600 px, la connexion et la page d'un lien d'invitation ne débo
 }) => {
   test.setTimeout(120_000);
   await loginAsGerant(page);
-  await page.goto(`${COMPTOIR}/membres`);
-  const section = page.getByRole("region", { name: "Inviter un employé" });
+  await page.goto(`${COMPTOIR}/membres/inviter`);
+  const section = page.getByRole("region", { name: "Lien d'invitation" });
   await section.getByLabel("Nom de l'employé (facultatif)").fill(uniqueName("Ingrid-Pierre-Brisée"));
   await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   const link = await section.getByLabel("Nouveau lien d'invitation").inputValue();

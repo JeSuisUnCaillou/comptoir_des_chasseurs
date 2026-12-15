@@ -1285,11 +1285,15 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire) depuis Membres, ou un lien d'invitation d'employé (« Inviter un employé », avec un nom facultatif) ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
+| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
 | **Employé** | les pages de sa boutique, sauf Membres, Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
 - La page Membres, réservée aux gérants, ne montre que les membres de la
   boutique.
+- Le bouton « Inviter un employé », dans l'en-tête de la liste des comptes,
+  mène à sa page (`/<boutique>/membres/inviter`, réservée aux gérants) :
+  « Créer un compte » d'un côté, « Lien d'invitation » de l'autre, avec les
+  liens pas encore utilisés en dessous.
 - Au-dessus de la liste, trois badges comptent les gérants (super admin
   compris), les employés et les comptes désactivés de la boutique.
 - Le sélecteur de rôle d'une ligne de Membres passe de Gérant à Employé et
