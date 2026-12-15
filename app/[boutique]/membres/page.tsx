@@ -7,7 +7,7 @@ import { ActiveToggleForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
-import { memberShares } from "@/lib/activity";
+import { NO_SHARE, memberShares } from "@/lib/activity";
 import { formatParisMinute, lastDays } from "@/lib/dates";
 import { lastWeekEnd } from "@/lib/week-ends";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
@@ -103,7 +103,7 @@ export default async function Membres({
                     </span>
                   </td>
                   <td data-label="Sa part">
-                    <MemberShareBars share={shares.get(m.id) ?? { sales: 0, buybacks: 0, stockIn: 0 }} />
+                    <MemberShareBars share={shares.get(m.id) ?? NO_SHARE} />
                   </td>
                   <td>
                     <div className="row-actions">
