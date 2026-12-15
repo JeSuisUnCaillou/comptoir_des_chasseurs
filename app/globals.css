@@ -3217,16 +3217,6 @@ tr.fresh td {
   .stack-cards-narrow td[data-label] {
     flex-wrap: wrap;
   }
-
-  .stack-cards-narrow .inline-form {
-    flex-wrap: wrap;
-  }
-
-  .stack-cards-narrow .inline-form input,
-  .stack-cards-narrow .inline-form select {
-    flex: 1 1 120px;
-  }
-
 }
 
 /* On one line, an account's cells keep theirs. */

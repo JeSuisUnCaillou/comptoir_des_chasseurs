@@ -5,7 +5,7 @@ import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { Member, MemberRole } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
-import { effectiveRole } from "@/lib/policies";
+import { canChangeRole, effectiveRole } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
 
 /** Accounts and their role in each shop. Passwords arrive here already hashed. */
@@ -200,7 +200,7 @@ export async function updateAccount(
     if (!role || role === "desactive") return;
     await tx
       .update(schema.shopMembers)
-      .set({ role: id === me.id || member.superAdmin ? "gerant" : role })
+      .set({ role: canChangeRole(me, { id, superAdmin: member.superAdmin }) ? role : "gerant" })
       .where(
         and(
           eq(schema.shopMembers.shopId, me.shopId),

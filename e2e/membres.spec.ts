@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import {
   ALERT,
+  GERANT,
   createMember,
   loginAs,
   loginAsGerant,
@@ -37,6 +38,8 @@ test("un gérant crée un compte employé, qui peut entrer", async ({ page, brow
   await employee.goto("/membres");
   await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
   await employee.goto("/membres/inviter");
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+  await employee.goto(`/membres/${await memberId(GERANT.username)}/modifier`);
   await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
 });
 

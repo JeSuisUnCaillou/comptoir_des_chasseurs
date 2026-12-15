@@ -5,7 +5,7 @@ import { AccountForm, ResetPasswordForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
 import { shopMemberOf } from "@/lib/members";
 import { shopPath } from "@/lib/paths";
-import { canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
+import { canChangeRole, canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
 
 /**
  * A gérant changes an account of the shop: its name and role, and its
@@ -31,7 +31,7 @@ export default async function ModifierMembre({ params }: { params: Promise<{ id:
         <AccountForm
           id={member.id}
           name={member.name}
-          role={member.id === me.id || member.superAdmin || role === "desactive" ? undefined : role}
+          role={canChangeRole(me, member) && role !== "desactive" ? role : undefined}
         />
       </section>
       {canResetOrDeactivate(me, member) && (
