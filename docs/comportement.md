@@ -1213,7 +1213,9 @@ Ne comptent pas :
   du téléphone ou les boutons d'un casque. Une fois une musique écoutée
   (comme pour les écoutes), la suivante se charge déjà : écran éteint, le
   téléphone peut couper le réseau de la page à la fin d'une musique, et la
-  suivante joue quand même.
+  suivante joue quand même. Sur Android, un son qu'on n'entend pas tourne en boucle sous
+  les musiques, de la première lecture à la pause ou à la fin de l'album :
+  sans lui, écran verrouillé, Android coupe le son de la suivante.
 - **Lien vers une musique** : la musique jouée met son ancre dans
   l'adresse, son artiste puis son titre, sans accents ni majuscules, joints
   par des tirets (`/les-bardes-de-libreciel#lydia-le-serment`), sans ajouter
