@@ -224,7 +224,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   changent pas. Une date dans le futur est refusée, comme une date qui ne
   suit pas la fin de semaine précédente ; le refus s'affiche dans la
   fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date, et
-  « Toutes les semaines → » mène à la page [Semaines](#semaines).
+  « Voir les semaines précédentes → » mène à la page [Semaines](#semaines).
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.

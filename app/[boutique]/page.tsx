@@ -49,7 +49,7 @@ export default async function GrandLivre() {
                 : "Depuis l'ouverture : aucune fin de semaine n'a encore été déclarée."}
             </p>
             <Link className="small" href={at("/semaines")}>
-              Toutes les semaines →
+              Voir les semaines précédentes →
             </Link>
           </div>
           {isGerant(member) && <WeekEndButton />}

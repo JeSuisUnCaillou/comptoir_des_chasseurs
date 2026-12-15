@@ -341,7 +341,7 @@ test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus
   // From the Grand livre, an employee too.
   await employee.goto(COMPTOIR);
   const treasury = await employee.getByTestId("tresorerie-actuelle").textContent();
-  await employee.getByRole("link", { name: "Toutes les semaines" }).click();
+  await employee.getByRole("link", { name: "Voir les semaines précédentes" }).click();
   await expect(employee.getByRole("heading", { level: 1, name: "Semaines" })).toBeVisible();
 
   const thisWeek = employee.getByRole("article", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true });
