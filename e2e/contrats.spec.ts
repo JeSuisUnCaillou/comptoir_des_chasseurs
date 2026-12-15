@@ -274,6 +274,66 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
 });
 
+test("en écrivant un contrat, chaque marchandise montre son stock et son prix de vente, et le prix sa valeur à la vente", async ({ page }) => {
+  const contract = uniqueName("Commande estimée");
+  const fox = uniqueName("Peau de renard");
+  const bear = uniqueName("Peau d'ours");
+  const odd = uniqueName("Bibelot");
+  await createProduct(fox, { stock: 40, sellPrice: 3 });
+  await createProduct(bear, { stock: 5, sellPrice: 7, bulkMin: 20, bulkPrice: 5 });
+  await createProduct(odd, { stock: 2, sellPrice: null, unit: "pièce", category: "Autres ressources" });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/nouveau`);
+  await page.getByLabel("Nom du contrat").fill(contract);
+  const value = page.getByTestId("valeur-a-la-vente");
+  await expect(value).toHaveCount(0);
+
+  await pickProduct(newLine(page, 1), `${fox} (peau)`);
+  await expect(newLine(page, 1).getByTestId("stock-dispo")).toHaveText("En stock : 40 peaux");
+  await expect(newLine(page, 1).getByTestId("prix-de-vente")).toHaveText("Prix de vente : 3 septims / unité");
+  await newLine(page, 1).getByLabel("Quantité demandée").fill("10");
+  await expect(value).toHaveText("Valeur à la vente : 30 septims");
+
+  // From its wholesale threshold, the wholesale price.
+  await page.getByRole("button", { name: "Ajouter une marchandise" }).click();
+  await pickProduct(newLine(page, 2), `${bear} (peau)`);
+  await expect(newLine(page, 2).getByTestId("stock-dispo")).toHaveText("En stock : 5 peaux");
+  await expect(newLine(page, 2).getByTestId("prix-de-vente")).toHaveText("Prix de vente : 7 septims / unité");
+  await newLine(page, 2).getByLabel("Quantité demandée").fill("20");
+  await expect(newLine(page, 2).getByTestId("prix-de-vente")).toHaveText(
+    "Prix de vente : 5 septims / unité (prix de gros)",
+  );
+  await expect(value).toHaveText("Valeur à la vente : 130 septims");
+
+  await page.getByRole("button", { name: "Ajouter une marchandise" }).click();
+  await pickProduct(newLine(page, 3), `${odd} (pièce)`);
+  await expect(newLine(page, 3).getByTestId("prix-de-vente")).toHaveText("Prix de vente : aucun tarif");
+  await newLine(page, 3).getByLabel("Quantité demandée").fill("4");
+  await expect(value).toHaveText("Valeur à la vente : 130 septims (1 sans tarif)");
+
+  // A line taken away leaves the value.
+  await page.getByRole("button", { name: "Retirer la marchandise 1" }).click();
+  await expect(value).toHaveText("Valeur à la vente : 100 septims (1 sans tarif)");
+  await page.getByLabel("Prix (septims)").fill("120");
+  await page.getByRole("button", { name: "Créer le contrat" }).click();
+  await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
+
+  // On its page, the same value under its price, and the figures under the merchandise asked.
+  await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  await expect(page.getByRole("heading", { name: contract, level: 1 })).toBeVisible();
+  await expect(value).toHaveText("Valeur à la vente : 100 septims (1 sans tarif)");
+  const form = page.getByRole("form", { name: "Demander une marchandise" });
+  await pickProduct(form, `${fox} (peau)`);
+  await expect(form.getByTestId("stock-dispo")).toHaveText("En stock : 40 peaux");
+  await expect(form.getByTestId("prix-de-vente")).toHaveText("Prix de vente : 3 septims / unité");
+  await form.getByLabel("Quantité demandée").fill("10");
+  await form.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(value).toHaveText("Valeur à la vente : 130 septims (1 sans tarif)");
+  // Saved, the form starts over.
+  await expect(form.getByTestId("stock-dispo")).toHaveCount(0);
+  await expect(form.getByLabel("Quantité demandée")).toHaveValue("");
+});
+
 test("un nouveau contrat refuse une marchandise demandée deux fois, et peut partir sans marchandise", async ({ page }) => {
   const contract = uniqueName("Commande vide");
   const hide = uniqueName("Peau de lynx");

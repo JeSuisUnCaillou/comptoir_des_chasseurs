@@ -1041,6 +1041,14 @@ Recettes et Contacts dans le menu.
   sur sa carte. Sa fiche (« Modifier ») ajoute,
   change ou retire ensuite une marchandise : la redemander change sa
   quantité.
+- En écrivant un contrat (« Nouveau contrat » comme « Demander une
+  marchandise » sur sa fiche), chaque marchandise choisie montre, comme
+  une vente, son stock (« En stock : 40 peaux ») et son prix de vente pour
+  la quantité tapée, prix de gros compris, ou « aucun tarif ». Sous le
+  prix du contrat, « Valeur à la vente » : ce que ses marchandises
+  rapporteraient vendues au tarif, recalculée à chaque ligne, avec le
+  nombre de celles sans tarif (« (1 sans tarif) ») ; une marchandise
+  archivée depuis compte comme sans tarif.
 - Une carte par contrat en cours : pour chaque marchandise, le stock
   d'aujourd'hui face à la quantité demandée (« 40 / 60 peaux »), une barre,
   et ce qui manque (« Manque 20 peaux ») ou « Prêt » ; un stock au-delà de
