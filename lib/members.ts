@@ -196,7 +196,8 @@ export async function updateAccount(
       .set({ name })
       .where(editableBy(me, id))
       .returning({ id: schema.members.id, superAdmin: schema.members.superAdmin });
-    if (!member || !role || role === "desactive") return;
+    if (!member) throw new UserError("Tu ne peux pas modifier ce compte.");
+    if (!role || role === "desactive") return;
     await tx
       .update(schema.shopMembers)
       .set({ role: id === me.id || member.superAdmin ? "gerant" : role })
@@ -287,7 +288,13 @@ export async function shopMemberPage(shopId: number, page: number) {
 /** A member of the shop, or undefined. */
 export async function shopMemberOf(shopId: number, id: number) {
   const [member] = await getDb()
-    .select({ id: schema.members.id, name: schema.members.name })
+    .select({
+      id: schema.members.id,
+      name: schema.members.name,
+      username: schema.members.username,
+      superAdmin: schema.members.superAdmin,
+      role: schema.shopMembers.role,
+    })
     .from(schema.members)
     .innerJoin(schema.shopMembers, eq(schema.shopMembers.memberId, schema.members.id))
     .where(and(eq(schema.members.id, id), eq(schema.shopMembers.shopId, shopId)))

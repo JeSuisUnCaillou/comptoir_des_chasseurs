@@ -109,6 +109,24 @@ export async function makeSuperAdmin(username: string) {
   }
 }
 
+/** Opens the page « Modifier » of a member, from their row of Membres. */
+export async function openAccount(page: Page, username: string) {
+  const row = await memberRow(page, username);
+  await row.getByRole("link", { name: "Modifier" }).click();
+  await expect(page.getByText(`Identifiant : ${username.toLowerCase()}`)).toBeVisible();
+}
+
+/** A member's id, read in the database: for the pages whose address holds it. */
+export async function memberId(username: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [row] = await sql<{ id: number }[]>`select id from members where username = ${username.toLowerCase()}`;
+    return row.id;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Changes a member's role in the first shop straight in the database. */
 export async function setRole(username: string, role: "gerant" | "employe" | "desactive") {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });

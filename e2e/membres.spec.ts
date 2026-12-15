@@ -6,8 +6,10 @@ import {
   loginAs,
   loginAsGerant,
   makeSuperAdmin,
+  memberId,
   memberRow,
   newEmployeePage,
+  openAccount,
   openShop,
   setRole,
   uniqueName,
@@ -53,15 +55,17 @@ test("un compte désactivé est déconnecté et ne peut plus entrer", async ({ p
   const { page: employee, username } = await newEmployeePage(browser, "intrus");
 
   await loginAsGerant(page);
+  // The role selector doesn't deactivate: the row has its own button.
+  await openAccount(page, username);
+  await expect(page.getByLabel("Rôle", { exact: true }).locator("option")).toHaveText(["Gérant", "Employé"]);
   const row = await memberRow(page, username);
-  // The role selector no longer deactivates: it has its own button.
-  await expect(row.getByLabel("Rôle").locator("option")).toHaveText(["Gérant", "Employé"]);
   await row.getByRole("button", { name: /^Désactiver/ }).click();
   // Its row moves to the end of the list, maybe to another page.
   await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
   const moved = await memberRow(page, username);
   await expect(moved.locator(".badge")).toHaveText("Désactivé");
-  await expect(moved.getByLabel("Rôle")).toHaveCount(0);
+  await openAccount(page, username);
+  await expect(page.getByLabel("Rôle", { exact: true })).toHaveCount(0);
 
   await employee.goto("/");
   await expect(employee).toHaveURL(/\/connexion$/);
@@ -74,10 +78,12 @@ test("un compte désactivé est déconnecté et ne peut plus entrer", async ({ p
 test("un gérant réinitialise un mot de passe oublié", async ({ page, browser }) => {
   const { page: employee, username } = await newEmployeePage(browser, "sariel");
   await loginAsGerant(page);
-  const row = await memberRow(page, username);
-  await row.getByLabel("Nouveau mot de passe").fill("tout-neuf-123");
-  await row.getByRole("button", { name: "Changer" }).click();
-  await expect(row.getByRole("status")).toHaveText("Mot de passe changé.");
+  await openAccount(page, username);
+  await page.getByLabel("Nouveau mot de passe").fill("tout-neuf-123");
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.getByRole("status")).toHaveText("Mot de passe changé.");
+  await page.getByRole("link", { name: "← Membres" }).click();
+  await expect(page.getByRole("heading", { name: "Comptes" })).toBeVisible();
 
   // Whoever was using the old password is signed out.
   await employee.goto("/");
@@ -123,14 +129,14 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
   await expect(employee.getByRole("link", { name: "Membres" })).toHaveCount(0);
 
   await loginAsGerant(page);
+  await openAccount(page, username);
+  await page.getByLabel("Nom affiché").fill(`${username} Merilis`);
+  await page.getByLabel("Rôle", { exact: true }).selectOption("gerant");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toHaveText("Compte enregistré.");
   const row = await memberRow(page, username);
-  await row.getByLabel("Nom affiché").fill(`${username} Merilis`);
-  await row.getByLabel("Rôle").selectOption("gerant");
-  await row.getByRole("button", { name: "Enregistrer" }).click();
-  // Saved once the row stops being an employé's: it shows « Gérant », or it
-  // moved up among the gérants, maybe to another page.
-  await expect(row.locator(".badge", { hasText: "Employé" })).toHaveCount(0);
-  await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Gérant");
+  await expect(row.locator(".badge")).toHaveText("Gérant");
+  await expect(row.getByText(`${username} Merilis`, { exact: true })).toBeVisible();
 
   await employee.reload();
   await expect(employee.getByTestId("member-name")).toHaveText(`${username} Merilis`);
@@ -143,13 +149,14 @@ test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ b
   await createMember(username, "mot-de-passe", "gerant");
   const page = await (await browser.newContext()).newPage();
   await loginAs(page, username, "mot-de-passe");
-  const row = await memberRow(page, username);
-  // No role to pick on their own row, only the name.
-  await expect(row.getByLabel("Rôle")).toHaveCount(0);
-  await row.getByLabel("Nom affiché").fill(`${username} Grisecrinière`);
-  await row.getByRole("button", { name: "Enregistrer" }).click();
+  // No role to pick for their own account, only the name, and no password here.
+  await openAccount(page, username);
+  await expect(page.getByLabel("Rôle", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Nouveau mot de passe")).toHaveCount(0);
+  await page.getByLabel("Nom affiché").fill(`${username} Grisecrinière`);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByTestId("member-name")).toHaveText(`${username} Grisecrinière`);
-  await expect(row.locator(".badge")).toHaveText("Gérant");
+  await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Gérant");
 });
 
 test("personne d'autre que le super admin ne touche à son compte", async ({ page, browser }) => {
@@ -164,37 +171,39 @@ test("personne d'autre que le super admin ne touche à son compte", async ({ pag
   await page.goto("/membres");
   const row = page.getByTestId(`member-${boss}`);
   await expect(row.getByText("Super admin")).toBeVisible();
-  await expect(row.getByLabel("Rôle")).toHaveCount(0);
-  await expect(row.getByLabel("Nom affiché")).toHaveCount(0);
-  await expect(row.getByLabel("Nouveau mot de passe")).toHaveCount(0);
+  await expect(row.getByRole("link", { name: "Modifier" })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
+  // Nor by its address.
+  await page.goto(`/membres/${await memberId(boss)}/modifier`);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
 
   // The super admin still runs the comptoir, and edits their own name.
   const owner = await (await browser.newContext()).newPage();
   await loginAs(owner, boss, "mot-de-passe");
   await owner.goto("/membres");
-  const own = owner.getByTestId(`member-${boss}`);
-  await expect(own.getByLabel("Rôle")).toHaveCount(0);
-  await own.getByLabel("Nom affiché").fill(`Aa ${boss} le Patron`);
-  await own.getByRole("button", { name: "Enregistrer" }).click();
+  await openAccount(owner, boss);
+  await expect(owner.getByLabel("Rôle", { exact: true })).toHaveCount(0);
+  await owner.getByLabel("Nom affiché").fill(`Aa ${boss} le Patron`);
+  await owner.getByRole("button", { name: "Enregistrer" }).click();
   await expect(owner.getByTestId("member-name")).toHaveText(`Aa ${boss} le Patron`);
-  const theirs = owner.getByTestId(`member-${other}`);
-  await theirs.getByLabel("Rôle").selectOption("employe");
-  await theirs.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(theirs.locator(".badge")).toHaveText("Employé");
+  await openAccount(owner, other);
+  await owner.getByLabel("Rôle", { exact: true }).selectOption("employe");
+  await owner.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(owner.getByRole("status")).toHaveText("Compte enregistré.");
+  await expect((await memberRow(owner, other)).locator(".badge")).toHaveText("Employé");
 });
 
 test("un mot de passe trop court reçoit le même message partout", async ({ page }) => {
   const username = uniqueName("0-court").toLowerCase();
   await createMember(username, "mot-de-passe", "employe", `0 ${username}`);
   await loginAsGerant(page);
-  await page.goto("/membres");
-  const row = page.getByTestId(`member-${username}`);
+  await page.goto(`/membres/${await memberId(username)}/modifier`);
   // Skip the browser's minLength check to reach the server's rule.
-  const field = row.getByLabel("Nouveau mot de passe");
+  const field = page.getByLabel("Nouveau mot de passe");
   await field.evaluate((el) => el.removeAttribute("minlength"));
   await field.fill("court");
-  await row.getByRole("button", { name: "Changer" }).click();
-  await expect(row.locator(ALERT)).toHaveText("Le mot de passe doit faire au moins 8 caractères.");
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.locator(ALERT)).toHaveText("Le mot de passe doit faire au moins 8 caractères.");
 });
 
 test("le serveur refuse de modifier le super admin, même par un formulaire ouvert avant", async ({ page, browser }) => {
@@ -207,22 +216,25 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await loginAs(page, other, "mot-de-passe");
   await page.goto("/membres");
   const row = page.getByTestId(`member-${boss}`);
-  await expect(row.getByLabel("Rôle")).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Désactiver/ })).toBeVisible();
+  const account = await page.context().newPage();
+  await account.goto(`/membres/${await memberId(boss)}/modifier`);
+  await expect(account.getByLabel("Nouveau mot de passe")).toBeVisible();
   await makeSuperAdmin(boss);
 
-  // Each form answers in its own cell: once both have answered, the row holds two alerts.
-  const password = row.getByRole("cell").filter({ has: page.getByLabel("Nouveau mot de passe") });
+  const password = account.getByRole("region", { name: "Mot de passe" });
   await password.getByLabel("Nouveau mot de passe").fill("vole-le-compte");
-  await password.getByRole("button", { name: "Changer" }).click();
+  await password.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(password.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
+  const nameAndRole = account.getByRole("region", { name: "Nom et rôle" });
+  await nameAndRole.getByLabel("Rôle", { exact: true }).selectOption("employe");
+  await nameAndRole.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(nameAndRole.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
 
-  const toggle = row.getByRole("cell").filter({ has: page.getByRole("button", { name: /^Désactiver/ }) });
-  await toggle.getByRole("button", { name: /^Désactiver/ }).click();
-  await expect(toggle.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
-  await row.getByLabel("Rôle").selectOption("employe");
-  await row.getByRole("button", { name: "Enregistrer" }).click();
+  await row.getByRole("button", { name: /^Désactiver/ }).click();
+  await expect(row.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
+  await page.reload();
   await expect(row.getByText("Super admin")).toBeVisible();
-  await expect(row.getByLabel("Rôle")).toHaveCount(0);
   await expect(row.locator(".badge").first()).toHaveText("Gérant");
 
   // Still a gérant, with the old password.
@@ -280,7 +292,7 @@ test("le serveur refuse de désactiver à qui n'est plus gérant, même par une 
   await expect((await memberRow(gerant, target)).locator(".badge")).toHaveText("Employé");
 });
 
-test("le bouton « Activité » garde sa largeur à côté de « Désactiver »", async ({ page }) => {
+test("un compte tient sur une ligne fine, ses boutons à leur largeur", async ({ page }) => {
   const username = uniqueName("0-ralof").toLowerCase();
   await createMember(username, "mot-de-passe", "employe", `0 ${username}`);
   await loginAsGerant(page);
@@ -288,11 +300,21 @@ test("le bouton « Activité » garde sa largeur à côté de « Désactiver »"
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/membres");
     const row = page.getByTestId(`member-${username}`);
-    const activity = await row.getByRole("link", { name: "Activité" }).boundingBox();
-    const deactivate = await row.getByRole("button", { name: /^Désactiver/ }).boundingBox();
-    // Side by side on one line, not a full-width button above the other.
-    expect(activity!.width).toBeLessThan(150);
-    expect(Math.abs(activity!.y - deactivate!.y)).toBeLessThan(4);
+    const buttons = [
+      row.getByRole("link", { name: "Activité" }),
+      row.getByRole("link", { name: "Modifier" }),
+      row.getByRole("button", { name: /^Désactiver/ }),
+    ];
+    const boxes = await Promise.all(buttons.map((button) => button.boundingBox()));
+    // Each button at its own width, not a full-width one above the others.
+    for (const box of boxes) expect(box!.width).toBeLessThan(150);
+    if (width === 1280) {
+      // One line: the name, the badge and the buttons side by side, in a thin row.
+      const name = await row.getByText(`0 ${username}`).boundingBox();
+      for (const box of boxes) expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(4);
+      expect(name!.y).toBeLessThan(boxes[0]!.y + boxes[0]!.height);
+      expect((await row.boundingBox())!.height).toBeLessThan(60);
+    }
   }
 });
 

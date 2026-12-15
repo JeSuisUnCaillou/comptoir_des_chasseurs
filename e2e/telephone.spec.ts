@@ -15,6 +15,7 @@ import {
   createMap,
   loginAs,
   loginAsGerant,
+  memberId,
   memberRow,
   openShop,
   pickProduct,
@@ -241,11 +242,9 @@ test("au téléphone, un gérant gère un compte et une marchandise sans faire g
   const row = await memberRow(page, username);
   await row.scrollIntoViewIfNeeded();
   for (const part of [
-    row.getByLabel("Nom affiché"),
-    row.getByLabel("Rôle"),
-    row.getByRole("button", { name: "Enregistrer" }),
-    row.getByLabel("Nouveau mot de passe"),
     row.getByRole("link", { name: "Activité" }),
+    row.getByRole("link", { name: "Modifier" }),
+    row.getByRole("button", { name: /^Désactiver/ }),
   ]) {
     await expect(part).toBeInViewport({ ratio: 1 });
   }
@@ -452,6 +451,10 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
 
   // The gérant's own activity page, where that sale is listed too.
   const activity = (await page.getByTestId("member-name").getAttribute("href"))!;
+  // An employee's page « Modifier », from its row of Membres.
+  const employee = uniqueName("Ingrid-Pierre-Brisée").toLowerCase();
+  await createMember(employee, "mot-de-passe", "employe");
+  const account = `/membres/${await memberId(employee)}/modifier`;
   // The page editing a parchment with a long title, and a text long enough to be rolled up on the boards.
   const parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
   await createAnnouncements(GERANT.username, 1, parchment, `${LONG_TEXT}\n${LONG_TEXT}`);
@@ -565,6 +568,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/recettes/${archivedRecipeId}`,
     "/membres",
     "/membres/inviter",
+    account,
     "/boutiques",
     "/les-bardes-de-libreciel",
     "/mot-de-passe",

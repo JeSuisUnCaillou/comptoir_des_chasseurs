@@ -3149,6 +3149,108 @@ tr.fresh td {
 
 }
 
+/* The accounts of Membres: one line per account as soon as the table has
+   room for it (about 700 px with the CI's font, less than the price grids
+   need), else the same cards. */
+@container table (max-width: 759px) {
+  .stack-cards-narrow thead {
+    display: none;
+  }
+
+  .stack-cards-narrow,
+  .stack-cards-narrow tbody {
+    display: block;
+  }
+
+  /* Labels and values stay close enough to read across. */
+  .stack-cards-narrow tbody {
+    max-width: 640px;
+  }
+
+  .stack-cards-narrow tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stack-cards-narrow td {
+    display: block;
+    flex-basis: 100%;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+
+  .stack-cards-narrow td.stack-title {
+    order: -2;
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .stack-cards-narrow td.stack-aside {
+    order: -1;
+    flex: none;
+  }
+
+  .stack-cards-narrow td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .stack-cards-narrow td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .stack-cards-narrow td[data-label] {
+    flex-wrap: wrap;
+  }
+
+  .stack-cards-narrow .inline-form {
+    flex-wrap: wrap;
+  }
+
+  .stack-cards-narrow .inline-form input,
+  .stack-cards-narrow .inline-form select {
+    flex: 1 1 120px;
+  }
+
+}
+
+/* On one line, an account's cells keep theirs. */
+@container table (min-width: 760px) {
+  .stack-cards-narrow td {
+    vertical-align: middle;
+  }
+
+  .stack-cards-narrow td.stack-aside,
+  .stack-cards-narrow td:last-child {
+    white-space: nowrap;
+  }
+
+  .stack-cards-narrow td {
+    overflow-wrap: anywhere;
+  }
+
+  .stack-cards-narrow .row-actions,
+  .stack-cards-narrow .badges {
+    flex-wrap: nowrap;
+  }
+}
+
+
 
 /* Sale form: the stock of a merchandise sold beyond it. */
 .stock-short {

@@ -60,7 +60,7 @@ test("les gérants sont rangés par nom, sans tenir compte des majuscules ni des
   await page.goto("/membres");
   // A union locator lists the rows in page order.
   const rows = page.locator(usernames.map((u) => `[data-testid='member-${u}']`).join(", "));
-  await expect(rows.locator("td:first-child")).toHaveText(usernames);
+  await expect(rows.locator("td:nth-child(2)")).toHaveText(usernames);
 });
 
 test("les gérants sont en tête de liste, avant les employés, chacun par nom", async ({ page }) => {

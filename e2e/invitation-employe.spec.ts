@@ -57,8 +57,8 @@ test("un gérant invite un employé, qui entre avec Discord seul puis choisit un
   // An employé of the shop, with the name the gérant gave and the Discord username.
   await page.reload();
   const row = await memberRow(page, username);
-  await expect(row.getByLabel("Rôle")).toHaveValue("employe");
-  await expect(row.getByLabel("Nom affiché")).toHaveValue(named);
+  await expect(row.locator(".badge")).toHaveText("Employé");
+  await expect(row.getByText(named, { exact: true })).toBeVisible();
 
   // No password yet: the sign-in form doesn't open the account, whatever is typed.
   const stranger = await (await browser.newContext()).newPage();
