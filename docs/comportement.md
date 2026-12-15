@@ -1299,6 +1299,15 @@ Ne comptent pas :
 - Chaque compte tient sur une ligne : nom, identifiant, badges, et les
   boutons « Activité », « Modifier » et « Désactiver ». Sur un écran étroit,
   la ligne devient une fiche.
+- Sur chaque ligne, trois barres fines, l'une au-dessus de l'autre, montrent
+  la part du compte dans la période : des septims des ventes de la boutique,
+  de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
+  comptées), et des unités mises dans le stock à la main (comme « Ses
+  totaux » de son activité : ni achats, ni contrats, ni fabrications). La
+  période est celle de l'activité d'un membre : depuis la dernière fin de
+  semaine, ou les 7 derniers jours avant la première ; elle est écrite
+  au-dessus de la liste, avec la couleur de chaque barre. Le survol d'une
+  barre donne ses pourcentages.
 - « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
   réservée aux gérants) : « Nom et rôle », puis « Mot de passe », un nouveau
   mot de passe à transmettre à la personne. Le sélecteur de rôle passe de

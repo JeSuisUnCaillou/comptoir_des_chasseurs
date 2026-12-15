@@ -312,11 +312,11 @@ test("un compte tient sur une ligne fine, ses boutons à leur largeur", async ({
     // Each button at its own width, not a full-width one above the others.
     for (const box of boxes) expect(box!.width).toBeLessThan(150);
     if (width === 1280) {
-      // One line: the name, the badge and the buttons side by side, in a thin row.
+      // One line: the name (its username under it), the badge and the buttons side by side, in a thin row.
       const name = await row.getByText(`0 ${username}`).boundingBox();
       for (const box of boxes) expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(4);
       expect(name!.y).toBeLessThan(boxes[0]!.y + boxes[0]!.height);
-      expect((await row.boundingBox())!.height).toBeLessThan(60);
+      expect((await row.boundingBox())!.height).toBeLessThan(72);
     }
   }
 });
@@ -349,4 +349,65 @@ test("la page Membres compte les gérants, les employés et les désactivés", a
   await page.goto(`/${slug}/membres`);
   // The super admin who opened the shop is its first gérant.
   await expect(page.getByLabel("Nombre de comptes")).toHaveText("2 gérants2 employés1 désactivé");
+});
+
+test("chaque compte montre sa part des ventes, des achats et des mises en stock de la période", async ({ page }) => {
+  // A shop of its own, so that no other test changes its totals.
+  const shop = await openShop(page, uniqueName("Hutte des parts"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("part").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const [{ id: product }] = await sql<{ id: number }[]>`
+      with category as (insert into product_categories (shop_id, name) values (${shopId}, 'Peaux') returning id)
+      insert into products (shop_id, name, category_id) select ${shopId}, 'Peau de loup', id from category returning id`;
+    const member = async (n: number) => {
+      const [{ id }] = await sql<{ id: number }[]>`
+        with member as (
+          insert into members (username, name, password_hash) values (${`${tag}-${n}`}, ${`${tag} ${n}`}, 'x') returning id
+        )
+        insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+      return id;
+    };
+    const first = await member(1);
+    const second = await member(2);
+    const line = (memberId: number, kind: string, amount: number, cancelled = false) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, cancelled_at)
+      values (${shopId}, ${kind}::transaction_kind, 'Peau de loup', 1, ${amount}, ${memberId}, ${cancelled ? sql`now()` : null})`;
+    await line(first, "vente", 300);
+    await line(second, "vente", 100);
+    await line(second, "rachat", 50);
+    // Neither a cancelled sale nor money in or out of the till counts.
+    await line(first, "vente", 1000, true);
+    await line(first, "entree", 500);
+    const stockIn = (memberId: number, delta: number) => sql`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason)
+      values (${shopId}, ${product}, ${delta}, 0, ${memberId}, 'Chasse')`;
+    await stockIn(first, 3);
+    await stockIn(second, 1);
+    // A stock taken out is no stock put in.
+    await stockIn(second, -5);
+  } finally {
+    await sql.end();
+  }
+
+  await page.goto(`/${slug}/membres`);
+  await expect(page.getByText("Sur 7 jours :")).toBeVisible();
+  const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
+  await expect(part(1)).toHaveAccessibleName("Sa part : ventes 75 %, achats 0 %, mises en stock 75 %");
+  await expect(part(2)).toHaveAccessibleName("Sa part : ventes 25 %, achats 100 %, mises en stock 25 %");
+  // The gérant who opened the shop did nothing in it yet.
+  await expect(page.getByTestId("member-lomone").getByRole("img")).toHaveAccessibleName(
+    "Sa part : ventes 0 %, achats 0 %, mises en stock 0 %",
+  );
+  // Three thin bars, one above the other, each as long as its part.
+  const bars = page.getByTestId(`member-${tag}-1`).locator(".share-bar");
+  await expect(bars).toHaveCount(3);
+  const [sales, buybacks, stock] = await Promise.all([0, 1, 2].map((i) => bars.nth(i).boundingBox()));
+  expect(sales!.height).toBeLessThanOrEqual(6);
+  expect(buybacks!.y).toBeGreaterThan(sales!.y);
+  expect(stock!.y).toBeGreaterThan(buybacks!.y);
+  const fill = await bars.nth(0).locator("span").boundingBox();
+  expect(fill!.width / sales!.width).toBeCloseTo(0.75, 1);
 });

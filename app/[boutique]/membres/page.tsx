@@ -7,6 +7,10 @@ import { ActiveToggleForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
+import { memberShares } from "@/lib/activity";
+import { formatParisMinute, lastDays } from "@/lib/dates";
+import { lastWeekEnd } from "@/lib/week-ends";
+import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
 import { canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
 
@@ -38,6 +42,11 @@ export default async function Membres({
   const at = (path: string) => shopPath(me.shop.slug, path);
   const page = pageParam((await searchParams).page);
   const { members, total, counts } = await shopMemberPage(me.shopId, page);
+  // Since the shop's last end of the week, or before the first the last 7 days, as a member's Activité.
+  const days = lastDays(undefined, undefined, 7);
+  const weekEnd = await lastWeekEnd(me.shopId);
+  const shares = await memberShares(me.shopId, weekEnd?.declaredAt ?? days.from!, days.to!);
+  const period = weekEnd ? `Depuis la fin de semaine du ${formatParisMinute(weekEnd.declaredAt)}` : "Sur 7 jours";
 
   return (
     <>
@@ -67,26 +76,34 @@ export default async function Membres({
             </span>
           ))}
         </p>
+        <p className="small muted">
+          {period} : <MemberShareLegend />
+        </p>
         <div className="table-wrap">
           <table className="stack-cards-narrow">
             <thead>
               <tr>
-                <th>Nom</th>
-                <th>Identifiant</th>
+                <th>Nom et identifiant</th>
                 <th>Statut</th>
+                <th>Sa part</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {members.map((m) => (
                 <tr key={m.id} data-testid={`member-${m.username}`}>
-                  <td className="stack-title">{m.name}</td>
-                  <td data-label="Identifiant">{m.username}</td>
+                  <td className="stack-title">
+                    <span>{m.name}</span>
+                    <div className="small muted member-username">{m.username}</div>
+                  </td>
                   <td className="stack-aside">
                     <span className="badges">
                       <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
                       {m.superAdmin && <span className="badge badge-gold">Super admin</span>}
                     </span>
+                  </td>
+                  <td data-label="Sa part">
+                    <MemberShareBars share={shares.get(m.id) ?? { sales: 0, buybacks: 0, stockIn: 0 }} />
                   </td>
                   <td>
                     <div className="row-actions">

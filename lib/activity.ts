@@ -277,3 +277,56 @@ export async function memberActivityCount(shopId: number, memberId: number, from
   );
   return row.total;
 }
+
+/** A member's part of the shop's sales, buybacks and hand stock-ins over a period, from 0 to 1. */
+export type MemberShare = { sales: number; buybacks: number; stockIn: number };
+
+/**
+ * Each member's part, between two instants, of the septims of the shop's
+ * sales and of its buybacks (cancelled lines left out, those still waiting
+ * for the till counted), and of the units put in the stock by hand, as
+ * `memberHandStock` counts them. A member with none of it is left out.
+ */
+export async function memberShares(shopId: number, from: Date, to: Date): Promise<Map<number, MemberShare>> {
+  const t = schema.transactions;
+  const m = schema.stockMovements;
+  const [money, stock] = await Promise.all([
+    getDb()
+      .select({
+        memberId: t.memberId,
+        sales: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'vente'), 0)::float8`,
+        buybacks: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'rachat'), 0)::float8`,
+      })
+      .from(t)
+      .where(and(eq(t.shopId, shopId), isNull(t.cancelledAt), gte(t.createdAt, from), lt(t.createdAt, to)))
+      .groupBy(t.memberId),
+    getDb()
+      .select({ memberId: m.memberId, units: sql<number>`sum(${m.delta})::float8` })
+      .from(m)
+      .where(
+        and(
+          eq(m.shopId, shopId),
+          isNull(m.transactionId),
+          isNull(m.contractId),
+          isNull(m.fabricationId),
+          isNull(m.cancelledAt),
+          sql`${m.delta} > 0`,
+          gte(m.createdAt, from),
+          lt(m.createdAt, to),
+        ),
+      )
+      .groupBy(m.memberId),
+  ]);
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const sales = sum(money.map((row) => row.sales));
+  const buybacks = sum(money.map((row) => row.buybacks));
+  const stockIn = sum(stock.map((row) => row.units));
+  const part = (value: number, of: number) => (of > 0 ? value / of : 0);
+  const shares = new Map<number, MemberShare>();
+  const of = (id: number) => shares.get(id) ?? { sales: 0, buybacks: 0, stockIn: 0 };
+  for (const row of money) {
+    shares.set(row.memberId, { ...of(row.memberId), sales: part(row.sales, sales), buybacks: part(row.buybacks, buybacks) });
+  }
+  for (const row of stock) shares.set(row.memberId, { ...of(row.memberId), stockIn: part(row.units, stockIn) });
+  return shares;
+}

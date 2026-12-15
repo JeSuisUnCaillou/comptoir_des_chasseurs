@@ -3150,9 +3150,9 @@ tr.fresh td {
 }
 
 /* The accounts of Membres: one line per account as soon as the table has
-   room for it (about 700 px with the CI's font, less than the price grids
-   need), else the same cards. */
-@container table (max-width: 759px) {
+   room for it (about 780 px with the CI's font and the share bars, less
+   than the price grids need), else the same cards. */
+@container table (max-width: 799px) {
   .stack-cards-narrow thead {
     display: none;
   }
@@ -3220,22 +3220,24 @@ tr.fresh td {
 }
 
 /* On one line, an account's cells keep theirs. */
-@container table (min-width: 760px) {
+@container table (min-width: 800px) {
   .stack-cards-narrow td {
     vertical-align: middle;
   }
 
-  .stack-cards-narrow td.stack-aside,
   .stack-cards-narrow td:last-child {
     white-space: nowrap;
+  }
+
+  .stack-cards-narrow td.stack-title {
+    min-width: 10em;
   }
 
   .stack-cards-narrow td {
     overflow-wrap: anywhere;
   }
 
-  .stack-cards-narrow .row-actions,
-  .stack-cards-narrow .badges {
+  .stack-cards-narrow .row-actions {
     flex-wrap: nowrap;
   }
 }
@@ -4611,4 +4613,64 @@ button.count-read[aria-expanded="true"] .count-chevron {
 /* Its buttons keep their own width, side by side, stacked only when they lack room. */
 .modal-actions .btn-primary {
   width: auto;
+}
+
+/* Membres: each account's part of the sales, buybacks and stock-ins, three thin bars. */
+.share-bars {
+  display: grid;
+  gap: 4px;
+  width: 96px;
+}
+
+.share-bar {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.share-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.share-sales > span,
+.share-key.share-sales::before {
+  background: var(--green);
+}
+
+.share-buybacks > span,
+.share-key.share-buybacks::before {
+  background: var(--gold);
+}
+
+.share-stockIn > span,
+.share-key.share-stockIn::before {
+  background: var(--blue);
+}
+
+.share-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.share-key {
+  white-space: nowrap;
+}
+
+.share-key::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.member-username {
+  font-weight: normal;
 }
