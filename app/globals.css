@@ -3763,6 +3763,30 @@ button.count-read[aria-expanded="true"] .count-chevron {
   gap: 16px;
 }
 
+/* A week of contracts, opened by a line that names it */
+.week-group + .week-group {
+  margin-top: 28px;
+}
+
+.week-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.week-divider::after {
+  content: "";
+  flex: 1;
+  min-width: 24px;
+  border-top: 1px solid var(--border-gold);
+}
+
 .contract-card {
   background: rgb(31 39 35 / 0.92);
   border: 1px solid var(--border-gold);

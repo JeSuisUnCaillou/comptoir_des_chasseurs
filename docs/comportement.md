@@ -110,7 +110,7 @@ sur une page du registre.
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
-| Contrats en cours | l'échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien ; ceux dont l'argent est attendu, du premier livré au dernier ; les contrats payés, du dernier livré au premier ; leurs marchandises par nom |
+| Contrats | par semaine de création, la plus récente en haut (§ Contrats) ; dans une semaine, ceux en cours par échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien, ceux dont l'argent est attendu du premier livré au dernier ; les contrats payés, du plus récemment créé au plus ancien ; leurs marchandises par nom |
 
 Les filtres de dates (registre, historique du stock, activité d'un membre)
 sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
@@ -1041,6 +1041,16 @@ Recettes et Contacts dans le menu.
   sur sa carte. Sa fiche (« Modifier ») ajoute,
   change ou retire ensuite une marchandise : la redemander change sa
   quantité.
+- Chaque partie de la page (en cours, « Livrés, argent attendu »,
+  « Contrats payés ») range ses contrats par semaine de création, la plus
+  récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
+  27 novembre au 3 décembre 2026 » (« Semaine 5 · depuis le 3 décembre
+  2026 » pour celle qui court). Ce sont les semaines déclarées (voir
+  [Grand livre](#grand-livre)) : la semaine 1 va de l'ouverture de la
+  boutique à la première fin de semaine, chaque suivante jusqu'à la
+  prochaine ; un contrat créé à l'instant d'une fin de semaine est dans
+  celle qu'elle finit. Les contrats payés se paginent du plus récemment
+  créé au plus ancien.
 - En écrivant un contrat (« Nouveau contrat » comme « Demander une
   marchandise » sur sa fiche), chaque marchandise choisie montre, comme
   une vente, son stock (« En stock : 40 peaux ») et son prix de vente pour

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { COMPTOIR, GERANT, createTransactions, loginAsGerant, newEmployeePage } from "./helpers";
+import { COMPTOIR, GERANT, createContract, createProduct, createTransactions, deliverContract, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
 
 // Declaring the end of the week changes the Grand livre of the whole comptoir.
 test.describe.configure({ mode: "serial" });
@@ -227,4 +227,100 @@ test("la page d'un membre montre ses chiffres depuis la dernière fin de semaine
   await expect(bilan).toHaveText(/^\+3\s007 septims$/);
   await employee.getByRole("link", { name: "Depuis la fin de semaine" }).click();
   await expect(bilan).toHaveText("+7 septims");
+});
+
+/** The Paris day `days` days from now, as the weeks of the Contrats name it: « 3 décembre 2026 », or « 3 décembre », « 3 ». */
+function weekDay(days: number, parts: "day" | "month" | "year") {
+  const day = parisField(days).split("T")[0];
+  const options: Intl.DateTimeFormatOptions = { day: "numeric", timeZone: "UTC" };
+  if (parts !== "day") options.month = "long";
+  if (parts === "year") options.year = "numeric";
+  return new Intl.DateTimeFormat("fr-FR", options).format(new Date(`${day}T12:00:00Z`));
+}
+
+/** « du 27 novembre au 3 décembre 2026 » from `from` to `to` days from now. */
+function weekSpan(from: number, to: number) {
+  const [a, b] = [parisField(from), parisField(to)];
+  const parts = a.slice(0, 4) !== b.slice(0, 4) ? "year" : a.slice(0, 7) !== b.slice(0, 7) ? "month" : "day";
+  return `du ${weekDay(from, parts)} au ${weekDay(to, "year")}`;
+}
+
+test("les contrats se rangent par semaine, la plus récente en haut", async ({ page }) => {
+  await noWeekEnd();
+  const older = uniqueName("Commande de la semaine passée");
+  const newer = uniqueName("Commande de cette semaine");
+  const olderId = await createContract(older, []);
+  await createContract(newer, []);
+  // Two ends of the week, ten and three days ago; the older contract was written in between.
+  await withDb(async (sql) => {
+    const [{ id }] = await sql`select min(id) as id from members`;
+    await sql`insert into week_ends (shop_id, member_id, declared_at) values
+      (1, ${id}, now() - interval '10 days'), (1, ${id}, now() - interval '3 days')`;
+    await sql`update contracts set created_at = now() - interval '5 days' where id = ${olderId}`;
+  });
+
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  const open = page.getByRole("region", { name: "Contrats en cours" });
+  const thisWeek = open.getByRole("region", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true });
+  const lastWeek = open.getByRole("region", { name: `Semaine 2 · ${weekSpan(-10, -3)}`, exact: true });
+  await expect(thisWeek.getByRole("heading", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true })).toBeVisible();
+  await expect(thisWeek.getByRole("article", { name: newer, exact: true })).toBeVisible();
+  await expect(lastWeek.getByRole("article", { name: older, exact: true })).toBeVisible();
+  await expect(thisWeek.getByRole("article", { name: older, exact: true })).toHaveCount(0);
+
+  // The weeks follow each other from the latest down.
+  const weeks = open.getByRole("heading", { name: /^Semaine \d+ · / });
+  await expect(weeks.first()).toHaveText(/^Semaine 3 /);
+  const [top, below] = [await thisWeek.boundingBox(), await lastWeek.boundingBox()];
+  expect(top!.y + top!.height).toBeLessThan(below!.y);
+});
+
+/** The page of « Contrats payés » that shows `contract`, and its card there. */
+async function paidPage(page: Page, contract: string) {
+  const paid = page.getByRole("region", { name: "Contrats payés" });
+  for (let n = 1; n <= 50; n++) {
+    await page.goto(`${COMPTOIR}/contrats?page=${n}`);
+    await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
+    const card = paid.getByRole("article", { name: contract, exact: true });
+    if ((await card.count()) > 0) return { n, card };
+  }
+  throw new Error(`${contract} n'est sur aucune page des contrats payés`);
+}
+
+test("les contrats payés se paginent par semaine de création, pas de livraison", async ({ page }) => {
+  await noWeekEnd();
+  const pelt = uniqueName("Peau payée");
+  await createProduct(pelt, { stock: 13 });
+  const older = uniqueName("Payé de la semaine passée");
+  // A page of contracts written this week, more recent than the older one.
+  const newer = Array.from({ length: 12 }, (_, i) => uniqueName(`Payé de cette semaine ${i + 1}`));
+  const olderId = await createContract(older, [[pelt, 1]]);
+  for (const name of newer) await createContract(name, [[pelt, 1]]);
+  await withDb(async (sql) => {
+    const [{ id }] = await sql`select min(id) as id from members`;
+    await sql`insert into week_ends (shop_id, member_id, declared_at) values (1, ${id}, now() - interval '3 days')`;
+    await sql`update contracts set created_at = now() - interval '5 days' where id = ${olderId}`;
+  });
+
+  // Without a price, a delivered contract is paid; the older one is delivered last.
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  const open = page.getByRole("region", { name: "Contrats en cours" });
+  for (const name of [...newer, older]) {
+    const card = open.getByRole("article", { name, exact: true });
+    await deliverContract(card, page);
+    await expect(card).toHaveCount(0);
+  }
+
+  // Delivered last, but written a week earlier: after this week's page, under its own week.
+  const { n } = await paidPage(page, older);
+  expect(n).toBeGreaterThan(1);
+  const paid = page.getByRole("region", { name: "Contrats payés" });
+  const lastWeek = paid.getByRole("region", { name: new RegExp(`^Semaine 1 · du .+ au ${weekDay(-3, "year")}$`) });
+  await expect(lastWeek.getByRole("article", { name: older, exact: true })).toBeVisible();
+  await paidPage(page, newer[0]);
+  await expect(
+    paid.getByRole("region", { name: `Semaine 2 · depuis le ${weekDay(-3, "year")}`, exact: true }).getByRole("article", { name: newer[0], exact: true }),
+  ).toBeVisible();
 });
