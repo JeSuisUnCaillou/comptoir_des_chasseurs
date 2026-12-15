@@ -378,4 +378,15 @@ test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus
   expect(await fact(thisWeek, "Caisse au début")).toBe(await fact(lastWeek, "Caisse à la fin"));
   const firstWeek = employee.getByRole("article", { name: new RegExp(`^Semaine 1 · du .+ au ${weekDay(-10, "year")}$`) });
   expect(await fact(lastWeek, "Caisse au début")).toBe(await fact(firstWeek, "Caisse à la fin"));
+
+  // A line older than the opening (imported from the old app) starts week 1, here as on the Contrats.
+  await createTransactions(username, 1, { amount: 3, at: "now() - interval '9000 days'" });
+  const firstLabel = `Semaine 1 · du ${weekDay(-9000, "year")} au ${weekDay(-10, "year")}`;
+  await employee.reload();
+  await expect(employee.getByRole("article", { name: firstLabel, exact: true })).toBeVisible();
+  await createContract(uniqueName("Commande de la semaine une"), []).then((id) =>
+    withDb((sql) => sql`update contracts set created_at = now() - interval '8000 days' where id = ${id}`),
+  );
+  await employee.goto(`${COMPTOIR}/contrats`);
+  await expect(employee.getByRole("heading", { name: firstLabel, exact: true }).first()).toBeVisible();
 });
