@@ -8,7 +8,7 @@ fichier à jour dans le même commit.
 
 - [Partout](#partout) : téléphone, pagination, ordre des listes
 - [Boutiques](#boutiques) : adresses, Mes boutiques, réglages, invitations
-- [Grand livre](#grand-livre)
+- [Grand livre](#grand-livre) : la caisse, la fin de semaine, les semaines passées
 - [Achat, Vente et registre](#achat-vente-et-registre)
 - [Mouvement de caisse](#mouvement-de-caisse)
 - [À régler](#à-régler) : mes septims pas encore en caisse, mon stock à déposer
@@ -223,12 +223,34 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   soir et déclarée le lundi). La caisse, les totaux et le registre ne
   changent pas. Une date dans le futur est refusée, comme une date qui ne
   suit pas la fin de semaine précédente ; le refus s'affiche dans la
-  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date.
+  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date, et
+  « Toutes les semaines → » mène à la page [Semaines](#semaines).
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
 - Les 25 dernières écritures.
+
+### Semaines
+
+La page `/<boutique>/semaines`, ouverte à tous les membres, relit les
+chiffres de chaque semaine déclarée, une carte par semaine, la plus récente
+en haut. La semaine 1 va de l'ouverture de la boutique (ou de la première
+ligne du registre ou de la première fin de semaine, si elle est plus
+ancienne) à la première fin de semaine,
+chaque suivante jusqu'à la prochaine, la dernière court encore. Chaque carte
+porte le titre de sa semaine comme sur les [Contrats](#contrats)
+(« Semaine 4 · du 27 novembre au 3 décembre 2026 »), sa fin à la minute et
+qui l'a déclarée (« En cours » pour la dernière), puis :
+
+- les ventes, les rachats et leur solde, comptés comme les tuiles du Grand
+  livre : une ligne inscrite à l'instant d'une fin de semaine compte dans la
+  suivante ;
+- les mouvements de caisse (entrées − sorties) ;
+- la caisse au début et à la fin (« aujourd'hui » pour la dernière), tirées
+  du registre tel qu'il est : les lignes annulées et celles pas encore en
+  caisse n'y comptent pas, et la caisse à la fin de la dernière est la
+  trésorerie du Grand livre.
 
 ### Initialiser une nouvelle boutique
 

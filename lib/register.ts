@@ -5,7 +5,8 @@ import { getDb, schema, type Tx } from "@/lib/db";
 import type { TransactionKind } from "@/lib/db/schema";
 import { daysBetween, parisToday } from "@/lib/dates";
 import { stockDelta } from "@/lib/transaction-kinds";
-import { lastWeekEnd } from "@/lib/week-ends";
+import { lastWeekEnd, weekEndList, type WeekEnd } from "@/lib/week-ends";
+import { weekList, type WeekSpan } from "@/lib/weeks";
 
 export type RegisterFilter = {
   kinds?: TransactionKind[];
@@ -283,7 +284,7 @@ export async function settleAllPending(tx: Tx, shopId: number, memberId: number)
     const field = (Object.keys(TILL_FIELDS) as (keyof TillSums)[]).find((f) => TILL_FIELDS[f] === line.kind)!;
     sums[field] += line.amount;
   }
-  return { lines: settled.length, net: toSettle(till(sums)).net };
+  return { lines: settled.length, net: toSettle(tillOf(sums)).net };
 }
 
 /**
@@ -376,7 +377,7 @@ export function hasPending(waiting: Till) {
 
 type TillSums = Omit<Till, "balance" | "margin">;
 
-function till({ sales, buybacks, inflows, outflows }: TillSums): Till {
+function tillOf({ sales, buybacks, inflows, outflows }: TillSums): Till {
   return {
     sales,
     buybacks,
@@ -410,7 +411,7 @@ function tillColumns<P extends string>(prefix: P, since?: Date) {
 
 function tillFrom<P extends string>(row: Record<string, number>, prefix: P): Till {
   const pick = (field: keyof TillSums) => row[`${prefix}_${field}`];
-  return till({ sales: pick("sales"), buybacks: pick("buybacks"), inflows: pick("inflows"), outflows: pick("outflows") });
+  return tillOf({ sales: pick("sales"), buybacks: pick("buybacks"), inflows: pick("inflows"), outflows: pick("outflows") });
 }
 
 /** Lines not cancelled, whose money is in the till, or still waiting for it when `pending`. */
@@ -465,6 +466,49 @@ export async function tillSummary(shopId: number, now = new Date()) {
     days: daysSince(weekEnd?.declaredAt),
     allDays: daysSince(first),
   };
+}
+
+/** A declared week of the shop with its till: its own sums, and the till at its start and end. */
+export type WeekTill = WeekSpan & { end: WeekEnd | null; till: Till; tillBefore: number; tillAfter: number };
+
+/**
+ * Every week of the shop (see weekList), the latest first, with what its lines
+ * brought to the till. A line written at the instant of an end of the week
+ * counts in the next one, as on the Grand livre's tiles. The till at a week's
+ * start and end is the register's today: lines still waiting for the till
+ * count in none. Week 1 starts at the opening, or at the first line or the
+ * first end of the week if older.
+ */
+export async function weekTills(shop: { id: number; createdAt: Date }): Promise<WeekTill[]> {
+  const t = schema.transactions;
+  const w = schema.weekEnds;
+  const number = sql<number>`(select count(*) from ${w} where ${w.shopId} = ${t.shopId} and ${w.declaredAt} <= ${t.createdAt})::int + 1`;
+  const [ends, rows] = await Promise.all([
+    weekEndList(shop.id),
+    getDb()
+      .select({
+        number,
+        first: sql<Date | null>`min(${t.createdAt})`.mapWith(t.createdAt),
+        ...tillColumns("week"),
+      })
+      .from(t)
+      .where(and(eq(t.shopId, shop.id), ...live()))
+      .groupBy(sql`1`),
+  ]);
+  const byNumber = new Map(rows.map(({ number, first, ...sums }) => [number, { first, sums }]));
+  // Lines imported from the old app, or an end declared at a past instant, can be older than the opening.
+  const opened = new Date(
+    Math.min(shop.createdAt.getTime(), ...rows.map((r) => r.first?.getTime() ?? Infinity), ends[0]?.declaredAt.getTime() ?? Infinity),
+  );
+  let balance = 0;
+  const list = weekList(opened, ends.map((e) => e.declaredAt)).map((week, i) => {
+    const row = byNumber.get(week.number);
+    const till = row ? tillFrom(row.sums, "week") : tillOf({ sales: 0, buybacks: 0, inflows: 0, outflows: 0 });
+    const tillBefore = balance;
+    balance += till.balance;
+    return { ...week, end: ends[i] ?? null, till, tillBefore, tillAfter: balance };
+  });
+  return list.reverse();
 }
 
 /** What the shop bought and sold of one merchandise, lines still counted: units and septims of each. */

@@ -25,23 +25,36 @@ function spanLabel(from: Date, to: Date) {
   return `du ${start} au ${fullDay.format(b)}`;
 }
 
+/** A week of the shop with its bounds: `to` is null for the week still going. */
+export type WeekSpan = Week & { from: Date; to: Date | null };
+
 /**
  * The weeks of a shop opened at `opened`, whose ends of the week were declared
- * at `ends` (oldest first): week 1 runs to the first end, the last one, still
- * going, since the latest. An instant at an end belongs to the week it ends.
+ * at `ends`: week 1 runs to the first end, the last one, still going, since
+ * the latest. Oldest first.
+ */
+export function weekList(opened: Date, ends: Date[]): WeekSpan[] {
+  const sorted = [...ends].sort((x, y) => x.getTime() - y.getTime());
+  return [...sorted, null].map((to, i) => {
+    const from = i === 0 ? opened : sorted[i - 1];
+    const number = i + 1;
+    const label = to
+      ? `Semaine ${number} · ${spanLabel(from, to)}`
+      : `Semaine ${number} · depuis le ${fullDay.format(parisNoon(from))}`;
+    return { number, label, from, to };
+  });
+}
+
+/**
+ * The week of an instant, in a shop opened at `opened` whose ends of the week
+ * were declared at `ends` (see weekList). An instant at an end belongs to the
+ * week it ends.
  */
 export function weeks(opened: Date, ends: Date[]) {
-  const sorted = [...ends].sort((x, y) => x.getTime() - y.getTime());
-  const label = (n: number) => {
-    const from = n === 1 ? opened : sorted[n - 2];
-    const to = sorted[n - 1];
-    if (!to) return `Semaine ${n} · depuis le ${fullDay.format(parisNoon(from))}`;
-    return `Semaine ${n} · ${spanLabel(from, to)}`;
-  };
+  const list = weekList(opened, ends);
   return (at: Date): Week => {
-    const index = sorted.findIndex((end) => at.getTime() <= end.getTime());
-    const number = (index === -1 ? sorted.length : index) + 1;
-    return { number, label: label(number) };
+    const week = list.find((w) => !w.to || at.getTime() <= w.to.getTime())!;
+    return { number: week.number, label: week.label };
   };
 }
 

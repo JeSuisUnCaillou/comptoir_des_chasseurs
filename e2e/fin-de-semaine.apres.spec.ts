@@ -324,3 +324,55 @@ test("les contrats payés se paginent par semaine de création, pas de livraison
     paid.getByRole("region", { name: `Semaine 2 · depuis le ${weekDay(-3, "year")}`, exact: true }).getByRole("article", { name: newer[0], exact: true }),
   ).toBeVisible();
 });
+
+test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus récente en haut", async ({ browser }) => {
+  await noWeekEnd();
+  const { page: employee, username } = await newEmployeePage(browser, "faendal");
+  // Two ends of the week, ten and three days ago, declared by the test gérant.
+  await withDb(async (sql) => {
+    const [{ id }] = await sql`select id from members where username = ${GERANT.username.toLowerCase()}`;
+    await sql`insert into week_ends (shop_id, member_id, declared_at) values
+      (1, ${id}, now() - interval '10 days'), (1, ${id}, now() - interval '3 days')`;
+  });
+
+  // From the Grand livre, an employee too.
+  await employee.goto(COMPTOIR);
+  const treasury = await employee.getByTestId("tresorerie-actuelle").textContent();
+  await employee.getByRole("link", { name: "Toutes les semaines" }).click();
+  await expect(employee.getByRole("heading", { level: 1, name: "Semaines" })).toBeVisible();
+
+  const thisWeek = employee.getByRole("article", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true });
+  const lastWeek = employee.getByRole("article", { name: `Semaine 2 · ${weekSpan(-10, -3)}`, exact: true });
+  await expect(thisWeek).toContainText("En cours");
+  await expect(lastWeek).toContainText(`par ${GERANT.name}`);
+  /** The figure named `name` on a week's card, in septims. */
+  const fact = async (week: typeof thisWeek, name: string) => {
+    const text = (await week.locator("div", { has: employee.getByText(name, { exact: true }) }).locator("dd").textContent()) ?? "";
+    return Number(text.replace(/[^\d-−+]/g, "").replace("−", "-"));
+  };
+  // The latest first.
+  const titles = employee.getByRole("heading", { level: 2, name: /^Semaine \d+ · / });
+  await expect(titles).toHaveText([/^Semaine 3 /, /^Semaine 2 /, /^Semaine 1 /]);
+  expect(await fact(thisWeek, "Caisse aujourd'hui")).toBe(Number(treasury!.replace(/[^\d-−]/g, "").replace("−", "-")));
+
+  // Lines of last week count in it, not in this one.
+  const before = {
+    sales: await fact(lastWeek, "Ventes"),
+    buybacks: await fact(lastWeek, "Rachats"),
+    margin: await fact(lastWeek, "Solde ventes − rachats"),
+    end: await fact(lastWeek, "Caisse à la fin"),
+    nowSales: await fact(thisWeek, "Ventes"),
+  };
+  await createTransactions(username, 1, { amount: 500, at: "now() - interval '5 days'" });
+  await createTransactions(username, 1, { amount: 120, kind: "rachat", at: "now() - interval '4 days'" });
+  await employee.reload();
+  await expect.poll(() => fact(lastWeek, "Ventes")).toBe(before.sales + 500);
+  expect(await fact(lastWeek, "Rachats")).toBe(before.buybacks + 120);
+  expect(await fact(lastWeek, "Solde ventes − rachats")).toBe(before.margin + 380);
+  expect(await fact(lastWeek, "Caisse à la fin")).toBe(before.end + 380);
+  expect(await fact(thisWeek, "Ventes")).toBe(before.nowSales);
+  // Each week starts with the till the previous one ended with.
+  expect(await fact(thisWeek, "Caisse au début")).toBe(await fact(lastWeek, "Caisse à la fin"));
+  const firstWeek = employee.getByRole("article", { name: new RegExp(`^Semaine 1 · du .+ au ${weekDay(-10, "year")}$`) });
+  expect(await fact(lastWeek, "Caisse au début")).toBe(await fact(firstWeek, "Caisse à la fin"));
+});

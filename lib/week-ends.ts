@@ -21,6 +21,17 @@ export async function lastWeekEnd(shopId: number): Promise<WeekEnd | null> {
   return row ?? null;
 }
 
+/** The shop's declared ends of the week, with who declared each, oldest first. */
+export async function weekEndList(shopId: number): Promise<WeekEnd[]> {
+  const w = schema.weekEnds;
+  return getDb()
+    .select({ declaredAt: w.declaredAt, by: schema.members.name })
+    .from(w)
+    .innerJoin(schema.members, eq(schema.members.id, w.memberId))
+    .where(eq(w.shopId, shopId))
+    .orderBy(asc(w.declaredAt), asc(w.id));
+}
+
 /** When the shop's weeks were declared ended, oldest first. */
 export async function weekEndDates(shopId: number): Promise<Date[]> {
   const w = schema.weekEnds;
