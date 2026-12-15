@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { BARDES_PREVIEW } from "../lib/page-previews";
 import { touchingBlocks } from "./blocs";
 import { loginAsGerant, uniqueName } from "./helpers";
 
@@ -479,6 +480,16 @@ test("sur Android, un son muet tourne sous les musiques et ne s'arrête pas entr
   const phone = await browser.newContext({
     userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
   });
+  // Where the song is, as told to the phone's media controls (the browser doesn't read it back).
+  await phone.addInitScript(() => {
+    const told: MediaPositionState[] = [];
+    (window as unknown as { positions: MediaPositionState[] }).positions = told;
+    const tell = navigator.mediaSession.setPositionState.bind(navigator.mediaSession);
+    navigator.mediaSession.setPositionState = (state) => {
+      if (state) told.push(state);
+      tell(state);
+    };
+  });
   const listener = await phone.newPage();
   await listener.goto(BARDES);
   await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(brelyna);
@@ -508,7 +519,14 @@ test("sur Android, un son muet tourne sous les musiques et ne s'arrête pas entr
       artwork: navigator.mediaSession.metadata?.artwork.map((image) => new URL(image.src).pathname),
       state: navigator.mediaSession.playbackState,
     })),
-  ).toEqual({ title: songs[0].title, artist: brelyna, artwork: ["/apercu-bardes.png"], state: "playing" });
+  ).toEqual({ title: songs[0].title, artist: brelyna, artwork: [BARDES_PREVIEW.image], state: "playing" });
+  // And its bar: the song's length, and where it is once moved in it.
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = 2;
+  });
+  const told = () => listener.evaluate(() => (window as unknown as { positions: MediaPositionState[] }).positions.at(-1));
+  await expect.poll(async () => (await told())?.position ?? 0).toBeGreaterThanOrEqual(2);
+  expect((await told())?.duration).toBeGreaterThan(5);
   expect(await silent()).toBe(false);
 
   // Paused by the listener: the loop stops too.

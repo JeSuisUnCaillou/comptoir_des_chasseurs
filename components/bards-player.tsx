@@ -7,6 +7,7 @@ import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
 import { needsSilentLoop, silentLoop } from "@/components/silent-loop";
 import { SongEditForm } from "@/components/song-edit-form";
+import { BARDES_PREVIEW } from "@/lib/page-previews";
 import { songAnchors, songOfAnchor } from "@/lib/song-anchors.mjs";
 import { nextSong, songMatches, tapMode, type RepeatMode } from "@/lib/song-queue.mjs";
 import { listenCounts } from "@/lib/song-rules.mjs";
@@ -270,7 +271,7 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
       artist: current.artist,
       album: "Les bardes de Libreciel",
       // The bards' lute, square, for the phone's media controls (SVG isn't shown there).
-      artwork: [{ src: "/apercu-bardes.png", sizes: "512x512", type: "image/png" }],
+      artwork: [{ src: BARDES_PREVIEW.image, sizes: "512x512", type: "image/png" }],
     });
   }, [current]);
 
