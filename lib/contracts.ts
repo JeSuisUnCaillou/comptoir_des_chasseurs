@@ -152,14 +152,14 @@ export async function unpaidContracts(shopId: number) {
   return withLines(rows);
 }
 
-/** A page of the shop's delivered and paid contracts, latest delivered first, and how many there are. */
+/** A page of the shop's delivered and paid contracts, latest written first (as their weeks go), and how many there are. */
 export async function paidContracts(shopId: number, page: number) {
   const c = schema.contracts;
   const paid = and(eq(c.shopId, shopId), paidSql);
   const [rows, [{ total }]] = await Promise.all([
     contracts()
       .where(paid)
-      .orderBy(desc(c.deliveredAt), desc(c.id))
+      .orderBy(desc(c.createdAt), desc(c.id))
       .limit(PAID_PAGE_SIZE)
       .offset((page - 1) * PAID_PAGE_SIZE),
     getDb()

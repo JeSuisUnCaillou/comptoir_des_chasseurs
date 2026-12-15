@@ -1041,6 +1041,16 @@ Recettes et Contacts dans le menu.
   sur sa carte. Sa fiche (« Modifier ») ajoute,
   change ou retire ensuite une marchandise : la redemander change sa
   quantité.
+- Chaque partie de la page (en cours, « Livrés, argent attendu »,
+  « Contrats payés ») range ses contrats par semaine de création, la plus
+  récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
+  27 novembre au 3 décembre 2026 » (« Semaine 5 · depuis le 3 décembre
+  2026 » pour celle qui court). Ce sont les semaines déclarées (voir
+  [Grand livre](#grand-livre)) : la semaine 1 va de l'ouverture de la
+  boutique à la première fin de semaine, chaque suivante jusqu'à la
+  prochaine ; un contrat créé à l'instant d'une fin de semaine est dans
+  celle qu'elle finit. Les contrats payés se paginent du plus récemment
+  créé au plus ancien.
 - Une carte par contrat en cours : pour chaque marchandise, le stock
   d'aujourd'hui face à la quantité demandée (« 40 / 60 peaux »), une barre,
   et ce qui manque (« Manque 20 peaux ») ou « Prêt » ; un stock au-delà de

@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
 import { formatParisMinute } from "@/lib/dates";
 import { getDb, schema } from "@/lib/db";
@@ -19,6 +19,17 @@ export async function lastWeekEnd(shopId: number): Promise<WeekEnd | null> {
     .orderBy(desc(w.declaredAt), desc(w.id))
     .limit(1);
   return row ?? null;
+}
+
+/** When the shop's weeks were declared ended, oldest first. */
+export async function weekEndDates(shopId: number): Promise<Date[]> {
+  const w = schema.weekEnds;
+  const rows = await getDb()
+    .select({ declaredAt: w.declaredAt })
+    .from(w)
+    .where(eq(w.shopId, shopId))
+    .orderBy(asc(w.declaredAt), asc(w.id));
+  return rows.map((r) => r.declaredAt);
 }
 
 /**

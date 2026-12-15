@@ -3,22 +3,27 @@ import Link from "next/link";
 import { ContractCard } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
+import { WeekGroups } from "@/components/week-groups";
 import { requireMember } from "@/lib/auth/session";
 import { PAID_PAGE_SIZE, openContracts, paidContracts, unpaidContracts } from "@/lib/contracts";
 import { parisToday } from "@/lib/dates";
 import { pageParam } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
 import { canActOn, canDeliver, isGerant } from "@/lib/policies";
+import { weekEndDates } from "@/lib/week-ends";
+import { byWeek, weeks } from "@/lib/weeks";
 
 export default async function Contrats({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
   const page = pageParam((await searchParams).page);
-  const [open, unpaid, paid] = await Promise.all([
+  const [open, unpaid, paid, ends] = await Promise.all([
     openContracts(member.shopId),
     unpaidContracts(member.shopId),
     paidContracts(member.shopId, page),
+    weekEndDates(member.shopId),
   ]);
+  const weekOf = weeks(member.shop.createdAt, ends);
   const today = parisToday();
   // Gérants change any contract, a member those they wrote.
   const editHref = (c: { id: number; memberId: number }) => (canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined);
@@ -48,11 +53,11 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
 
       {open.length > 0 && (
         <section className="section-gap" aria-label="Contrats en cours">
-          <div className="contract-grid">
-            {open.map((c) => (
+          <WeekGroups groups={byWeek(open, weekOf)}>
+            {(c) => (
               <ContractCard key={c.id} contract={c} editHref={editHref(c)} today={today} canDeliver={canDeliver(member, c)} />
-            ))}
-          </div>
+            )}
+          </WeekGroups>
         </section>
       )}
 
@@ -61,11 +66,11 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
           <div className="panel-head">
             <h2>Livrés, argent attendu</h2>
           </div>
-          <div className="contract-grid">
-            {unpaid.map((c) => (
+          <WeekGroups groups={byWeek(unpaid, weekOf)}>
+            {(c) => (
               <ContractCard key={c.id} contract={c} editHref={editHref(c)} today={today} canReceive={isGerant(member)} />
-            ))}
-          </div>
+            )}
+          </WeekGroups>
         </section>
       )}
 
@@ -74,8 +79,8 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
           <div className="panel-head">
             <h2>Contrats payés</h2>
           </div>
-          <div className="contract-grid">
-            {paid.contracts.map((c) => (
+          <WeekGroups groups={byWeek(paid.contracts, weekOf)}>
+            {(c) => (
               <ContractCard
                 key={c.id}
                 contract={c}
@@ -84,8 +89,8 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
                 canReceive={isGerant(member)}
                 duplicateHref={at(`/contrats/nouveau?depuis=${c.id}`)}
               />
-            ))}
-          </div>
+            )}
+          </WeekGroups>
           <Pagination
             page={page}
             total={paid.total}
