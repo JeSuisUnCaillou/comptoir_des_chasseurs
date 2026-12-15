@@ -121,7 +121,7 @@ export default async function ActiviteMembre({
           <div className="bilan-apart">
             <Total testId="total-inventaire" title="Inventaire, à part" amount={stock.value}>
               Entrées et sorties de stock manuelles (+{formatNumber(stock.unitsIn)} / −{formatNumber(stock.unitsOut)}),
-              comptées au prix de vente : pas des septims de la caisse.
+              comptées au prix de rachat : pas des septims de la caisse.
             </Total>
             <Total testId="total-fabrication" title="Fabrication, à part" amount={fabrication.gain}>
               {formatNumber(fabrication.count)} fabrication(s) posée(s) : {septims(fabrication.made)} de produits au prix de
@@ -131,7 +131,7 @@ export default async function ActiviteMembre({
         </div>
         {stock.unpriced > 0 && (
           <p className="small muted">
-            {stock.unpriced} mouvement(s) de stock laissé(s) de côté : leur marchandise n&apos;a pas de prix de vente.
+            {stock.unpriced} mouvement(s) de stock laissé(s) de côté : leur marchandise n&apos;a pas de prix de rachat.
           </p>
         )}
         {fabrication.unpriced > 0 && (

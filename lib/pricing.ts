@@ -81,6 +81,22 @@ export function sellTotal(p: Prices, quantity: number): (Total & { bulk: boolean
   return r && { ...total(r.price, r.qty, quantity), bulk: r.bulk };
 }
 
+/**
+ * What merchandises would sell for at the shop's prices, each line rounded as
+ * a sale rounds it; `unpriced` counts the lines without a sell price (no
+ * `product`: one no longer sold). Pure.
+ */
+export function saleValue(lines: { product: Prices | undefined; quantity: number }[]) {
+  let value = 0;
+  let unpriced = 0;
+  for (const { product, quantity } of lines) {
+    const sold = product && sellTotal(product, quantity);
+    if (sold) value += Math.round(sold.value);
+    else unpriced += 1;
+  }
+  return { value, unpriced };
+}
+
 /** The smallest quantity that makes whole lots on both sides, or the wholesale threshold. */
 export function referenceQuantity(p: Prices) {
   if (p.bulkMin != null && p.bulkPrice != null) return p.bulkMin;
