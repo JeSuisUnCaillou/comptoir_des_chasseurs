@@ -1,6 +1,7 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { BARDES_PREVIEW } from "../lib/page-previews";
 import { touchingBlocks } from "./blocs";
 import { loginAsGerant, uniqueName } from "./helpers";
 
@@ -174,6 +175,10 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
     element.currentTime = element.duration;
   });
   await expect(progress).toHaveAttribute("style", /--done: ?100%/);
+  // Its dot, whole at the end, stands out half its width past the line, under the duration.
+  const bar = await progress.boundingBox();
+  const end = await visitor.getByLabel("Durée").boundingBox();
+  expect(bar!.x + bar!.width).toBeGreaterThan(end!.x + end!.width + 4);
   // The volume too: all gold at full volume, none once muted.
   const volume = visitor.getByRole("slider", { name: "Volume" });
   await expect(volume).toHaveAttribute("style", /--done: ?100%/);
@@ -428,4 +433,107 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
   await listener.getByRole("button", { name: "Musique suivante" }).click();
   await expect(nowPlaying).toHaveText(`${songs[1].title} ${mikael}`);
   await expectLayoutHolds(listener);
+});
+
+test("la musique suivante est chargée pendant la précédente, et joue même sans réseau à la fin", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Olava"));
+  const olava = uniqueName("Olava la Barde");
+  const songs = [
+    { title: uniqueName("Berceuse du Givre"), artist: olava },
+    { title: uniqueName("Chant de Solitude"), artist: olava },
+  ];
+  for (const song of songs) {
+    const form = await sendSong(page, song);
+    await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  }
+
+  const context = await browser.newContext();
+  const listener = await context.newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(olava);
+  const nowPlaying = listener.getByTestId("now-playing");
+  // The last sent comes first: it plays, then the other.
+  const fetched = listener.waitForResponse((response) => response.request().resourceType() === "fetch" && /\/object\/public\//.test(response.url()));
+  await listener.getByRole("button", { name: `${songs[1].title} ${olava}` }).click();
+  await expect(nowPlaying).toHaveText(`${songs[1].title} ${olava}`);
+  // Listened to (half the fixture's six seconds), the next one is fetched.
+  await (await fetched).finished();
+
+  // The phone asleep, its network gone: at the end of the song, the next one still plays.
+  await context.setOffline(true);
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = element.duration - 0.2;
+  });
+  await expect(nowPlaying).toHaveText(`${songs[0].title} ${olava}`);
+  await expect(listener.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0.5);
+});
+
+test("sur Android, un son muet tourne sous les musiques et ne s'arrête pas entre deux, seulement à la pause", async ({ page, browser }) => {
+  await signInAsBard(page, discordAccount("Brelyna"));
+  const brelyna = uniqueName("Brelyna la Barde");
+  const songs = [
+    { title: uniqueName("Neige sur Fortdhiver"), artist: brelyna },
+    { title: uniqueName("Le Collège en fête"), artist: brelyna },
+  ];
+  for (const song of songs) {
+    const form = await sendSong(page, song);
+    await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
+  }
+
+  const phone = await browser.newContext({
+    userAgent: "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  });
+  // Where the song is, as told to the phone's media controls (the browser doesn't read it back).
+  await phone.addInitScript(() => {
+    const told: MediaPositionState[] = [];
+    (window as unknown as { positions: MediaPositionState[] }).positions = told;
+    const tell = navigator.mediaSession.setPositionState.bind(navigator.mediaSession);
+    navigator.mediaSession.setPositionState = (state) => {
+      if (state) told.push(state);
+      tell(state);
+    };
+  });
+  const listener = await phone.newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(brelyna);
+  const silence = listener.getByTestId("bardes-silence");
+  const silent = () => silence.evaluate((element: HTMLAudioElement) => element.paused);
+  await listener.getByRole("button", { name: `${songs[1].title} ${brelyna}` }).click();
+  await expect.poll(silent).toBe(false);
+  // Every pause of the loop from now on is seen.
+  await silence.evaluate((element: HTMLAudioElement) => {
+    element.dataset.pauses = "0";
+    element.addEventListener("pause", () => (element.dataset.pauses = String(Number(element.dataset.pauses) + 1)));
+  });
+
+  // The song ends, the next one plays: the loop never stopped in between.
+  const nowPlaying = listener.getByTestId("now-playing");
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = element.duration - 0.2;
+  });
+  await expect(nowPlaying).toHaveText(`${songs[0].title} ${brelyna}`);
+  await expect.poll(() => currentTime(listener)).toBeGreaterThan(0.5);
+  await expect(silence).toHaveAttribute("data-pauses", "0");
+  // The phone's media controls name the song, with the bards' lute, and know it plays.
+  expect(
+    await listener.evaluate(() => ({
+      title: navigator.mediaSession.metadata?.title,
+      artist: navigator.mediaSession.metadata?.artist,
+      artwork: navigator.mediaSession.metadata?.artwork.map((image) => new URL(image.src).pathname),
+      state: navigator.mediaSession.playbackState,
+    })),
+  ).toEqual({ title: songs[0].title, artist: brelyna, artwork: [BARDES_PREVIEW.image], state: "playing" });
+  // And its bar: the song's length, and where it is once moved in it.
+  await listener.getByTestId("bardes-audio").evaluate((element: HTMLAudioElement) => {
+    element.currentTime = 2;
+  });
+  const told = () => listener.evaluate(() => (window as unknown as { positions: MediaPositionState[] }).positions.at(-1));
+  await expect.poll(async () => (await told())?.position ?? 0).toBeGreaterThanOrEqual(2);
+  expect((await told())?.duration).toBeGreaterThan(5);
+  expect(await silent()).toBe(false);
+
+  // Paused by the listener: the loop stops too.
+  await listener.getByRole("button", { name: "Pause" }).click();
+  await expect.poll(silent).toBe(true);
 });

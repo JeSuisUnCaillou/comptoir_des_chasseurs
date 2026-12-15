@@ -42,11 +42,16 @@ export default async function GrandLivre() {
         </div>
         <TillOverview week={till.week} all={till.all} waiting={waiting} waitingHref={at("/achat-vente?type=attente")} days={till.days} allDays={till.allDays} />
         <div className="week-end">
-          <p className="small muted" data-testid="fin-de-semaine">
-            {till.weekEnd
-              ? `Depuis la fin de semaine déclarée par ${till.weekEnd.by} le ${formatParisMinute(till.weekEnd.declaredAt)}.`
-              : "Depuis l'ouverture : aucune fin de semaine n'a encore été déclarée."}
-          </p>
+          <div>
+            <p className="small muted" data-testid="fin-de-semaine">
+              {till.weekEnd
+                ? `Depuis la fin de semaine déclarée par ${till.weekEnd.by} le ${formatParisMinute(till.weekEnd.declaredAt)}.`
+                : "Depuis l'ouverture : aucune fin de semaine n'a encore été déclarée."}
+            </p>
+            <Link className="small" href={at("/semaines")}>
+              Voir les semaines précédentes →
+            </Link>
+          </div>
           {isGerant(member) && <WeekEndButton />}
         </div>
       </section>

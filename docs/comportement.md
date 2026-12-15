@@ -8,7 +8,7 @@ fichier à jour dans le même commit.
 
 - [Partout](#partout) : téléphone, pagination, ordre des listes
 - [Boutiques](#boutiques) : adresses, Mes boutiques, réglages, invitations
-- [Grand livre](#grand-livre)
+- [Grand livre](#grand-livre) : la caisse, la fin de semaine, les semaines passées
 - [Achat, Vente et registre](#achat-vente-et-registre)
 - [Mouvement de caisse](#mouvement-de-caisse)
 - [À régler](#à-régler) : mes septims pas encore en caisse, mon stock à déposer
@@ -110,7 +110,7 @@ sur une page du registre.
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
-| Contrats en cours | l'échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien ; ceux dont l'argent est attendu, du premier livré au dernier ; les contrats payés, du dernier livré au premier ; leurs marchandises par nom |
+| Contrats | par semaine de création, la plus récente en haut (§ Contrats) ; dans une semaine, ceux en cours par échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien, ceux dont l'argent est attendu du premier livré au dernier ; les contrats payés, du plus récemment créé au plus ancien ; leurs marchandises par nom |
 
 Les filtres de dates (registre, historique du stock, activité d'un membre)
 sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
@@ -223,12 +223,34 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   soir et déclarée le lundi). La caisse, les totaux et le registre ne
   changent pas. Une date dans le futur est refusée, comme une date qui ne
   suit pas la fin de semaine précédente ; le refus s'affiche dans la
-  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date.
+  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date, et
+  « Voir les semaines précédentes → » mène à la page [Semaines](#semaines).
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
 - Les 25 dernières écritures.
+
+### Semaines
+
+La page `/<boutique>/semaines`, ouverte à tous les membres, relit les
+chiffres de chaque semaine déclarée, une carte par semaine, la plus récente
+en haut. La semaine 1 va de l'ouverture de la boutique (ou de la première
+ligne du registre ou de la première fin de semaine, si elle est plus
+ancienne) à la première fin de semaine,
+chaque suivante jusqu'à la prochaine, la dernière court encore. Chaque carte
+porte le titre de sa semaine comme sur les [Contrats](#contrats)
+(« Semaine 4 · du 27 novembre au 3 décembre 2026 »), sa fin à la minute et
+qui l'a déclarée (« En cours » pour la dernière), puis :
+
+- les ventes, les rachats et leur solde, comptés comme les tuiles du Grand
+  livre : une ligne inscrite à l'instant d'une fin de semaine compte dans la
+  suivante ;
+- les mouvements de caisse (entrées − sorties) ;
+- la caisse au début et à la fin (« aujourd'hui » pour la dernière), tirées
+  du registre tel qu'il est : les lignes annulées et celles pas encore en
+  caisse n'y comptent pas, et la caisse à la fin de la dernière est la
+  trésorerie du Grand livre.
 
 ### Initialiser une nouvelle boutique
 
@@ -1041,6 +1063,25 @@ Recettes et Contacts dans le menu.
   sur sa carte. Sa fiche (« Modifier ») ajoute,
   change ou retire ensuite une marchandise : la redemander change sa
   quantité.
+- Chaque partie de la page (en cours, « Livrés, argent attendu »,
+  « Contrats payés ») range ses contrats par semaine de création, la plus
+  récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
+  27 novembre au 3 décembre 2026 » (« Semaine 5 · depuis le 3 décembre
+  2026 » pour celle qui court). Ce sont les semaines déclarées (voir
+  [Grand livre](#grand-livre) et [Semaines](#semaines)) : la semaine 1 va
+  de l'ouverture de la boutique (ou plus tôt, voir Semaines) à la première
+  fin de semaine, chaque suivante jusqu'à la
+  prochaine ; un contrat créé à l'instant d'une fin de semaine est dans
+  celle qu'elle finit. Les contrats payés se paginent du plus récemment
+  créé au plus ancien.
+- En écrivant un contrat (« Nouveau contrat » comme « Demander une
+  marchandise » sur sa fiche), chaque marchandise choisie montre, comme
+  une vente, son stock (« En stock : 40 peaux ») et son prix de vente pour
+  la quantité tapée, prix de gros compris, ou « aucun tarif ». Sous le
+  prix du contrat, « Valeur à la vente » : ce que ses marchandises
+  rapporteraient vendues au tarif, recalculée à chaque ligne, avec le
+  nombre de celles sans tarif (« (1 sans tarif) ») ; une marchandise
+  archivée depuis compte comme sans tarif.
 - Une carte par contrat en cours : pour chaque marchandise, le stock
   d'aujourd'hui face à la quantité demandée (« 40 / 60 peaux »), une barre,
   et ce qui manque (« Manque 20 peaux ») ou « Prêt » ; un stock au-delà de
@@ -1159,7 +1200,7 @@ caisse :
 | Ventes | septims encaissés |
 | Achats | septims payés |
 | Mouvements de caisse | septims entrés − sortis, sans marchandise |
-| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de vente d'aujourd'hui, gros compris |
+| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de rachat d'aujourd'hui : ce que la boutique lui aurait payé |
 | Fabrication, à part | bénéfice des fabrications qu'il a lancées et qui ont été posées sur la période, par qui que ce soit : leurs produits au prix de vente d'aujourd'hui, gros compris, moins leurs ressources au prix d'achat d'aujourd'hui ; avec le nombre de fabrications et ces deux montants |
 
 Ne comptent pas :
@@ -1167,7 +1208,7 @@ Ne comptent pas :
 - les lignes annulées ;
 - les lignes *Pas encore en caisse*, qui portent ce statut dans la liste,
   ainsi que le bouton de leur écriture ;
-- dans la valeur de l'inventaire, une marchandise sans prix de vente ; la
+- dans la valeur de l'inventaire, une marchandise sans prix de rachat ; la
   page le dit ;
 - les fabrications en cours ou annulées ; dans leur bénéfice, un produit
   sans prix de vente ou une ressource sans prix d'achat ; la page le dit.
@@ -1210,7 +1251,13 @@ Ne comptent pas :
   musique qui ne se charge pas (réseau coupé, fichier absent) est sautée,
   dans le sens où l'on allait. La lecture continue écran
   éteint ou dans un autre onglet, et se commande depuis l'écran verrouillé
-  du téléphone ou les boutons d'un casque.
+  du téléphone ou les boutons d'un casque : ses raccourcis montrent le titre,
+  l'artiste, le luth des bardes et où en est la musique. Une fois une musique écoutée
+  (comme pour les écoutes), la suivante se charge déjà : écran éteint, le
+  téléphone peut couper le réseau de la page à la fin d'une musique, et la
+  suivante joue quand même. Sur Android, un son qu'on n'entend pas tourne en boucle sous
+  les musiques, de la première lecture à la pause ou à la fin de l'album :
+  sans lui, écran verrouillé, Android coupe le son de la suivante.
 - **Lien vers une musique** : la musique jouée met son ancre dans
   l'adresse, son artiste puis son titre, sans accents ni majuscules, joints
   par des tirets (`/les-bardes-de-libreciel#lydia-le-serment`), sans ajouter

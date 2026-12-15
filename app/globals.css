@@ -2531,48 +2531,60 @@ tr.fresh td {
   text-overflow: ellipsis;
 }
 
-/* The bar and the volume, drawn by hand from edge to edge: at the start
-   the gold is all on the left, at the end all on the right. A native thumb
-   stops half its width short of each end, so the thumb is invisible and
-   the dot is drawn too, at --done (components/bards-player.tsx). */
+/* The bar and the volume run from edge to edge: at the start the gold is
+   all on the left, at the end all on the right. A native thumb stops half
+   its width short of each end, so the input reaches half a dot past each
+   end of its line, and the dot, whole at the minimum and the maximum,
+   stands out over the line's ends. --done is how far the dot is
+   (components/bards-player.tsx). */
 .bardes-range {
+  --dot: 12px;
   -webkit-appearance: none;
   appearance: none;
   height: 16px;
   padding: 0;
   border: 0;
-  background:
-    radial-gradient(circle 6px at var(--done, 0%) 50%, var(--gold) 5px, transparent 6px),
-    linear-gradient(to right, var(--gold) var(--done, 0%), rgb(255 255 255 / 0.18) var(--done, 0%)) center / 100% 4px
-      no-repeat;
+  background: linear-gradient(to right, var(--gold) var(--done, 0%), rgb(255 255 255 / 0.18) var(--done, 0%)) center /
+    calc(100% - var(--dot)) 4px no-repeat;
   cursor: pointer;
 }
 
 .bardes-range:disabled {
-  background: linear-gradient(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.18)) center / 100% 4px no-repeat;
+  background: linear-gradient(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.18)) center / calc(100% - var(--dot)) 4px
+    no-repeat;
   cursor: default;
 }
 
 .bardes-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 0;
-  height: 16px;
+  width: var(--dot);
+  height: var(--dot);
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: var(--gold);
 }
 
 .bardes-range::-moz-range-thumb {
-  width: 0;
-  height: 16px;
+  width: var(--dot);
+  height: var(--dot);
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.bardes-range:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+
+.bardes-range:disabled::-moz-range-thumb {
+  visibility: hidden;
 }
 
 .bardes-progress {
   display: block;
-  width: 100%;
-  margin: 4px 0 0;
+  width: calc(100% + var(--dot));
+  margin: 4px calc(var(--dot) / -2) 0;
 }
 
 .bardes-controls {
@@ -2591,9 +2603,9 @@ tr.fresh td {
 
 .bardes-volume input {
   width: 100%;
-  max-width: 90px;
-  min-width: 40px;
-  margin: 0;
+  max-width: calc(90px + var(--dot));
+  min-width: calc(40px + var(--dot));
+  margin: 0 calc(var(--dot) / -2);
 }
 
 .bardes-main {
@@ -3857,6 +3869,30 @@ button.count-read[aria-expanded="true"] .count-chevron {
   gap: 16px;
 }
 
+/* A week of contracts, opened by a line that names it */
+.week-group + .week-group {
+  margin-top: 28px;
+}
+
+.week-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.week-divider::after {
+  content: "";
+  flex: 1;
+  min-width: 24px;
+  border-top: 1px solid var(--border-gold);
+}
+
 .contract-card {
   background: rgb(31 39 35 / 0.92);
   border: 1px solid var(--border-gold);
@@ -4673,4 +4709,45 @@ button.count-read[aria-expanded="true"] .count-chevron {
 
 .member-username {
   font-weight: normal;
+}
+
+/* The Semaines page: one card per declared week, the latest first. */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+
+.week-card {
+  background: rgb(31 39 35 / 0.92);
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.week-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.week-card > p {
+  margin: 4px 0 14px;
+}
+
+.week-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.week-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.week-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
 }

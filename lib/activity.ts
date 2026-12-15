@@ -18,9 +18,9 @@ export type HandStock = {
   /** Units put in and taken out. */
   unitsIn: number;
   unitsOut: number;
-  /** Goods put in minus goods taken out, at their sale price. */
+  /** Goods put in minus goods taken out, at their buyback price. */
   value: number;
-  /** Movements left out because their merchandise has no sale price. */
+  /** Movements left out because their merchandise has no buyback price. */
   unpriced: number;
 };
 
@@ -72,7 +72,8 @@ function handStock(shopId: number, from: Date, to: Date) {
  * The stock a member moved by hand on the shop's Inventaire between two
  * instants (hunts, transformations, losses…), without the movements of sales
  * and buybacks, of contracts and fabrications, nor the cancelled ones, and
- * what it is worth at today's sale prices.
+ * what it is worth at today's buyback prices: what the shop would have paid
+ * the member for it.
  */
 export async function memberHandStock(shopId: number, memberId: number, from: Date, to: Date): Promise<HandStock> {
   const m = schema.stockMovements;
@@ -85,7 +86,7 @@ export async function memberHandStock(shopId: number, memberId: number, from: Da
   for (const move of moves) {
     if (move.delta > 0) result.unitsIn += move.delta;
     else result.unitsOut -= move.delta;
-    const value = goodsValue(move, Math.abs(move.delta));
+    const value = buyCost(move, Math.abs(move.delta));
     if (value == null) result.unpriced++;
     else result.value += Math.sign(move.delta) * value;
   }

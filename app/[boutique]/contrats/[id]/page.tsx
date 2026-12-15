@@ -10,7 +10,7 @@ import { contractOf } from "@/lib/contracts";
 import { formatDay, parisToday } from "@/lib/dates";
 import { shopPath } from "@/lib/paths";
 import { canActOn, isGerant } from "@/lib/policies";
-import { formatNumber, plural, septims } from "@/lib/pricing";
+import { formatNumber, plural, saleValue, septims } from "@/lib/pricing";
 import { activeProducts } from "@/lib/products";
 import { removeContractLine } from "../actions";
 
@@ -27,6 +27,11 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
   const gerant = isGerant(member);
   const progress = contractProgress(contract.lines);
   const { allReady, taken, out } = contractStatus(contract, parisToday(new Date()));
+  // Under its price, what it asks would sell for; an archived merchandise has no price any more.
+  const value =
+    contract.lines.length > 0
+      ? saleValue(contract.lines.map((l) => ({ product: products.find((p) => p.id === l.productId), quantity: l.quantity })))
+      : undefined;
 
   return (
     <>
@@ -38,7 +43,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
         <div className="eyebrow">Fiche</div>
         <h2>Le contrat</h2>
         <p className="small muted">Créé le {formatDay(parisToday(contract.createdAt))}</p>
-        <ContractForm contract={contract} />
+        <ContractForm contract={contract} value={value} />
       </section>
 
       <section className="panel" style={{ maxWidth: 760 }}>
