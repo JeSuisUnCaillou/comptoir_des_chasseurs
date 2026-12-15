@@ -4544,3 +4544,44 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .modal-actions .btn-primary {
   width: auto;
 }
+
+/* The Semaines page: one card per declared week, the latest first. */
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+}
+
+.week-card {
+  background: rgb(31 39 35 / 0.92);
+  border: 1px solid var(--border-gold);
+  border-radius: 4px;
+  padding: 20px;
+  min-width: 0;
+}
+
+.week-card h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.week-card > p {
+  margin: 4px 0 14px;
+}
+
+.week-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px 20px;
+  margin: 0;
+}
+
+.week-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.week-facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
