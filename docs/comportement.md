@@ -1068,8 +1068,9 @@ Recettes et Contacts dans le menu.
   récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
   27 novembre au 3 décembre 2026 » (« Semaine 5 · depuis le 3 décembre
   2026 » pour celle qui court). Ce sont les semaines déclarées (voir
-  [Grand livre](#grand-livre)) : la semaine 1 va de l'ouverture de la
-  boutique à la première fin de semaine, chaque suivante jusqu'à la
+  [Grand livre](#grand-livre) et [Semaines](#semaines)) : la semaine 1 va
+  de l'ouverture de la boutique (ou plus tôt, voir Semaines) à la première
+  fin de semaine, chaque suivante jusqu'à la
   prochaine ; un contrat créé à l'instant d'une fin de semaine est dans
   celle qu'elle finit. Les contrats payés se paginent du plus récemment
   créé au plus ancien.

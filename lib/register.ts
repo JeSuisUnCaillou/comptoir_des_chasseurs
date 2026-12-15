@@ -468,42 +468,54 @@ export async function tillSummary(shopId: number, now = new Date()) {
   };
 }
 
+/**
+ * The shop's declared ends of the week, oldest first, and when its week 1
+ * starts: at the opening, or earlier at its first line (imported from the
+ * old app) or its first end of the week (declared at a past instant).
+ */
+export async function shopWeekEnds(shop: { id: number; createdAt: Date }) {
+  const t = schema.transactions;
+  const [ends, [{ first }]] = await Promise.all([
+    weekEndList(shop.id),
+    getDb()
+      .select({ first: sql<Date | null>`min(${t.createdAt})`.mapWith(t.createdAt) })
+      .from(t)
+      .where(eq(t.shopId, shop.id)),
+  ]);
+  const opened = new Date(
+    Math.min(shop.createdAt.getTime(), first?.getTime() ?? Infinity, ends[0]?.declaredAt.getTime() ?? Infinity),
+  );
+  return { opened, ends };
+}
+
 /** A declared week of the shop with its till: its own sums, and the till at its start and end. */
 export type WeekTill = WeekSpan & { end: WeekEnd | null; till: Till; tillBefore: number; tillAfter: number };
 
 /**
- * Every week of the shop (see weekList), the latest first, with what its lines
- * brought to the till. A line written at the instant of an end of the week
- * counts in the next one, as on the Grand livre's tiles. The till at a week's
- * start and end is the register's today: lines still waiting for the till
- * count in none. Week 1 starts at the opening, or at the first line or the
- * first end of the week if older.
+ * Every week of the shop (see shopWeekEnds and weekList), the latest first,
+ * with what its lines brought to the till. A line written at the instant of an
+ * end of the week counts in the next one, as on the Grand livre's tiles. The
+ * till at a week's start and end is the register's today: lines still waiting
+ * for the till count in none.
  */
 export async function weekTills(shop: { id: number; createdAt: Date }): Promise<WeekTill[]> {
   const t = schema.transactions;
-  const w = schema.weekEnds;
-  const number = sql<number>`(select count(*) from ${w} where ${w.shopId} = ${t.shopId} and ${w.declaredAt} <= ${t.createdAt})::int + 1`;
-  const [ends, rows] = await Promise.all([
-    weekEndList(shop.id),
+  // Written out: in a select on one table, Drizzle leaves the columns of an sql`` unqualified, and
+  // "shop_id" inside the subquery would then be week_ends' own, counting every shop's ends.
+  const number = sql<number>`(select count(*) from week_ends we where we.shop_id = "transactions"."shop_id" and we.declared_at <= "transactions"."created_at")::int + 1`;
+  const [{ opened, ends }, rows] = await Promise.all([
+    shopWeekEnds(shop),
     getDb()
-      .select({
-        number,
-        first: sql<Date | null>`min(${t.createdAt})`.mapWith(t.createdAt),
-        ...tillColumns("week"),
-      })
+      .select({ number, ...tillColumns("week") })
       .from(t)
       .where(and(eq(t.shopId, shop.id), ...live()))
       .groupBy(sql`1`),
   ]);
-  const byNumber = new Map(rows.map(({ number, first, ...sums }) => [number, { first, sums }]));
-  // Lines imported from the old app, or an end declared at a past instant, can be older than the opening.
-  const opened = new Date(
-    Math.min(shop.createdAt.getTime(), ...rows.map((r) => r.first?.getTime() ?? Infinity), ends[0]?.declaredAt.getTime() ?? Infinity),
-  );
+  const byNumber = new Map(rows.map(({ number, ...sums }) => [number, sums]));
   let balance = 0;
   const list = weekList(opened, ends.map((e) => e.declaredAt)).map((week, i) => {
-    const row = byNumber.get(week.number);
-    const till = row ? tillFrom(row.sums, "week") : tillOf({ sales: 0, buybacks: 0, inflows: 0, outflows: 0 });
+    const sums = byNumber.get(week.number);
+    const till = sums ? tillFrom(sums, "week") : tillOf({ sales: 0, buybacks: 0, inflows: 0, outflows: 0 });
     const tillBefore = balance;
     balance += till.balance;
     return { ...week, end: ends[i] ?? null, till, tillBefore, tillAfter: balance };

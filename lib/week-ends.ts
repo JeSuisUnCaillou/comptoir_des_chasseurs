@@ -32,17 +32,6 @@ export async function weekEndList(shopId: number): Promise<WeekEnd[]> {
     .orderBy(asc(w.declaredAt), asc(w.id));
 }
 
-/** When the shop's weeks were declared ended, oldest first. */
-export async function weekEndDates(shopId: number): Promise<Date[]> {
-  const w = schema.weekEnds;
-  const rows = await getDb()
-    .select({ declaredAt: w.declaredAt })
-    .from(w)
-    .where(eq(w.shopId, shopId))
-    .orderBy(asc(w.declaredAt), asc(w.id));
-  return rows.map((r) => r.declaredAt);
-}
-
 /**
  * Ends the shop's week `at` a past instant, now when none: the Grand livre's
  * tiles count again from zero from then. An instant of the last minute (the

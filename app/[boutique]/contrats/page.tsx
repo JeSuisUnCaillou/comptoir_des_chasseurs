@@ -10,7 +10,7 @@ import { parisToday } from "@/lib/dates";
 import { pageParam } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
 import { canActOn, canDeliver, isGerant } from "@/lib/policies";
-import { weekEndDates } from "@/lib/week-ends";
+import { shopWeekEnds } from "@/lib/register";
 import { byWeek, weeks } from "@/lib/weeks";
 
 export default async function Contrats({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
@@ -21,9 +21,9 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
     openContracts(member.shopId),
     unpaidContracts(member.shopId),
     paidContracts(member.shopId, page),
-    weekEndDates(member.shopId),
+    shopWeekEnds(member.shop),
   ]);
-  const weekOf = weeks(member.shop.createdAt, ends);
+  const weekOf = weeks(ends.opened, ends.ends.map((e) => e.declaredAt));
   const today = parisToday();
   // Gérants change any contract, a member those they wrote.
   const editHref = (c: { id: number; memberId: number }) => (canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined);

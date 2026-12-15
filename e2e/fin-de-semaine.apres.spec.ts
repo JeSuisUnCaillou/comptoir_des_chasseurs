@@ -328,11 +328,14 @@ test("les contrats payés se paginent par semaine de création, pas de livraison
 test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus récente en haut", async ({ browser }) => {
   await noWeekEnd();
   const { page: employee, username } = await newEmployeePage(browser, "faendal");
-  // Two ends of the week, ten and three days ago, declared by the test gérant.
+  // Two ends of the week, ten and three days ago, declared by the test gérant; another shop's end, seven days ago, counts for it alone.
+  const otherSlug = uniqueName("relais-semaines").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   await withDb(async (sql) => {
     const [{ id }] = await sql`select id from members where username = ${GERANT.username.toLowerCase()}`;
+    const [other] = await sql`insert into shops (name, slug) values (${otherSlug}, ${otherSlug}) returning id`;
     await sql`insert into week_ends (shop_id, member_id, declared_at) values
-      (1, ${id}, now() - interval '10 days'), (1, ${id}, now() - interval '3 days')`;
+      (1, ${id}, now() - interval '10 days'), (1, ${id}, now() - interval '3 days'),
+      (${other.id}, ${id}, now() - interval '7 days')`;
   });
 
   // From the Grand livre, an employee too.
