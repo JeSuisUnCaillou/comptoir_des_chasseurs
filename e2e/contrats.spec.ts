@@ -902,9 +902,13 @@ test("une ligne de contrat accepte plusieurs marchandises : leur stock s'additio
   await page.getByLabel("Nom du contrat").fill(contract);
   await page.getByLabel("Client").fill("Jarl de Vendeaume");
   await page.getByLabel("Prix (septims)").fill("140");
+  // « Accepter aussi » comes once a merchandise is picked, and again once the « Ou » is.
+  await expect(newLine(page, 1).getByRole("button", { name: "Accepter aussi" })).toHaveCount(0);
   await pickProduct(newLine(page, 1), `${plain} (peau)`);
   await newLine(page, 1).getByRole("button", { name: "Accepter aussi" }).click();
+  await expect(newLine(page, 1).getByRole("button", { name: "Accepter aussi" })).toHaveCount(0);
   await pickProduct(newLine(page, 1), `${snow} (peau)`, "Ou");
+  await expect(newLine(page, 1).getByRole("button", { name: "Accepter aussi" })).toHaveCount(1);
   await newLine(page, 1).getByLabel("Quantité demandée").fill("12");
   // A merchandise appears once in the whole contract.
   await page.getByRole("button", { name: "Ajouter une marchandise" }).click();

@@ -4804,7 +4804,21 @@ button.count-read[aria-expanded="true"] .count-chevron {
   min-width: 0;
 }
 
-.contract-or {
-  align-self: flex-start;
-  margin-top: 6px;
+/* Under a picked merchandise: its stock and price at left, « Accepter aussi » at right, wrapping under them when narrow. */
+.contract-choice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px 12px;
+}
+
+.contract-choice-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contract-choice-foot .btn {
+  margin-left: auto;
 }

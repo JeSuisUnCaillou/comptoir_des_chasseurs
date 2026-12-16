@@ -106,7 +106,8 @@ type NewLine = { key: number; productIds: (number | null)[]; quantity: string };
 
 /**
  * The merchandises of a contract line being written: its own, then each other
- * one it takes too (« ou »), with a bin, and « Accepter aussi » to add one.
+ * one it takes too (« ou »), with a bin. « Accepter aussi », right of the
+ * last one's figures, adds one once that one is picked.
  * Sent as `productId-<index>` fields, in order.
  */
 function LineChoices({
@@ -160,15 +161,21 @@ function LineChoices({
                 </button>
               )}
             </div>
-            {product && <ProductFigures product={product} quantity={quantity} stockOnly={productIds.length > 1} />}
+            {product && (
+              <div className="contract-choice-foot">
+                <div className="contract-choice-figures">
+                  <ProductFigures product={product} quantity={quantity} stockOnly={productIds.length > 1} />
+                </div>
+                {i === productIds.length - 1 && productIds.length < CONTRACT_LINE_CHOICES_MAX && (
+                  <button type="button" className="btn btn-small btn-ghost" onClick={add}>
+                    <Plus size={14} /> Accepter aussi
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         );
       })}
-      {productIds.length < CONTRACT_LINE_CHOICES_MAX && (
-        <button type="button" className="btn btn-small btn-ghost contract-or" onClick={add}>
-          <Plus size={14} /> Accepter aussi
-        </button>
-      )}
     </div>
   );
 }
