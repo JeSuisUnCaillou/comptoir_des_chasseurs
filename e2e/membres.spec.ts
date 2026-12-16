@@ -418,6 +418,10 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
 
   await page.goto(`/${slug}/membres`);
   await expect(page.getByText("Sur 7 jours :")).toBeVisible();
+  // Before any end of the week, the shop's only week can be picked too.
+  await page.getByRole("combobox", { name: "Semaine" }).fill("Semaine 1");
+  await page.getByRole("option", { name: /^Semaine 1 · depuis le / }).click();
+  await expect(page.getByText(/^Semaine 1 · depuis le .* :/)).toBeVisible();
   const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
   await expect(part(1)).toHaveAccessibleName("Sa part : ventes 75 %, achats 0 %, mises en stock 75 %");
   await expect(part(2)).toHaveAccessibleName("Sa part : ventes 25 %, achats 100 %, mises en stock 25 %");

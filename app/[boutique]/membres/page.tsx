@@ -84,9 +84,9 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
     ? `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`
     : !week
       ? "Sur 7 jours"
-      : week.to
-        ? week.label
-        : `Depuis la fin de semaine du ${formatParisMinute(lastEnd!)}`;
+      : !week.to && lastEnd
+        ? `Depuis la fin de semaine du ${formatParisMinute(lastEnd)}`
+        : week.label;
   const params = {
     semaine: picked ? String(picked.number) : undefined,
     du: asked.du,
