@@ -93,11 +93,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           <NavLink href={at("/annonces")}>
             <Megaphone size={18} /> Annonces
           </NavLink>
-          {gerant && (
-            <NavLink href={at("/membres")}>
-              <Users size={18} /> Membres
-            </NavLink>
-          )}
+          <NavLink href={at("/membres")}>
+            <Users size={18} /> Membres
+          </NavLink>
           {gerant && (
             <NavLink href={at("/reglages")}>
               <Settings size={18} /> Réglages

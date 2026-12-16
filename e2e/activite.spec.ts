@@ -218,12 +218,12 @@ test("chacun ouvre son activité depuis son nom, un employé ne voit que la sien
   const { page: employee, username } = await newEmployeePage(browser, "aa-brand");
   const { page: other, username: otherName } = await newEmployeePage(browser, "aa-brun");
 
-  // The employee's name, top right, opens their own page, without the way back to Membres.
+  // The employee's name, top right, opens their own page, with the way back to Membres.
   await employee.getByTestId("member-name").click();
   await expect(employee).toHaveURL(/\/membres\/\d+$/);
   await expect(employee.getByRole("heading", { level: 1, name: username })).toBeVisible();
   await expect(employee.getByText("Mon activité")).toBeVisible();
-  await expect(employee.getByRole("link", { name: "Retour aux membres" })).toHaveCount(0);
+  await expect(employee.getByRole("link", { name: "Retour aux membres" })).toBeVisible();
   const own = employee.url();
 
   // Another employee's page sends them back to the Grand livre.

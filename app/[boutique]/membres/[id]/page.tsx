@@ -79,11 +79,9 @@ export default async function ActiviteMembre({
   return (
     <>
       <PageHead eyebrow={member.id === viewer.id ? "Mon activité" : "Activité d'un membre"} title={member.name}>
-        {gerant && (
-          <Link href={at("/membres")} className="small">
-            <ArrowLeft size={14} style={{ verticalAlign: "-2px" }} /> Retour aux membres
-          </Link>
-        )}
+        <Link href={at("/membres")} className="small">
+          <ArrowLeft size={14} style={{ verticalAlign: "-2px" }} /> Retour aux membres
+        </Link>
       </PageHead>
 
       <section className="panel" aria-labelledby="valeur">
