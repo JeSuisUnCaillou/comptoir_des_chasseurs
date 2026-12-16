@@ -27,8 +27,14 @@ import { randomBytes } from "node:crypto";
 // - A second shop, « La Taverne du Port » (/taverne-du-port), Aela gérante,
 //   with its categories, three merchandises and an announcement.
 //
+// - Since the comptoir's last end of the week (or the last 7 days), sales,
+//   buybacks and stock put in by Lomone and Aela, so that Membres shows their
+//   share bars (again once a new week starts). Unlike the others, this one
+//   is added on a copy of production too: real data from before the copy
+//   leaves those bars empty.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts are added: no sample on top of the real data.
+// accounts and the share sample are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
 import { connectionOptions, migrationUrl } from "../lib/db/url.mjs";
@@ -108,6 +114,13 @@ const RECIPE = {
   outputs: [["Kit débutant", 1]],
 };
 const SAMPLE_NOTE = "Exemple d'écriture groupée (preview)";
+const SHARE_NOTE = "Exemple pour les barres de Membres (preview)";
+
+// The share sample, by account: [kind, septims] lines off stock, then units put in.
+const SHARES = [
+  { username: GERANT.username, lines: [["vente", 300], ["rachat", 40]], stockIn: 3 },
+  { username: SECOND_GERANT.username, lines: [["vente", 120], ["rachat", 90]], stockIn: 1 },
+];
 const CASH_NOTE = "Exemple de mouvement de caisse pas encore en caisse (preview)";
 /** Cash movements waiting for the till: [kind, label, amount, counterparty]. */
 const CASH_SAMPLES = [
@@ -189,6 +202,31 @@ const sql = postgres(url, { ssl, max: 1, prepare: false, onnotice: () => {} });
 try {
   await sql.begin(async (tx) => {
     const memberId = await ensurePreviewAccounts(tx);
+
+    // The share sample, once per week: Membres counts since the last end of the week.
+    const [{ since }] = await tx`
+      select coalesce(max(declared_at), now() - interval '7 days') as since from week_ends where shop_id = 1`;
+    const [{ shared }] = await tx`
+      select count(*)::int as shared from transactions
+      where shop_id = 1 and notes = ${SHARE_NOTE} and created_at >= ${since} and cancelled_at is null`;
+    if (shared === 0) {
+      const [product] = await tx`select id from products where shop_id = 1 and not archived order by id limit 1`;
+      for (const { username, lines, stockIn } of SHARES) {
+        const [member] = await tx`select id from members where username = ${username}`;
+        for (const [kind, amount] of lines) {
+          await tx`
+            insert into transactions (shop_id, kind, label, quantity, amount, counterparty, notes, member_id)
+            values (1, ${kind}, ${kind === "vente" ? "Vente d'exemple" : "Achat d'exemple"}, 1, ${amount}, 'Exemple', ${SHARE_NOTE}, ${member.id})`;
+        }
+        if (product) {
+          const [moved] = await tx`update products set stock = stock + ${stockIn} where id = ${product.id} returning stock`;
+          await tx`
+            insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason)
+            values (1, ${product.id}, ${stockIn}, ${moved.stock}, ${member.id}, ${SHARE_NOTE})`;
+        }
+      }
+      console.log("Ventes, achats et mises en stock d'exemple de Lomone et Aela ajoutés.");
+    }
 
     // A copy of production (scripts/preview/copy-prod.mjs) is tried as it is:
     // no sample on top of the real data, only the accounts above.
