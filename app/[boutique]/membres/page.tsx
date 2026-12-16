@@ -99,7 +99,8 @@ export default async function Membres({
                   <td className="stack-aside">
                     <span className="badges">
                       <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
-                      {m.superAdmin && <span className="badge badge-gold">Super admin</span>}
+                      {/* Only the super admin sees that role, on their own line. */}
+                      {m.superAdmin && m.id === me.id && <span className="badge badge-gold">Super admin</span>}
                     </span>
                   </td>
                   <td data-label="Sa part">

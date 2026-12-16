@@ -173,7 +173,8 @@ test("personne d'autre que le super admin ne touche à son compte", async ({ pag
   await loginAs(page, other, "mot-de-passe");
   await page.goto("/membres");
   const row = page.getByTestId(`member-${boss}`);
-  await expect(row.getByText("Super admin")).toBeVisible();
+  // Only the super admin sees that role: here a gérant like any other.
+  await expect(row.locator(".badge")).toHaveText("Gérant");
   await expect(row.getByRole("link", { name: "Modifier" })).toHaveCount(0);
   await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
   // Nor by its address.
@@ -184,6 +185,7 @@ test("personne d'autre que le super admin ne touche à son compte", async ({ pag
   const owner = await (await browser.newContext()).newPage();
   await loginAs(owner, boss, "mot-de-passe");
   await owner.goto("/membres");
+  await expect(owner.getByTestId(`member-${boss}`).getByText("Super admin")).toBeVisible();
   await openAccount(owner, boss);
   await expect(owner.getByLabel("Rôle", { exact: true })).toHaveCount(0);
   await owner.getByLabel("Nom affiché").fill(`Aa ${boss} le Patron`);
@@ -237,8 +239,7 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await row.getByRole("button", { name: /^Désactiver/ }).click();
   await expect(row.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
   await page.reload();
-  await expect(row.getByText("Super admin")).toBeVisible();
-  await expect(row.locator(".badge").first()).toHaveText("Gérant");
+  await expect(row.locator(".badge")).toHaveText("Gérant");
 
   // Still a gérant, with the old password.
   const owner = await (await browser.newContext()).newPage();
