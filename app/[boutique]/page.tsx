@@ -33,13 +33,7 @@ export default async function GrandLivre() {
     <>
       <PageHead title="Grand livre" />
       {setup && <ShopSetup tillDone={setup.tillDone} />}
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <div className="eyebrow">La caisse de la boutique</div>
-            <h2>Bonjour, {member.name}</h2>
-          </div>
-        </div>
+      <section className="panel" aria-label="Caisse">
         <TillOverview week={till.week} all={till.all} waiting={waiting} waitingHref={at("/achat-vente?type=attente")} days={till.days} allDays={till.allDays} />
         <div className="week-end">
           <div>
@@ -58,12 +52,9 @@ export default async function GrandLivre() {
       {contracts.length > 0 && (
         <section className="section-gap" aria-label="Contrats en cours">
           <div className="panel-head">
-            <div>
-              <div className="eyebrow">Commandes à honorer</div>
-              <h2>
-                <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats en cours
-              </h2>
-            </div>
+            <h2>
+              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats en cours
+            </h2>
             <Link className="small" href={at("/contrats")}>
               Tous les contrats →
             </Link>
@@ -83,15 +74,9 @@ export default async function GrandLivre() {
       )}
       <section className="section-gap">
         <div className="panel-head">
-          <div>
-            <div className="eyebrow">Affichage de la boutique</div>
-            <h2>
-              <Megaphone size={18} style={{ verticalAlign: "-2px" }} /> Tableau d&apos;annonces
-            </h2>
-            <p className="muted" style={{ margin: "4px 0 0" }}>
-              Les annonces laissées par les membres de la boutique.
-            </p>
-          </div>
+          <h2>
+            <Megaphone size={18} style={{ verticalAlign: "-2px" }} /> Annonces
+          </h2>
           <Link className="btn btn-small" href={at("/annonces")}>
             <Megaphone size={14} /> Afficher un parchemin
           </Link>

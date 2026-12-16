@@ -78,7 +78,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div className="panel-head">
-        <PageHead title="Membres">{null}</PageHead>
+        <PageHead title="Membres" />
         {gerant && (
           <Link className="btn btn-small" href={at("/membres/inviter")}>
             <UserPlus size={14} /> Inviter un employé

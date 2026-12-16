@@ -48,7 +48,7 @@ export default async function ARegler({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHead title="À régler">Ce qu&apos;il te reste à faire avec la caisse et le stock.</PageHead>
+      <PageHead title="À régler" />
       <section className="panel" aria-labelledby="septims">
         <div className="eyebrow">Pas encore en caisse</div>
         <h2 id="septims">Mes septims</h2>

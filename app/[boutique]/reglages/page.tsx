@@ -13,7 +13,7 @@ export default async function Reglages() {
 
   return (
     <>
-      <PageHead title="Réglages de la boutique">Le nom, l&apos;adresse et le logo de la boutique.</PageHead>
+      <PageHead title="Réglages de la boutique" />
       <section className="panel" style={{ maxWidth: 760 }} aria-label="La boutique">
         <h2>La boutique</h2>
         <ShopForm name={me.shop.name} slug={me.shop.slug} fixedSlug={comptoir} />

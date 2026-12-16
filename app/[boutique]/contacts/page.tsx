@@ -1,4 +1,4 @@
-import { Contact, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { LiveSearch } from "@/components/live-search";
@@ -23,22 +23,16 @@ export default async function Fournisseurs({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead title="Contacts">Fournisseurs et clients : qui nous vend ou nous achète quoi, où, et à quel prix.</PageHead>
+      <div className="panel-head">
+        <PageHead title="Contacts" />
+        {gerant && (
+          <Link className="btn btn-small" href={at("/contacts/nouveau")}>
+            <Plus size={14} /> Ajouter un contact
+          </Link>
+        )}
+      </div>
 
       <section className="panel">
-        <div className="panel-head">
-          <div>
-            <div className="eyebrow">Réseau commercial de la boutique</div>
-            <h2>
-              <Contact size={18} style={{ verticalAlign: "-2px" }} /> Contacts
-            </h2>
-          </div>
-          {gerant && (
-            <Link className="btn btn-small" href={at("/contacts/nouveau")}>
-              <Plus size={14} /> Ajouter un contact
-            </Link>
-          )}
-        </div>
         <LiveSearch label="Chercher un nom, un lieu ou une marchandise" />
         {suppliers.length === 0 && (
           <p className="muted" style={{ margin: 0 }}>
