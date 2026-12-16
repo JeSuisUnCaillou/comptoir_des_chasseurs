@@ -393,7 +393,7 @@ export async function takeGoods(member: Actor, id: number) {
         const [locked] = await tx
           .select({ stock: schema.products.stock })
           .from(schema.products)
-          .where(eq(schema.products.id, choice.productId))
+          .where(and(eq(schema.products.id, choice.productId), eq(schema.products.shopId, member.shopId)))
           .for("update");
         const taken = Math.min(left, Math.max(locked?.stock ?? 0, 0));
         if (taken === 0) continue;
@@ -488,37 +488,24 @@ export async function deliverContract(member: Actor, id: number) {
     // It delivers only what someone holds.
     if (taken.length === 0) throw new UserError("Prends d'abord ses marchandises.");
     const p = schema.products;
-    const products = new Map(
-      (
-        await tx
-          .select({
-            id: p.id,
-            name: p.name,
-            sellPrice: p.sellPrice,
-            sellQty: p.sellQty,
-          })
-          .from(p)
-          .where(
-            inArray(
-              p.id,
-              taken.map((m) => m.productId),
-            ),
-          )
-      ).map((row) => [row.id, row]),
-    );
-    const lines = taken
-      .map((m) => {
-        const product = products.get(m.productId)!;
-        return {
-          productId: m.productId,
+    const products = await tx
+      .select({ id: p.id, name: p.name, sellPrice: p.sellPrice, sellQty: p.sellQty })
+      .from(p)
+      .where(inArray(p.id, taken.map((m) => m.productId)))
+      .orderBy(byName(p.name));
+    // By name, as its contract lists them; a merchandise is taken once per contract.
+    const lines = products.flatMap((product) =>
+      taken
+        .filter((m) => m.productId === product.id)
+        .map((m) => ({
+          productId: product.id,
           label: product.name,
           quantity: -m.delta,
           sellPrice: product.sellPrice,
           sellQty: product.sellQty,
           movementId: m.id,
-        };
-      })
-      .sort((a, b) => a.label.localeCompare(b.label, "fr"));
+        })),
+    );
     const price = contract.price ?? 0;
     const amounts = splitPrice(
       price,
