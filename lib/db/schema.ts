@@ -143,6 +143,8 @@ export const memberTitles = pgTable(
       .notNull()
       .references(() => shops.id),
     name: text("name").notNull(),
+    // Its badge's colour, a key of TITLE_COLORS (lib/title-colors.ts); none: plain.
+    color: text("color"),
     position: integer("position").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

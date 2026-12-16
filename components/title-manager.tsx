@@ -5,8 +5,9 @@ import { useActionState, useEffect, useState, type ReactNode } from "react";
 import { saveTitle, saveTitleOrder, type TitleFormState } from "@/app/[boutique]/membres/actions";
 import { SortableList } from "@/components/sortable-list";
 import { keepValues } from "@/components/keep-values";
+import { TITLE_COLORS, titleBadgeClass } from "@/lib/title-colors";
 
-export type ManagedTitle = { id: number; name: string; members: number };
+export type ManagedTitle = { id: number; name: string; color: string | null; members: number };
 
 function Feedback({ state }: { state: TitleFormState }) {
   if (!state) return null;
@@ -51,6 +52,24 @@ function TitleRow({ title, maxLength, handle }: { title: ManagedTitle; maxLength
         >
           <Trash2 size={16} />
         </button>
+      </form>
+      <form action={action} className="title-colors" aria-label={`Couleur du titre ${title.name}`}>
+        <input type="hidden" name="id" value={title.id} />
+        <input type="hidden" name="intent" value="couleur" />
+        <span className={titleBadgeClass(title.color)}>{title.name}</span>
+        {[["", "Sans couleur"], ...Object.entries(TITLE_COLORS)].map(([key, label]) => (
+          <button
+            key={key}
+            type="submit"
+            name="color"
+            value={key}
+            disabled={pending}
+            className={`title-swatch ${key ? `title-${key}` : "title-none"}`}
+            aria-pressed={(title.color ?? "") === key}
+            title={label}
+            aria-label={label}
+          />
+        ))}
       </form>
       <p className="small muted">
         {title.members} membre{title.members > 1 ? "s" : ""}

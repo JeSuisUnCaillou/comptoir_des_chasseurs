@@ -214,8 +214,17 @@ test("un gérant nomme des titres, les range et en donne un à un employé, que 
   await page.reload();
   await expect(form.getByRole("combobox", { name: "Titre" })).toHaveValue(gold);
 
-  // Every member sees it on the line.
-  await expect((await memberRow(employee, username)).getByText(gold, { exact: true })).toBeVisible();
+  // Coloured, its badge takes the colour.
+  await page.goto("/membres/titres");
+  const colors = page.getByRole("form", { name: `Couleur du titre ${gold}` });
+  await colors.getByRole("button", { name: "Or", exact: true }).click();
+  await expect(colors.getByRole("button", { name: "Or", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(colors.getByText(gold, { exact: true })).toHaveCSS("color", "rgb(226, 194, 122)");
+
+  // Every member sees it on the line, in its colour.
+  const badge = (await memberRow(employee, username)).getByText(gold, { exact: true });
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveCSS("color", "rgb(226, 194, 122)");
   await page.goto("/membres/titres");
   await expect(page.getByTestId(`titre-${gold}`).getByText("1 membre", { exact: true })).toBeVisible();
 

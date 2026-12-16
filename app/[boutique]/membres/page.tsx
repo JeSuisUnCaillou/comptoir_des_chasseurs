@@ -16,6 +16,7 @@ import { WeekPicker } from "@/components/week-picker";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
 import { canEditAccount, canResetOrDeactivate, effectiveRole, isGerant } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
+import { titleBadgeClass } from "@/lib/title-colors";
 
 const LABELS: Record<MemberRole, string> = {
   gerant: "Gérant",
@@ -137,7 +138,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                       <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
                       {/* Only the super admin sees that role, on their own line. */}
                       {m.superAdmin && m.id === me.id && <span className="badge badge-gold">Super admin</span>}
-                      {m.title && <span className="badge badge-title">{m.title}</span>}
+                      {m.title && <span className={titleBadgeClass(m.titleColor)}>{m.title}</span>}
                     </span>
                   </td>
                   <td data-label="Sa part">

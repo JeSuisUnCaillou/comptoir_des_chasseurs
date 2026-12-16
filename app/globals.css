@@ -675,6 +675,53 @@ td .inline-form {
   color: var(--muted);
 }
 
+/* A title's colour (lib/title-colors.ts): its badge, and its swatch on Gérer les titres. */
+.title-or { --title: #e2c27a; }
+.title-argent { --title: #d4d9e0; }
+.title-bronze { --title: #d39a66; }
+.title-vert { --title: #8fc79a; }
+.title-bleu { --title: #9cc0e3; }
+.title-violet { --title: #c3a6e6; }
+.title-rouge { --title: #e0907f; }
+
+.badge-title[class*="title-"] {
+  color: var(--title);
+  background: color-mix(in srgb, var(--title) 14%, transparent);
+  border-color: color-mix(in srgb, var(--title) 55%, transparent);
+}
+
+.title-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.title-colors .badge {
+  margin-right: 4px;
+}
+
+.title-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--title);
+  cursor: pointer;
+}
+
+.title-swatch.title-none {
+  background: transparent;
+  border-style: dashed;
+}
+
+.title-swatch[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
 .badge-green {
   color: var(--green);
   background: var(--green-bg);

@@ -8,7 +8,8 @@ import { createEmployeeInvitation } from "@/lib/invitations";
 import { invitationPath } from "@/lib/paths";
 import { optionalId, optionalText, readRole, text } from "@/lib/forms";
 import { createAccount, resetAccountPassword, setAccountActive, updateAccount } from "@/lib/members";
-import { TITLE_NAME_MAX, addTitle, deleteTitle, renameTitle, setTitleOrder } from "@/lib/member-titles";
+import { TITLE_NAME_MAX, addTitle, deleteTitle, renameTitle, setTitleColor, setTitleOrder } from "@/lib/member-titles";
+import { TITLE_COLORS, readTitleColor } from "@/lib/title-colors";
 
 export type MemberFormState = { ok: boolean; message: string } | null;
 
@@ -78,13 +79,25 @@ export async function inviteEmployee(_prev: unknown, formData: FormData): Promis
 
 export type TitleFormState = { error: string } | { ok: string } | null;
 
-/** A gérant adds a title (no `id`), renames one, or deletes one (`intent` = "supprimer"), on Gérer les titres. */
+/**
+ * A gérant adds a title (no `id`), renames one, colours one (`intent` = "couleur"),
+ * or deletes one (`intent` = "supprimer"), on Gérer les titres.
+ */
 export async function saveTitle(_prev: TitleFormState, formData: FormData): Promise<TitleFormState> {
   const me = await requireMember(["gerant"]);
   const id = optionalId(formData);
   const name = text(formData, "name", TITLE_NAME_MAX);
   if (Number.isNaN(id)) return { error: "Titre inconnu." };
-  const deleting = formData.get("intent") === "supprimer";
+  const intent = formData.get("intent");
+  if (intent === "couleur") {
+    const color = readTitleColor(formData.get("color"));
+    if (id == null || color === undefined) return { error: "Couleur inconnue." };
+    const result = await attempt(() => setTitleColor(me.shopId, id, color));
+    if (!result.ok) return { error: result.message };
+    revalidateShop();
+    return { ok: color ? `Couleur : ${TITLE_COLORS[color]}.` : "Sans couleur." };
+  }
+  const deleting = intent === "supprimer";
   if (!deleting && !name) return { error: "Le nom du titre est obligatoire." };
 
   const result = await attempt(() =>

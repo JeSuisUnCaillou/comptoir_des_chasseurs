@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import { getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { UserError } from "@/lib/errors";
+import type { TitleColor } from "@/lib/title-colors";
 
 /** The longest name of a title. */
 export const TITLE_NAME_MAX = 40;
@@ -12,7 +13,7 @@ const DUPLICATE = "Il y a déjà un titre à ce nom.";
 export async function shopTitles(shopId: number) {
   const t = schema.memberTitles;
   return getDb()
-    .select({ id: t.id, name: t.name, members: count(schema.shopMembers.memberId) })
+    .select({ id: t.id, name: t.name, color: t.color, members: count(schema.shopMembers.memberId) })
     .from(t)
     .leftJoin(schema.shopMembers, eq(schema.shopMembers.titleId, t.id))
     .where(eq(t.shopId, shopId))
@@ -91,4 +92,15 @@ export async function deleteTitle(shopId: number, id: number) {
     .where(and(eq(t.id, id), eq(t.shopId, shopId)))
     .returning({ id: t.id });
   if (deleted.length === 0) throw new UserError("Titre inconnu.");
+}
+
+/** Gives a title of the shop its badge's colour, or none. */
+export async function setTitleColor(shopId: number, id: number, color: TitleColor | null) {
+  const t = schema.memberTitles;
+  const changed = await getDb()
+    .update(t)
+    .set({ color })
+    .where(and(eq(t.id, id), eq(t.shopId, shopId)))
+    .returning({ id: t.id });
+  if (changed.length === 0) throw new UserError("Titre inconnu.");
 }

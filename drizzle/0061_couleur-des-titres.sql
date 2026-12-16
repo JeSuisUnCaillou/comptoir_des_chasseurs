@@ -1,0 +1,1 @@
+ALTER TABLE "member_titles" ADD COLUMN IF NOT EXISTS "color" text;

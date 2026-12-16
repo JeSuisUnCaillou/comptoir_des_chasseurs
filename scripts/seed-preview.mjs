@@ -33,7 +33,7 @@ import { randomBytes } from "node:crypto";
 //   is added on a copy of production too: real data from before the copy
 //   leaves those bars empty.
 //
-// - Two titles in the comptoir, Flèche d'argent for Aela and Flèche de bronze
+// - Two titles in the comptoir, coloured, Flèche d'argent for Aela and Flèche de bronze
 //   for Faendal (again while the comptoir has none). Added on a copy of
 //   production too, marked « (preview) », Aela's alone.
 //
@@ -237,12 +237,12 @@ async function addTitleSample(tx, copy) {
   if (titles > 0) return;
   const mark = copy ? " (preview)" : "";
   const given = [
-    [`Flèche d'argent${mark}`, SECOND_GERANT.username],
-    [`Flèche de bronze${mark}`, copy ? null : "faendal"],
+    [`Flèche d'argent${mark}`, "argent", SECOND_GERANT.username],
+    [`Flèche de bronze${mark}`, "bronze", copy ? null : "faendal"],
   ];
-  for (const [position, [name, username]] of given.entries()) {
+  for (const [position, [name, color, username]] of given.entries()) {
     const [title] = await tx`
-      insert into member_titles (shop_id, name, position) values (1, ${name}, ${position}) returning id`;
+      insert into member_titles (shop_id, name, color, position) values (1, ${name}, ${color}, ${position}) returning id`;
     if (username) {
       await tx`
         update shop_members set title_id = ${title.id}

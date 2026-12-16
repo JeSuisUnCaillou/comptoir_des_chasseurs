@@ -277,7 +277,7 @@ export async function shopMemberPage(shopId: number, page: number) {
   const inShop = eq(sm.shopId, shopId);
   const [members, groups] = await Promise.all([
     getDb()
-      .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role, title: t.name })
+      .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role, title: t.name, titleColor: t.color })
       .from(m)
       .innerJoin(sm, eq(sm.memberId, m.id))
       .leftJoin(t, eq(t.id, sm.titleId))
