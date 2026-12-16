@@ -910,8 +910,11 @@ quelques objets de **son propre inventaire** (Caillou, 2026-12-11, #516) :
 - « Marchandises de la boutique » liste les objets reconnus : une case à
   cocher, le nom lu et ses lignes (toucher le nom montre les lignes des
   captures), la marchandise (modifiable), son stock et la quantité à
-  déposer, celle lue d'office. Rien n'est coché d'office ; taper une
-  quantité ou choisir une marchandise coche l'objet.
+  déposer, celle lue d'office. Tout y est coché d'office, sauf les
+  marchandises que ce membre a laissées décochées à son dernier dépôt par
+  captures : l'app les retient pour chaque membre, et les oublie dès qu'il
+  les dépose (Caillou, 2026-12-16). Taper une quantité ou choisir une
+  marchandise coche l'objet.
 - « Autres objets », replié, liste le reste sur « Ignorer » : sa case ne se
   coche qu'une fois une marchandise choisie, et ce nom du jeu est retenu
   comme pour la régularisation. Il peut aussi devenir une « Nouvelle
