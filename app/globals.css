@@ -1430,6 +1430,12 @@ tr.cancelled td:last-child {
   width: 180px;
 }
 
+/* Membres: a week's name is long. */
+.filters .week-filter {
+  width: 340px;
+  max-width: 100%;
+}
+
 /* On a phone, one filter per line, its label on the left, the fields aligned
    in one column, the buttons under them. */
 @media (max-width: 600px) {

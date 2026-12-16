@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { ALERT, createProduct, loginAsGerant, newEmployeePage, pickMember, uniqueName } from "./helpers";
+import { ALERT, createProduct, loginAsGerant, newEmployeePage, parisDate, pickMember, uniqueName } from "./helpers";
 
 async function addProduct(page: Page, name: string) {
   await page.goto("/marchandises");
@@ -87,13 +87,6 @@ async function oldMovement(username: string, product: string, delta: number, rea
   } finally {
     await sql.end();
   }
-}
-
-/** A day in Paris, `offset` days from today, as the date fields want it. */
-function parisDate(offset = 0) {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(
-    new Date(Date.now() + offset * 86_400_000),
-  );
 }
 
 async function moveIn(page: Page, name: string, quantity: string, reason: string) {
