@@ -30,3 +30,17 @@ test("chaque page dit son titre une fois, sans phrase dessous", async ({ page })
   await expect(page.getByRole("heading", { name: /^Bonjour/ })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Caisse" })).toBeVisible();
 });
+
+test("le bouton à côté du titre est aligné sur son bas", async ({ page }) => {
+  await loginAsGerant(page);
+  for (const [path, title, button] of [
+    ["/contrats", "Contrats", "Nouveau contrat"],
+    ["/recettes", "Recettes", "Nouvelle recette"],
+    ["/contacts", "Contacts", "Ajouter un contact"],
+  ]) {
+    await page.goto(`${COMPTOIR}${path}`);
+    const head = (await page.getByRole("heading", { name: title, level: 1 }).boundingBox())!;
+    const link = (await page.getByRole("link", { name: button }).boundingBox())!;
+    expect(Math.abs(head.y + head.height - (link.y + link.height)), path).toBeLessThanOrEqual(2);
+  }
+});
