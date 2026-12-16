@@ -233,9 +233,15 @@ async function addShareSample(tx) {
  * marked « (preview) » and given to Aela alone, the real members kept as they are.
  */
 async function addTitleSample(tx, copy) {
+  const mark = copy ? " (preview)" : "";
+  // The sample of before colours came without colour: it takes them, the shop's own titles untouched.
+  for (const [name, color] of [["Flèche d'argent", "argent"], ["Flèche de bronze", "bronze"]]) {
+    await tx`
+      update member_titles set color = ${color}
+      where shop_id = 1 and name in (${name}, ${`${name} (preview)`}) and color is null`;
+  }
   const [{ titles }] = await tx`select count(*)::int as titles from member_titles where shop_id = 1`;
   if (titles > 0) return;
-  const mark = copy ? " (preview)" : "";
   const given = [
     [`Flèche d'argent${mark}`, "argent", SECOND_GERANT.username],
     [`Flèche de bronze${mark}`, "bronze", copy ? null : "faendal"],

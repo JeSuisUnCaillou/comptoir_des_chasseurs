@@ -1355,8 +1355,8 @@ Ne comptent pas :
   boutique donne à ses membres (« Flèche d'argent », « Flèche de bronze »),
   du plus haut au plus bas. On en ajoute, on les renomme, on les range en
   glissant leur poignée (ou avec les flèches du clavier), on les supprime.
-  Chaque titre a une couleur à choisir parmi sept (or, argent, bronze, vert,
-  bleu, violet, rouge) ou aucune, qui colore son badge partout.
+  Chaque titre a une couleur, à choisir dans une liste fixe, ou aucune : elle
+  colore son badge, sur la page Membres comme ici.
   Chaque titre dit combien de membres le portent ; supprimé, il laisse ses
   membres sans titre. Deux titres d'une boutique n'ont pas le même nom. Un
   titre ne change aucun droit : seul le rôle en donne.
