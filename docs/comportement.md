@@ -1177,9 +1177,15 @@ Recettes et Contacts dans le menu.
 
 Ce que le membre a fait sur une période, par défaut depuis la dernière fin
 de semaine déclarée (voir [Grand livre](#grand-livre) ; l'en-tête dit
-laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première
-(dates modifiables ; le lien de retour ramène à cette période par défaut),
-dans une seule liste paginée : ses
+laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première.
+Ses filtres sont ceux des barres de la page Membres (voir [Rôles et
+comptes](#rôles-et-comptes)) : « Semaine » (on
+la cherche en tapant) montre aussitôt une semaine déclarée, bornée à
+l'heure de ses fins de semaine, et « Du » / « Au » puis « Filtrer » des
+dates choisies, qui l'emportent ; « Depuis la fin de semaine » (ou « 7
+derniers jours ») ramène à la période par défaut. Le bouton « Activité » de Membres l'ouvre sur la semaine ou les
+dates que Membres montrait, et « Retour aux membres » y ramène avec celles
+de l'activité. Tout tient dans une seule liste paginée : ses
 achats, ventes, mouvements de caisse et mouvements de stock faits à la main
 (ceux des achats et des ventes sont leur ligne), ainsi que ses mouvements de
 fabrication et les marchandises qu'il a prises pour un contrat, sans
@@ -1363,7 +1369,8 @@ Ne comptent pas :
   première. Une ligne de filtres la dit et la change : « Semaine » (on la
   cherche en tapant, comme sur la page Semaines, la plus récente en tête)
   montre aussitôt une autre semaine, et « Du » / « Au » puis « Filtrer » des
-  dates choisies, qui l'emportent ; les pages de la liste gardent la période.
+  dates choisies, qui l'emportent ; les pages de la liste et le bouton
+  « Activité » gardent la période.
   Sous les filtres, la couleur de chaque barre. Le survol d'une barre donne
   ses pourcentages (« 5 % des ventes, 16 % des achats, 3 % des mises en
   stock »).

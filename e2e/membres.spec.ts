@@ -509,3 +509,62 @@ test("les barres d'une semaine passée, ou de dates choisies", async ({ page }) 
   await expect(filters.getByLabel("Du")).toHaveValue("");
   await expect(part(2)).toHaveAccessibleName("Sa part : 100 % des ventes, 0 % des achats, 0 % des mises en stock");
 });
+
+test("l'activité d'un membre s'ouvre sur la semaine ou les dates choisies, et y ramène", async ({ page }) => {
+  // A shop of its own, with its own ends of the week.
+  const shop = await openShop(page, uniqueName("Hutte des activités"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("activite").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const [{ id }] = await sql<{ id: number }[]>`
+      with member as (
+        insert into members (username, name, password_hash) values (${tag}, ${tag}, 'x') returning id
+      )
+      insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+    const sale = (amount: number, daysAgo: number) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, created_at)
+      values (${shopId}, 'vente', 'Peau de loup', 1, ${amount}, ${id}, now() - make_interval(days => ${daysAgo}))`;
+    // 200 in week 1, 600 in week 2, still going.
+    await sale(200, 10);
+    await sql`insert into week_ends (shop_id, member_id, declared_at) values (${shopId}, ${id}, now() - interval '5 days')`;
+    await sale(600, 1);
+  } finally {
+    await sql.end();
+  }
+
+  const sales = page.getByTestId("total-ventes").locator(".stat-value");
+  const week = page.getByRole("combobox", { name: "Semaine" });
+  await page.goto(`/${slug}/membres`);
+  await week.fill("Semaine 1");
+  await page.getByRole("option", { name: /^Semaine 1 · du / }).click();
+  await expect(page).toHaveURL(/\?semaine=1$/);
+
+  // The member's activity keeps the week picked.
+  await page.getByTestId(`member-${tag}`).getByRole("link", { name: "Activité" }).click();
+  await expect(page).toHaveURL(/\/membres\/\d+\?semaine=1$/);
+  await expect(week).toHaveValue(/^Semaine 1 · du /);
+  await expect(sales).toHaveText("+200 septims");
+  // Another week, picked there too.
+  await week.fill("Semaine 2");
+  await page.getByRole("option", { name: /^Semaine 2 · depuis le / }).click();
+  await expect(page).toHaveURL(/\/membres\/\d+\?semaine=2$/);
+  await expect(sales).toHaveText("+600 septims");
+  // Back to the members on that week.
+  await page.getByRole("link", { name: "Retour aux membres" }).click();
+  await expect(page).toHaveURL(/\/membres\?semaine=2$/);
+  await expect(week).toHaveValue(/^Semaine 2 · depuis le /);
+
+  // Chosen dates go along too.
+  const filters = page.getByRole("form", { name: "Choisir la période" });
+  await filters.getByLabel("Du").fill(parisDate(-12));
+  await filters.getByLabel("Au").fill(parisDate());
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/du=.*&au=/);
+  await page.getByTestId(`member-${tag}`).getByRole("link", { name: "Activité" }).click();
+  await expect(page).toHaveURL(/\/membres\/\d+\?du=.*&au=/);
+  await expect(filters.getByLabel("Du")).toHaveValue(parisDate(-12));
+  await expect(week).toHaveValue("");
+  await expect(sales).toHaveText("+800 septims");
+});
