@@ -53,7 +53,9 @@ sans phrase qui explique. L'app tutoie ou reste impersonnelle. Il a raccourci
 lui-même deux textes en un jour (« trop claudotique », #345, #362).
 Une page dit son titre une fois : pas de phrase sous le titre, pas de
 surtitre ni de second titre qui le répète au-dessus de la liste ; une
-section garde un seul titre (« trop d'overhead, c'est répété », 2026-12-16).
+section garde un seul titre. Seul un formulaire (Mouvement de stock,
+Modifier une écriture…) garde une ligne sous son titre, pour une règle
+qu'il applique (« trop d'overhead, c'est répété », 2026-12-16).
 
 Une liste de choix longue se cherche en tapant, dans un formulaire comme
 dans un filtre, avec `Combobox` (`docs/architecture.md`, « Un choix dans une
