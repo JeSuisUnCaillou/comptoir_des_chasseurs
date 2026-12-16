@@ -8,8 +8,10 @@ import {
   loginAsGerant,
   memberRow,
   newEmployeePage,
+  parisMonday,
   pickProduct,
   uniqueName,
+  weekTitle,
 } from "./helpers";
 
 /** Writes a sale or a purchase at the tariff through its form, and returns the test id of its register row. */
@@ -34,7 +36,7 @@ async function openActivity(page: Page, username: string) {
   await expect(page.getByRole("heading", { level: 1, name: username })).toBeVisible();
 }
 
-test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ page, browser }) => {
+test("l'activité d'un membre et ses totaux sur la semaine en cours", async ({ page, browser }) => {
   // Sold 3 septims and bought 2 septims a unit.
   const product = uniqueName("Peau de loup");
   await createProduct(product, { buyPrice: 2, sellPrice: 3 });
@@ -82,9 +84,9 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   await expect(page.getByTestId("total-inventaire")).toContainText("comptées au prix de rachat");
   await expect(page.getByTestId("total-inventaire")).toContainText("(+10 / −0)");
   await expect(page.getByTestId("total-caisse").locator(".stat-value")).toHaveText("+20 septims");
-  // The default period is the last 7 days, shown in the form.
-  await expect(page.getByLabel("Du", { exact: true })).not.toHaveValue("");
-  await expect(page.getByLabel("Au", { exact: true })).not.toHaveValue("");
+  // The default period is the week going on, shown in the week field; the dates wait.
+  await expect(page.getByRole("combobox", { name: "Semaine" })).toHaveValue(weekTitle(parisMonday()));
+  await expect(page.getByLabel("Du", { exact: true })).toHaveValue("");
 
   // Everything they did, in one list: the hunt (stock alone), the purchase,
   // both sales (the cancelled one struck out) and the cash movement. The stock
@@ -113,8 +115,8 @@ test("l'activité d'un membre et ses totaux sur les 7 derniers jours", async ({ 
   }
   await expect(page.getByText("Aucune activité sur cette période.")).toBeVisible();
 
-  // Back to the last 7 days.
-  await page.getByRole("link", { name: "7 derniers jours" }).click();
+  // Back to the week going on.
+  await page.getByRole("link", { name: "Semaine en cours" }).click();
   await expect(page.getByTestId("total-inventaire").locator(".stat-value")).toHaveText("+20 septims");
 });
 
@@ -254,8 +256,8 @@ test("chacun ouvre son activité depuis son nom, un employé ne voit que la sien
 
 test("l'activité d'un membre est paginée", async ({ page, browser }) => {
   const { username } = await newEmployeePage(browser, "aa-cora");
-  // 26 sales yesterday: one more than a page.
-  await createTransactions(username, 26, { label: "Vente paginée" });
+  // 26 sales this week: one more than a page.
+  await createTransactions(username, 26, { label: "Vente paginée", at: "now()" });
   await loginAsGerant(page);
   await openActivity(page, username);
   const lines = page.getByTestId("activite").locator("tbody tr");

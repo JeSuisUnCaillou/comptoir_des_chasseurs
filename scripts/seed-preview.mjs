@@ -27,7 +27,10 @@ import { randomBytes } from "node:crypto";
 // - A second shop, « La Taverne du Port » (/taverne-du-port), Aela gérante,
 //   with its categories, three merchandises and an announcement.
 //
-// - Since the comptoir's last end of the week (or the last 7 days), sales,
+// - The end of last week declared on Sunday at 21:30 by Lomone, unless one
+//   was declared that Sunday or Monday (again each week). Added on a copy of
+//   production too.
+// - Since this week's Monday, sales,
 //   buybacks and stock put in by Lomone and Aela, so that Membres shows their
 //   share bars (again once a new week starts). Unlike the others, this one
 //   is added on a copy of production too: real data from before the copy
@@ -197,10 +200,29 @@ const CUSTOMER = {
 // A contact as a sale under an unknown name creates it.
 const FROM_SALE = { name: "Ulfgar", notes: "Chasseur de Morthal, passe chaque semaine", buys: ["Venaison", 2, 1] };
 
-/** The share sample, once per week: Membres counts since the last end of the week. */
+/** Midnight on this week's Monday in Paris, in SQL: weeks run Monday to Sunday (lib/weeks.ts). */
+const THIS_MONDAY = "date_trunc('week', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris'";
+
+/**
+ * The end of last week declared on Sunday at 21:30 by Lomone, when nobody
+ * declared one that Sunday or this Monday: the Grand livre and the Semaines
+ * show a week cut at the hour of the salaries.
+ */
+async function addWeekEndSample(tx) {
+  const monday = tx.unsafe(THIS_MONDAY);
+  const [{ declared }] = await tx`
+    select count(*)::int as declared from week_ends
+    where shop_id = 1 and declared_at >= ${monday} - interval '1 day' and declared_at < ${monday} + interval '1 day'`;
+  if (declared > 0) return;
+  await tx`
+    insert into week_ends (shop_id, member_id, declared_at)
+    select 1, id, ${monday} - interval '150 minutes' from members where username = ${GERANT.username}`;
+  console.log("Fin de la semaine passée déclarée dimanche à 21:30 par Lomone.");
+}
+
+/** The share sample, once per week: Membres counts the week going on, since Monday. */
 async function addShareSample(tx) {
-  const [{ since }] = await tx`
-    select coalesce(max(declared_at), now() - interval '7 days') as since from week_ends where shop_id = 1`;
+  const since = tx.unsafe(THIS_MONDAY);
   const [{ shared }] = await tx`
     select count(*)::int as shared from transactions
     where shop_id = 1 and notes = ${SHARE_NOTE} and created_at >= ${since} and cancelled_at is null`;
@@ -235,6 +257,7 @@ try {
     // no sample on top of the real data but the accounts above and the share
     // sample, which the real data rarely shows.
     if (await holdsProdCopy(tx)) {
+      await addWeekEndSample(tx);
       await addShareSample(tx);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
@@ -481,6 +504,7 @@ try {
       console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }
 
+    await addWeekEndSample(tx);
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);
   });

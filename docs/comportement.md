@@ -196,9 +196,10 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 
 ## Grand livre
 
-- **Quatre tuiles, depuis la dernière fin de semaine** : en gros, le chiffre
-  depuis la dernière fin de semaine déclarée (depuis l'ouverture avant la
-  première), et son petit titre dit depuis combien de jours il compte
+- **Quatre tuiles, depuis le début de la semaine** : en gros, le chiffre
+  de la semaine en cours (voir [Semaines](#semaines) ; depuis l'ouverture
+  dans la première semaine de la boutique), et son petit titre dit depuis
+  combien de jours il compte
   (« Ventes depuis 3 jours », « depuis aujourd'hui », « depuis
   l'ouverture » ; jours du calendrier à l'heure de Paris) ; en petit
   dessous, le total depuis la première ligne du registre, avec son nombre de
@@ -213,18 +214,22 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   - les ventes ;
   - les rachats ;
   - le solde ventes − rachats.
+- Sous les tuiles, le titre de la semaine en cours (« Semaine 51 · du 14
+  au 20 décembre 2026 ») et, si elle a commencé à une fin déclarée, qui
+  l'a déclarée et quand ; « Voir les semaines précédentes → » mène à la
+  page [Semaines](#semaines).
 - **Déclarer la fin de semaine** (gérant, en bas du cadre de la caisse) :
   le bouton ouvre une fenêtre qui demande la date et l'heure de la fin de
   semaine (heure de Paris), préremplies à maintenant ; « Annuler » la ferme
-  sans rien déclarer, « Confirmer » la déclare. Les ventes, les rachats,
-  et leur solde repartent de zéro à cette
-  date : ils comptent les écritures inscrites après elle, même si elles
-  l'ont été avant la déclaration (une fin de semaine oubliée le dimanche
-  soir et déclarée le lundi). La caisse, les totaux et le registre ne
-  changent pas. Une date dans le futur est refusée, comme une date qui ne
-  suit pas la fin de semaine précédente ; le refus s'affiche dans la
-  fenêtre. Le cadre dit qui a déclaré la dernière et à quelle date, et
-  « Voir les semaines précédentes → » mène à la page [Semaines](#semaines).
+  sans rien déclarer, « Confirmer » la déclare. C'est l'heure où on fait
+  les salaires : la semaine de ce dimanche s'arrête là au lieu de lundi à
+  minuit, et la suivante commence là. Elle se déclare un dimanche, ou le
+  lundi qui suit (des salaires faits après minuit) ; un autre jour est
+  refusé, comme une date dans le futur ; le refus s'affiche dans la
+  fenêtre. Déclarée après coup (le lundi pour la veille au soir), elle
+  range quand même les écritures du bon côté. Déclarée deux fois pour la
+  même semaine, la dernière déclaration l'emporte. La caisse, les totaux
+  et le registre ne changent pas.
 - Sous la caisse, les contrats en cours, en cartes comme sur la page
   [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
   n'est en cours.
@@ -234,17 +239,22 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 ### Semaines
 
 La page `/<boutique>/semaines`, ouverte à tous les membres, relit les
-chiffres de chaque semaine déclarée, une carte par semaine, la plus récente
-en haut. La semaine 1 va de l'ouverture de la boutique (ou de la première
-ligne du registre ou de la première fin de semaine, si elle est plus
-ancienne) à la première fin de semaine,
-chaque suivante jusqu'à la prochaine, la dernière court encore. Chaque carte
-porte le titre de sa semaine comme sur les [Contrats](#contrats)
-(« Semaine 4 · du 27 novembre au 3 décembre 2026 »), sa fin à la minute et
-qui l'a déclarée (« En cours » pour la dernière), puis :
+chiffres de chaque semaine, une carte par semaine, la plus récente en haut.
+Une semaine va du lundi au dimanche, à l'heure de Paris, sans que personne
+ne la crée : elle finit le lundi à minuit, ou à la fin de semaine déclarée
+ce dimanche-là (ou le lundi qui suit, voir [Grand livre](#grand-livre)), et
+la suivante commence là. La semaine 1 est celle de l'ouverture de la
+boutique (ou de sa première ligne du registre ou de sa première fin de
+semaine déclarée, si elle est plus ancienne) ; les autres se numérotent à
+la suite, la dernière court encore. Chaque carte porte le titre de sa
+semaine, ses jours du lundi au dimanche (« Semaine 4 · du 7 au 13
+décembre 2026 »), puis sa fin à la minute et qui l'a déclarée (« Finie le
+dimanche 13 décembre 2026 à 22:00 par Lomone », « Finie le lundi 14
+décembre 2026 à 00:00 » sans déclaration, « En cours » pour la dernière),
+puis :
 
 - les ventes, les rachats et leur solde, comptés comme les tuiles du Grand
-  livre : une ligne inscrite à l'instant d'une fin de semaine compte dans la
+  livre : une ligne inscrite à l'instant où une semaine finit compte dans la
   suivante ;
 - les mouvements de caisse (entrées − sorties) ;
 - la caisse au début et à la fin (« aujourd'hui » pour la dernière), tirées
@@ -1069,13 +1079,10 @@ Recettes et Contacts dans le menu.
 - Chaque partie de la page (en cours, « Livrés, argent attendu »,
   « Contrats payés ») range ses contrats par semaine de création, la plus
   récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
-  27 novembre au 3 décembre 2026 » (« Semaine 5 · depuis le 3 décembre
-  2026 » pour celle qui court). Ce sont les semaines déclarées (voir
-  [Grand livre](#grand-livre) et [Semaines](#semaines)) : la semaine 1 va
-  de l'ouverture de la boutique (ou plus tôt, voir Semaines) à la première
-  fin de semaine, chaque suivante jusqu'à la
-  prochaine ; un contrat créé à l'instant d'une fin de semaine est dans
-  celle qu'elle finit. Les contrats payés se paginent du plus récemment
+  7 au 13 décembre 2026 », celle qui court comprise. Ce sont les semaines
+  de la page [Semaines](#semaines), du lundi au dimanche, coupées à la fin
+  de semaine déclarée ; un contrat créé à l'instant où une semaine finit
+  est dans celle-ci. Les contrats payés se paginent du plus récemment
   créé au plus ancien.
 - En écrivant un contrat (« Nouveau contrat » comme « Demander une
   marchandise » sur sa fiche), chaque marchandise choisie montre, comme
@@ -1175,15 +1182,14 @@ Recettes et Contacts dans le menu.
 
 ### Ce qu'elle montre
 
-Ce que le membre a fait sur une période, par défaut depuis la dernière fin
-de semaine déclarée (voir [Grand livre](#grand-livre) ; l'en-tête dit
-laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première.
+Ce que le membre a fait sur une période, par défaut la semaine en cours
+(voir [Semaines](#semaines) ; l'en-tête dit laquelle).
 Ses filtres sont ceux des barres de la page Membres (voir [Rôles et
 comptes](#rôles-et-comptes)) : « Semaine » (on
-la cherche en tapant) montre aussitôt une semaine déclarée, bornée à
-l'heure de ses fins de semaine, et « Du » / « Au » puis « Filtrer » des
-dates choisies, qui l'emportent ; « Depuis la fin de semaine » (ou « 7
-derniers jours ») ramène à la période par défaut. Le bouton « Activité » de Membres l'ouvre sur la semaine ou les
+la cherche en tapant) montre aussitôt une semaine, bornée à
+l'heure où elle commence et finit, et « Du » / « Au » puis « Filtrer » des
+dates choisies, qui l'emportent ; « Semaine en cours » ramène à la
+période par défaut. Le bouton « Activité » de Membres l'ouvre sur la semaine ou les
 dates que Membres montrait, et « Retour aux membres » y ramène avec celles
 de l'activité. Tout tient dans une seule liste paginée : ses
 achats, ventes, mouvements de caisse et mouvements de stock faits à la main
@@ -1365,8 +1371,7 @@ Ne comptent pas :
   comptées), et des unités mises dans le stock à la main (comme « Ses
   totaux » de son activité : ni achats, ni contrats, ni fabrications). Par
   défaut, la période est celle de l'activité d'un membre : la semaine en
-  cours, depuis la dernière fin de semaine, ou les 7 derniers jours avant la
-  première. Une ligne de filtres la dit et la change : « Semaine » (on la
+  cours. Une ligne de filtres la dit et la change : « Semaine » (on la
   cherche en tapant, comme sur la page Semaines, la plus récente en tête)
   montre aussitôt une autre semaine, et « Du » / « Au » puis « Filtrer » des
   dates choisies, qui l'emportent ; les pages de la liste et le bouton

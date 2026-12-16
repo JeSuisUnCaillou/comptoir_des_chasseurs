@@ -10,20 +10,20 @@ import { parisToday } from "@/lib/dates";
 import { pageParam } from "@/lib/pagination";
 import { shopPath } from "@/lib/paths";
 import { canActOn, canDeliver, isGerant } from "@/lib/policies";
-import { shopWeekEnds } from "@/lib/register";
-import { byWeek, weeks } from "@/lib/weeks";
+import { shopWeeks } from "@/lib/register";
+import { byWeek, weekOf as weekFinder } from "@/lib/weeks";
 
 export default async function Contrats({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
   const page = pageParam((await searchParams).page);
-  const [open, unpaid, paid, ends] = await Promise.all([
+  const [open, unpaid, paid, weeks] = await Promise.all([
     openContracts(member.shopId),
     unpaidContracts(member.shopId),
     paidContracts(member.shopId, page),
-    shopWeekEnds(member.shop),
+    shopWeeks(member.shop),
   ]);
-  const weekOf = weeks(ends.opened, ends.ends.map((e) => e.declaredAt));
+  const weekOf = weekFinder(weeks);
   const today = parisToday();
   // Gérants change any contract, a member those they wrote.
   const editHref = (c: { id: number; memberId: number }) => (canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined);

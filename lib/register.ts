@@ -5,7 +5,7 @@ import { getDb, schema, type Tx } from "@/lib/db";
 import type { TransactionKind } from "@/lib/db/schema";
 import { daysBetween, parisToday } from "@/lib/dates";
 import { stockDelta } from "@/lib/transaction-kinds";
-import { lastWeekEnd, weekEndList, type WeekEnd } from "@/lib/week-ends";
+import { weekEndList } from "@/lib/week-ends";
 import { weekList, type WeekSpan } from "@/lib/weeks";
 
 export type RegisterFilter = {
@@ -440,40 +440,44 @@ async function totalsOf(shopId: number, filter: RegisterFilter, pending: boolean
 }
 
 /**
- * The shop's till since the latest declared end of the week (`week`, the
- * whole register before the first) and since the opening (`all`), with that
- * end of the week. `days` and `allDays` say for how many calendar days in
- * Paris each counts: 0 from today, null before the first end of the week or
- * the first line.
+ * The shop's till since the start of the week going on (`week`, see
+ * shopWeeks) and since the opening (`all`), with that week and the end
+ * declared where it started. `days` and
+ * `allDays` say for how many calendar days in Paris each counts: 0 from
+ * today, null in the shop's first week or before the first line.
  */
-export async function tillSummary(shopId: number, now = new Date()) {
+export async function tillSummary(shop: { id: number; createdAt: Date }, now = new Date()) {
   const t = schema.transactions;
-  const weekEnd = await lastWeekEnd(shopId);
+  const weeks = await shopWeeks(shop, now);
+  const current = weeks.at(-1)!;
+  const since = current.number > 1 ? current.from : undefined;
   const [{ first, ...sums }] = await getDb()
     .select({
-      ...tillColumns("week", weekEnd?.declaredAt),
+      ...tillColumns("week", since),
       ...tillColumns("all"),
       first: sql<Date | null>`min(${t.createdAt})`.mapWith(t.createdAt),
     })
     .from(t)
-    .where(and(eq(t.shopId, shopId), ...live()));
+    .where(and(eq(t.shopId, shop.id), ...live()));
   const daysSince = (from: Date | null | undefined) =>
     from ? daysBetween(parisToday(from), parisToday(now)) : null;
   return {
     week: tillFrom(sums, "week"),
     all: tillFrom(sums, "all"),
-    weekEnd,
-    days: daysSince(weekEnd?.declaredAt),
+    current,
+    // The end declared where it started, if any.
+    started: weeks.at(-2)?.declared ?? null,
+    days: daysSince(since),
     allDays: daysSince(first),
   };
 }
 
 /**
- * The shop's declared ends of the week, oldest first, and when its week 1
- * starts: at the opening, or earlier at its first line (imported from the
- * old app) or its first end of the week (declared at a past instant).
+ * The weeks of the shop, Monday to Sunday in Paris (see weekList), oldest
+ * first, the last one going on. Week 1 holds the opening, or earlier its
+ * first line (imported from the old app) or its first declared end of the week.
  */
-export async function shopWeekEnds(shop: { id: number; createdAt: Date }) {
+export async function shopWeeks(shop: { id: number; createdAt: Date }, now = new Date()) {
   const t = schema.transactions;
   const [ends, [{ first }]] = await Promise.all([
     weekEndList(shop.id),
@@ -483,42 +487,44 @@ export async function shopWeekEnds(shop: { id: number; createdAt: Date }) {
       .where(eq(t.shopId, shop.id)),
   ]);
   const opened = new Date(
-    Math.min(shop.createdAt.getTime(), first?.getTime() ?? Infinity, ends[0]?.declaredAt.getTime() ?? Infinity),
+    Math.min(
+      shop.createdAt.getTime(),
+      first?.getTime() ?? Infinity,
+      ...ends.map((e) => e.declaredAt.getTime()),
+    ),
   );
-  return { opened, ends };
+  return weekList(opened, ends, now);
 }
 
-/** A declared week of the shop with its till: its own sums, and the till at its start and end. */
-export type WeekTill = WeekSpan & { end: WeekEnd | null; till: Till; tillBefore: number; tillAfter: number };
+/** A week of the shop with its till: its own sums, and the till at its start and end. */
+export type WeekTill = WeekSpan & { till: Till; tillBefore: number; tillAfter: number };
 
 /**
- * Every week of the shop (see shopWeekEnds and weekList), the latest first,
- * with what its lines brought to the till. A line written at the instant of an
- * end of the week counts in the next one, as on the Grand livre's tiles. The
- * till at a week's start and end is the register's today: lines still waiting
- * for the till count in none.
+ * Every week of the shop (see shopWeeks), the latest first, with what its
+ * lines brought to the till. A line written at the instant a week stops
+ * counts in the next one, as on the Grand livre's tiles. The till at a week's
+ * start and end is the register's today: lines still waiting for the till
+ * count in none.
  */
 export async function weekTills(shop: { id: number; createdAt: Date }): Promise<WeekTill[]> {
   const t = schema.transactions;
-  // Written out: in a select on one table, Drizzle leaves the columns of an sql`` unqualified, and
-  // "shop_id" inside the subquery would then be week_ends' own, counting every shop's ends.
-  const number = sql<number>`(select count(*) from week_ends we where we.shop_id = "transactions"."shop_id" and we.declared_at <= "transactions"."created_at")::int + 1`;
-  const [{ opened, ends }, rows] = await Promise.all([
-    shopWeekEnds(shop),
-    getDb()
-      .select({ number, ...tillColumns("week") })
-      .from(t)
-      .where(and(eq(t.shopId, shop.id), ...live()))
-      .groupBy(sql`1`),
-  ]);
+  const weeks = await shopWeeks(shop);
+  // The instants the weeks stopped, in order: a line's week is 1 + how many of them it follows.
+  const stops = `{${weeks.flatMap((w) => (w.to ? [`"${w.to.toISOString()}"`] : [])).join(",")}}`;
+  const number = sql<number>`(width_bucket(${t.createdAt}, ${stops}::timestamptz[]) + 1)::int`;
+  const rows = await getDb()
+    .select({ number, ...tillColumns("week") })
+    .from(t)
+    .where(and(eq(t.shopId, shop.id), ...live()))
+    .groupBy(sql`1`);
   const byNumber = new Map(rows.map(({ number, ...sums }) => [number, sums]));
   let balance = 0;
-  const list = weekList(opened, ends.map((e) => e.declaredAt)).map((week, i) => {
+  const list = weeks.map((week) => {
     const sums = byNumber.get(week.number);
     const till = sums ? tillFrom(sums, "week") : tillOf({ sales: 0, buybacks: 0, inflows: 0, outflows: 0 });
     const tillBefore = balance;
     balance += till.balance;
-    return { ...week, end: ends[i] ?? null, till, tillBefore, tillAfter: balance };
+    return { ...week, till, tillBefore, tillAfter: balance };
   });
   return list.reverse();
 }

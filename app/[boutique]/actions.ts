@@ -12,7 +12,7 @@ import { declareWeekEnd as declare } from "@/lib/week-ends";
 
 export type WeekEndState = { ok: boolean; message: string } | null;
 
-/** Ends the shop's week, now or at the past date and hour asked: the Grand livre's tiles start again from zero. A gérant only. */
+/** Ends the shop's week, now or at the past date and hour asked, on a Sunday or the Monday after. A gérant only. */
 export async function declareWeekEnd(_prev: WeekEndState, formData: FormData): Promise<WeekEndState> {
   const member = await requireMember();
   const raw = String(formData.get("at") ?? "");
@@ -21,7 +21,7 @@ export async function declareWeekEnd(_prev: WeekEndState, formData: FormData): P
   const result = await attempt(() => declare(member, at));
   if (!result.ok) return { ok: false, message: result.message };
   revalidateShop();
-  return { ok: true, message: "La fin de semaine est déclarée : les chiffres repartent de zéro." };
+  return { ok: true, message: "La fin de semaine est déclarée." };
 }
 
 export type ShopSetupState = { ok: boolean; message: string } | null;

@@ -13,8 +13,8 @@ import { shopMemberOf } from "@/lib/members";
 import { canActOn, isGerant } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { formatNumber, septims } from "@/lib/pricing";
-import { shopWeekEnds, tillTotals } from "@/lib/register";
-import { activityPeriod, weekList } from "@/lib/weeks";
+import { shopWeeks, tillTotals } from "@/lib/register";
+import { activityPeriod } from "@/lib/weeks";
 import { WeekPicker } from "@/components/week-picker";
 
 type Search = Record<"du" | "au" | "semaine" | "page", string | string[] | undefined>;
@@ -39,19 +39,12 @@ export default async function ActiviteMembre({
   if (!member) notFound();
 
   const search = await searchParams;
-  // Since the shop's last end of the week, or before the first the last 7 days,
-  // today included, unless another week or dates are asked for: the same period as Membres.
-  const { opened, ends } = await shopWeekEnds(viewer.shop);
-  const lastEnd = ends.at(-1)?.declaredAt;
+  // The week going on, unless another week or dates are asked for: the same period as Membres.
   // The latest first.
-  const weeks = weekList(
-    opened,
-    ends.map((e) => e.declaredAt),
-  ).reverse();
+  const weeks = (await shopWeeks(viewer.shop)).reverse();
   const { from, to, du, au, asked, picked, week, label: period } = activityPeriod(
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,
-    lastEnd,
   );
   const page = pageParam(search.page);
   const path = at(`/membres/${member.id}`);
@@ -88,7 +81,7 @@ export default async function ActiviteMembre({
           filters={filters}
           du={week ? undefined : du}
           au={week ? undefined : au}
-          resetLabel={lastEnd ? "Depuis la fin de semaine" : "7 derniers jours"}
+          resetLabel="Semaine en cours"
         >
           <label className="small muted" htmlFor="f-semaine">
             Semaine

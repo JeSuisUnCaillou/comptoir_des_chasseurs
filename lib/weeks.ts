@@ -1,21 +1,16 @@
-import { formatParisMinute, lastDays, parisDay, parisToday } from "@/lib/dates";
+import { addDays, lastDays, parisDay, parisToday } from "@/lib/dates";
 
-/** A week of the shop: between two declared ends of the week, the first from its opening. */
+/** A week of the shop: Monday to Sunday in Paris, numbered from the shop's first. */
 export type Week = { number: number; label: string };
 
 const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
 const dayOnly = new Intl.DateTimeFormat("fr-FR", { day: "numeric", timeZone: "UTC" });
 const fullDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-/** The Paris day of an instant, as a date to format in UTC. */
-function parisNoon(at: Date) {
-  return new Date(`${parisToday(at)}T12:00:00Z`);
-}
-
-/** « du 27 novembre au 3 décembre 2026 », « du 6 au 13 décembre 2026 », the year twice when it changes. */
-function spanLabel(from: Date, to: Date) {
-  const a = parisNoon(from);
-  const b = parisNoon(to);
+/** « du 14 au 20 décembre 2026 », « du 30 novembre au 6 décembre 2026 », the year twice when it changes. */
+function spanLabel(monday: string, sunday: string) {
+  const a = new Date(`${monday}T12:00:00Z`);
+  const b = new Date(`${sunday}T12:00:00Z`);
   const start =
     a.getUTCFullYear() !== b.getUTCFullYear()
       ? fullDay.format(a)
@@ -25,35 +20,81 @@ function spanLabel(from: Date, to: Date) {
   return `du ${start} au ${fullDay.format(b)}`;
 }
 
-/** A week of the shop with its bounds: `to` is null for the week still going. */
-export type WeekSpan = Week & { from: Date; to: Date | null };
+/** The day of the week of a "YYYY-MM-DD" day: 0 for Monday, 6 for Sunday. */
+function weekday(day: string) {
+  return (new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7;
+}
 
-/**
- * The weeks of a shop opened at `opened`, whose ends of the week were declared
- * at `ends`: week 1 runs to the first end, the last one, still going, since
- * the latest. Oldest first.
- */
-export function weekList(opened: Date, ends: Date[]): WeekSpan[] {
-  const sorted = [...ends].sort((x, y) => x.getTime() - y.getTime());
-  return [...sorted, null].map((to, i) => {
-    const from = i === 0 ? opened : sorted[i - 1];
-    const number = i + 1;
-    const label = to
-      ? `Semaine ${number} · ${spanLabel(from, to)}`
-      : `Semaine ${number} · depuis le ${fullDay.format(parisNoon(from))}`;
-    return { number, label, from, to };
-  });
+/** The Monday, "YYYY-MM-DD", of the Paris week holding an instant. */
+export function mondayOf(at: Date) {
+  const day = parisToday(at);
+  return addDays(day, -weekday(day));
 }
 
 /**
- * The week of an instant, in a shop opened at `opened` whose ends of the week
- * were declared at `ends` (see weekList). An instant at an end belongs to the
- * week it ends.
+ * The Monday, "YYYY-MM-DD", whose midnight a declared end of the week moves:
+ * the next one for a Sunday, that day for a Monday (salaries paid past
+ * midnight). Undefined on any other day: such an end moves no week.
  */
-export function weeks(opened: Date, ends: Date[]) {
-  const list = weekList(opened, ends);
+export function cutMonday(at: Date) {
+  const day = parisToday(at);
+  const w = weekday(day);
+  return w === 6 ? addDays(day, 1) : w === 0 ? day : undefined;
+}
+
+/** An end of the week a gérant declared: the instant the week stops, and who said so. */
+export type DeclaredEnd = { declaredAt: Date; by: string };
+
+/**
+ * A week of the shop with its bounds: lines from `from` included to `to`
+ * excluded, `to` null for the week still going. `declared` is the end a
+ * gérant set, when the week did not stop at Monday midnight.
+ */
+export type WeekSpan = Week & { from: Date; to: Date | null; declared: DeclaredEnd | null };
+
+/**
+ * The weeks of a shop opened at `opened`, Monday to Sunday in Paris, from the
+ * one holding the opening to the one going on at `now`. A week stops at
+ * midnight on Monday, or at the end of the week a gérant declared that
+ * Sunday or Monday (the latest of `ends`, given in the order they were
+ * declared); the next starts there. Oldest first.
+ */
+export function weekList(opened: Date, ends: DeclaredEnd[], now = new Date()): WeekSpan[] {
+  const declared = new Map<string, DeclaredEnd>();
+  for (const end of ends) {
+    const monday = cutMonday(end.declaredAt);
+    if (monday) declared.set(monday, end);
+  }
+  const first = mondayOf(opened);
+  const list: WeekSpan[] = [];
+  let from = opened;
+  for (let i = 0; ; i++) {
+    const monday = addDays(first, 7 * i);
+    const next = addDays(monday, 7);
+    const end = declared.get(next) ?? null;
+    const stop = end?.declaredAt ?? parisDay(next)!;
+    const over = stop.getTime() <= now.getTime();
+    const number = i + 1;
+    list.push({
+      number,
+      label: `Semaine ${number} · ${spanLabel(monday, addDays(next, -1))}`,
+      from,
+      to: over ? stop : null,
+      declared: end,
+    });
+    if (!over) return list;
+    from = stop;
+  }
+}
+
+/**
+ * The week of an instant, among `list` (weekList's, in any order). An instant
+ * at the end of a week belongs to the week it ends.
+ */
+export function weekOf(list: WeekSpan[]) {
+  const oldest = [...list].sort((x, y) => x.number - y.number);
   return (at: Date): Week => {
-    const week = list.find((w) => !w.to || at.getTime() <= w.to.getTime())!;
+    const week = oldest.find((w) => !w.to || at.getTime() <= w.to.getTime())!;
     return { number: week.number, label: week.label };
   };
 }
@@ -75,32 +116,24 @@ const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone:
 /**
  * The period of a member's activity, and of the Membres bars: the dates asked
  * (`du`, `au`) when there are any, else the shop's week numbered `semaine`,
- * else since the last end of the week, or the last 7 days, today included,
- * before the first. `weeks` is weekList's, `lastEnd` the latest end. Lines
- * count from `from` included to `to` excluded. `du`/`au` are the days shown.
+ * else the week going on. `weeks` is weekList's. Lines count from `from`
+ * included to `to` excluded. `du`/`au` are the days shown.
  */
 export function activityPeriod(
   { du: duParam, au: auParam, semaine }: { du?: string; au?: string; semaine?: string },
   weeks: WeekSpan[],
-  lastEnd: Date | undefined,
   now = new Date(),
 ) {
   const days = lastDays(duParam, auParam, 7, now);
   const { asked } = days;
   const dated = Boolean(asked.du || asked.au);
   const picked = dated ? undefined : weeks.find((w) => String(w.number) === semaine);
-  const current = weeks.find((w) => !w.to);
-  // The week still going, once a first end of the week was declared.
-  const week = picked ?? (dated || !lastEnd ? undefined : current);
+  const week = dated ? undefined : (picked ?? weeks.find((w) => !w.to));
   const from = week ? week.from : days.from!;
   const to = week?.to ?? days.to!;
   const du = week ? parisToday(week.from) : days.du!;
-  const au = week?.to ? parisToday(week.to) : days.au!;
-  const label =
-    week && !week.to && lastEnd
-      ? `Depuis la fin de semaine du ${formatParisMinute(lastEnd)}`
-      : week
-        ? week.label
-        : `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`;
+  // The last day it holds: a week stopping at midnight ends on Sunday.
+  const au = week?.to ? parisToday(new Date(week.to.getTime() - 1)) : days.au!;
+  const label = week ? week.label : `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`;
   return { from, to, du, au, asked, dated, picked, week, label };
 }

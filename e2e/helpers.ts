@@ -423,3 +423,61 @@ export function parisDate(offset = 0) {
     new Date(Date.now() + offset * 86_400_000),
   );
 }
+
+/** The "YYYY-MM-DD" day `days` days after `day` (before it when negative). */
+export function addDays(day: string, days: number) {
+  const utc = new Date(`${day}T12:00:00Z`);
+  utc.setUTCDate(utc.getUTCDate() + days);
+  return utc.toISOString().slice(0, 10);
+}
+
+/** The Monday of the Paris week holding `day` ("YYYY-MM-DD"), today's by default. */
+export function mondayOf(day = parisDate()) {
+  return addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
+}
+
+/** The Monday of the Paris week `weeksAgo` weeks before this one: 0 for this week's. */
+export function parisMonday(weeksAgo = 0) {
+  return addDays(mondayOf(), -7 * weeksAgo);
+}
+
+/** The instant of a Paris wall clock, `day` at `time` ("HH:MM"), for the database. */
+export function parisInstant(day: string, time = "12:00") {
+  const wall = Date.parse(`${day}T${time}:00Z`);
+  // Paris is UTC+1 or UTC+2: the offset is what the wall clock shows there, minus UTC.
+  const offset = (t: number) => {
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Europe/Paris",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      })
+        .formatToParts(new Date(t))
+        .map((part) => [part.type, part.value]),
+    );
+    return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`) - t;
+  };
+  return new Date(wall - offset(wall - offset(wall)));
+}
+
+/** « du 7 au 13 décembre 2026 », the days of the week starting on `monday`, as a week's title writes them. */
+export function weekSpan(monday: string) {
+  const sunday = addDays(monday, 6);
+  const at = (day: string) => new Date(`${day}T12:00:00Z`);
+  const parts =
+    monday.slice(0, 4) !== sunday.slice(0, 4) ? "year" : monday.slice(0, 7) !== sunday.slice(0, 7) ? "month" : "day";
+  const options: Intl.DateTimeFormatOptions = { day: "numeric", timeZone: "UTC" };
+  if (parts !== "day") options.month = "long";
+  if (parts === "year") options.year = "numeric";
+  const full = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  return `du ${new Intl.DateTimeFormat("fr-FR", options).format(at(monday))} au ${full.format(at(sunday))}`;
+}
+
+/** A week's title, its number unknown: « Semaine 12 · du 7 au 13 décembre 2026 » for the week starting on `monday`. */
+export function weekTitle(monday: string) {
+  return new RegExp(`^Semaine \\d+ · ${weekSpan(monday)}$`);
+}

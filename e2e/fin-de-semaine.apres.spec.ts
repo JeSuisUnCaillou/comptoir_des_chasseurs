@@ -1,8 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { COMPTOIR, GERANT, createContract, createProduct, createTransactions, deliverContract, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
+import {
+  COMPTOIR,
+  GERANT,
+  addDays,
+  createContract,
+  createProduct,
+  createTransactions,
+  deliverContract,
+  loginAsGerant,
+  newEmployeePage,
+  parisDate,
+  parisInstant,
+  parisMonday,
+  uniqueName,
+  weekSpan,
+  weekTitle,
+} from "./helpers";
 
-// Declaring the end of the week changes the Grand livre of the whole comptoir.
+// Declaring the end of the week changes the weeks of the whole comptoir.
 test.describe.configure({ mode: "serial" });
 
 async function withDb(run: (sql: postgres.Sql) => Promise<unknown>) {
@@ -21,77 +37,72 @@ function noWeekEnd() {
 
 test.afterAll(noWeekEnd);
 
-/** The large figure (since the end of the week) and the discreet total of a tile. */
-async function tile(page: Page, id: string) {
-  const value = (await page.getByTestId(id).locator(".stat-value").textContent()) ?? "";
-  const total = (await page.getByTestId(id).locator(".stat-total").textContent()) ?? "";
-  return { value, total };
+/** This week's Monday and last week's Sunday, Wednesday and Monday, "YYYY-MM-DD" in Paris. */
+const monday = parisMonday(0);
+const sunday = addDays(monday, -1);
+const lastWednesday = addDays(parisMonday(1), 2);
+
+/** A day as the dates of the Grand livre write it: « dimanche 13 décembre 2026 ». */
+function fullDay(day: string) {
+  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 }
 
-test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, les totaux restent", async ({
+/** The large figure of a tile, in septims. */
+async function amount(page: Page, id: string) {
+  return Number(((await page.getByTestId(id).locator(".stat-value").textContent()) ?? "").replace(/[^\d−-]/g, "").replace("−", "-"));
+}
+
+/** « Ventes depuis 3 jours », counting from `day` to today in Paris. */
+function since(title: string, day: string) {
+  const days = Math.round((Date.parse(`${parisDate()}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
+  return days <= 0 ? `${title} depuis aujourd'hui` : `${title} depuis ${days} jour${days >= 2 ? "s" : ""}`;
+}
+
+/** Opens the window, writes `value` in its field, and confirms. */
+async function declareAt(page: Page, value: string) {
+  const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
+  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+  // Reopened, the window no longer shows the last refusal.
+  await expect(window.getByRole("alert")).toHaveCount(0);
+  await window.getByLabel("Date et heure de la fin de semaine").fill(value);
+  await window.getByRole("button", { name: "Confirmer" }).click();
+}
+
+test("sans déclaration, la semaine va du lundi au dimanche : ses chiffres repartent de zéro le lundi", async ({
   page,
   browser,
 }) => {
   await noWeekEnd();
   const { page: employee, username } = await newEmployeePage(browser, "ysolda");
-  await createTransactions(username, 1, { amount: 4_000 });
-  await createTransactions(username, 1, { amount: 1_000, kind: "rachat" });
-
-  // An employee sees the figures but cannot end the week.
-  await employee.goto(COMPTOIR);
-  await expect(employee.getByTestId("fin-de-semaine")).toContainText("aucune fin de semaine");
-  await expect(employee.getByRole("button", { name: "Déclarer la fin de semaine" })).toHaveCount(0);
-  await expect(employee.getByTestId("total-ventes").locator(".stat-label")).toHaveText("Ventes depuis l'ouverture");
+  // A sale last week: this week is not the shop's first.
+  await createTransactions(username, 1, { amount: 4_000, at: `'${parisInstant(lastWednesday).toISOString()}'` });
 
   await loginAsGerant(page);
-  const before = await tile(page, "total-ventes");
-  expect(before.total).toMatch(new RegExp(`^${before.value} depuis \\d+ jours?$`));
-  const treasuryBefore = await page.getByTestId("tresorerie-actuelle").textContent();
-
-  // The button opens a window asking when, now by default; cancelling declares nothing.
-  const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
-  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
-  await expect(window).toBeVisible();
-  await expect(window.getByLabel("Date et heure de la fin de semaine")).toHaveValue(
-    new RegExp(`^${parisField(0).split("T")[0]}T\\d{2}:\\d{2}$`),
-  );
-  await window.getByRole("button", { name: "Annuler" }).click();
-  await expect(window).toBeHidden();
-  await expect(page.getByTestId("fin-de-semaine")).toContainText("aucune fin de semaine");
-
-  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
-  await window.getByRole("button", { name: "Confirmer" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
-  await expect(window).toBeHidden();
-
-  await expect(page.getByTestId("fin-de-semaine")).toContainText(
-    `Depuis la fin de semaine déclarée par ${GERANT.name} le`,
-  );
-  for (const id of ["total-ventes", "total-rachats", "solde-ventes-rachats"]) {
-    await expect(page.getByTestId(id).locator(".stat-value")).toHaveText("0 septim");
-  }
-  await expect(page.getByTestId("total-ventes").locator(".stat-total")).toHaveText(before.total);
-  await expect(page.getByTestId("tresorerie-actuelle")).toHaveText(treasuryBefore!);
+  const before = { week: await amount(page, "total-ventes"), treasury: await page.getByTestId("tresorerie-actuelle").textContent() };
+  const total = (await page.getByTestId("total-ventes").locator(".stat-total").textContent()) ?? "";
+  expect(total).toMatch(/ septims? depuis \d+ jours?$/);
+  // The week going on, Monday to Sunday, counted since Monday.
+  await expect(page.getByTestId("fin-de-semaine")).toHaveText(weekTitle(monday));
   for (const [id, title] of [
     ["total-ventes", "Ventes"],
     ["total-rachats", "Rachats"],
     ["solde-ventes-rachats", "Solde ventes − rachats"],
   ]) {
-    await expect(page.getByTestId(id).locator(".stat-label")).toHaveText(`${title} depuis aujourd'hui`);
+    await expect(page.getByTestId(id).locator(".stat-label")).toHaveText(since(title, monday));
   }
 
-  // A line written after the end of the week counts again; those before stay in the totals only.
+  // Another sale last week counts in the totals only; one of this week in both.
+  await createTransactions(username, 1, { amount: 4_000, at: `'${parisInstant(lastWednesday).toISOString()}'` });
   await createTransactions(username, 1, { amount: 7, at: "now()" });
   await page.reload();
-  await expect(page.getByTestId("total-ventes").locator(".stat-value")).toHaveText("7 septims");
-  const after = await tile(page, "total-ventes");
-  const amount = (text: string) => Number(text.split(" septim")[0].replace(/\D/g, ""));
-  expect(amount(after.total) - amount(before.total)).toBe(7);
+  await expect.poll(() => amount(page, "total-ventes")).toBe(before.week + 7);
+  await expect(page.getByTestId("tresorerie-actuelle")).not.toHaveText(before.treasury!);
 
-  // The employee sees the same figures and who ended the week.
-  await employee.reload();
-  await expect(employee.getByTestId("fin-de-semaine")).toContainText(`déclarée par ${GERANT.name}`);
-  await expect(employee.getByTestId("total-ventes").locator(".stat-value")).toHaveText("7 septims");
+  // The employee sees the same figures, but cannot end the week.
+  await employee.goto(COMPTOIR);
+  await expect(employee.getByTestId("fin-de-semaine")).toHaveText(weekTitle(monday));
+  await expect.poll(() => amount(employee, "total-ventes")).toBe(before.week + 7);
+  await expect(employee.getByRole("button", { name: "Déclarer la fin de semaine" })).toHaveCount(0);
 
   // The totals count from the first line of the register: older than every test's.
   await createTransactions(username, 1, { amount: 1, at: "now() - interval '5000 days'" });
@@ -99,181 +110,101 @@ test("un gérant déclare la fin de semaine : les chiffres repartent de zéro, l
   for (const id of ["total-ventes", "total-rachats", "solde-ventes-rachats"]) {
     await expect(employee.getByTestId(id).locator(".stat-total")).toHaveText(/ septims? depuis (4999|5000|5001) jours$/); // ±1 across a change of summer time
   }
-
-  // Three days later, each figure says how long it has been counting.
-  await withDb((sql) => sql`update week_ends set declared_at = declared_at - interval '3 days' where shop_id = 1`);
-  await employee.reload();
-  for (const [id, title] of [
-    ["total-ventes", "Ventes"],
-    ["total-rachats", "Rachats"],
-    ["solde-ventes-rachats", "Solde ventes − rachats"],
-  ]) {
-    await expect(employee.getByTestId(id).locator(".stat-label")).toHaveText(`${title} depuis 3 jours`);
-  }
 });
 
-/** The Paris wall clock `days` days from now, as the date and hour field takes it. */
-function parisField(days: number) {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Europe/Paris",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    })
-      .formatToParts(new Date(Date.now() + days * 86_400_000))
-      .map((part) => [part.type, part.value]),
-  );
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
-}
-
-test("un gérant déclare la fin de semaine à une date et une heure passées", async ({ page, browser }) => {
+test("un gérant déclare à quelle heure la semaine a fini le dimanche soir", async ({ page, browser }) => {
   await noWeekEnd();
   const { username } = await newEmployeePage(browser, "brelyna");
+  // Sold on Sunday at 23:00, after the salaries: last week until the end is declared.
+  await createTransactions(username, 1, { amount: 500, at: `'${parisInstant(sunday, "23:00").toISOString()}'` });
   await loginAsGerant(page);
+  const before = await amount(page, "total-ventes");
   const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
-  const field = window.getByLabel("Date et heure de la fin de semaine");
-  /** Opens the window, writes `value` in its field (leaves now when none), and confirms. */
-  async function declareAt(value?: string) {
-    await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
-    // Reopened, the window no longer shows the last refusal.
-    await expect(window.getByRole("alert")).toHaveCount(0);
-    if (value) await field.fill(value);
-    await window.getByRole("button", { name: "Confirmer" }).click();
-  }
 
-  // Not in the future.
-  await declareAt(parisField(1));
-  await expect(page.getByRole("alert").filter({ hasText: "dans le futur" })).toHaveText(
-    "La fin de semaine ne peut pas être dans le futur.",
-  );
-  await expect(page.getByTestId("fin-de-semaine")).toContainText("aucune fin de semaine");
-
-  // Ten days ago: the tiles count from then, and say so.
-  const tenDaysAgo = parisField(-10);
+  // The button opens a window asking when, now by default; cancelling declares nothing.
+  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
+  await expect(window.getByLabel("Date et heure de la fin de semaine")).toHaveValue(new RegExp(`^${parisDate()}T\\d{2}:\\d{2}$`));
   await window.getByRole("button", { name: "Annuler", exact: true }).click();
-  await declareAt(tenDaysAgo);
+  await expect(window).toBeHidden();
+
+  // Not in the future, nor on a Wednesday.
+  await declareAt(page, `${addDays(parisDate(), 1)}T22:00`);
+  await expect(window.getByRole("alert")).toHaveText("La fin de semaine ne peut pas être dans le futur.");
+  await window.getByRole("button", { name: "Annuler", exact: true }).click();
+  await declareAt(page, `${lastWednesday}T22:00`);
+  await expect(window.getByRole("alert")).toHaveText("La fin de semaine se déclare un dimanche, ou le lundi qui suit.");
+  await window.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(page.getByTestId("fin-de-semaine")).toHaveText(weekTitle(monday));
+
+  // Sunday at 22:00: this week starts there, and holds the sale of 23:00.
+  await declareAt(page, `${sunday}T22:00`);
   await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
-  const [day, hour] = tenDaysAgo.split("T");
-  const written = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(
-    new Date(`${day}T12:00:00Z`),
-  );
+  await expect(window).toBeHidden();
   await expect(page.getByTestId("fin-de-semaine")).toHaveText(
-    `Depuis la fin de semaine déclarée par ${GERANT.name} le ${written} à ${hour}.`,
+    new RegExp(`^Semaine \\d+ · ${weekSpan(monday)}Depuis la fin déclarée par ${GERANT.name} le ${fullDay(sunday)} à 22:00$`),
   );
-  // ±1 across a change of summer time.
-  await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText(/^Ventes depuis (9|10|11) jours$/);
+  await expect.poll(() => amount(page, "total-ventes")).toBe(before + 500);
+  await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText(since("Ventes", sunday));
 
-  // A line written after that date counts in the week; one written before, in the totals only.
-  const amount = async () =>
-    Number(((await page.getByTestId("total-ventes").locator(".stat-value").textContent()) ?? "").replace(/\D/g, ""));
-  const before = await amount();
-  await createTransactions(username, 1, { amount: 7, at: "now() - interval '9 days'" });
-  await createTransactions(username, 1, { amount: 1_000, at: "now() - interval '11 days'" });
-  await page.reload();
-  await expect.poll(amount).toBe(before + 7);
-
-  // Not before the previous end of the week.
-  await declareAt(parisField(-11));
-  await expect(page.getByRole("alert").filter({ hasText: "doit suivre" })).toContainText(
-    "La fin de semaine doit suivre la précédente, du ",
-  );
-  await expect(page.getByTestId("fin-de-semaine")).toContainText(`le ${written} à ${hour}.`);
-
-  // Left as the window offers it, the end of the week is now.
-  await window.getByRole("button", { name: "Annuler", exact: true }).click();
-  await declareAt();
-  await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText("Ventes depuis aujourd'hui");
+  // Declared again, the latest wins: past midnight, the sale is last week's again.
+  await declareAt(page, `${monday}T00:30`);
+  await expect(page.getByTestId("fin-de-semaine")).toContainText(`le ${fullDay(monday)} à 00:30`);
+  await expect.poll(() => amount(page, "total-ventes")).toBe(before);
 });
 
-test("la page d'un membre montre ses chiffres depuis la dernière fin de semaine", async ({ page, browser }) => {
+test("la page d'un membre montre la semaine en cours, coupée à la fin déclarée", async ({ page, browser }) => {
   await noWeekEnd();
   const { page: employee, username } = await newEmployeePage(browser, "faendal");
-  await createTransactions(username, 1, { amount: 3_000, at: "now() - interval '2 days'" });
+  await createTransactions(username, 1, { amount: 3_000, at: `'${parisInstant(lastWednesday).toISOString()}'` });
+  await createTransactions(username, 1, { amount: 50, at: `'${parisInstant(sunday, "23:00").toISOString()}'` });
+  await createTransactions(username, 1, { amount: 7, at: "now()" });
 
-  // Before the first end of the week, the last 7 days.
+  // This week, Monday to now.
   await employee.getByTestId("member-name").click();
   await expect(employee.getByRole("heading", { level: 1, name: username })).toBeVisible();
   const memberPage = employee.url();
   const bilan = employee.getByTestId("bilan-caisse").locator(".stat-value");
-  await expect(bilan).toHaveText(/^\+3\s000 septims$/);
-  await expect(employee.getByText(/^Du .+ au .+$/)).toBeVisible();
-
-  // A day ago, the gérant ends the week: only what came after counts.
-  await loginAsGerant(page);
-  const yesterday = parisField(-1);
-  await page.getByRole("button", { name: "Déclarer la fin de semaine" }).click();
-  const window = page.getByRole("dialog", { name: "Déclarer la fin de semaine" });
-  await window.getByLabel("Date et heure de la fin de semaine").fill(yesterday);
-  await window.getByRole("button", { name: "Confirmer" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
-  await createTransactions(username, 1, { amount: 7, at: "now() - interval '12 hours'" });
-
-  await employee.goto(memberPage);
   await expect(bilan).toHaveText("+7 septims");
-  const [day, hour] = yesterday.split("T");
-  const written = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeZone: "UTC" }).format(
-    new Date(`${day}T12:00:00Z`),
-  );
-  await expect(employee.getByText(`Depuis la fin de semaine du ${written} à ${hour}`)).toBeVisible();
-  // The week still going, picked in the week field, as on Membres; the dates wait.
-  await expect(employee.getByRole("combobox", { name: "Semaine" })).toHaveValue(/^Semaine \d+ · depuis le /);
+  // The week going on, picked in the week field, as on Membres; the dates wait.
+  await expect(employee.getByRole("combobox", { name: "Semaine" })).toHaveValue(weekTitle(monday));
   await expect(employee.getByLabel("Du", { exact: true })).toHaveValue("");
 
+  // The gérant declares the end at 22:00 on Sunday: the sale of 23:00 joins this week.
+  await loginAsGerant(page);
+  await declareAt(page, `${sunday}T22:00`);
+  await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
+  await employee.goto(memberPage);
+  await expect(bilan).toHaveText("+57 septims");
+
   // Another period stays possible, and the link comes back to the week.
-  await employee.getByLabel("Du", { exact: true }).fill(parisField(-6).split("T")[0]);
+  await employee.getByLabel("Du", { exact: true }).fill(parisMonday(1));
   await employee.getByRole("button", { name: "Filtrer" }).click();
-  await expect(bilan).toHaveText(/^\+3\s007 septims$/);
-  await employee.getByRole("link", { name: "Depuis la fin de semaine" }).click();
-  await expect(bilan).toHaveText("+7 septims");
+  await expect(bilan).toHaveText(/^\+3\s057 septims$/);
+  await employee.getByRole("link", { name: "Semaine en cours" }).click();
+  await expect(bilan).toHaveText("+57 septims");
 });
 
-/** The Paris day `days` days from now, as the weeks of the Contrats name it: « 3 décembre 2026 », or « 3 décembre », « 3 ». */
-function weekDay(days: number, parts: "day" | "month" | "year") {
-  const day = parisField(days).split("T")[0];
-  const options: Intl.DateTimeFormatOptions = { day: "numeric", timeZone: "UTC" };
-  if (parts !== "day") options.month = "long";
-  if (parts === "year") options.year = "numeric";
-  return new Intl.DateTimeFormat("fr-FR", options).format(new Date(`${day}T12:00:00Z`));
-}
-
-/** « du 27 novembre au 3 décembre 2026 » from `from` to `to` days from now. */
-function weekSpan(from: number, to: number) {
-  const [a, b] = [parisField(from), parisField(to)];
-  const parts = a.slice(0, 4) !== b.slice(0, 4) ? "year" : a.slice(0, 7) !== b.slice(0, 7) ? "month" : "day";
-  return `du ${weekDay(from, parts)} au ${weekDay(to, "year")}`;
-}
-
-test("les contrats se rangent par semaine, la plus récente en haut", async ({ page }) => {
+test("les contrats se rangent par semaine du lundi au dimanche, la plus récente en haut", async ({ page }) => {
   await noWeekEnd();
   const older = uniqueName("Commande de la semaine passée");
   const newer = uniqueName("Commande de cette semaine");
   const olderId = await createContract(older, []);
   await createContract(newer, []);
-  // Two ends of the week, ten and three days ago; the older contract was written in between.
-  await withDb(async (sql) => {
-    const [{ id }] = await sql`select min(id) as id from members`;
-    await sql`insert into week_ends (shop_id, member_id, declared_at) values
-      (1, ${id}, now() - interval '10 days'), (1, ${id}, now() - interval '3 days')`;
-    await sql`update contracts set created_at = now() - interval '5 days' where id = ${olderId}`;
-  });
+  await withDb((sql) => sql`update contracts set created_at = ${parisInstant(lastWednesday)} where id = ${olderId}`);
 
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/contrats`);
   const open = page.getByRole("region", { name: "Contrats en cours" });
-  const thisWeek = open.getByRole("region", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true });
-  const lastWeek = open.getByRole("region", { name: `Semaine 2 · ${weekSpan(-10, -3)}`, exact: true });
-  await expect(thisWeek.getByRole("heading", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true })).toBeVisible();
+  const thisWeek = open.getByRole("region", { name: weekTitle(monday) });
+  const lastWeek = open.getByRole("region", { name: weekTitle(parisMonday(1)) });
+  await expect(thisWeek.getByRole("heading", { name: weekTitle(monday) })).toBeVisible();
   await expect(thisWeek.getByRole("article", { name: newer, exact: true })).toBeVisible();
   await expect(lastWeek.getByRole("article", { name: older, exact: true })).toBeVisible();
   await expect(thisWeek.getByRole("article", { name: older, exact: true })).toHaveCount(0);
 
   // The weeks follow each other from the latest down.
   const weeks = open.getByRole("heading", { name: /^Semaine \d+ · / });
-  await expect(weeks.first()).toHaveText(/^Semaine 3 /);
+  await expect(weeks.first()).toHaveText(weekTitle(monday));
   const [top, below] = [await thisWeek.boundingBox(), await lastWeek.boundingBox()];
   expect(top!.y + top!.height).toBeLessThan(below!.y);
 });
@@ -299,11 +230,7 @@ test("les contrats payés se paginent par semaine de création, pas de livraison
   const newer = Array.from({ length: 12 }, (_, i) => uniqueName(`Payé de cette semaine ${i + 1}`));
   const olderId = await createContract(older, [[pelt, 1]]);
   for (const name of newer) await createContract(name, [[pelt, 1]]);
-  await withDb(async (sql) => {
-    const [{ id }] = await sql`select min(id) as id from members`;
-    await sql`insert into week_ends (shop_id, member_id, declared_at) values (1, ${id}, now() - interval '3 days')`;
-    await sql`update contracts set created_at = now() - interval '5 days' where id = ${olderId}`;
-  });
+  await withDb((sql) => sql`update contracts set created_at = ${parisInstant(lastWednesday)} where id = ${olderId}`);
 
   // Without a price, a delivered contract is paid; the older one is delivered last.
   await loginAsGerant(page);
@@ -319,25 +246,25 @@ test("les contrats payés se paginent par semaine de création, pas de livraison
   const { n } = await paidPage(page, older);
   expect(n).toBeGreaterThan(1);
   const paid = page.getByRole("region", { name: "Contrats payés" });
-  const lastWeek = paid.getByRole("region", { name: new RegExp(`^Semaine 1 · du .+ au ${weekDay(-3, "year")}$`) });
-  await expect(lastWeek.getByRole("article", { name: older, exact: true })).toBeVisible();
+  await expect(
+    paid.getByRole("region", { name: weekTitle(parisMonday(1)) }).getByRole("article", { name: older, exact: true }),
+  ).toBeVisible();
   await paidPage(page, newer[0]);
   await expect(
-    paid.getByRole("region", { name: `Semaine 2 · depuis le ${weekDay(-3, "year")}`, exact: true }).getByRole("article", { name: newer[0], exact: true }),
+    paid.getByRole("region", { name: weekTitle(monday) }).getByRole("article", { name: newer[0], exact: true }),
   ).toBeVisible();
 });
 
-test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus récente en haut", async ({ browser }) => {
+test("la page Semaines montre les chiffres de chaque semaine, la plus récente en haut", async ({ browser }) => {
   await noWeekEnd();
   const { page: employee, username } = await newEmployeePage(browser, "faendal");
-  // Two ends of the week, ten and three days ago, declared by the test gérant; another shop's end, seven days ago, counts for it alone.
+  // Last week ended on Sunday at 22:00, declared by the test gérant; another shop's end, at 20:00, counts for it alone.
   const otherSlug = uniqueName("relais-semaines").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   await withDb(async (sql) => {
     const [{ id }] = await sql`select id from members where username = ${GERANT.username.toLowerCase()}`;
     const [other] = await sql`insert into shops (name, slug) values (${otherSlug}, ${otherSlug}) returning id`;
     await sql`insert into week_ends (shop_id, member_id, declared_at) values
-      (1, ${id}, now() - interval '10 days'), (1, ${id}, now() - interval '3 days'),
-      (${other.id}, ${id}, now() - interval '7 days')`;
+      (1, ${id}, ${parisInstant(sunday, "22:00")}), (${other.id}, ${id}, ${parisInstant(sunday, "20:00")})`;
   });
 
   // From the Grand livre, an employee too.
@@ -346,10 +273,12 @@ test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus
   await employee.getByRole("link", { name: "Voir les semaines précédentes" }).click();
   await expect(employee.getByRole("heading", { level: 1, name: "Semaines" })).toBeVisible();
 
-  const thisWeek = employee.getByRole("article", { name: `Semaine 3 · depuis le ${weekDay(-3, "year")}`, exact: true });
-  const lastWeek = employee.getByRole("article", { name: `Semaine 2 · ${weekSpan(-10, -3)}`, exact: true });
+  const card = (weeksAgo: number) => employee.getByRole("article", { name: weekTitle(parisMonday(weeksAgo)) });
+  const [thisWeek, lastWeek, weekBefore] = [card(0), card(1), card(2)];
   await expect(thisWeek).toContainText("En cours");
-  await expect(lastWeek).toContainText(`par ${GERANT.name}`);
+  await expect(lastWeek).toContainText(`Finie le ${fullDay(sunday)} à 22:00 par ${GERANT.name}`);
+  // Undeclared, a week ends at midnight on Monday.
+  await expect(weekBefore).toContainText(`Finie le ${fullDay(parisMonday(1))} à 00:00`);
   /** The figure named `name` on a week's card, in septims. */
   const fact = async (week: typeof thisWeek, name: string) => {
     const text = (await week.locator("div", { has: employee.getByText(name, { exact: true }) }).locator("dd").textContent()) ?? "";
@@ -357,10 +286,11 @@ test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus
   };
   // The latest first.
   const titles = employee.getByRole("heading", { level: 2, name: /^Semaine \d+ · / });
-  await expect(titles).toHaveText([/^Semaine 3 /, /^Semaine 2 /, /^Semaine 1 /]);
+  await expect(titles.nth(0)).toHaveText(weekTitle(monday));
+  await expect(titles.nth(1)).toHaveText(weekTitle(parisMonday(1)));
   expect(await fact(thisWeek, "Caisse aujourd'hui")).toBe(Number(treasury!.replace(/[^\d-−]/g, "").replace("−", "-")));
 
-  // Lines of last week count in it, not in this one.
+  // Lines of last week count in it; one after its end on Sunday, in this one.
   const before = {
     sales: await fact(lastWeek, "Ventes"),
     buybacks: await fact(lastWeek, "Rachats"),
@@ -368,27 +298,30 @@ test("la page Semaines montre les chiffres de chaque semaine déclarée, la plus
     end: await fact(lastWeek, "Caisse à la fin"),
     nowSales: await fact(thisWeek, "Ventes"),
   };
-  await createTransactions(username, 1, { amount: 500, at: "now() - interval '5 days'" });
-  await createTransactions(username, 1, { amount: 120, kind: "rachat", at: "now() - interval '4 days'" });
+  await createTransactions(username, 1, { amount: 500, at: `'${parisInstant(lastWednesday).toISOString()}'` });
+  await createTransactions(username, 1, { amount: 120, kind: "rachat", at: `'${parisInstant(sunday, "21:00").toISOString()}'` });
+  await createTransactions(username, 1, { amount: 40, at: `'${parisInstant(sunday, "23:00").toISOString()}'` });
   await employee.reload();
   await expect.poll(() => fact(lastWeek, "Ventes")).toBe(before.sales + 500);
   expect(await fact(lastWeek, "Rachats")).toBe(before.buybacks + 120);
   expect(await fact(lastWeek, "Solde ventes − rachats")).toBe(before.margin + 380);
   expect(await fact(lastWeek, "Caisse à la fin")).toBe(before.end + 380);
-  expect(await fact(thisWeek, "Ventes")).toBe(before.nowSales);
+  expect(await fact(thisWeek, "Ventes")).toBe(before.nowSales + 40);
   // Each week starts with the till the previous one ended with.
   expect(await fact(thisWeek, "Caisse au début")).toBe(await fact(lastWeek, "Caisse à la fin"));
-  const firstWeek = employee.getByRole("article", { name: new RegExp(`^Semaine 1 · du .+ au ${weekDay(-10, "year")}$`) });
-  expect(await fact(lastWeek, "Caisse au début")).toBe(await fact(firstWeek, "Caisse à la fin"));
+  expect(await fact(lastWeek, "Caisse au début")).toBe(await fact(weekBefore, "Caisse à la fin"));
 
-  // A line older than the opening (imported from the old app) starts week 1, here as on the Contrats.
-  await createTransactions(username, 1, { amount: 3, at: "now() - interval '9000 days'" });
-  const firstLabel = `Semaine 1 · du ${weekDay(-9000, "year")} au ${weekDay(-10, "year")}`;
+  // The week of the first line (imported from the old app) is week 1, here as on the Contrats.
+  await createTransactions(username, 1, { amount: 3, at: "now() - interval '5000 days'" });
+  await withDb(async (sql) => {
+    const [{ first }] = await sql`select min(created_at) as first from transactions where shop_id = 1`;
+    const id = await createContract(uniqueName("Commande de la semaine une"), []);
+    await sql`update contracts set created_at = ${first} where id = ${id}`;
+  });
   await employee.reload();
-  await expect(employee.getByRole("article", { name: firstLabel, exact: true })).toBeVisible();
-  await createContract(uniqueName("Commande de la semaine une"), []).then((id) =>
-    withDb((sql) => sql`update contracts set created_at = now() - interval '8000 days' where id = ${id}`),
-  );
+  const firstTitle = employee.getByRole("heading", { level: 2, name: /^Semaine 1 · / });
+  await expect(firstTitle).toHaveCount(1);
+  const firstLabel = (await firstTitle.textContent())!;
   await employee.goto(`${COMPTOIR}/contrats`);
   await expect(employee.getByRole("heading", { name: firstLabel, exact: true }).first()).toBeVisible();
 });

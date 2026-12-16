@@ -263,7 +263,7 @@ test("au téléphone, un gérant gère un compte et une marchandise sans faire g
 test("au téléphone, la pagination tient dans l'écran", async ({ browser }) => {
   const username = uniqueName("erandur").toLowerCase();
   await createMember(username, "mot-de-passe", "employe");
-  await createTransactions(username, 60);
+  await createTransactions(username, 60, { at: "now()" });
   // The narrowest phones still in use: « Précédent », the page and « Suivant » cannot share a line.
   const page = await (await browser.newContext({ ...PHONE, viewport: { width: 320, height: 640 } })).newPage();
   await loginAs(page, username, "mot-de-passe");
@@ -287,7 +287,7 @@ test("au téléphone, les numéros de page tiennent sur une ligne", async ({ bro
   const username = uniqueName("onmund").toLowerCase();
   await createMember(username, "mot-de-passe", "employe");
   // 250 sales: 10 pages, the widest bar (an arrow, 1 … 4 5 6 … 10, an arrow).
-  await createTransactions(username, 250);
+  await createTransactions(username, 250, { at: "now()" });
   const page = await (await browser.newContext({ ...PHONE, viewport: { width: 320, height: 640 } })).newPage();
   await loginAs(page, username, "mot-de-passe");
 
