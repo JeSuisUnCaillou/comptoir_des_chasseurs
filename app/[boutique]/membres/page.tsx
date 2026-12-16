@@ -94,13 +94,13 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
             </span>
           ))}
         </p>
-        {/* A week opens at once, and leaves the dates; dates wait for « Filtrer ». The fields say the period. */}
+        {/* A week opens at once and fills the dates; dates wait for « Filtrer ». The fields say the period. */}
         <MemberDateFilters
           path={path}
           label="Choisir la période"
           filters={params}
-          du={week ? undefined : du}
-          au={week ? undefined : au}
+          du={du}
+          au={au}
           reset={false}
         >
           <label className="small muted" htmlFor="f-semaine">

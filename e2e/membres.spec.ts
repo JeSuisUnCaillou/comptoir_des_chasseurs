@@ -506,7 +506,9 @@ test("les barres d'une semaine passée, ou de dates choisies", async ({ page }) 
   await week.fill("Semaine 2");
   await page.getByRole("option", { name: /^Semaine 2 · depuis le / }).click();
   await expect(page).toHaveURL(/\?semaine=2$/);
-  await expect(filters.getByLabel("Du")).toHaveValue("");
+  // The week fills the dates beside it.
+  await expect(filters.getByLabel("Du")).toHaveValue(parisDate(-5));
+  await expect(filters.getByLabel("Au")).toHaveValue(parisDate());
   await expect(part(2)).toHaveAccessibleName("Sa part : 100 % des ventes, 0 % des achats, 0 % des mises en stock");
 });
 
@@ -540,12 +542,17 @@ test("l'activité d'un membre s'ouvre sur la semaine ou les dates choisies, et y
   await week.fill("Semaine 1");
   await page.getByRole("option", { name: /^Semaine 1 · du / }).click();
   await expect(page).toHaveURL(/\?semaine=1$/);
+  // The week fills the dates beside it.
+  const period = page.getByRole("form", { name: "Choisir la période" });
+  await expect(period.getByLabel("Du")).toHaveValue(parisDate(-10));
+  await expect(period.getByLabel("Au")).toHaveValue(parisDate(-5));
 
   // The member's activity keeps the week picked.
   await page.getByTestId(`member-${tag}`).getByRole("link", { name: "Activité" }).click();
   await expect(page).toHaveURL(/\/membres\/\d+\?semaine=1$/);
   await expect(week).toHaveValue(/^Semaine 1 · du /);
   await expect(sales).toHaveText("+200 septims");
+  await expect(period.getByLabel("Du")).toHaveValue(parisDate(-10));
   // Another week, picked there too.
   await week.fill("Semaine 2");
   await page.getByRole("option", { name: /^Semaine 2 · depuis le / }).click();

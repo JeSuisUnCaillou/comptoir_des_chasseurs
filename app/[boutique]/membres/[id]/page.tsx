@@ -86,8 +86,8 @@ export default async function ActiviteMembre({
           path={path}
           label="Choisir la période"
           filters={filters}
-          du={week ? undefined : du}
-          au={week ? undefined : au}
+          du={du}
+          au={au}
           resetLabel={lastEnd ? "Depuis la fin de semaine" : "7 derniers jours"}
         >
           <label className="small muted" htmlFor="f-semaine">
