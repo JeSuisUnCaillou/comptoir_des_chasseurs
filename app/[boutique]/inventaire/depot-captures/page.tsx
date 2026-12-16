@@ -7,16 +7,21 @@ import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { activeProducts } from "@/lib/products";
 import { shopCategories } from "@/lib/categories";
+import { depositSkips } from "@/lib/stock-count";
 
 /** /<slug>/inventaire/depot-captures (Déposer par captures): a member puts items of their own inventory into the chest, picked from screenshots. */
 export default async function DeposerParCaptures() {
   const member = await requireMember();
-  const [products, categories] = await Promise.all([activeProducts(member.shopId), shopCategories(member.shopId)]);
+  const [products, categories, skipped] = await Promise.all([
+    activeProducts(member.shopId),
+    shopCategories(member.shopId),
+    depositSkips(member),
+  ]);
 
   return (
     <>
       <PageHead title="Déposer par captures">
-        Donne quelques captures de ton inventaire, coche ce que tu mets au coffre : le reste du stock ne bouge pas.
+        Donne quelques captures de ton inventaire, décoche ce que tu gardes : le reste du stock ne bouge pas.
       </PageHead>
       <p className="row-actions">
         <Link className="btn btn-small btn-ghost" href={shopPath(member.shop.slug, "/inventaire")}>
@@ -33,6 +38,7 @@ export default async function DeposerParCaptures() {
           products={products.map(({ id, name, aliases, stock, categoryId, categoryName, categoryPosition }) => ({ id, name, aliases, stock, categoryId, categoryName, categoryPosition }))}
           aliases={products.flatMap((p) => p.aliases.map((name) => ({ name, productId: p.id })))}
           categories={categories.map(({ id, name }) => ({ id, name }))}
+          skipped={skipped}
         />
       </section>
     </>

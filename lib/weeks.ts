@@ -1,4 +1,4 @@
-import { parisToday } from "@/lib/dates";
+import { formatParisMinute, lastDays, parisDay, parisToday } from "@/lib/dates";
 
 /** A week of the shop: between two declared ends of the week, the first from its opening. */
 export type Week = { number: number; label: string };
@@ -68,4 +68,39 @@ export function byWeek<T extends { createdAt: Date }>(items: T[], weekOf: (at: D
     groups.set(week.number, group);
   }
   return [...groups.values()].sort((x, y) => y.week.number - x.week.number);
+}
+
+const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
+
+/**
+ * The period of a member's activity, and of the Membres bars: the dates asked
+ * (`du`, `au`) when there are any, else the shop's week numbered `semaine`,
+ * else since the last end of the week, or the last 7 days, today included,
+ * before the first. `weeks` is weekList's, `lastEnd` the latest end. Lines
+ * count from `from` included to `to` excluded. `du`/`au` are the days shown.
+ */
+export function activityPeriod(
+  { du: duParam, au: auParam, semaine }: { du?: string; au?: string; semaine?: string },
+  weeks: WeekSpan[],
+  lastEnd: Date | undefined,
+  now = new Date(),
+) {
+  const days = lastDays(duParam, auParam, 7, now);
+  const { asked } = days;
+  const dated = Boolean(asked.du || asked.au);
+  const picked = dated ? undefined : weeks.find((w) => String(w.number) === semaine);
+  const current = weeks.find((w) => !w.to);
+  // The week still going, once a first end of the week was declared.
+  const week = picked ?? (dated || !lastEnd ? undefined : current);
+  const from = week ? week.from : days.from!;
+  const to = week?.to ?? days.to!;
+  const du = week ? parisToday(week.from) : days.du!;
+  const au = week?.to ? parisToday(week.to) : days.au!;
+  const label =
+    week && !week.to && lastEnd
+      ? `Depuis la fin de semaine du ${formatParisMinute(lastEnd)}`
+      : week
+        ? week.label
+        : `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`;
+  return { from, to, du, au, asked, dated, picked, week, label };
 }

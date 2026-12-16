@@ -48,10 +48,13 @@ export function GamePickForm({
   products,
   aliases,
   categories,
+  skipped,
 }: {
   products: PickProduct[];
   aliases: { name: string; productId: number }[];
   categories: { id: number; name: string }[];
+  /** The merchandises the member left unticked last time. */
+  skipped: number[];
 }) {
   const [state, action, pending] = useActionState<MoveState, FormData>(recordPickedDeposit, null);
   const [reading, setReading] = useState<{ done: number; of: number } | null>(null);
@@ -91,7 +94,8 @@ export function GamePickForm({
             n,
             productId: String(product?.id ?? guess?.id ?? ""),
             quantity: String(item.total),
-            picked: false,
+            // Every merchandise found is ticked, but those the member left unticked last time.
+            picked: Boolean(product ?? guess) && !skipped.includes((product ?? guess)!.id),
             recognized: Boolean(product ?? guess),
             guessed: Boolean(guess),
             doubtful: item.lines.some((l) => l.doubtful),
@@ -125,6 +129,8 @@ export function GamePickForm({
   const choices = choicesByCategory(products);
   const productOf = (row: Row) => products.find((p) => String(p.id) === row.productId);
   const picked = all.filter((r) => r.picked && r.productId);
+  // Merchandises of the shop left unticked: remembered for the member's next deposit.
+  const skippedNow = all.filter((r) => !r.picked && r.productId && r.productId !== NEW_PRODUCT);
   // The search finds an item by what was read or by its merchandise.
   const visible = (row: Row) => {
     const product = productOf(row);
@@ -300,6 +306,9 @@ export function GamePickForm({
               <input type="hidden" name="newName" value={row.productId === NEW_PRODUCT ? row.newName : ""} />
               <input type="hidden" name="categoryId" value={row.productId === NEW_PRODUCT ? row.categoryId : ""} />
             </span>
+          ))}
+          {skippedNow.map((row) => (
+            <input key={row.n} type="hidden" name="skipped" value={row.productId} />
           ))}
           <div className="field">
             <label htmlFor="p-reason">Motif</label>

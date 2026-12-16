@@ -23,13 +23,11 @@ export default async function Annonces({
 
   return (
     <>
-      <PageHead title="Annonces">Les annonces laissées par les membres de la boutique.</PageHead>
+      <PageHead title="Annonces" />
       <section className="panel announcement-panel">
-        <div className="eyebrow">Annonce publique</div>
         <h2>
           <Megaphone size={18} style={{ verticalAlign: "-2px" }} /> Afficher un parchemin
         </h2>
-        <p className="muted">Votre annonce sera visible sur le tableau de l&apos;accueil par tous les membres.</p>
         <AnnouncementForm />
       </section>
       <section className="section-gap">

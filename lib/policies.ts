@@ -45,6 +45,11 @@ export function canEditAccount(me: { id: number }, target: { id: number; superAd
   return !target.superAdmin || target.id === me.id;
 }
 
+/** Changing an account's role: never one's own, nor the super admin's, who stay gérants. */
+export function canChangeRole(me: { id: number }, target: { id: number; superAdmin: boolean }) {
+  return target.id !== me.id && !target.superAdmin;
+}
+
 /**
  * Resetting a password, deactivating or reactivating: never one's own
  * account, nor the super admin's. `lib/members.ts` (`resetAccountPassword`,

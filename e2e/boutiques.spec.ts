@@ -187,15 +187,15 @@ test("un membre de deux boutiques choisit la sienne, et en change", async ({ pag
 
   await expect(page).toHaveURL(new RegExp(`/${other.slug}$`));
   await expect(page.getByTestId("shop-name")).toHaveText(other.shop);
-  // Gérant there: the Membres page is theirs.
-  await expect(page.getByRole("link", { name: "Membres" })).toBeVisible();
+  // Gérant there: the Réglages page is theirs.
+  await expect(page.getByRole("link", { name: "Réglages" })).toBeVisible();
 
   await page.getByRole("link", { name: "Changer de boutique" }).click();
   await comptoir.getByRole("link", { name: "Entrer dans Le Comptoir Des Chasseurs" }).click();
   await expect(page).toHaveURL(new RegExp(`${COMPTOIR}$`));
   await expect(page.getByTestId("shop-name")).toHaveText("Le Comptoir Des Chasseurs");
-  // Employé here: no Membres page.
-  await expect(page.getByRole("link", { name: "Membres" })).toHaveCount(0);
+  // Employé here: no Réglages page.
+  await expect(page.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 });
 
 test("une adresse qui ne nomme aucune boutique n'existe pas", async ({ page }) => {

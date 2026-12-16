@@ -1,5 +1,5 @@
 import "server-only";
-import { and, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
@@ -69,7 +69,12 @@ export type DepositLine = { quantity: number; readName: string } & (
  * merchandise add up. Each game name tied to a merchandise other than its
  * own is remembered, as for a count. Any member. Returns the movements' ids.
  */
-export async function recordDeposit(member: Pick<ShopMember, "id" | "shopId">, given: DepositLine[], reason: string) {
+export async function recordDeposit(
+  member: Pick<ShopMember, "id" | "shopId">,
+  given: DepositLine[],
+  reason: string,
+  skipped: number[] = [],
+) {
   try {
     return await getDb().transaction(async (tx) => {
       const { lines } = await createMissing(
@@ -80,6 +85,7 @@ export async function recordDeposit(member: Pick<ShopMember, "id" | "shopId">, g
       const quantities = sumByProduct(lines);
       const products = await lockCounted(tx, member.shopId, [...quantities.keys()]);
       await rememberAliases(tx, member.shopId, lines, products);
+      await rememberSkips(tx, member, skipped, [...quantities.keys()]);
       const written: number[] = [];
       for (const product of products) {
         const moved = await moveStock(tx, member.shopId, product.id, quantities.get(product.id)!, member.id, reason);
@@ -92,6 +98,41 @@ export async function recordDeposit(member: Pick<ShopMember, "id" | "shopId">, g
     if (isUniqueViolation(error)) throw new UserError(DUPLICATE_MAYBE_ARCHIVED);
     throw error;
   }
+}
+
+/** The merchandises the member left unticked at their last deposit from screenshots. */
+export async function depositSkips(member: Pick<ShopMember, "id" | "shopId">) {
+  const rows = await getDb()
+    .select({ productId: schema.depositSkips.productId })
+    .from(schema.depositSkips)
+    .innerJoin(schema.products, eq(schema.products.id, schema.depositSkips.productId))
+    .where(and(eq(schema.depositSkips.memberId, member.id), eq(schema.products.shopId, member.shopId)));
+  return rows.map((r) => r.productId);
+}
+
+/**
+ * Remembers what the member left unticked, to leave it so next time, and
+ * forgets what they ticked: a merchandise both ticked and unticked is ticked.
+ */
+async function rememberSkips(tx: Tx, member: Pick<ShopMember, "id" | "shopId">, skipped: number[], ticked: number[]) {
+  const deposited = new Set(ticked);
+  if (ticked.length) {
+    await tx
+      .delete(schema.depositSkips)
+      .where(and(eq(schema.depositSkips.memberId, member.id), inArray(schema.depositSkips.productId, ticked)));
+  }
+  const left = [...new Set(skipped)].filter((id) => !deposited.has(id));
+  if (left.length === 0) return;
+  // Only the shop's own merchandises.
+  const own = await tx
+    .select({ id: schema.products.id })
+    .from(schema.products)
+    .where(and(inArray(schema.products.id, left), eq(schema.products.shopId, member.shopId)));
+  if (own.length === 0) return;
+  await tx
+    .insert(schema.depositSkips)
+    .values(own.map(({ id }) => ({ memberId: member.id, productId: id })))
+    .onConflictDoNothing();
 }
 
 /** Creates the new merchandises, one per normalized new name, and ties every line to a merchandise. */

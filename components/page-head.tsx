@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+/** A page's title, its eyebrow, and its line below (none without children). */
 export function PageHead({
   eyebrow,
   title,
@@ -13,9 +14,11 @@ export function PageHead({
     <header className="page-head">
       {eyebrow && <div className="eyebrow">{eyebrow}</div>}
       <h1>{title}</h1>
-      <p className="muted" style={{ margin: 0 }}>
-        {children ?? "Les comptes et les échanges de la boutique"}
-      </p>
+      {children != null && (
+        <p className="muted" style={{ margin: 0 }}>
+          {children}
+        </p>
+      )}
     </header>
   );
 }

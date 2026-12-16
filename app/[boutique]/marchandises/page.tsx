@@ -26,9 +26,7 @@ export default async function Marchandises() {
 
   return (
     <>
-      <PageHead title="Gérer les marchandises">
-        Ajouter une marchandise et régler la boutique.
-      </PageHead>
+      <PageHead title="Gérer les marchandises" />
 
       <div className="cols section-gap">
         <section className="panel" aria-labelledby="ajout">

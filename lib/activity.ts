@@ -52,6 +52,22 @@ function buyCost(p: JoinedPrices, quantity: number) {
   return buyTotal({ ...p, buyQty, sellQty, bulkQty }, quantity)?.value ?? null;
 }
 
+/** The shop's movements by hand between two instants, as `memberHandStock` and `memberShares` count them. */
+function handStock(shopId: number, from: Date, to: Date) {
+  const m = schema.stockMovements;
+  return and(
+    eq(m.shopId, shopId),
+    isNull(m.transactionId),
+    // Merchandises taken out for a contract leave with its sale, not by hand.
+    isNull(m.contractId),
+    // A fabrication's movements are counted by `memberFabrications`.
+    isNull(m.fabricationId),
+    isNull(m.cancelledAt),
+    gte(m.createdAt, from),
+    lt(m.createdAt, to),
+  );
+}
+
 /**
  * The stock a member moved by hand on the shop's Inventaire between two
  * instants (hunts, transformations, losses…), without the movements of sales
@@ -65,20 +81,7 @@ export async function memberHandStock(shopId: number, memberId: number, from: Da
     .select({ delta: m.delta, ...priceColumns })
     .from(m)
     .innerJoin(schema.products, eq(schema.products.id, m.productId))
-    .where(
-      and(
-        eq(m.shopId, shopId),
-        eq(m.memberId, memberId),
-        isNull(m.transactionId),
-        // Merchandises taken out for a contract leave with its sale, not by hand.
-        isNull(m.contractId),
-        // A fabrication's movements are counted by `memberFabrications`.
-        isNull(m.fabricationId),
-        isNull(m.cancelledAt),
-        gte(m.createdAt, from),
-        lt(m.createdAt, to),
-      ),
-    );
+    .where(and(handStock(shopId, from, to), eq(m.memberId, memberId)));
   const result: HandStock = { unitsIn: 0, unitsOut: 0, value: 0, unpriced: 0 };
   for (const move of moves) {
     if (move.delta > 0) result.unitsIn += move.delta;
@@ -277,4 +280,49 @@ export async function memberActivityCount(shopId: number, memberId: number, from
     sql`select count(*)::int as total from (${activitySource(shopId, memberId, from, to)}) a`,
   );
   return row.total;
+}
+
+/** A member's part of the shop's sales, buybacks and hand stock-ins over a period, from 0 to 1. */
+export type MemberShare = { sales: number; buybacks: number; stockIn: number };
+
+/** The part of a member who did none of it. */
+export const NO_SHARE: MemberShare = { sales: 0, buybacks: 0, stockIn: 0 };
+
+/**
+ * Each member's part, between two instants, of the septims of the shop's
+ * sales and of its buybacks (cancelled lines left out, those still waiting
+ * for the till counted), and of the units put in the stock by hand, as
+ * `memberHandStock` counts them. A member with none of it is left out.
+ */
+export async function memberShares(shopId: number, from: Date, to: Date): Promise<Map<number, MemberShare>> {
+  const t = schema.transactions;
+  const m = schema.stockMovements;
+  const [money, stock] = await Promise.all([
+    getDb()
+      .select({
+        memberId: t.memberId,
+        sales: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'vente'), 0)::float8`,
+        buybacks: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'rachat'), 0)::float8`,
+      })
+      .from(t)
+      .where(and(eq(t.shopId, shopId), isNull(t.cancelledAt), gte(t.createdAt, from), lt(t.createdAt, to)))
+      .groupBy(t.memberId),
+    getDb()
+      .select({ memberId: m.memberId, units: sql<number>`sum(${m.delta})::float8` })
+      .from(m)
+      .where(and(handStock(shopId, from, to), sql`${m.delta} > 0`))
+      .groupBy(m.memberId),
+  ]);
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const sales = sum(money.map((row) => row.sales));
+  const buybacks = sum(money.map((row) => row.buybacks));
+  const stockIn = sum(stock.map((row) => row.units));
+  const part = (value: number, of: number) => (of > 0 ? value / of : 0);
+  const shares = new Map<number, MemberShare>();
+  const of = (id: number) => shares.get(id) ?? NO_SHARE;
+  for (const row of money) {
+    shares.set(row.memberId, { ...of(row.memberId), sales: part(row.sales, sales), buybacks: part(row.buybacks, buybacks) });
+  }
+  for (const row of stock) shares.set(row.memberId, { ...of(row.memberId), stockIn: part(row.units, stockIn) });
+  return shares;
 }

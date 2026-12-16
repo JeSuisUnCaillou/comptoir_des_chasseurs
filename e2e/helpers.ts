@@ -109,6 +109,24 @@ export async function makeSuperAdmin(username: string) {
   }
 }
 
+/** Opens the page « Modifier » of a member, from their row of Membres. */
+export async function openAccount(page: Page, username: string) {
+  const row = await memberRow(page, username);
+  await row.getByRole("link", { name: "Modifier" }).click();
+  await expect(page.getByText(`Identifiant : ${username.toLowerCase()}`)).toBeVisible();
+}
+
+/** A member's id, read in the database: for the pages whose address holds it. */
+export async function memberId(username: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [row] = await sql<{ id: number }[]>`select id from members where username = ${username.toLowerCase()}`;
+    return row.id;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Changes a member's role in the first shop straight in the database. */
 export async function setRole(username: string, role: "gerant" | "employe" | "desactive") {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
@@ -269,7 +287,7 @@ export async function memberRow(page: Page, username: string) {
   const next = page.getByRole("navigation", { name: "Pages des comptes" }).getByRole("link", { name: "Suivant" });
   for (let n = 1; ; n++) {
     await page.goto(`/membres?page=${n}`);
-    await expect(page.getByRole("heading", { name: "Comptes" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
     if ((await row.count()) > 0) return row;
     if ((await next.count()) === 0) throw new Error(`Aucun compte « ${username} » dans Membres.`);
   }
@@ -397,4 +415,11 @@ export async function deliverContract(scope: Page | Locator, page: Page) {
   }
   page.once("dialog", (dialog) => dialog.accept());
   await deliver.click();
+}
+
+/** A day in Paris, `offset` days from today, as the date fields want it. */
+export function parisDate(offset = 0) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(
+    new Date(Date.now() + offset * 86_400_000),
+  );
 }

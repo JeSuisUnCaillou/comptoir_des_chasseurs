@@ -930,10 +930,17 @@ td .inline-form {
    whether the button sits beside the title or wraps under it. */
 .content > .panel-head {
   margin-bottom: 28px;
+  /* The button sits on the title's bottom line. */
+  align-items: flex-end;
 }
 
-.content > .panel-head .page-head {
+.content > .panel-head .page-head,
+.content > .panel-head .page-head h1 {
   margin-bottom: 0;
+}
+
+.content > .panel-head .page-head h1 {
+  line-height: 1;
 }
 
 .cols {
@@ -1428,6 +1435,12 @@ tr.cancelled td:last-child {
 /* As wide as a select of member names; the whole column on a phone. */
 .filters .member-filter {
   width: 180px;
+}
+
+/* Membres: a week's name is long. */
+.filters .week-filter {
+  width: 250px;
+  max-width: 100%;
 }
 
 /* On a phone, one filter per line, its label on the left, the fields aligned
@@ -3161,6 +3174,106 @@ tr.fresh td {
 
 }
 
+/* The accounts of Membres: one line per account as soon as the table has
+   room for it (about 780 px with the CI's font and the share bars, less
+   than the price grids need), else the same cards. */
+@container table (max-width: 799px) {
+  .stack-cards-narrow thead {
+    display: none;
+  }
+
+  .stack-cards-narrow,
+  .stack-cards-narrow tbody {
+    display: block;
+  }
+
+  /* Labels and values stay close enough to read across. */
+  .stack-cards-narrow tbody {
+    max-width: 640px;
+  }
+
+  .stack-cards-narrow tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stack-cards-narrow td {
+    display: block;
+    flex-basis: 100%;
+    padding: 0;
+    border: 0;
+    width: auto;
+  }
+
+  .stack-cards-narrow td.stack-title {
+    order: -2;
+    flex: 1 1 0;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .stack-cards-narrow td.stack-aside {
+    order: -1;
+    flex: none;
+  }
+
+  .stack-cards-narrow td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .stack-cards-narrow td[data-label]::before {
+    content: attr(data-label);
+    content: attr(data-label) / "";
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+  }
+
+  .stack-cards-narrow td[data-label] {
+    flex-wrap: wrap;
+  }
+}
+
+/* On one line, an account's cells keep theirs. */
+@container table (min-width: 800px) {
+  .stack-cards-narrow td {
+    vertical-align: middle;
+  }
+
+  .stack-cards-narrow td:last-child {
+    white-space: nowrap;
+  }
+
+  .stack-cards-narrow td.stack-title {
+    min-width: 10em;
+  }
+
+  .stack-cards-narrow td {
+    overflow-wrap: anywhere;
+  }
+
+  .stack-cards-narrow .row-actions {
+    flex-wrap: nowrap;
+  }
+
+  /* A little smaller, for a thinner line; cards on a phone keep theirs. */
+  .stack-cards-narrow .row-actions .btn-small {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+}
+
+
 
 /* Sale form: the stock of a merchandise sold beyond it. */
 .stock-short {
@@ -4555,6 +4668,77 @@ button.count-read[aria-expanded="true"] .count-chevron {
 /* Its buttons keep their own width, side by side, stacked only when they lack room. */
 .modal-actions .btn-primary {
   width: auto;
+}
+
+/* Membres: each account's part of the sales, buybacks and stock-ins, three thin bars. */
+.share-bars {
+  display: grid;
+  gap: 4px;
+  width: 96px;
+}
+
+.share-bar {
+  display: block;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.share-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.share-sales > span,
+.share-key.share-sales::before {
+  background: var(--green);
+}
+
+.share-buybacks > span,
+.share-key.share-buybacks::before {
+  background: var(--gold);
+}
+
+.share-stockIn > span,
+.share-key.share-stockIn::before {
+  background: var(--blue);
+}
+
+/* Membres: the bars' colours, on the right above the list. */
+.share-legend-line {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.share-legend-line .share-legend {
+  justify-content: flex-end;
+}
+
+.share-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.share-key {
+  white-space: nowrap;
+}
+
+.share-key::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 5px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.member-username {
+  font-weight: normal;
+  margin-left: 4px;
 }
 
 /* The Semaines page: one card per declared week, the latest first. */

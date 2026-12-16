@@ -2,13 +2,17 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import {
   ALERT,
+  GERANT,
   createMember,
   loginAs,
   loginAsGerant,
   makeSuperAdmin,
+  memberId,
   memberRow,
   newEmployeePage,
+  openAccount,
   openShop,
+  parisDate,
   setRole,
   uniqueName,
 } from "./helpers";
@@ -17,6 +21,8 @@ test("un gérant crée un compte employé, qui peut entrer", async ({ page, brow
   const username = uniqueName("einar").toLowerCase();
   await loginAsGerant(page);
   await page.getByRole("link", { name: "Membres" }).click();
+  await page.getByRole("link", { name: "Inviter un employé" }).click();
+  await expect(page.getByRole("heading", { name: "Inviter un employé", level: 1 })).toBeVisible();
 
   const form = page.getByRole("region", { name: "Créer un compte" });
   await form.getByLabel("Identifiant").fill(username);
@@ -29,14 +35,37 @@ test("un gérant crée un compte employé, qui peut entrer", async ({ page, brow
   const employee = await (await browser.newContext()).newPage();
   await loginAs(employee, username, "provisoire");
   await expect(employee.getByTestId("member-name")).toHaveText("Einar le Chasseur");
-  await expect(employee.getByRole("link", { name: "Membres" })).toHaveCount(0);
-  await employee.goto("/membres");
+  await employee.goto("/membres/inviter");
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+  await employee.goto(`/membres/${await memberId(GERANT.username)}/modifier`);
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+});
+
+test("un employé voit la liste des membres, sans les boutons des gérants", async ({ browser }) => {
+  const { page: employee, username } = await newEmployeePage(browser, "aa-voit");
+  await employee.getByRole("link", { name: "Membres" }).click();
+  await expect(employee.getByRole("heading", { name: "Membres", level: 1 })).toBeVisible();
+  // The title alone: no line under it, no second title over the list.
+  await expect(employee.getByText("Les membres de la boutique.")).toHaveCount(0);
+  await expect(employee.getByRole("heading", { name: "Comptes" })).toHaveCount(0);
+  const own = await memberRow(employee, username);
+  await expect(own.getByRole("img", { name: /^Sa part :/ })).toBeVisible();
+  const gerant = await memberRow(employee, GERANT.username);
+  await expect(gerant).toBeVisible();
+  await expect(employee.getByRole("columnheader", { name: "Actions" })).toHaveCount(0);
+  const main = employee.getByRole("main");
+  for (const name of ["Activité", "Modifier", "Inviter un employé"]) {
+    await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+  await expect(main.getByRole("button", { name: "Désactiver" })).toHaveCount(0);
+  // The gérant's activity stays closed to them.
+  await employee.goto(`/membres/${await memberId(GERANT.username)}`);
   await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
 });
 
 test("un identifiant déjà pris est refusé", async ({ page }) => {
   await loginAsGerant(page);
-  await page.goto("/membres");
+  await page.goto("/membres/inviter");
   const form = page.getByRole("region", { name: "Créer un compte" });
   await form.getByLabel("Identifiant").fill("Lomone");
   await form.getByLabel("Nom affiché (RP)").fill("Imposteur");
@@ -49,15 +78,17 @@ test("un compte désactivé est déconnecté et ne peut plus entrer", async ({ p
   const { page: employee, username } = await newEmployeePage(browser, "intrus");
 
   await loginAsGerant(page);
+  // The role selector doesn't deactivate: the row has its own button.
+  await openAccount(page, username);
+  await expect(page.getByLabel("Rôle", { exact: true }).locator("option")).toHaveText(["Gérant", "Employé"]);
   const row = await memberRow(page, username);
-  // The role selector no longer deactivates: it has its own button.
-  await expect(row.getByLabel("Rôle").locator("option")).toHaveText(["Gérant", "Employé"]);
   await row.getByRole("button", { name: /^Désactiver/ }).click();
   // Its row moves to the end of the list, maybe to another page.
   await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
   const moved = await memberRow(page, username);
   await expect(moved.locator(".badge")).toHaveText("Désactivé");
-  await expect(moved.getByLabel("Rôle")).toHaveCount(0);
+  await openAccount(page, username);
+  await expect(page.getByLabel("Rôle", { exact: true })).toHaveCount(0);
 
   await employee.goto("/");
   await expect(employee).toHaveURL(/\/connexion$/);
@@ -70,10 +101,12 @@ test("un compte désactivé est déconnecté et ne peut plus entrer", async ({ p
 test("un gérant réinitialise un mot de passe oublié", async ({ page, browser }) => {
   const { page: employee, username } = await newEmployeePage(browser, "sariel");
   await loginAsGerant(page);
-  const row = await memberRow(page, username);
-  await row.getByLabel("Nouveau mot de passe").fill("tout-neuf-123");
-  await row.getByRole("button", { name: "Changer" }).click();
-  await expect(row.getByRole("status")).toHaveText("Mot de passe changé.");
+  await openAccount(page, username);
+  await page.getByLabel("Nouveau mot de passe").fill("tout-neuf-123");
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.getByRole("status")).toHaveText("Mot de passe changé.");
+  await page.getByRole("link", { name: "← Membres" }).click();
+  await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
 
   // Whoever was using the old password is signed out.
   await employee.goto("/");
@@ -116,22 +149,22 @@ test("la liste des comptes est paginée", async ({ page }) => {
 
 test("un gérant nomme un employé gérant, qui gère alors les comptes", async ({ page, browser }) => {
   const { page: employee, username } = await newEmployeePage(browser, "brina");
-  await expect(employee.getByRole("link", { name: "Membres" })).toHaveCount(0);
+  await expect(employee.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 
   await loginAsGerant(page);
+  await openAccount(page, username);
+  await page.getByLabel("Nom affiché").fill(`${username} Merilis`);
+  await page.getByLabel("Rôle", { exact: true }).selectOption("gerant");
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toHaveText("Compte enregistré.");
   const row = await memberRow(page, username);
-  await row.getByLabel("Nom affiché").fill(`${username} Merilis`);
-  await row.getByLabel("Rôle").selectOption("gerant");
-  await row.getByRole("button", { name: "Enregistrer" }).click();
-  // Saved once the row stops being an employé's: it shows « Gérant », or it
-  // moved up among the gérants, maybe to another page.
-  await expect(row.locator(".badge", { hasText: "Employé" })).toHaveCount(0);
-  await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Gérant");
+  await expect(row.locator(".badge")).toHaveText("Gérant");
+  await expect(row.getByText(`${username} Merilis`, { exact: true })).toBeVisible();
 
   await employee.reload();
   await expect(employee.getByTestId("member-name")).toHaveText(`${username} Merilis`);
   await employee.getByRole("link", { name: "Membres" }).click();
-  await expect(employee.getByRole("heading", { name: "Créer un compte" })).toBeVisible();
+  await expect(employee.getByRole("link", { name: "Inviter un employé" })).toBeVisible();
 });
 
 test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ browser }) => {
@@ -139,13 +172,14 @@ test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ b
   await createMember(username, "mot-de-passe", "gerant");
   const page = await (await browser.newContext()).newPage();
   await loginAs(page, username, "mot-de-passe");
-  const row = await memberRow(page, username);
-  // No role to pick on their own row, only the name.
-  await expect(row.getByLabel("Rôle")).toHaveCount(0);
-  await row.getByLabel("Nom affiché").fill(`${username} Grisecrinière`);
-  await row.getByRole("button", { name: "Enregistrer" }).click();
+  // No role to pick for their own account, only the name, and no password here.
+  await openAccount(page, username);
+  await expect(page.getByLabel("Rôle", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Nouveau mot de passe")).toHaveCount(0);
+  await page.getByLabel("Nom affiché").fill(`${username} Grisecrinière`);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByTestId("member-name")).toHaveText(`${username} Grisecrinière`);
-  await expect(row.locator(".badge")).toHaveText("Gérant");
+  await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Gérant");
 });
 
 test("personne d'autre que le super admin ne touche à son compte", async ({ page, browser }) => {
@@ -159,38 +193,42 @@ test("personne d'autre que le super admin ne touche à son compte", async ({ pag
   await loginAs(page, other, "mot-de-passe");
   await page.goto("/membres");
   const row = page.getByTestId(`member-${boss}`);
-  await expect(row.getByText("Super admin")).toBeVisible();
-  await expect(row.getByLabel("Rôle")).toHaveCount(0);
-  await expect(row.getByLabel("Nom affiché")).toHaveCount(0);
-  await expect(row.getByLabel("Nouveau mot de passe")).toHaveCount(0);
+  // Only the super admin sees that role: here a gérant like any other.
+  await expect(row.locator(".badge")).toHaveText("Gérant");
+  await expect(row.getByRole("link", { name: "Modifier" })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
+  // Nor by its address.
+  await page.goto(`/membres/${await memberId(boss)}/modifier`);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
 
   // The super admin still runs the comptoir, and edits their own name.
   const owner = await (await browser.newContext()).newPage();
   await loginAs(owner, boss, "mot-de-passe");
   await owner.goto("/membres");
-  const own = owner.getByTestId(`member-${boss}`);
-  await expect(own.getByLabel("Rôle")).toHaveCount(0);
-  await own.getByLabel("Nom affiché").fill(`Aa ${boss} le Patron`);
-  await own.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(owner.getByTestId(`member-${boss}`).getByText("Super admin")).toBeVisible();
+  await openAccount(owner, boss);
+  await expect(owner.getByLabel("Rôle", { exact: true })).toHaveCount(0);
+  await owner.getByLabel("Nom affiché").fill(`Aa ${boss} le Patron`);
+  await owner.getByRole("button", { name: "Enregistrer" }).click();
   await expect(owner.getByTestId("member-name")).toHaveText(`Aa ${boss} le Patron`);
-  const theirs = owner.getByTestId(`member-${other}`);
-  await theirs.getByLabel("Rôle").selectOption("employe");
-  await theirs.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(theirs.locator(".badge")).toHaveText("Employé");
+  await openAccount(owner, other);
+  await owner.getByLabel("Rôle", { exact: true }).selectOption("employe");
+  await owner.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(owner.getByRole("status")).toHaveText("Compte enregistré.");
+  await expect((await memberRow(owner, other)).locator(".badge")).toHaveText("Employé");
 });
 
 test("un mot de passe trop court reçoit le même message partout", async ({ page }) => {
   const username = uniqueName("0-court").toLowerCase();
   await createMember(username, "mot-de-passe", "employe", `0 ${username}`);
   await loginAsGerant(page);
-  await page.goto("/membres");
-  const row = page.getByTestId(`member-${username}`);
+  await page.goto(`/membres/${await memberId(username)}/modifier`);
   // Skip the browser's minLength check to reach the server's rule.
-  const field = row.getByLabel("Nouveau mot de passe");
+  const field = page.getByLabel("Nouveau mot de passe");
   await field.evaluate((el) => el.removeAttribute("minlength"));
   await field.fill("court");
-  await row.getByRole("button", { name: "Changer" }).click();
-  await expect(row.locator(ALERT)).toHaveText("Le mot de passe doit faire au moins 8 caractères.");
+  await page.getByRole("button", { name: "Changer le mot de passe" }).click();
+  await expect(page.locator(ALERT)).toHaveText("Le mot de passe doit faire au moins 8 caractères.");
 });
 
 test("le serveur refuse de modifier le super admin, même par un formulaire ouvert avant", async ({ page, browser }) => {
@@ -203,23 +241,25 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await loginAs(page, other, "mot-de-passe");
   await page.goto("/membres");
   const row = page.getByTestId(`member-${boss}`);
-  await expect(row.getByLabel("Rôle")).toBeVisible();
+  await expect(row.getByRole("button", { name: /^Désactiver/ })).toBeVisible();
+  const account = await page.context().newPage();
+  await account.goto(`/membres/${await memberId(boss)}/modifier`);
+  await expect(account.getByLabel("Nouveau mot de passe")).toBeVisible();
   await makeSuperAdmin(boss);
 
-  // Each form answers in its own cell: once both have answered, the row holds two alerts.
-  const password = row.getByRole("cell").filter({ has: page.getByLabel("Nouveau mot de passe") });
+  const password = account.getByRole("region", { name: "Mot de passe" });
   await password.getByLabel("Nouveau mot de passe").fill("vole-le-compte");
-  await password.getByRole("button", { name: "Changer" }).click();
+  await password.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(password.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
+  const nameAndRole = account.getByRole("region", { name: "Nom et rôle" });
+  await nameAndRole.getByLabel("Rôle", { exact: true }).selectOption("employe");
+  await nameAndRole.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(nameAndRole.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
 
-  const toggle = row.getByRole("cell").filter({ has: page.getByRole("button", { name: /^Désactiver/ }) });
-  await toggle.getByRole("button", { name: /^Désactiver/ }).click();
-  await expect(toggle.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
-  await row.getByLabel("Rôle").selectOption("employe");
-  await row.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(row.getByText("Super admin")).toBeVisible();
-  await expect(row.getByLabel("Rôle")).toHaveCount(0);
-  await expect(row.locator(".badge").first()).toHaveText("Gérant");
+  await row.getByRole("button", { name: /^Désactiver/ }).click();
+  await expect(row.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
+  await page.reload();
+  await expect(row.locator(".badge")).toHaveText("Gérant");
 
   // Still a gérant, with the old password.
   const owner = await (await browser.newContext()).newPage();
@@ -254,7 +294,7 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
   const back = await (await browser.newContext()).newPage();
   await loginAs(back, username, "mot-de-passe");
   await expect(back.getByTestId("member-name")).toHaveText(`0 ${username}`);
-  await expect(back.getByRole("link", { name: "Membres" })).toHaveCount(0);
+  await expect(back.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 });
 
 test("le serveur refuse de désactiver à qui n'est plus gérant, même par une page ouverte avant", async ({ page }) => {
@@ -276,7 +316,7 @@ test("le serveur refuse de désactiver à qui n'est plus gérant, même par une 
   await expect((await memberRow(gerant, target)).locator(".badge")).toHaveText("Employé");
 });
 
-test("le bouton « Activité » garde sa largeur à côté de « Désactiver »", async ({ page }) => {
+test("un compte tient sur une ligne fine, ses boutons à leur largeur", async ({ page }) => {
   const username = uniqueName("0-ralof").toLowerCase();
   await createMember(username, "mot-de-passe", "employe", `0 ${username}`);
   await loginAsGerant(page);
@@ -284,11 +324,24 @@ test("le bouton « Activité » garde sa largeur à côté de « Désactiver »"
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/membres");
     const row = page.getByTestId(`member-${username}`);
-    const activity = await row.getByRole("link", { name: "Activité" }).boundingBox();
-    const deactivate = await row.getByRole("button", { name: /^Désactiver/ }).boundingBox();
-    // Side by side on one line, not a full-width button above the other.
-    expect(activity!.width).toBeLessThan(150);
-    expect(Math.abs(activity!.y - deactivate!.y)).toBeLessThan(4);
+    const buttons = [
+      row.getByRole("link", { name: "Activité" }),
+      row.getByRole("link", { name: "Modifier" }),
+      row.getByRole("button", { name: /^Désactiver/ }),
+    ];
+    const boxes = await Promise.all(buttons.map((button) => button.boundingBox()));
+    // Each button at its own width, not a full-width one above the others.
+    for (const box of boxes) expect(box!.width).toBeLessThan(150);
+    if (width === 1280) {
+      // One line: the name and its username, the badge and the buttons side by side, in a thin row.
+      const name = await row.getByText(`0 ${username}`).boundingBox();
+      for (const box of boxes) expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(4);
+      expect(name!.y).toBeLessThan(boxes[0]!.y + boxes[0]!.height);
+      // The username right after the name, on its line.
+      const login = await row.getByText(username, { exact: true }).boundingBox();
+      expect(Math.abs(login!.y + login!.height - (name!.y + name!.height))).toBeLessThan(4);
+      expect((await row.boundingBox())!.height).toBeLessThan(56);
+    }
   }
 });
 
@@ -320,4 +373,139 @@ test("la page Membres compte les gérants, les employés et les désactivés", a
   await page.goto(`/${slug}/membres`);
   // The super admin who opened the shop is its first gérant.
   await expect(page.getByLabel("Nombre de comptes")).toHaveText("2 gérants2 employés1 désactivé");
+});
+
+test("chaque compte montre sa part des ventes, des achats et des mises en stock de la période", async ({ page }) => {
+  // A shop of its own, so that no other test changes its totals.
+  const shop = await openShop(page, uniqueName("Hutte des parts"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("part").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const [{ id: product }] = await sql<{ id: number }[]>`
+      with category as (insert into product_categories (shop_id, name) values (${shopId}, 'Peaux') returning id)
+      insert into products (shop_id, name, category_id) select ${shopId}, 'Peau de loup', id from category returning id`;
+    const member = async (n: number) => {
+      const [{ id }] = await sql<{ id: number }[]>`
+        with member as (
+          insert into members (username, name, password_hash) values (${`${tag}-${n}`}, ${`${tag} ${n}`}, 'x') returning id
+        )
+        insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+      return id;
+    };
+    const first = await member(1);
+    const second = await member(2);
+    const line = (memberId: number, kind: string, amount: number, cancelled = false) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, cancelled_at)
+      values (${shopId}, ${kind}::transaction_kind, 'Peau de loup', 1, ${amount}, ${memberId}, ${cancelled ? sql`now()` : null})`;
+    await line(first, "vente", 300);
+    await line(second, "vente", 100);
+    await line(second, "rachat", 50);
+    // Neither a cancelled sale nor money in or out of the till counts.
+    await line(first, "vente", 1000, true);
+    await line(first, "entree", 500);
+    const stockIn = (memberId: number, delta: number) => sql`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason)
+      values (${shopId}, ${product}, ${delta}, 0, ${memberId}, 'Chasse')`;
+    await stockIn(first, 3);
+    await stockIn(second, 1);
+    // A stock taken out is no stock put in.
+    await stockIn(second, -5);
+  } finally {
+    await sql.end();
+  }
+
+  await page.goto(`/${slug}/membres`);
+  // Before any end of the week, the last 7 days, written in the date fields.
+  const period = page.getByRole("form", { name: "Choisir la période" });
+  await expect(period.getByLabel("Du")).toHaveValue(parisDate(-6));
+  await expect(period.getByLabel("Au")).toHaveValue(parisDate());
+  // The shop's only week can be picked too.
+  await page.getByRole("combobox", { name: "Semaine" }).fill("Semaine 1");
+  await page.getByRole("option", { name: /^Semaine 1 · depuis le / }).click();
+  await expect(page).toHaveURL(/\?semaine=1$/);
+  await expect(page.getByRole("combobox", { name: "Semaine" })).toHaveValue(/^Semaine 1 · depuis le /);
+  const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
+  await expect(part(1)).toHaveAccessibleName("Sa part : 75 % des ventes, 0 % des achats, 75 % des mises en stock");
+  await expect(part(2)).toHaveAccessibleName("Sa part : 25 % des ventes, 100 % des achats, 25 % des mises en stock");
+  // The gérant who opened the shop did nothing in it yet.
+  await expect(page.getByTestId("member-lomone").getByRole("img")).toHaveAccessibleName(
+    "Sa part : 0 % des ventes, 0 % des achats, 0 % des mises en stock",
+  );
+  // Three thin bars, one above the other, each as long as its part.
+  const bars = page.getByTestId(`member-${tag}-1`).locator(".share-bar");
+  await expect(bars).toHaveCount(3);
+  const [sales, buybacks, stock] = await Promise.all([0, 1, 2].map((i) => bars.nth(i).boundingBox()));
+  expect(sales!.height).toBeLessThanOrEqual(6);
+  expect(buybacks!.y).toBeGreaterThan(sales!.y);
+  expect(stock!.y).toBeGreaterThan(buybacks!.y);
+  const fill = await bars.nth(0).locator("span").boundingBox();
+  expect(fill!.width / sales!.width).toBeCloseTo(0.75, 1);
+  // The bars' colours sit on the right, above the list.
+  const legend = await page.locator(".share-legend").boundingBox();
+  const list = await page.getByRole("table").boundingBox();
+  expect(Math.abs(legend!.x + legend!.width - (list!.x + list!.width))).toBeLessThan(2);
+});
+
+test("les barres d'une semaine passée, ou de dates choisies", async ({ page }) => {
+  // A shop of its own, with its own ends of the week.
+  const shop = await openShop(page, uniqueName("Hutte des semaines"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("semaine").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const member = async (n: number) => {
+      const [{ id }] = await sql<{ id: number }[]>`
+        with member as (
+          insert into members (username, name, password_hash) values (${`${tag}-${n}`}, ${`${tag} ${n}`}, 'x') returning id
+        )
+        insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+      return id;
+    };
+    const first = await member(1);
+    const second = await member(2);
+    const sale = (memberId: number, amount: number, daysAgo: number) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, created_at)
+      values (${shopId}, 'vente', 'Peau de loup', 1, ${amount}, ${memberId}, now() - make_interval(days => ${daysAgo}))`;
+    // Week 1: the first one sells everything. Week 2, still going: the second one.
+    await sale(first, 200, 10);
+    await sql`insert into week_ends (shop_id, member_id, declared_at) values (${shopId}, ${first}, now() - interval '5 days')`;
+    await sale(second, 600, 1);
+  } finally {
+    await sql.end();
+  }
+
+  const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
+  await page.goto(`/${slug}/membres`);
+  // The week still going, by default.
+  const week = page.getByRole("combobox", { name: "Semaine" });
+  await expect(week).toHaveValue(/^Semaine 2 · depuis le /);
+  await expect(part(2)).toHaveAccessibleName("Sa part : 100 % des ventes, 0 % des achats, 0 % des mises en stock");
+
+  // The week before, found by typing.
+  await week.fill("Semaine 1");
+  await page.getByRole("option", { name: /^Semaine 1 · du / }).click();
+  await expect(page).toHaveURL(/\?semaine=1$/);
+  await expect(week).toHaveValue(/^Semaine 1 · du /);
+  await expect(part(1)).toHaveAccessibleName("Sa part : 100 % des ventes, 0 % des achats, 0 % des mises en stock");
+  await expect(part(2)).toHaveAccessibleName("Sa part : 0 % des ventes, 0 % des achats, 0 % des mises en stock");
+
+  // Chosen dates take both weeks.
+  const filters = page.getByRole("form", { name: "Choisir la période" });
+  await filters.getByLabel("Du").fill(parisDate(-12));
+  await filters.getByLabel("Au").fill(parisDate());
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/du=.*&au=/);
+  await expect(week).toHaveValue("");
+  await expect(part(1)).toHaveAccessibleName("Sa part : 25 % des ventes, 0 % des achats, 0 % des mises en stock");
+  await expect(part(2)).toHaveAccessibleName("Sa part : 75 % des ventes, 0 % des achats, 0 % des mises en stock");
+
+  // Back to the week still going, picked in the list.
+  await week.fill("Semaine 2");
+  await page.getByRole("option", { name: /^Semaine 2 · depuis le / }).click();
+  await expect(page).toHaveURL(/\?semaine=2$/);
+  await expect(filters.getByLabel("Du")).toHaveValue("");
+  await expect(part(2)).toHaveAccessibleName("Sa part : 100 % des ventes, 0 % des achats, 0 % des mises en stock");
 });

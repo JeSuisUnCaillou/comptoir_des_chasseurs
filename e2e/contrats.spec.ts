@@ -251,9 +251,9 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   await expect(line(page, contract, hide)).toContainText("3 / 12 peaux");
   await expect(open.getByRole("article", { name: contract, exact: true })).toContainText("Manque 9 peaux");
   // Under the till, above the board.
-  const till = await page.getByRole("heading", { name: /^Bonjour/ }).boundingBox();
+  const till = await page.getByRole("region", { name: "Caisse" }).boundingBox();
   const contracts = await open.boundingBox();
-  const board = await page.getByRole("heading", { name: "Tableau d'annonces" }).boundingBox();
+  const board = await page.getByRole("heading", { name: "Annonces", level: 2 }).boundingBox();
   expect(contracts!.y).toBeGreaterThan(till!.y);
   expect(contracts!.y + contracts!.height).toBeLessThan(board!.y);
   // An employé reads them: no button to change them.

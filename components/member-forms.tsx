@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import {
+  updateMember,
   inviteEmployee,
   createMember,
   resetPassword,
@@ -53,24 +54,46 @@ export function NewMemberForm() {
   );
 }
 
+/** An account's name, and its role when given (not for one's own, the super admin's or a deactivated one). */
+export function AccountForm({ id, name, role }: { id: number; name: string; role?: "gerant" | "employe" }) {
+  const [state, action, pending] = useActionState(updateMember, null);
+  return (
+    <form onSubmit={keepValues(action)}>
+      <input type="hidden" name="id" value={id} />
+      <div className="field">
+        <label htmlFor="account-name">Nom affiché</label>
+        <input id="account-name" name="name" defaultValue={name} required maxLength={60} />
+      </div>
+      {role && (
+        <div className="field">
+          <label htmlFor="account-role">Rôle</label>
+          <select id="account-role" name="role" defaultValue={role}>
+            <option value="gerant">Gérant</option>
+            <option value="employe">Employé</option>
+          </select>
+        </div>
+      )}
+      <button className="btn btn-primary" type="submit" disabled={pending}>
+        Enregistrer
+      </button>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/** A gérant gives an account of the shop a new password, to pass on to its owner. */
 export function ResetPasswordForm({ id }: { id: number }) {
   const [state, action, pending] = useActionState(resetPassword, null);
   return (
-    <form onSubmit={keepValues(action)}>
-      <div className="inline-form">
-        <input type="hidden" name="id" value={id} />
-        <input
-          name="password"
-          aria-label="Nouveau mot de passe"
-          placeholder="nouveau mot de passe"
-          required
-          minLength={8}
-          autoComplete="new-password"
-        />
-        <button className="btn btn-small" type="submit" disabled={pending}>
-          Changer
-        </button>
+    <form onSubmit={keepValues(action)} key={state?.ok ? "done" : "form"}>
+      <input type="hidden" name="id" value={id} />
+      <div className="field">
+        <label htmlFor="reset-password">Nouveau mot de passe</label>
+        <input id="reset-password" name="password" required minLength={8} autoComplete="new-password" />
       </div>
+      <button className="btn btn-primary" type="submit" disabled={pending}>
+        Changer le mot de passe
+      </button>
       <Status state={state} />
     </form>
   );

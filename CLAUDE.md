@@ -51,6 +51,11 @@ Un texte de l'interface est court : une ligne, l'action nommée par son verbe
 (« Déverrouiller la carte », pas « La carte est verrouillée · Modifier »),
 sans phrase qui explique. L'app tutoie ou reste impersonnelle. Il a raccourci
 lui-même deux textes en un jour (« trop claudotique », #345, #362).
+Une page dit son titre une fois : pas de phrase sous le titre, pas de
+surtitre ni de second titre qui le répète au-dessus de la liste ; une
+section garde un seul titre. Seul un formulaire (Mouvement de stock,
+Modifier une écriture…) garde une ligne sous son titre, pour une règle
+qu'il applique (« trop d'overhead, c'est répété », 2026-12-16).
 
 Une liste de choix longue se cherche en tapant, dans un formulaire comme
 dans un filtre, avec `Combobox` (`docs/architecture.md`, « Un choix dans une
@@ -205,8 +210,12 @@ Donne **toujours le lien de la page précise à essayer**
 écrire dans la base des previews, donc si la fonctionnalité demande des
 données que le seed n'apporte pas, étends `scripts/seed-preview.mjs` dans la
 même PR, sans rien écraser, avec une condition qui remet l'exemple une fois
-consommé ; tant que la base des previews porte une copie de la prod (voir
-README), le seed n'ajoute aucun exemple : dis-le. Dis quelles données regarder (« l'achat de Faendal, trois
+consommé. La base des previews porte souvent une copie de la prod (voir
+README), où le seed n'ajoute pas ses exemples : si la copie ne montre pas la
+fonctionnalité (des chiffres de la semaine, un état rare), ajoute son exemple
+aussi sur la copie, marqué « (preview) », comme celui des barres de Membres
+(« J'ai l'impression que tu penses pas souvent à faire les bonnes seeds »,
+2026-12-16, #565 sans exemple). Dis quelles données regarder (« l'achat de Faendal, trois
 lignes ») ; « met moi de la data pour tester ta feature », 2026-11-11.
 
 Le lien donné **connecte déjà** : Caillou ne veut plus taper d'identifiant

@@ -27,14 +27,16 @@ export async function createMember(_prev: MemberFormState, formData: FormData): 
   return { ok: true, message: `Compte « ${username} » créé. Donne-lui son mot de passe.` };
 }
 
-export async function updateMember(formData: FormData) {
+export async function updateMember(_prev: MemberFormState, formData: FormData): Promise<MemberFormState> {
   const me = await requireMember(["gerant"]);
   const id = Number(formData.get("id"));
   const name = text(formData, "name", 60);
   const role = readRole(formData);
-  if (!Number.isInteger(id) || !name) return;
-  await updateAccount(me, id, name, role);
+  if (!Number.isInteger(id) || !name) return { ok: false, message: "Le nom est obligatoire." };
+  const result = await attempt(() => updateAccount(me, id, name, role));
+  if (!result.ok) return result;
   revalidateShop();
+  return { ok: true, message: "Compte enregistré." };
 }
 
 /** A gérant deactivates an account of their shop, or reactivates it as an employé. */

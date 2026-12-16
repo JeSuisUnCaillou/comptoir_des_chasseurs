@@ -1,5 +1,5 @@
 {
-  "id": "fdc1363d-1df7-49ee-9b99-0b05577903e3",
+  "id": "ed04194a-dd78-4401-819c-396ae917dd37",
   "prevId": "652696e2-4c16-4630-a1bc-880fe269ceaf",
   "version": "7",
   "dialect": "postgresql",
@@ -166,86 +166,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
-    "public.contract_line_alternatives": {
-      "name": "contract_line_alternatives",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "line_id": {
-          "name": "line_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "product_id": {
-          "name": "product_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "contract_line_alternatives_line_product_idx": {
-          "name": "contract_line_alternatives_line_product_idx",
-          "columns": [
-            {
-              "expression": "line_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "product_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contract_line_alternatives_line_id_contract_lines_id_fk": {
-          "name": "contract_line_alternatives_line_id_contract_lines_id_fk",
-          "tableFrom": "contract_line_alternatives",
-          "tableTo": "contract_lines",
-          "columnsFrom": [
-            "line_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "contract_line_alternatives_product_id_products_id_fk": {
-          "name": "contract_line_alternatives_product_id_products_id_fk",
-          "tableFrom": "contract_line_alternatives",
-          "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -490,6 +410,82 @@
           "value": "\"contracts\".\"price\" >= 0"
         }
       },
+      "isRLSEnabled": true
+    },
+    "public.deposit_skips": {
+      "name": "deposit_skips",
+      "schema": "",
+      "columns": {
+        "member_id": {
+          "name": "member_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "product_id": {
+          "name": "product_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "deposit_skips_product_idx": {
+          "name": "deposit_skips_product_idx",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "deposit_skips_member_id_members_id_fk": {
+          "name": "deposit_skips_member_id_members_id_fk",
+          "tableFrom": "deposit_skips",
+          "tableTo": "members",
+          "columnsFrom": [
+            "member_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "deposit_skips_product_id_products_id_fk": {
+          "name": "deposit_skips_product_id_products_id_fk",
+          "tableFrom": "deposit_skips",
+          "tableTo": "products",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "deposit_skips_member_id_product_id_pk": {
+          "name": "deposit_skips_member_id_product_id_pk",
+          "columns": [
+            "member_id",
+            "product_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": true
     },
     "public.fabrication_products": {

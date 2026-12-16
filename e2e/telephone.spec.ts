@@ -15,6 +15,7 @@ import {
   createMap,
   loginAs,
   loginAsGerant,
+  memberId,
   memberRow,
   openShop,
   pickProduct,
@@ -96,6 +97,7 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     [`${COMPTOIR}/recettes`, "Recettes"],
     [`${COMPTOIR}/recettes/nouvelle`, "Nouvelle recette"],
     ["/membres", "Membres"],
+    ["/membres/inviter", "Inviter un employé"],
     ["/boutiques", "Mes boutiques"],
     // Its heading sometimes says « Bordelibre »: only its start is sure.
     ["/les-bardes-de-libreciel", "Les bardes de "],
@@ -241,11 +243,9 @@ test("au téléphone, un gérant gère un compte et une marchandise sans faire g
   const row = await memberRow(page, username);
   await row.scrollIntoViewIfNeeded();
   for (const part of [
-    row.getByLabel("Nom affiché"),
-    row.getByLabel("Rôle"),
-    row.getByRole("button", { name: "Enregistrer" }),
-    row.getByLabel("Nouveau mot de passe"),
     row.getByRole("link", { name: "Activité" }),
+    row.getByRole("link", { name: "Modifier" }),
+    row.getByRole("button", { name: /^Désactiver/ }),
   ]) {
     await expect(part).toBeInViewport({ ratio: 1 });
   }
@@ -428,7 +428,8 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
 test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne coupe un tableau ni ne colle deux blocs", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  // About 40 pages at 17 widths: 4.6 min alone on a session (2026-12-15), more beside the other workers.
+  test.setTimeout(480_000);
   // A pending sale of millions: the longest amount and button a register card holds.
   const product = uniqueName("Couronne de Nordique");
   await createProduct(product, { stock: 1, sellPrice: 7_000_000 });
@@ -452,6 +453,10 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
 
   // The gérant's own activity page, where that sale is listed too.
   const activity = (await page.getByTestId("member-name").getAttribute("href"))!;
+  // An employee's page « Modifier », from its row of Membres.
+  const employee = uniqueName("Ingrid-Pierre-Brisée").toLowerCase();
+  await createMember(employee, "mot-de-passe", "employe");
+  const account = `/membres/${await memberId(employee)}/modifier`;
   // The page editing a parchment with a long title, and a text long enough to be rolled up on the boards.
   const parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
   await createAnnouncements(GERANT.username, 1, parchment, `${LONG_TEXT}\n${LONG_TEXT}`);
@@ -459,7 +464,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await page.goto(COMPTOIR);
   const edit = (await page.getByRole("link", { name: `Modifier « ${parchment} 1 »` }).getAttribute("href"))!;
   // An invitation link, listed under the button that made it.
-  await page.goto("/membres");
+  await page.goto("/membres/inviter");
   await page.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   await expect(page.getByLabel("Nouveau lien d'invitation")).toBeVisible();
   // A contact's own page, and a merchandise's.
@@ -565,6 +570,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/recettes/${recipeId}`,
     `${COMPTOIR}/recettes/${archivedRecipeId}`,
     "/membres",
+    "/membres/inviter",
+    account,
     "/boutiques",
     "/les-bardes-de-libreciel",
     "/mot-de-passe",
@@ -673,7 +680,7 @@ test("le balayage des largeurs voit une liste trop longue pour être choisie san
 test("le balayage des largeurs voit un bouton collé à la liste sous lui", async ({ page }) => {
   // The sixth stuck block the owner saw (#167): the invitation list right under its button.
   await loginAsGerant(page);
-  await page.goto("/membres");
+  await page.goto("/membres/inviter");
   await page.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   await expect(page.getByLabel("Nouveau lien d'invitation")).toBeVisible();
   expect(await touchingBlocks(page)).toEqual([]);
@@ -704,9 +711,9 @@ test("au téléphone, les en-têtes de la page Marchandises restent au-dessus de
 test("au téléphone, inviter un employé et la page du lien ne débordent pas", async ({ page, browser }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await loginAsGerant(page);
-  await page.goto(`${COMPTOIR}/membres`);
+  await page.goto(`${COMPTOIR}/membres/inviter`);
   await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-  const section = page.getByRole("region", { name: "Inviter un employé" });
+  const section = page.getByRole("region", { name: "Lien d'invitation" });
   await section.getByLabel("Nom de l'employé (facultatif)").fill(uniqueName("Ingrid-Pierre-Brisée"));
   await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   const link = await section.getByLabel("Nouveau lien d'invitation").inputValue();
@@ -725,8 +732,8 @@ test("de 320 à 1600 px, la connexion et la page d'un lien d'invitation ne débo
 }) => {
   test.setTimeout(120_000);
   await loginAsGerant(page);
-  await page.goto(`${COMPTOIR}/membres`);
-  const section = page.getByRole("region", { name: "Inviter un employé" });
+  await page.goto(`${COMPTOIR}/membres/inviter`);
+  const section = page.getByRole("region", { name: "Lien d'invitation" });
   await section.getByLabel("Nom de l'employé (facultatif)").fill(uniqueName("Ingrid-Pierre-Brisée"));
   await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   const link = await section.getByLabel("Nouveau lien d'invitation").inputValue();
