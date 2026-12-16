@@ -10,7 +10,7 @@ const percent = (part: number) => `${Math.round(part * 100)} %`;
 
 /** A member's part of the shop's sales, buybacks and stock-ins: three thin bars, one above the other. */
 export function MemberShareBars({ share }: { share: MemberShare }) {
-  const label = BARS.map((bar) => `${bar.label} ${percent(share[bar.key])}`).join(", ");
+  const label = BARS.map((bar) => `${percent(share[bar.key])} des ${bar.label}`).join(", ");
   return (
     <div className="share-bars" role="img" aria-label={`Sa part : ${label}`} title={label}>
       {BARS.map((bar) => (

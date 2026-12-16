@@ -434,3 +434,10 @@ export async function deliverContract(scope: Page | Locator, page: Page) {
   page.once("dialog", (dialog) => dialog.accept());
   await deliver.click();
 }
+
+/** A day in Paris, `offset` days from today, as the date fields want it. */
+export function parisDate(offset = 0) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(
+    new Date(Date.now() + offset * 86_400_000),
+  );
+}

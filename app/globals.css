@@ -1436,6 +1436,12 @@ tr.cancelled td:last-child {
   width: 180px;
 }
 
+/* Membres: a week's name is long. */
+.filters .week-filter {
+  width: 250px;
+  max-width: 100%;
+}
+
 /* On a phone, one filter per line, its label on the left, the fields aligned
    in one column, the buttons under them. */
 @media (max-width: 600px) {
@@ -4701,6 +4707,16 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .share-stockIn > span,
 .share-key.share-stockIn::before {
   background: var(--blue);
+}
+
+/* Membres: the bars' colours, on the right above the list. */
+.share-legend-line {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.share-legend-line .share-legend {
+  justify-content: flex-end;
 }
 
 .share-legend {

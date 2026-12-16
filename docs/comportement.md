@@ -1368,11 +1368,16 @@ Ne comptent pas :
   la part du compte dans la période : des septims des ventes de la boutique,
   de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
   comptées), et des unités mises dans le stock à la main (comme « Ses
-  totaux » de son activité : ni achats, ni contrats, ni fabrications). La
-  période est celle de l'activité d'un membre : depuis la dernière fin de
-  semaine, ou les 7 derniers jours avant la première ; elle est écrite
-  au-dessus de la liste, avec la couleur de chaque barre. Le survol d'une
-  barre donne ses pourcentages.
+  totaux » de son activité : ni achats, ni contrats, ni fabrications). Par
+  défaut, la période est celle de l'activité d'un membre : la semaine en
+  cours, depuis la dernière fin de semaine, ou les 7 derniers jours avant la
+  première. Une ligne de filtres la dit et la change : « Semaine » (on la
+  cherche en tapant, comme sur la page Semaines, la plus récente en tête)
+  montre aussitôt une autre semaine, et « Du » / « Au » puis « Filtrer » des
+  dates choisies, qui l'emportent ; les pages de la liste gardent la période.
+  Sous les filtres, la couleur de chaque barre. Le survol d'une barre donne
+  ses pourcentages (« 5 % des ventes, 16 % des achats, 3 % des mises en
+  stock »).
 - « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
   réservée aux gérants) : « Nom, titre et rôle », puis « Mot de passe », un nouveau
   mot de passe à transmettre à la personne. Le titre se cherche en tapant,
