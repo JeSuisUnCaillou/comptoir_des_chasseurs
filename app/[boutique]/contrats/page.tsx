@@ -1,4 +1,4 @@
-import { Plus, ScrollText } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { ContractCard } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
@@ -30,26 +30,14 @@ export default async function Contrats({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Contrats">Ce qu&apos;on nous demande, et où en est le stock pour le livrer.</PageHead>
+      <div className="panel-head">
+        <PageHead title="Contrats" />
+        <Link className="btn btn-small" href={at("/contrats/nouveau")}>
+          <Plus size={14} /> Nouveau contrat
+        </Link>
+      </div>
 
-      <section className="panel">
-        <div className="panel-head">
-          <div>
-            <div className="eyebrow">Commandes à honorer</div>
-            <h2>
-              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats en cours
-            </h2>
-          </div>
-          <Link className="btn btn-small" href={at("/contrats/nouveau")}>
-            <Plus size={14} /> Nouveau contrat
-          </Link>
-        </div>
-        <p className="muted" style={{ margin: 0 }}>
-          {open.length === 0
-            ? "Aucun contrat en cours."
-            : "Chaque marchandise face au stock d'aujourd'hui. Deux contrats qui demandent la même marchandise comptent le même stock."}
-        </p>
-      </section>
+      {open.length === 0 && <p className="muted">Aucun contrat en cours.</p>}
 
       {open.length > 0 && (
         <section className="section-gap" aria-label="Contrats en cours">

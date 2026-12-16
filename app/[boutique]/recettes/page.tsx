@@ -1,4 +1,4 @@
-import { CalendarDays, FlaskConical, Hammer, Plus, User } from "lucide-react";
+import { CalendarDays, Hammer, Plus, User } from "lucide-react";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { CancelFabricationButton, FinishFabricationForm, StartFabricationForm } from "@/components/recipe-forms";
@@ -70,9 +70,12 @@ export default async function Recettes({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <PageHead title="Recettes">
-        Ce que la boutique fabrique : les ressources sortent du stock, puis les produits fabriqués y entrent.
-      </PageHead>
+      <div className="panel-head">
+        <PageHead title="Recettes" />
+        <Link className="btn btn-small" href={at("/recettes/nouvelle")}>
+          <Plus size={14} /> Nouvelle recette
+        </Link>
+      </div>
 
       {started && underWay.some((f) => String(f.id) === started) && (
         <p className="notice" role="status">
@@ -131,24 +134,7 @@ export default async function Recettes({ searchParams }: { searchParams: Promise
         </section>
       )}
 
-      <section className="panel section-gap">
-        <div className="panel-head">
-          <div>
-            <div className="eyebrow">Ressources → produits</div>
-            <h2>
-              <FlaskConical size={18} style={{ verticalAlign: "-2px" }} /> Les recettes
-            </h2>
-          </div>
-          <Link className="btn btn-small" href={at("/recettes/nouvelle")}>
-            <Plus size={14} /> Nouvelle recette
-          </Link>
-        </div>
-        <p className="muted" style={{ margin: 0 }}>
-          {recipes.length === 0
-            ? "Aucune recette pour l'instant."
-            : "Choisis combien de fois, prends les ressources : elles sortent du stock. Les produits y entrent quand tu les poses."}
-        </p>
-      </section>
+      {recipes.length === 0 && <p className="muted">Aucune recette pour l&apos;instant.</p>}
 
       {recipes.length > 0 && (
         <section className="section-gap" aria-label="Recettes">

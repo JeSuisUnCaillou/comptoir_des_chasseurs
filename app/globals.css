@@ -983,10 +983,17 @@ td .inline-form {
    whether the button sits beside the title or wraps under it. */
 .content > .panel-head {
   margin-bottom: 28px;
+  /* The button sits on the title's bottom line. */
+  align-items: flex-end;
 }
 
-.content > .panel-head .page-head {
+.content > .panel-head .page-head,
+.content > .panel-head .page-head h1 {
   margin-bottom: 0;
+}
+
+.content > .panel-head .page-head h1 {
+  line-height: 1;
 }
 
 .cols {

@@ -79,7 +79,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
   return (
     <>
       <div className="panel-head">
-        <PageHead title="Membres">{null}</PageHead>
+        <PageHead title="Membres" />
         {gerant && (
           <div className="row-actions">
             <Link className="btn btn-small" href={at("/membres/titres")}>
