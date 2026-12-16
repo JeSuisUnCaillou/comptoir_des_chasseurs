@@ -205,8 +205,12 @@ Donne **toujours le lien de la page précise à essayer**
 écrire dans la base des previews, donc si la fonctionnalité demande des
 données que le seed n'apporte pas, étends `scripts/seed-preview.mjs` dans la
 même PR, sans rien écraser, avec une condition qui remet l'exemple une fois
-consommé ; tant que la base des previews porte une copie de la prod (voir
-README), le seed n'ajoute aucun exemple : dis-le. Dis quelles données regarder (« l'achat de Faendal, trois
+consommé. La base des previews porte souvent une copie de la prod (voir
+README), où le seed n'ajoute pas ses exemples : si la copie ne montre pas la
+fonctionnalité (des chiffres de la semaine, un état rare), ajoute son exemple
+aussi sur la copie, marqué « (preview) », comme celui des barres de Membres
+(« J'ai l'impression que tu penses pas souvent à faire les bonnes seeds »,
+2026-12-16, #565 sans exemple). Dis quelles données regarder (« l'achat de Faendal, trois
 lignes ») ; « met moi de la data pour tester ta feature », 2026-11-11.
 
 Le lien donné **connecte déjà** : Caillou ne veut plus taper d'identifiant

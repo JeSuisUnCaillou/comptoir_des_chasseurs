@@ -109,7 +109,7 @@ test("l'essai et un refus ne changent rien", async () => {
   assert.deepEqual(await snapshot(preview), before);
 });
 
-test("copie la prod dans la preview, garde Lomone et Aela, sans exemples ensuite", async () => {
+test("copie la prod dans la preview, garde Lomone et Aela, avec ensuite le seul exemple des barres", async () => {
   const prodBefore = await snapshot(prod);
   const { code, output } = await run(
     ["scripts/preview/copy-prod.mjs"],
@@ -138,12 +138,19 @@ test("copie la prod dans la preview, garde Lomone et Aela, sans exemples ensuite
     insert into products (shop_id, name, category_id, stock)
     select 1, 'Nouvelle marchandise', id, 1 from product_categories where shop_id = 1 order by id limit 1`;
 
-  // The next preview build adds the accounts only, no sample on the real data.
+  // The next preview build adds the accounts and the share sample of Membres, no other sample on the real data.
   const seeded = await run(["scripts/seed-preview.mjs"], "", { DATABASE_URL: previewUrl, VERCEL_ENV: "preview" });
   assert.equal(seeded.code, 0, seeded.output);
-  assert.match(seeded.output, /Copie de la prod : pas d'exemples ajoutés/);
+  assert.match(seeded.output, /Copie de la prod : pas d'autres exemples ajoutés/);
   const [{ samples }] = await preview`select count(*)::int as samples from suppliers where name = 'Roy'`;
   assert.equal(samples, 0);
+  const shares = await preview`
+    select m.username, t.kind from transactions t join members m on m.id = t.member_id
+    where t.notes = 'Exemple pour les barres de Membres (preview)' order by m.username, t.kind`; // kind in its enum order: vente, then rachat
+  assert.deepEqual(
+    shares.map((row) => `${row.username} ${row.kind}`),
+    ["aela vente", "aela rachat", "lomone vente", "lomone rachat"],
+  );
 
   // A second copy replaces the first.
   const again = await run(["scripts/preview/copy-prod.mjs", "--oui"], `${prodUrl}\n${previewUrl}\n`);
