@@ -8,10 +8,9 @@ import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
 import { NO_SHARE, memberShares } from "@/lib/activity";
-import { formatParisMinute, lastDays, parisDay } from "@/lib/dates";
 import { param } from "@/lib/pagination";
 import { shopWeekEnds } from "@/lib/register";
-import { weekList } from "@/lib/weeks";
+import { activityPeriod, weekList } from "@/lib/weeks";
 import { MemberDateFilters } from "@/components/member-date-filters";
 import { WeekPicker } from "@/components/week-picker";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
@@ -44,11 +43,6 @@ type Search = {
   au?: string | string[];
 };
 
-const longDate = new Intl.DateTimeFormat("fr-FR", {
-  dateStyle: "long",
-  timeZone: "Europe/Paris",
-});
-
 export default async function Membres({ searchParams }: { searchParams: Promise<Search> }) {
   const me = await requireMember();
   // Every member sees the list; the buttons that act on accounts are the gérants'.
@@ -67,26 +61,14 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
     ends.map((e) => e.declaredAt),
   ).reverse();
 
-  // The bars' period: dates when asked, else a week of the shop when one is
-  // picked, else since the last end of the week, or the last 7 days before the
-  // first, as a member's Activité.
-  const days = lastDays(param(search.du), param(search.au), 7);
-  const { asked } = days;
-  const dated = Boolean(asked.du || asked.au);
+  // The bars' period: the same as a member's Activité, or a week of the shop.
   const lastEnd = ends.at(-1)?.declaredAt;
-  const picked = dated ? undefined : weeks.find((w) => String(w.number) === param(search.semaine));
-  // The week still going, once a first end of the week was declared.
-  const week = picked ?? (dated || !lastEnd ? undefined : weeks[0]);
-  const from = week ? week.from : days.from!;
-  const to = week?.to ?? days.to!;
+  const { from, to, asked, picked, week, du, au } = activityPeriod(
+    { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
+    weeks,
+    lastEnd,
+  );
   const shares = await memberShares(me.shopId, from, to);
-  const period = dated
-    ? `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`
-    : !week
-      ? "Sur 7 jours"
-      : !week.to && lastEnd
-        ? `Depuis la fin de semaine du ${formatParisMinute(lastEnd)}`
-        : week.label;
   const params = {
     semaine: picked ? String(picked.number) : undefined,
     du: asked.du,
@@ -112,22 +94,22 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
             </span>
           ))}
         </p>
-        {/* A week opens at once; dates wait for « Filtrer ». */}
+        {/* A week opens at once, and leaves the dates; dates wait for « Filtrer ». The fields say the period. */}
         <MemberDateFilters
           path={path}
           label="Choisir la période"
           filters={params}
-          du={dated ? days.du : undefined}
-          au={dated ? days.au : undefined}
-          resetLabel={lastEnd ? "Semaine en cours" : "7 derniers jours"}
+          du={week ? undefined : du}
+          au={week ? undefined : au}
+          reset={false}
         >
           <label className="small muted" htmlFor="f-semaine">
             Semaine
           </label>
           <WeekPicker path={path} weeks={weeks} value={week?.number ?? null} />
         </MemberDateFilters>
-        <p className="small muted">
-          {period} : <MemberShareLegend />
+        <p className="small muted share-legend-line">
+          <MemberShareLegend />
         </p>
         <div className="table-wrap">
           <table className="stack-cards-narrow">

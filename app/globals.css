@@ -4699,6 +4699,16 @@ button.count-read[aria-expanded="true"] .count-chevron {
   background: var(--blue);
 }
 
+/* Membres: the bars' colours, on the right above the list. */
+.share-legend-line {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.share-legend-line .share-legend {
+  justify-content: flex-end;
+}
+
 .share-legend {
   display: inline-flex;
   flex-wrap: wrap;

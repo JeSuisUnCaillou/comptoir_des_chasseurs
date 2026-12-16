@@ -6,7 +6,7 @@ import { MemberFilterField } from "@/components/member-filter-field";
  * The GET form of a filtered list: the page's own fields (`children`), then
  * the member field (left out without `members`) and the date-range fields,
  * "Filtrer", and a link back to `path` (`resetLabel`) once something is
- * filtered. `filters` holds every current filter value.
+ * filtered, unless `reset` is false. `filters` holds every current filter value.
  */
 export function MemberDateFilters({
   path,
@@ -17,6 +17,7 @@ export function MemberDateFilters({
   du,
   au,
   resetLabel = "Tout afficher",
+  reset = true,
   children,
 }: {
   path: string;
@@ -27,9 +28,10 @@ export function MemberDateFilters({
   du?: string;
   au?: string;
   resetLabel?: string;
+  reset?: boolean;
   children?: ReactNode;
 }) {
-  const filtered = Object.values(filters).some(Boolean);
+  const filtered = reset && Object.values(filters).some(Boolean);
   return (
     // Keyed on the filters so the reset link resets the fields, which keep their value across client navigation.
     <form key={JSON.stringify(filters)} className="inline-form filters" method="get" action={path} aria-label={label}>
