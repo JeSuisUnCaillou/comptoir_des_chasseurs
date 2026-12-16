@@ -56,7 +56,7 @@ const PAGES: Record<string, PagePreview> = {
   "inventaire/regularisation": { page: "Régulariser le stock", description: "Remettre le stock d'accord avec le coffre." },
   recettes: { page: "Recettes", description: "Ce que la boutique fabrique : les ressources prises, les produits posés." },
   "recettes/nouvelle": { page: "Nouvelle recette", description: "Noter ce qu'une fabrication prend et ce qu'elle donne." },
-  semaines: { page: "Semaines", description: "Les chiffres de chaque semaine, entre deux fins de semaine déclarées." },
+  semaines: { page: "Semaines", description: "Les chiffres de chaque semaine, du lundi au dimanche." },
   contrats: { page: "Contrats", description: "Ce qu'on demande à la boutique, et où en est le stock pour le livrer." },
   "contrats/nouveau": { page: "Nouveau contrat", description: "Noter une commande passée à la boutique." },
   contacts: { page: "Contacts", description: "Les fournisseurs et les clients de la boutique." },
