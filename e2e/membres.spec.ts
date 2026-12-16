@@ -34,12 +34,28 @@ test("un gérant crée un compte employé, qui peut entrer", async ({ page, brow
   const employee = await (await browser.newContext()).newPage();
   await loginAs(employee, username, "provisoire");
   await expect(employee.getByTestId("member-name")).toHaveText("Einar le Chasseur");
-  await expect(employee.getByRole("link", { name: "Membres" })).toHaveCount(0);
-  await employee.goto("/membres");
-  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
   await employee.goto("/membres/inviter");
   await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
   await employee.goto(`/membres/${await memberId(GERANT.username)}/modifier`);
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+});
+
+test("un employé voit la liste des membres, sans les boutons des gérants", async ({ browser }) => {
+  const { page: employee, username } = await newEmployeePage(browser, "aa-voit");
+  await employee.getByRole("link", { name: "Membres" }).click();
+  await expect(employee.getByRole("heading", { name: "Membres", level: 1 })).toBeVisible();
+  const own = await memberRow(employee, username);
+  await expect(own.getByRole("img", { name: /^Sa part :/ })).toBeVisible();
+  const gerant = await memberRow(employee, GERANT.username);
+  await expect(gerant).toBeVisible();
+  await expect(employee.getByRole("columnheader", { name: "Actions" })).toHaveCount(0);
+  const main = employee.getByRole("main");
+  for (const name of ["Activité", "Modifier", "Inviter un employé"]) {
+    await expect(main.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+  await expect(main.getByRole("button", { name: "Désactiver" })).toHaveCount(0);
+  // The gérant's activity stays closed to them.
+  await employee.goto(`/membres/${await memberId(GERANT.username)}`);
   await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
 });
 
@@ -129,7 +145,7 @@ test("la liste des comptes est paginée", async ({ page }) => {
 
 test("un gérant nomme un employé gérant, qui gère alors les comptes", async ({ page, browser }) => {
   const { page: employee, username } = await newEmployeePage(browser, "brina");
-  await expect(employee.getByRole("link", { name: "Membres" })).toHaveCount(0);
+  await expect(employee.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 
   await loginAsGerant(page);
   await openAccount(page, username);
@@ -144,7 +160,7 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
   await employee.reload();
   await expect(employee.getByTestId("member-name")).toHaveText(`${username} Merilis`);
   await employee.getByRole("link", { name: "Membres" }).click();
-  await expect(employee.getByRole("heading", { name: "Comptes" })).toBeVisible();
+  await expect(employee.getByRole("link", { name: "Inviter un employé" })).toBeVisible();
 });
 
 test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ browser }) => {
@@ -274,7 +290,7 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
   const back = await (await browser.newContext()).newPage();
   await loginAs(back, username, "mot-de-passe");
   await expect(back.getByTestId("member-name")).toHaveText(`0 ${username}`);
-  await expect(back.getByRole("link", { name: "Membres" })).toHaveCount(0);
+  await expect(back.getByRole("link", { name: "Réglages" })).toHaveCount(0);
 });
 
 test("le serveur refuse de désactiver à qui n'est plus gérant, même par une page ouverte avant", async ({ page }) => {

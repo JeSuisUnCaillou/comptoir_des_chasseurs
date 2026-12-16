@@ -30,7 +30,7 @@ test("un lien de connexion de preview peut ouvrir le compte d'un employé", asyn
   await createMember(username, "mot-de-passe", "employe");
 
   // An employé who opens a gérant page lands on the Grand livre: the link signed in as them.
-  await page.goto(previewLink(`${COMPTOIR}/membres`, `--compte=${username}`));
+  await page.goto(previewLink(`${COMPTOIR}/reglages`, `--compte=${username}`));
   await expect(page.getByRole("heading", { name: "Grand livre" })).toBeVisible();
   await page.goto(`${COMPTOIR}/mot-de-passe`);
   await expect(page.getByText(`Identifiant : ${username}`)).toBeVisible();

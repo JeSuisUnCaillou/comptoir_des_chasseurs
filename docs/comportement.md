@@ -1332,11 +1332,13 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
-| **Employé** | les pages de sa boutique, sauf Membres, Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
+| **Gérant** | Gérer les marchandises ; sur la page Membres, ouvrir l'activité de chacun ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
+| **Employé** | les pages de sa boutique, sauf Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
-- La page Membres, réservée aux gérants, ne montre que les membres de la
-  boutique.
+- La page Membres, ouverte à tous les membres, ne montre que les membres de
+  la boutique. Un employé y voit la liste, les badges et les barres, sans
+  « Inviter un employé » ni la colonne des boutons « Activité », « Modifier »
+  et « Désactiver » : ces pages-là lui restent fermées.
 - Le bouton « Inviter un employé », dans l'en-tête de la liste des comptes,
   mène à sa page (`/<boutique>/membres/inviter`, réservée aux gérants) :
   « Créer un compte » d'un côté, « Lien d'invitation » de l'autre, avec les

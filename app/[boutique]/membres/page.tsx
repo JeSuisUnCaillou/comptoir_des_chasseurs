@@ -11,7 +11,7 @@ import { NO_SHARE, memberShares } from "@/lib/activity";
 import { formatParisMinute, lastDays } from "@/lib/dates";
 import { lastWeekEnd } from "@/lib/week-ends";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
-import { canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
+import { canEditAccount, canResetOrDeactivate, effectiveRole, isGerant } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
 
 const LABELS: Record<MemberRole, string> = {
@@ -38,7 +38,9 @@ export default async function Membres({
 }: {
   searchParams: Promise<{ page?: string | string[] }>;
 }) {
-  const me = await requireMember(["gerant"]);
+  const me = await requireMember();
+  // Every member sees the list; the buttons that act on accounts are the gérants'.
+  const gerant = isGerant(me);
   const at = (path: string) => shopPath(me.shop.slug, path);
   const page = pageParam((await searchParams).page);
   const { members, total, counts } = await shopMemberPage(me.shopId, page);
@@ -60,9 +62,11 @@ export default async function Membres({
             <div className="eyebrow">Personnel de la boutique</div>
             <h2 id="personnel">Comptes</h2>
           </div>
-          <Link className="btn btn-small" href={at("/membres/inviter")}>
-            <UserPlus size={14} /> Inviter un employé
-          </Link>
+          {gerant && (
+            <Link className="btn btn-small" href={at("/membres/inviter")}>
+              <UserPlus size={14} /> Inviter un employé
+            </Link>
+          )}
         </div>
         <p className="badges" aria-label="Nombre de comptes">
           {(Object.keys(GROUPS) as MemberRole[]).map((r) => (
@@ -81,7 +85,7 @@ export default async function Membres({
                 <th>Nom et identifiant</th>
                 <th>Statut</th>
                 <th>Sa part</th>
-                <th>Actions</th>
+                {gerant && <th>Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -100,21 +104,23 @@ export default async function Membres({
                   <td data-label="Sa part">
                     <MemberShareBars share={shares.get(m.id) ?? NO_SHARE} />
                   </td>
-                  <td>
-                    <div className="row-actions">
-                      <Link className="btn btn-small btn-primary" href={at(`/membres/${m.id}`)}>
-                        <ScrollText size={14} /> Activité
-                      </Link>
-                      {canEditAccount(me, m) && (
-                        <Link className="btn btn-small" href={at(`/membres/${m.id}/modifier`)}>
-                          <Pencil size={14} /> Modifier
+                  {gerant && (
+                    <td>
+                      <div className="row-actions">
+                        <Link className="btn btn-small btn-primary" href={at(`/membres/${m.id}`)}>
+                          <ScrollText size={14} /> Activité
                         </Link>
-                      )}
-                      {canResetOrDeactivate(me, m) && (
-                        <ActiveToggleForm id={m.id} name={m.name} active={effectiveRole(m) !== "desactive"} />
-                      )}
-                    </div>
-                  </td>
+                        {canEditAccount(me, m) && (
+                          <Link className="btn btn-small" href={at(`/membres/${m.id}/modifier`)}>
+                            <Pencil size={14} /> Modifier
+                          </Link>
+                        )}
+                        {canResetOrDeactivate(me, m) && (
+                          <ActiveToggleForm id={m.id} name={m.name} active={effectiveRole(m) !== "desactive"} />
+                        )}
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
