@@ -86,7 +86,8 @@ l'app : les comptes Lomone (gérant, super admin si personne ne l'est) et Aela
 (gérante, même mot de passe), puis des exemples, sans jamais rien écraser ;
 l'en-tête de ce script dit lesquels et quand ils reviennent. Quand la base des
 previews porte une copie de la prod (ci-dessous), le seed n'ajoute que Lomone
-et Aela, jamais d'exemples par-dessus les vraies données.
+et Aela, et les seuls exemples que les vraies données ne montrent pas (l'en-tête
+du script dit lesquels).
 
 ### Copier la prod dans la base des previews
 
