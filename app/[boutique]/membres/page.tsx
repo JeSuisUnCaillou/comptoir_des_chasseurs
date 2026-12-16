@@ -5,7 +5,7 @@ import { Pagination } from "@/components/pagination";
 import { pageParam } from "@/lib/pagination";
 import { ActiveToggleForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
-import { shopPath } from "@/lib/paths";
+import { shopPath, withQuery } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
 import { NO_SHARE, memberShares } from "@/lib/activity";
 import { param } from "@/lib/pagination";
@@ -140,7 +140,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                   {gerant && (
                     <td>
                       <div className="row-actions">
-                        <Link className="btn btn-small btn-primary" href={at(`/membres/${m.id}`)}>
+                        <Link className="btn btn-small btn-primary" href={withQuery(at(`/membres/${m.id}`), params)}>
                           <ScrollText size={14} /> Activité
                         </Link>
                         {canEditAccount(me, m) && (

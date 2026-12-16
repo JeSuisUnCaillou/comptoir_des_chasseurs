@@ -77,3 +77,11 @@ export function slugOf(path: string | null | undefined): string | null {
   if (!first || RESERVED_SLUGS.includes(first) || !/^[a-z0-9-]+$/.test(first)) return null;
   return first;
 }
+
+/** `path` with the set values of `params` as its query: withQuery("/membres", { semaine: "2" }) → "/membres?semaine=2". */
+export function withQuery(path: string, params: Record<string, string | undefined>) {
+  const query = new URLSearchParams(
+    Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1])),
+  ).toString();
+  return query ? `${path}?${query}` : path;
+}
