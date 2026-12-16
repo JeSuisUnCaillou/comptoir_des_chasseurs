@@ -172,6 +172,7 @@ export async function deleteShop(gerant: Pick<Member, "id" | "superAdmin">, shop
     await tx.delete(schema.mapCreatures).where(of(schema.mapCreatures));
     await tx.delete(schema.shopInvitations).where(of(schema.shopInvitations));
     await tx.delete(schema.shopMembers).where(of(schema.shopMembers));
+    await tx.delete(schema.memberTitles).where(of(schema.memberTitles));
     await tx.delete(schema.shops).where(eq(schema.shops.id, shop.id));
   });
 }

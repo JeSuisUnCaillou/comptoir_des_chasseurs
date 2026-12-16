@@ -6,7 +6,7 @@ import { MemberDateFilters } from "@/components/member-date-filters";
 import { PageHead } from "@/components/page-head";
 import { StockBoard } from "@/components/stock-board";
 import { requireMember } from "@/lib/auth/session";
-import { shopPath } from "@/lib/paths";
+import { shopPath, withQuery } from "@/lib/paths";
 import { isGerant } from "@/lib/policies";
 import { MovementTable } from "@/components/movement-table";
 import { byCategoryOrder } from "@/lib/category-order";
@@ -60,12 +60,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
   };
   const filtered = Boolean(q || employe || sens || du || au);
   // This very page, to come back to after editing a movement.
-  const query = new URLSearchParams(
-    Object.entries({ ...filters, page: page > 1 ? String(page) : undefined }).filter(
-      (entry): entry is [string, string] => Boolean(entry[1]),
-    ),
-  ).toString();
-  const back = `${PATH}${query ? `?${query}` : ""}`;
+  const back = withQuery(PATH, { ...filters, page: page > 1 ? String(page) : undefined });
   const [products, movements, total, groups, categories, blacksmith] = await Promise.all([
     activeProducts(member.shopId),
     recentMovements(member.shopId, filter, { limit: PAGE_SIZE, offset: offsetOf(page) }),

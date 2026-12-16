@@ -6,8 +6,10 @@ import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
 import { createEmployeeInvitation } from "@/lib/invitations";
 import { invitationPath } from "@/lib/paths";
-import { optionalText, readRole, text } from "@/lib/forms";
+import { optionalId, optionalText, readRole, text } from "@/lib/forms";
 import { createAccount, resetAccountPassword, setAccountActive, updateAccount } from "@/lib/members";
+import { TITLE_NAME_MAX, addTitle, deleteTitle, renameTitle, setTitleColor, setTitleOrder } from "@/lib/member-titles";
+import { TITLE_COLORS, readTitleColor } from "@/lib/title-colors";
 
 export type MemberFormState = { ok: boolean; message: string } | null;
 
@@ -32,8 +34,11 @@ export async function updateMember(_prev: MemberFormState, formData: FormData): 
   const id = Number(formData.get("id"));
   const name = text(formData, "name", 60);
   const role = readRole(formData);
+  // No title field: the title stays; an empty one: no title.
+  const titleId = formData.has("title") ? optionalId(formData, "title") : undefined;
   if (!Number.isInteger(id) || !name) return { ok: false, message: "Le nom est obligatoire." };
-  const result = await attempt(() => updateAccount(me, id, name, role));
+  if (Number.isNaN(titleId)) return { ok: false, message: "Titre inconnu." };
+  const result = await attempt(() => updateAccount(me, id, name, role, titleId));
   if (!result.ok) return result;
   revalidateShop();
   return { ok: true, message: "Compte enregistré." };
@@ -70,4 +75,44 @@ export async function inviteEmployee(_prev: unknown, formData: FormData): Promis
   const token = await createEmployeeInvitation(me, name);
   revalidateShop();
   return { link: invitationPath(token), name };
+}
+
+export type TitleFormState = { error: string } | { ok: string } | null;
+
+/**
+ * A gérant adds a title (no `id`), renames one, colours one (`intent` = "couleur"),
+ * or deletes one (`intent` = "supprimer"), on Gérer les titres.
+ */
+export async function saveTitle(_prev: TitleFormState, formData: FormData): Promise<TitleFormState> {
+  const me = await requireMember(["gerant"]);
+  const id = optionalId(formData);
+  const name = text(formData, "name", TITLE_NAME_MAX);
+  if (Number.isNaN(id)) return { error: "Titre inconnu." };
+  const intent = formData.get("intent");
+  if (intent === "couleur") {
+    const color = readTitleColor(formData.get("color"));
+    if (id == null || color === undefined) return { error: "Couleur inconnue." };
+    const result = await attempt(() => setTitleColor(me.shopId, id, color));
+    if (!result.ok) return { error: result.message };
+    revalidateShop();
+    return { ok: color ? `Couleur : ${TITLE_COLORS[color]}.` : "Sans couleur." };
+  }
+  const deleting = intent === "supprimer";
+  if (!deleting && !name) return { error: "Le nom du titre est obligatoire." };
+
+  const result = await attempt(() =>
+    id == null ? addTitle(me.shopId, name) : deleting ? deleteTitle(me.shopId, id) : renameTitle(me.shopId, id, name),
+  );
+  if (!result.ok) return { error: result.message };
+  revalidateShop();
+  return { ok: id == null ? `Titre « ${name} » ajouté.` : deleting ? "Titre supprimé." : "Titre renommé." };
+}
+
+/** A gérant puts the shop's titles in a new order, highest first; false when the list changed meanwhile. */
+export async function saveTitleOrder(ids: number[]): Promise<boolean> {
+  const me = await requireMember(["gerant"]);
+  if (!Array.isArray(ids) || !ids.every((id) => Number.isInteger(id))) return false;
+  const result = await attempt(() => setTitleOrder(me.shopId, ids));
+  if (result.ok) revalidateShop();
+  return result.ok;
 }

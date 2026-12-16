@@ -167,6 +167,81 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
   await expect(employee.getByRole("link", { name: "Inviter un employé" })).toBeVisible();
 });
 
+test("un gérant nomme des titres, les range et en donne un à un employé, que tous voient", async ({ page, browser }) => {
+  const silver = uniqueName("Flèche d'argent");
+  const bronze = uniqueName("Flèche de bronze");
+  const gold = uniqueName("Flèche d'or");
+  const { page: employee, username } = await newEmployeePage(browser, "titre");
+
+  await loginAsGerant(page);
+  await page.goto("/membres");
+  await page.getByRole("link", { name: "Gérer les titres" }).click();
+  await expect(page.getByRole("heading", { name: "Gérer les titres", level: 1 })).toBeVisible();
+  for (const title of [silver, bronze]) {
+    await page.getByLabel("Nouveau titre").fill(title);
+    await page.getByRole("button", { name: "Ajouter" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `Titre « ${title} » ajouté.` })).toBeVisible();
+  }
+  await page.getByLabel("Nouveau titre").fill(silver);
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Il y a déjà un titre à ce nom." })).toBeVisible();
+
+  // Ours alone, in the list's order: other tests may add theirs.
+  const list = page.getByRole("list", { name: "Titres de la boutique" });
+  const ours = async () =>
+    (await list.getByRole("listitem").getByRole("textbox").evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value)))
+      .filter((name) => [silver, bronze, gold].includes(name));
+  await expect.poll(ours).toEqual([silver, bronze]);
+  await list.getByRole("button", { name: `Déplacer ${bronze}` }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(ours).toEqual([bronze, silver]);
+  await expect(async () => {
+    await page.reload();
+    await expect.poll(ours, { timeout: 1000 }).toEqual([bronze, silver]);
+  }).toPass();
+
+  const row = page.getByTestId(`titre-${silver}`);
+  await row.getByLabel(`Nom du titre ${silver}`).fill(gold);
+  await row.getByRole("button", { name: "Renommer" }).click();
+  await expect(page.getByTestId(`titre-${gold}`).getByRole("status")).toHaveText("Titre renommé.");
+
+  await openAccount(page, username);
+  const form = page.getByRole("region", { name: "Nom, titre et rôle" });
+  await form.getByRole("combobox", { name: "Titre" }).fill(gold);
+  await form.getByRole("option", { name: gold, exact: true }).click();
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByRole("status")).toHaveText("Compte enregistré.");
+  await page.reload();
+  await expect(form.getByRole("combobox", { name: "Titre" })).toHaveValue(gold);
+
+  // Coloured, its badge takes the colour.
+  await page.goto("/membres/titres");
+  const colors = page.getByRole("form", { name: `Couleur du titre ${gold}` });
+  await colors.getByRole("button", { name: "Or", exact: true }).click();
+  await expect(colors.getByRole("button", { name: "Or", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(colors.getByText(gold, { exact: true })).toHaveCSS("color", "rgb(226, 194, 122)");
+
+  // Every member sees it on the line, in its colour.
+  const badge = (await memberRow(employee, username)).getByText(gold, { exact: true });
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveCSS("color", "rgb(226, 194, 122)");
+  await page.goto("/membres/titres");
+  await expect(page.getByTestId(`titre-${gold}`).getByText("1 membre", { exact: true })).toBeVisible();
+
+  // Deleted, it leaves the member without a title.
+  await page.getByRole("button", { name: `Supprimer le titre ${gold}` }).click();
+  await expect(page.getByTestId(`titre-${gold}`)).toHaveCount(0);
+  await expect((await memberRow(employee, username)).getByText(gold, { exact: true })).toHaveCount(0);
+});
+
+test("un employé n'ouvre pas Gérer les titres", async ({ browser }) => {
+  const { page: employee } = await newEmployeePage(browser, "sans-titres");
+  await employee.goto("/membres");
+  await expect(employee.getByRole("link", { name: "Gérer les titres" })).toHaveCount(0);
+  await employee.goto("/membres/titres");
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+});
+
 test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ browser }) => {
   const username = uniqueName("vignar").toLowerCase();
   await createMember(username, "mot-de-passe", "gerant");
@@ -251,7 +326,7 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await password.getByLabel("Nouveau mot de passe").fill("vole-le-compte");
   await password.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(password.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
-  const nameAndRole = account.getByRole("region", { name: "Nom et rôle" });
+  const nameAndRole = account.getByRole("region", { name: "Nom, titre et rôle" });
   await nameAndRole.getByLabel("Rôle", { exact: true }).selectOption("employe");
   await nameAndRole.getByRole("button", { name: "Enregistrer" }).click();
   await expect(nameAndRole.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
@@ -508,4 +583,63 @@ test("les barres d'une semaine passée, ou de dates choisies", async ({ page }) 
   await expect(page).toHaveURL(/\?semaine=2$/);
   await expect(filters.getByLabel("Du")).toHaveValue("");
   await expect(part(2)).toHaveAccessibleName("Sa part : 100 % des ventes, 0 % des achats, 0 % des mises en stock");
+});
+
+test("l'activité d'un membre s'ouvre sur la semaine ou les dates choisies, et y ramène", async ({ page }) => {
+  // A shop of its own, with its own ends of the week.
+  const shop = await openShop(page, uniqueName("Hutte des activités"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("activite").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const [{ id }] = await sql<{ id: number }[]>`
+      with member as (
+        insert into members (username, name, password_hash) values (${tag}, ${tag}, 'x') returning id
+      )
+      insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+    const sale = (amount: number, daysAgo: number) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, created_at)
+      values (${shopId}, 'vente', 'Peau de loup', 1, ${amount}, ${id}, now() - make_interval(days => ${daysAgo}))`;
+    // 200 in week 1, 600 in week 2, still going.
+    await sale(200, 10);
+    await sql`insert into week_ends (shop_id, member_id, declared_at) values (${shopId}, ${id}, now() - interval '5 days')`;
+    await sale(600, 1);
+  } finally {
+    await sql.end();
+  }
+
+  const sales = page.getByTestId("total-ventes").locator(".stat-value");
+  const week = page.getByRole("combobox", { name: "Semaine" });
+  await page.goto(`/${slug}/membres`);
+  await week.fill("Semaine 1");
+  await page.getByRole("option", { name: /^Semaine 1 · du / }).click();
+  await expect(page).toHaveURL(/\?semaine=1$/);
+
+  // The member's activity keeps the week picked.
+  await page.getByTestId(`member-${tag}`).getByRole("link", { name: "Activité" }).click();
+  await expect(page).toHaveURL(/\/membres\/\d+\?semaine=1$/);
+  await expect(week).toHaveValue(/^Semaine 1 · du /);
+  await expect(sales).toHaveText("+200 septims");
+  // Another week, picked there too.
+  await week.fill("Semaine 2");
+  await page.getByRole("option", { name: /^Semaine 2 · depuis le / }).click();
+  await expect(page).toHaveURL(/\/membres\/\d+\?semaine=2$/);
+  await expect(sales).toHaveText("+600 septims");
+  // Back to the members on that week.
+  await page.getByRole("link", { name: "Retour aux membres" }).click();
+  await expect(page).toHaveURL(/\/membres\?semaine=2$/);
+  await expect(week).toHaveValue(/^Semaine 2 · depuis le /);
+
+  // Chosen dates go along too.
+  const filters = page.getByRole("form", { name: "Choisir la période" });
+  await filters.getByLabel("Du").fill(parisDate(-12));
+  await filters.getByLabel("Au").fill(parisDate());
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/du=.*&au=/);
+  await page.getByTestId(`member-${tag}`).getByRole("link", { name: "Activité" }).click();
+  await expect(page).toHaveURL(/\/membres\/\d+\?du=.*&au=/);
+  await expect(filters.getByLabel("Du")).toHaveValue(parisDate(-12));
+  await expect(week).toHaveValue("");
+  await expect(sales).toHaveText("+800 septims");
 });

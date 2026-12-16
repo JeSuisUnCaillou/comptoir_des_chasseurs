@@ -8,15 +8,16 @@ import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { memberActivity, memberActivityCount, memberFabrications, memberHandStock } from "@/lib/activity";
 import { requireMember } from "@/lib/auth/session";
-import { shopPath } from "@/lib/paths";
+import { shopPath, withQuery } from "@/lib/paths";
 import { shopMemberOf } from "@/lib/members";
 import { canActOn, isGerant } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { formatNumber, septims } from "@/lib/pricing";
 import { shopWeekEnds, tillTotals } from "@/lib/register";
 import { activityPeriod, weekList } from "@/lib/weeks";
+import { WeekPicker } from "@/components/week-picker";
 
-type Search = Record<"du" | "au" | "page", string | string[] | undefined>;
+type Search = Record<"du" | "au" | "semaine" | "page", string | string[] | undefined>;
 
 export default async function ActiviteMembre({
   params,
@@ -39,25 +40,25 @@ export default async function ActiviteMembre({
 
   const search = await searchParams;
   // Since the shop's last end of the week, or before the first the last 7 days,
-  // today included, unless another period is asked for.
+  // today included, unless another week or dates are asked for: the same period as Membres.
   const { opened, ends } = await shopWeekEnds(viewer.shop);
   const lastEnd = ends.at(-1)?.declaredAt;
-  const { from, to, du, au, asked, label: period } = activityPeriod(
-    { du: param(search.du), au: param(search.au) },
-    weekList(opened, ends.map((e) => e.declaredAt)),
+  // The latest first.
+  const weeks = weekList(
+    opened,
+    ends.map((e) => e.declaredAt),
+  ).reverse();
+  const { from, to, du, au, asked, picked, week, label: period } = activityPeriod(
+    { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
+    weeks,
     lastEnd,
   );
   const page = pageParam(search.page);
   const path = at(`/membres/${member.id}`);
-  const filters = { du: asked.du, au: asked.au };
+  const filters = { semaine: picked ? String(picked.number) : undefined, du: asked.du, au: asked.au };
   const filter = { memberId: member.id, from, to };
   // This very page, to come back to after editing a line's septims.
-  const query = new URLSearchParams(
-    Object.entries({ ...filters, page: page > 1 ? String(page) : undefined }).filter(
-      (pair): pair is [string, string] => pair[1] != null,
-    ),
-  ).toString();
-  const back = at(`/membres/${member.id}${query ? `?${query}` : ""}`);
+  const back = withQuery(path, { ...filters, page: page > 1 ? String(page) : undefined });
 
   const [stock, fabrication, totals, lines, lineTotal] = await Promise.all([
     memberHandStock(viewer.shopId, member.id, from!, to!),
@@ -73,7 +74,7 @@ export default async function ActiviteMembre({
   return (
     <>
       <PageHead eyebrow={member.id === viewer.id ? "Mon activité" : "Activité d'un membre"} title={member.name}>
-        <Link href={at("/membres")} className="small">
+        <Link href={withQuery(at("/membres"), filters)} className="small">
           <ArrowLeft size={14} style={{ verticalAlign: "-2px" }} /> Retour aux membres
         </Link>
       </PageHead>
@@ -85,10 +86,15 @@ export default async function ActiviteMembre({
           path={path}
           label="Choisir la période"
           filters={filters}
-          du={du}
-          au={au}
+          du={week ? undefined : du}
+          au={week ? undefined : au}
           resetLabel={lastEnd ? "Depuis la fin de semaine" : "7 derniers jours"}
-        />
+        >
+          <label className="small muted" htmlFor="f-semaine">
+            Semaine
+          </label>
+          <WeekPicker path={path} weeks={weeks} value={week?.number ?? null} />
+        </MemberDateFilters>
         {/* One figure for the till, the others detailing it; the stock apart, as it is no till money. */}
         <div className="bilan">
           <div className="stat bilan-main" data-testid="bilan-caisse">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import {
   updateMember,
   inviteEmployee,
@@ -9,6 +9,7 @@ import {
   setMemberActive,
   type MemberFormState,
 } from "@/app/[boutique]/membres/actions";
+import { Combobox, type Choice } from "@/components/combobox";
 import { keepValues } from "@/components/keep-values";
 import { InvitationLink } from "@/components/shop-forms";
 
@@ -54,15 +55,48 @@ export function NewMemberForm() {
   );
 }
 
-/** An account's name, and its role when given (not for one's own, the super admin's or a deactivated one). */
-export function AccountForm({ id, name, role }: { id: number; name: string; role?: "gerant" | "employe" }) {
+const NO_TITLE: Choice<string> = { id: "", name: "Aucun titre" };
+
+/**
+ * An account's name, its title among the shop's, and its role when given (not
+ * for one's own, the super admin's or a deactivated one).
+ */
+export function AccountForm({
+  id,
+  name,
+  role,
+  titles,
+  titleId,
+}: {
+  id: number;
+  name: string;
+  role?: "gerant" | "employe";
+  titles: { id: number; name: string }[];
+  titleId: number | null;
+}) {
   const [state, action, pending] = useActionState(updateMember, null);
+  const [title, setTitle] = useState(titleId == null ? "" : String(titleId));
   return (
     <form onSubmit={keepValues(action)}>
       <input type="hidden" name="id" value={id} />
       <div className="field">
         <label htmlFor="account-name">Nom affiché</label>
         <input id="account-name" name="name" defaultValue={name} required maxLength={60} />
+      </div>
+      <div className="field">
+        <label htmlFor="account-title">Titre</label>
+        <Combobox
+          id="account-title"
+          name="title"
+          choices={titles.map((t) => ({ id: String(t.id), name: t.name }))}
+          extras={[NO_TITLE]}
+          listLabel="Titres"
+          emptyText="Aucun titre ne correspond."
+          strayText="Choisis un titre de la liste."
+          placeholder="Aucun titre"
+          value={title}
+          onChange={(t) => setTitle(t)}
+        />
       </div>
       {role && (
         <div className="field">

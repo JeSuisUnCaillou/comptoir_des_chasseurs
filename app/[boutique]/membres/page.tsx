@@ -1,11 +1,11 @@
-import { Pencil, ScrollText, UserPlus } from "lucide-react";
+import { Award, Pencil, ScrollText, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { pageParam } from "@/lib/pagination";
 import { ActiveToggleForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
-import { shopPath } from "@/lib/paths";
+import { shopPath, withQuery } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
 import { NO_SHARE, memberShares } from "@/lib/activity";
 import { param } from "@/lib/pagination";
@@ -16,6 +16,7 @@ import { WeekPicker } from "@/components/week-picker";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
 import { canEditAccount, canResetOrDeactivate, effectiveRole, isGerant } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
+import { titleBadgeClass } from "@/lib/title-colors";
 
 const LABELS: Record<MemberRole, string> = {
   gerant: "Gérant",
@@ -80,9 +81,14 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
       <div className="panel-head">
         <PageHead title="Membres" />
         {gerant && (
-          <Link className="btn btn-small" href={at("/membres/inviter")}>
-            <UserPlus size={14} /> Inviter un employé
-          </Link>
+          <div className="row-actions">
+            <Link className="btn btn-small" href={at("/membres/titres")}>
+              <Award size={14} /> Gérer les titres
+            </Link>
+            <Link className="btn btn-small" href={at("/membres/inviter")}>
+              <UserPlus size={14} /> Inviter un employé
+            </Link>
+          </div>
         )}
       </div>
 
@@ -132,6 +138,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                       <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
                       {/* Only the super admin sees that role, on their own line. */}
                       {m.superAdmin && m.id === me.id && <span className="badge badge-gold">Super admin</span>}
+                      {m.title && <span className={titleBadgeClass(m.titleColor)}>{m.title}</span>}
                     </span>
                   </td>
                   <td data-label="Sa part">
@@ -140,7 +147,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                   {gerant && (
                     <td>
                       <div className="row-actions">
-                        <Link className="btn btn-small btn-primary" href={at(`/membres/${m.id}`)}>
+                        <Link className="btn btn-small btn-primary" href={withQuery(at(`/membres/${m.id}`), params)}>
                           <ScrollText size={14} /> Activité
                         </Link>
                         {canEditAccount(me, m) && (

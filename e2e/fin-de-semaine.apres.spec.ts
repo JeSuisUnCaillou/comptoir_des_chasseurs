@@ -219,7 +219,9 @@ test("la page d'un membre montre ses chiffres depuis la dernière fin de semaine
     new Date(`${day}T12:00:00Z`),
   );
   await expect(employee.getByText(`Depuis la fin de semaine du ${written} à ${hour}`)).toBeVisible();
-  await expect(employee.getByLabel("Du", { exact: true })).toHaveValue(day);
+  // The week still going, picked in the week field, as on Membres; the dates wait.
+  await expect(employee.getByRole("combobox", { name: "Semaine" })).toHaveValue(/^Semaine \d+ · depuis le /);
+  await expect(employee.getByLabel("Du", { exact: true })).toHaveValue("");
 
   // Another period stays possible, and the link comes back to the week.
   await employee.getByLabel("Du", { exact: true }).fill(parisField(-6).split("T")[0]);
