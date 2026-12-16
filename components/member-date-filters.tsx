@@ -4,7 +4,8 @@ import { MemberFilterField } from "@/components/member-filter-field";
 
 /**
  * The GET form of a filtered list: the page's own fields (`children`), then
- * the member field (left out without `members`) and the date-range fields,
+ * the member field (left out without `members`), the week field (`week`, a
+ * WeekPicker, left out without it) and the date-range fields,
  * "Filtrer", and a link back to `path` (`resetLabel`) once something is
  * filtered, unless `reset` is false. `filters` holds every current filter value.
  */
@@ -18,6 +19,7 @@ export function MemberDateFilters({
   au,
   resetLabel = "Tout afficher",
   reset = true,
+  week,
   children,
 }: {
   path: string;
@@ -29,6 +31,7 @@ export function MemberDateFilters({
   au?: string;
   resetLabel?: string;
   reset?: boolean;
+  week?: ReactNode;
   children?: ReactNode;
 }) {
   const filtered = reset && Object.values(filters).some(Boolean);
@@ -43,6 +46,15 @@ export function MemberDateFilters({
           </label>
           <MemberFilterField members={members} employe={employe} />
         </>
+      )}
+      {week && (
+        // The label stays by its long field when the line wraps.
+        <span className="filter-pair">
+          <label className="small muted" htmlFor="f-semaine">
+            Semaine
+          </label>
+          {week}
+        </span>
       )}
       <label className="small muted" htmlFor="f-du">
         Du

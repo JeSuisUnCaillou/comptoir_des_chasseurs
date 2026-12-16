@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LiveSearch } from "@/components/live-search";
 import { ManageProductsLink } from "@/components/manage-products-link";
 import { MemberDateFilters } from "@/components/member-date-filters";
+import { WeekPicker } from "@/components/week-picker";
 import { PageHead } from "@/components/page-head";
 import { StockBoard } from "@/components/stock-board";
 import { requireMember } from "@/lib/auth/session";
@@ -17,12 +18,13 @@ import { privilegedGroups } from "@/lib/privileged-groups";
 import { activeProducts, type CategorizedProduct } from "@/lib/products";
 import { movementCount, recentMovements, type MovementFilter } from "@/lib/stock";
 import { shopCategories } from "@/lib/categories";
-import { dayRange } from "@/lib/dates";
+import { shopWeekEnds } from "@/lib/register";
+import { listPeriod, weekList } from "@/lib/weeks";
 import { memberNames } from "@/lib/members";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { stockItem } from "@/components/stock-item";
 
-type Search = Record<"q" | "employe" | "sens" | "du" | "au" | "page" | "inscrit", string | string[] | undefined>;
+type Search = Record<"q" | "employe" | "sens" | "semaine" | "du" | "au" | "page" | "inscrit", string | string[] | undefined>;
 
 
 /** What the "Mouvement" filter offers, and the direction each keeps. */
@@ -46,11 +48,19 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
   const page = pageParam(search.page);
   const q = searchParam(search.q) || undefined;
   const sens = asDirection(param(search.sens));
-  const { du, au, from, to } = dayRange(param(search.du), param(search.au));
-  const authors = await memberNames(member.shopId);
+  const [authors, { opened, ends }] = await Promise.all([memberNames(member.shopId), shopWeekEnds(member.shop)]);
+  // The latest first.
+  const weeks = weekList(
+    opened,
+    ends.map((e) => e.declaredAt),
+  ).reverse();
+  const { week, du, au, from, to } = listPeriod(
+    { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
+    weeks,
+  );
   const author = authors.find((a) => String(a.id) === param(search.employe));
   const employe = author && String(author.id);
-  const filters = { q, employe, sens, du, au };
+  const filters = { q, employe, sens, semaine: week && String(week.number), du, au };
   const filter: MovementFilter = {
     q,
     memberId: author?.id,
@@ -58,7 +68,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
     from,
     to,
   };
-  const filtered = Boolean(q || employe || sens || du || au);
+  const filtered = Boolean(q || employe || sens || week || du || au);
   // This very page, to come back to after editing a movement.
   const query = new URLSearchParams(
     Object.entries({ ...filters, page: page > 1 ? String(page) : undefined }).filter(
@@ -171,7 +181,9 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
         </div>
         <p className="muted">Les entrées et sorties, des plus récentes aux plus anciennes, avec leur auteur et leur motif.</p>
         <LiveSearch />
-        <MemberDateFilters path={PATH} label="Filtrer l'historique" filters={filters} members={authors} employe={employe} du={du} au={au}>
+        <MemberDateFilters path={PATH} label="Filtrer l'historique" filters={filters} members={authors} employe={employe} du={du} au={au}
+          week={<WeekPicker path={PATH} weeks={weeks} value={week?.number ?? null} params={filters} />}
+        >
           {q && <input type="hidden" name="q" value={q} />}
           <label className="small muted" htmlFor="h-sens">
             Mouvement
