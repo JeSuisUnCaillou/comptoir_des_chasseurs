@@ -1332,19 +1332,41 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire) depuis Membres, ou un lien d'invitation d'employé (« Inviter un employé », avec un nom facultatif) ; voir les liens pas encore utilisés, avec « Copier » ; réinitialiser un mot de passe ; désactiver un compte dans sa boutique |
+| **Gérant** | ouvrir la page Membres et Gérer les marchandises ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
 | **Employé** | les pages de sa boutique, sauf Membres, Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
 - La page Membres, réservée aux gérants, ne montre que les membres de la
   boutique.
+- Le bouton « Inviter un employé », dans l'en-tête de la liste des comptes,
+  mène à sa page (`/<boutique>/membres/inviter`, réservée aux gérants) :
+  « Créer un compte » d'un côté, « Lien d'invitation » de l'autre, avec les
+  liens pas encore utilisés en dessous.
 - Au-dessus de la liste, trois badges comptent les gérants (super admin
   compris), les employés et les comptes désactivés de la boutique.
-- Le sélecteur de rôle d'une ligne de Membres passe de Gérant à Employé et
-  retour ; il n'est pas sur la ligne d'un compte désactivé. Désactiver se
-  fait par le bouton « Désactiver » de la ligne, et « Réactiver » rend le
-  compte employé de la boutique. Ces boutons ne sont ni sur la ligne du
-  gérant connecté ni sur celle du super admin, et le serveur refuse le geste
-  à qui n'est pas gérant de la boutique.
+- Chaque compte tient sur une ligne : nom, identifiant, badges, et les
+  boutons « Activité », « Modifier » et « Désactiver ». Sur un écran étroit,
+  la ligne devient une fiche.
+- Sur chaque ligne, trois barres fines, l'une au-dessus de l'autre, montrent
+  la part du compte dans la période : des septims des ventes de la boutique,
+  de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
+  comptées), et des unités mises dans le stock à la main (comme « Ses
+  totaux » de son activité : ni achats, ni contrats, ni fabrications). La
+  période est celle de l'activité d'un membre : depuis la dernière fin de
+  semaine, ou les 7 derniers jours avant la première ; elle est écrite
+  au-dessus de la liste, avec la couleur de chaque barre. Le survol d'une
+  barre donne ses pourcentages.
+- « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
+  réservée aux gérants) : « Nom et rôle », puis « Mot de passe », un nouveau
+  mot de passe à transmettre à la personne. Le sélecteur de rôle passe de
+  Gérant à Employé et retour ; il n'est ni sur la page d'un compte désactivé
+  ni sur celle du gérant connecté, qui n'y change que son nom, sans « Mot de
+  passe ». Seul le super admin ouvre la page de son compte : les autres
+  gérants n'ont pas « Modifier » sur sa ligne.
+- Désactiver se fait par le bouton « Désactiver » de la ligne, et
+  « Réactiver » rend le compte employé de la boutique. Ces boutons ne sont ni
+  sur la ligne du gérant connecté ni sur celle du super admin, et le serveur
+  refuse ces gestes, comme ceux de la page « Modifier », à qui n'en a pas le
+  droit.
 - Les comptes désactivés sont en fin de liste, et ne comptent pas dans le
   nombre de membres de Mes boutiques.
 - Chacun change son mot de passe avec la clé, en haut à droite.

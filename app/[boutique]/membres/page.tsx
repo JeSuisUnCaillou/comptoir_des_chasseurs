@@ -1,19 +1,18 @@
-import { ScrollText } from "lucide-react";
+import { Pencil, ScrollText, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { pageParam } from "@/lib/pagination";
-import { ActiveToggleForm, InviteEmployeeForm, NewMemberForm, ResetPasswordForm } from "@/components/member-forms";
+import { ActiveToggleForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
-import { invitationPath, shopPath } from "@/lib/paths";
+import { shopPath } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
+import { NO_SHARE, memberShares } from "@/lib/activity";
+import { formatParisMinute, lastDays } from "@/lib/dates";
+import { lastWeekEnd } from "@/lib/week-ends";
+import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
 import { canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
-import { InvitationLink } from "@/components/shop-forms";
-import { pendingEmployeeInvitations } from "@/lib/invitations";
-import { updateMember } from "./actions";
-
-const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
 
 const LABELS: Record<MemberRole, string> = {
   gerant: "Gérant",
@@ -27,9 +26,6 @@ const GROUPS: Record<MemberRole, [one: string, many: string]> = {
   employe: ["employé", "employés"],
   desactive: ["désactivé", "désactivés"],
 };
-
-/** The selector moves between these; deactivating has its own button. */
-const ROLES = ["gerant", "employe"] as const;
 
 const BADGE: Record<MemberRole, string> = {
   gerant: "badge badge-gold",
@@ -46,7 +42,11 @@ export default async function Membres({
   const at = (path: string) => shopPath(me.shop.slug, path);
   const page = pageParam((await searchParams).page);
   const { members, total, counts } = await shopMemberPage(me.shopId, page);
-  const invitations = await pendingEmployeeInvitations(me.shopId);
+  // Since the shop's last end of the week, or before the first the last 7 days, as a member's Activité.
+  const days = lastDays(undefined, undefined, 7);
+  const weekEnd = await lastWeekEnd(me.shopId);
+  const shares = await memberShares(me.shopId, weekEnd?.declaredAt ?? days.from!, days.to!);
+  const period = weekEnd ? `Depuis la fin de semaine du ${formatParisMinute(weekEnd.declaredAt)}` : "Sur 7 jours";
 
   return (
     <>
@@ -54,44 +54,16 @@ export default async function Membres({
         Les membres de la boutique.
       </PageHead>
 
-      <section className="panel" aria-labelledby="nouveau-membre">
-        <div className="eyebrow">Nouveau compte</div>
-        <h2 id="nouveau-membre">Créer un compte</h2>
-        <p className="muted">
-          Choisis un identifiant et un mot de passe provisoire, puis transmets-les à la personne.
-          Elle pourra le changer ensuite avec l&apos;icône de clé, en haut à droite.
-        </p>
-        <NewMemberForm />
-      </section>
-
-      <section className="panel" aria-labelledby="inviter">
-        <div className="eyebrow">Lien d&apos;invitation</div>
-        <h2 id="inviter">Inviter un employé</h2>
-        <p className="muted">
-          Crée un lien et envoie-le, sur Discord par exemple : la personne qui l&apos;ouvre entre
-          dans la boutique comme employé, avec son compte, un compte qu&apos;elle crée, ou Discord
-          seul. Le nom que tu donnes devient celui de son nouveau compte. Un lien ne sert
-          qu&apos;une fois.
-        </p>
-        <InviteEmployeeForm />
-        {invitations.length > 0 && (
-          <ul className="invitation-list" aria-label="Liens pas encore utilisés">
-            {invitations.map((invitation) => (
-              <li key={invitation.id}>
-                <div>
-                  {invitation.name && <strong>{invitation.name}</strong>}
-                  <div className="small muted">Créé le {longDate.format(invitation.createdAt)}</div>
-                </div>
-                <InvitationLink path={invitationPath(invitation.token)} label="Lien d'invitation d'employé" />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       <section className="panel" aria-labelledby="personnel">
-        <div className="eyebrow">Personnel de la boutique</div>
-        <h2 id="personnel">Comptes</h2>
+        <div className="panel-head">
+          <div>
+            <div className="eyebrow">Personnel de la boutique</div>
+            <h2 id="personnel">Comptes</h2>
+          </div>
+          <Link className="btn btn-small" href={at("/membres/inviter")}>
+            <UserPlus size={14} /> Inviter un employé
+          </Link>
+        </div>
         <p className="muted">
           Le nom affiché est celui utilisé dans les registres. Un compte désactivé ne peut plus
           entrer, mais son nom reste dans l&apos;historique ; il passe en fin de liste et
@@ -104,59 +76,45 @@ export default async function Membres({
             </span>
           ))}
         </p>
+        <p className="small muted">
+          {period} : <MemberShareLegend />
+        </p>
         <div className="table-wrap">
-          <table className="stack-cards">
+          <table className="stack-cards-narrow">
             <thead>
               <tr>
-                <th>Identifiant</th>
+                <th>Nom et identifiant</th>
                 <th>Statut</th>
-                <th>Nom et rôle</th>
-                <th>Mot de passe</th>
-                <th>Activité et accès</th>
+                <th>Sa part</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {members.map((m) => (
                 <tr key={m.id} data-testid={`member-${m.username}`}>
-                  <td className="stack-title">{m.username}</td>
+                  <td className="stack-title">
+                    <span>{m.name}</span>
+                    <div className="small muted member-username">{m.username}</div>
+                  </td>
                   <td className="stack-aside">
                     <span className="badges">
                       <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
                       {m.superAdmin && <span className="badge badge-gold">Super admin</span>}
                     </span>
                   </td>
-                  <td>
-                    {!canEditAccount(me, m) ? (
-                      <span>{m.name}</span>
-                    ) : (
-                      <form action={updateMember} className="inline-form">
-                        <input type="hidden" name="id" value={m.id} />
-                        <input name="name" defaultValue={m.name} aria-label="Nom affiché" required maxLength={60} />
-                        {m.id === me.id ? (
-                          <input type="hidden" name="role" value="gerant" />
-                        ) : (
-                          effectiveRole(m) !== "desactive" && (
-                            <select name="role" defaultValue={effectiveRole(m)} aria-label="Rôle">
-                              {ROLES.map((r) => (
-                                <option key={r} value={r}>
-                                  {LABELS[r]}
-                                </option>
-                              ))}
-                            </select>
-                          )
-                        )}
-                        <button className="btn btn-small" type="submit">
-                          Enregistrer
-                        </button>
-                      </form>
-                    )}
+                  <td data-label="Sa part">
+                    <MemberShareBars share={shares.get(m.id) ?? NO_SHARE} />
                   </td>
-                  <td>{canResetOrDeactivate(me, m) && <ResetPasswordForm id={m.id} />}</td>
                   <td>
                     <div className="row-actions">
                       <Link className="btn btn-small btn-primary" href={at(`/membres/${m.id}`)}>
                         <ScrollText size={14} /> Activité
                       </Link>
+                      {canEditAccount(me, m) && (
+                        <Link className="btn btn-small" href={at(`/membres/${m.id}/modifier`)}>
+                          <Pencil size={14} /> Modifier
+                        </Link>
+                      )}
                       {canResetOrDeactivate(me, m) && (
                         <ActiveToggleForm id={m.id} name={m.name} active={effectiveRole(m) !== "desactive"} />
                       )}

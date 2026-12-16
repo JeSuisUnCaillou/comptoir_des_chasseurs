@@ -3,10 +3,10 @@ import { ALERT, COMPTOIR, createMember, loginAs, loginAsGerant, memberRow, uniqu
 
 // "Entrer avec Discord" goes through e2e/fake-discord.mjs, started by playwright.config.ts.
 
-/** In Membres, creates an employé invitation link and returns it. */
+/** In Inviter un employé, creates an employé invitation link and returns it. */
 async function createEmployeeLink(page: Page, name?: string) {
-  await page.goto(`${COMPTOIR}/membres`);
-  const section = page.getByRole("region", { name: "Inviter un employé" });
+  await page.goto(`${COMPTOIR}/membres/inviter`);
+  const section = page.getByRole("region", { name: "Lien d'invitation" });
   if (name) await section.getByLabel("Nom de l'employé (facultatif)").fill(name);
   await section.getByRole("button", { name: "Créer un lien d'invitation" }).click();
   await expect(section.getByRole("status")).toContainText(name ? `Lien créé pour ${name}.` : "Lien créé.");
@@ -57,8 +57,8 @@ test("un gérant invite un employé, qui entre avec Discord seul puis choisit un
   // An employé of the shop, with the name the gérant gave and the Discord username.
   await page.reload();
   const row = await memberRow(page, username);
-  await expect(row.getByLabel("Rôle")).toHaveValue("employe");
-  await expect(row.getByLabel("Nom affiché")).toHaveValue(named);
+  await expect(row.locator(".badge")).toHaveText("Employé");
+  await expect(row.getByText(named, { exact: true })).toBeVisible();
 
   // No password yet: the sign-in form doesn't open the account, whatever is typed.
   const stranger = await (await browser.newContext()).newPage();
