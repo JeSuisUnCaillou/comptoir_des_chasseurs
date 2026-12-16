@@ -166,6 +166,72 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
   await expect(employee.getByRole("link", { name: "Inviter un employé" })).toBeVisible();
 });
 
+test("un gérant nomme des titres, les range et en donne un à un employé, que tous voient", async ({ page, browser }) => {
+  const silver = uniqueName("Flèche d'argent");
+  const bronze = uniqueName("Flèche de bronze");
+  const gold = uniqueName("Flèche d'or");
+  const { page: employee, username } = await newEmployeePage(browser, "titre");
+
+  await loginAsGerant(page);
+  await page.goto("/membres");
+  await page.getByRole("link", { name: "Gérer les titres" }).click();
+  await expect(page.getByRole("heading", { name: "Gérer les titres", level: 1 })).toBeVisible();
+  for (const title of [silver, bronze]) {
+    await page.getByLabel("Nouveau titre").fill(title);
+    await page.getByRole("button", { name: "Ajouter" }).click();
+    await expect(page.getByRole("status").filter({ hasText: `Titre « ${title} » ajouté.` })).toBeVisible();
+  }
+  await page.getByLabel("Nouveau titre").fill(silver);
+  await page.getByRole("button", { name: "Ajouter" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Il y a déjà un titre à ce nom." })).toBeVisible();
+
+  // Ours alone, in the list's order: other tests may add theirs.
+  const list = page.getByRole("list", { name: "Titres de la boutique" });
+  const ours = async () =>
+    (await list.getByRole("listitem").getByRole("textbox").evaluateAll((els) => els.map((el) => (el as HTMLInputElement).value)))
+      .filter((name) => [silver, bronze, gold].includes(name));
+  await expect.poll(ours).toEqual([silver, bronze]);
+  await list.getByRole("button", { name: `Déplacer ${bronze}` }).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(ours).toEqual([bronze, silver]);
+  await expect(async () => {
+    await page.reload();
+    await expect.poll(ours, { timeout: 1000 }).toEqual([bronze, silver]);
+  }).toPass();
+
+  const row = page.getByTestId(`titre-${silver}`);
+  await row.getByLabel(`Nom du titre ${silver}`).fill(gold);
+  await row.getByRole("button", { name: "Renommer" }).click();
+  await expect(page.getByTestId(`titre-${gold}`).getByRole("status")).toHaveText("Titre renommé.");
+
+  await openAccount(page, username);
+  const form = page.getByRole("region", { name: "Nom, titre et rôle" });
+  await form.getByRole("combobox", { name: "Titre" }).fill(gold);
+  await form.getByRole("option", { name: gold, exact: true }).click();
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form.getByRole("status")).toHaveText("Compte enregistré.");
+  await page.reload();
+  await expect(form.getByRole("combobox", { name: "Titre" })).toHaveValue(gold);
+
+  // Every member sees it on the line.
+  await expect((await memberRow(employee, username)).getByText(gold, { exact: true })).toBeVisible();
+  await page.goto("/membres/titres");
+  await expect(page.getByTestId(`titre-${gold}`).getByText("1 membre", { exact: true })).toBeVisible();
+
+  // Deleted, it leaves the member without a title.
+  await page.getByRole("button", { name: `Supprimer le titre ${gold}` }).click();
+  await expect(page.getByTestId(`titre-${gold}`)).toHaveCount(0);
+  await expect((await memberRow(employee, username)).getByText(gold, { exact: true })).toHaveCount(0);
+});
+
+test("un employé n'ouvre pas Gérer les titres", async ({ browser }) => {
+  const { page: employee } = await newEmployeePage(browser, "sans-titres");
+  await employee.goto("/membres");
+  await expect(employee.getByRole("link", { name: "Gérer les titres" })).toHaveCount(0);
+  await employee.goto("/membres/titres");
+  await expect(employee).toHaveURL(/\/le-comptoir-des-chasseurs$/);
+});
+
 test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ browser }) => {
   const username = uniqueName("vignar").toLowerCase();
   await createMember(username, "mot-de-passe", "gerant");
@@ -250,7 +316,7 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await password.getByLabel("Nouveau mot de passe").fill("vole-le-compte");
   await password.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(password.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");
-  const nameAndRole = account.getByRole("region", { name: "Nom et rôle" });
+  const nameAndRole = account.getByRole("region", { name: "Nom, titre et rôle" });
   await nameAndRole.getByLabel("Rôle", { exact: true }).selectOption("employe");
   await nameAndRole.getByRole("button", { name: "Enregistrer" }).click();
   await expect(nameAndRole.locator(ALERT)).toHaveText("Tu ne peux pas modifier ce compte.");

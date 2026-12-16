@@ -26,7 +26,7 @@ function CategoryRow({ category, handle }: { category: ManagedCategory; handle: 
   const [state, action, pending] = useActionState<CategoryFormState, FormData>(saveCategory, null);
   const label = `${category.products} marchandise${category.products > 1 ? "s" : ""}`;
   return (
-    <div className="category-row" data-testid={`categorie-${category.name}`}>
+    <div className="named-row" data-testid={`categorie-${category.name}`}>
       {handle}
       <form onSubmit={keepValues(action)} className="inline-form">
         <input type="hidden" name="id" value={category.id} />
@@ -71,7 +71,7 @@ function AddCategory() {
   }, [state]);
   return (
     <>
-      <form key={key} onSubmit={keepValues(action)} className="inline-form category-add">
+      <form key={key} onSubmit={keepValues(action)} className="inline-form named-add">
         <input name="name" required maxLength={60} aria-label="Nouvelle catégorie" placeholder="Nouvelle catégorie" />
         <button className="btn btn-small" type="submit" disabled={pending}>
           <Plus size={14} /> Ajouter
@@ -86,7 +86,7 @@ function AddCategory() {
 export function CategoryManager({ categories }: { categories: ManagedCategory[] }) {
   return (
     <>
-      <SortableList items={categories} label="Catégories de la boutique" className="category-list" save={saveCategoryOrder}>
+      <SortableList items={categories} label="Catégories de la boutique" className="named-list" save={saveCategoryOrder}>
         {(c, handle) => <CategoryRow category={c} handle={handle} />}
       </SortableList>
       <AddCategory />

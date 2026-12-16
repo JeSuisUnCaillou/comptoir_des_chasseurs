@@ -106,7 +106,8 @@ sur une page du registre.
 | Liste | Ordre |
 | --- | --- |
 | Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents |
-| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; chaque groupe par nom comme ci-dessus, sur toutes les pages |
+| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
+| Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
@@ -1335,20 +1336,30 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | Gérer les marchandises ; sur la page Membres, ouvrir l'activité de chacun ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
+| **Gérant** | Gérer les marchandises ; sur la page Membres, ouvrir l'activité de chacun ; régulariser le stock ; inscrire un mouvement de caisse ; nommer les titres de la boutique et les donner (« Gérer les titres », « Modifier ») ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
 | **Employé** | les pages de sa boutique, sauf Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
 - La page Membres, ouverte à tous les membres, ne montre que les membres de
   la boutique. Un employé y voit la liste, les badges et les barres, sans
-  « Inviter un employé » ni la colonne des boutons « Activité », « Modifier »
-  et « Désactiver » : ces pages-là lui restent fermées.
+  « Inviter un employé » ni « Gérer les titres », ni la colonne des boutons
+  « Activité », « Modifier » et « Désactiver » : ces pages-là lui restent
+  fermées.
 - Le bouton « Inviter un employé », dans l'en-tête de la liste des comptes,
   mène à sa page (`/<boutique>/membres/inviter`, réservée aux gérants) :
   « Créer un compte » d'un côté, « Lien d'invitation » de l'autre, avec les
   liens pas encore utilisés en dessous.
 - Au-dessus de la liste, trois badges comptent les gérants (super admin
   compris), les employés et les comptes désactivés de la boutique.
-- Chaque compte tient sur une ligne : nom, identifiant, badges, et les
+- Le bouton « Gérer les titres », à côté, mène à sa page
+  (`/<boutique>/membres/titres`, réservée aux gérants) : les titres que la
+  boutique donne à ses membres (« Flèche d'argent », « Flèche de bronze »),
+  du plus haut au plus bas. On en ajoute, on les renomme, on les range en
+  glissant leur poignée (ou avec les flèches du clavier), on les supprime.
+  Chaque titre dit combien de membres le portent ; supprimé, il laisse ses
+  membres sans titre. Deux titres d'une boutique n'ont pas le même nom. Un
+  titre ne change aucun droit : seul le rôle en donne.
+- Chaque compte tient sur une ligne : nom, identifiant, badges (rôle, puis
+  titre s'il en a un), et les
   boutons « Activité », « Modifier » et « Désactiver ». Sur un écran étroit,
   la ligne devient une fiche.
 - Le badge « Super admin » n'est que sur la ligne du super admin, et lui
@@ -1363,10 +1374,11 @@ Ne comptent pas :
   au-dessus de la liste, avec la couleur de chaque barre. Le survol d'une
   barre donne ses pourcentages.
 - « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
-  réservée aux gérants) : « Nom et rôle », puis « Mot de passe », un nouveau
-  mot de passe à transmettre à la personne. Le sélecteur de rôle passe de
+  réservée aux gérants) : « Nom, titre et rôle », puis « Mot de passe », un nouveau
+  mot de passe à transmettre à la personne. Le titre se cherche en tapant,
+  parmi ceux de la boutique, ou « Aucun titre ». Le sélecteur de rôle passe de
   Gérant à Employé et retour ; il n'est ni sur la page d'un compte désactivé
-  ni sur celle du gérant connecté, qui n'y change que son nom, sans « Mot de
+  ni sur celle du gérant connecté, qui n'y change que son nom et son titre, sans « Mot de
   passe ». Seul le super admin ouvre la page de son compte : les autres
   gérants n'ont pas « Modifier » sur sa ligne.
 - Désactiver se fait par le bouton « Désactiver » de la ligne, et

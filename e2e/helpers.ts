@@ -140,6 +140,24 @@ export async function setRole(username: string, role: "gerant" | "employe" | "de
   }
 }
 
+/** Gives a member a title of the first shop, created there if it is not yet, straight in the database. */
+export async function giveTitle(username: string, title: string) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into member_titles (shop_id, name) values ((select min(id) from shops), ${title})
+      on conflict (shop_id, name) do nothing`;
+    await sql`
+      update shop_members set title_id = (
+        select id from member_titles where shop_id = shop_members.shop_id and name = ${title}
+      )
+      where shop_id = (select min(id) from shops)
+        and member_id = (select id from members where username = ${username.toLowerCase()})`;
+  } finally {
+    await sql.end();
+  }
+}
+
 export async function newEmployeePage(browser: Browser, prefix: string) {
   const username = uniqueName(prefix).toLowerCase();
   await createMember(username, "mot-de-passe", "employe");

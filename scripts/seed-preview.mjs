@@ -33,6 +33,10 @@ import { randomBytes } from "node:crypto";
 //   is added on a copy of production too: real data from before the copy
 //   leaves those bars empty.
 //
+// - Two titles in the comptoir, Flèche d'argent for Aela and Flèche de bronze
+//   for Faendal (again while the comptoir has none). Added on a copy of
+//   production too, marked « (preview) », Aela's alone.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
 // accounts and the share sample are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
@@ -224,6 +228,30 @@ async function addShareSample(tx) {
   }
 }
 
+/**
+ * The titles sample, while the comptoir has none: on a copy of production,
+ * marked « (preview) » and given to Aela alone, the real members kept as they are.
+ */
+async function addTitleSample(tx, copy) {
+  const [{ titles }] = await tx`select count(*)::int as titles from member_titles where shop_id = 1`;
+  if (titles > 0) return;
+  const mark = copy ? " (preview)" : "";
+  const given = [
+    [`Flèche d'argent${mark}`, SECOND_GERANT.username],
+    [`Flèche de bronze${mark}`, copy ? null : "faendal"],
+  ];
+  for (const [position, [name, username]] of given.entries()) {
+    const [title] = await tx`
+      insert into member_titles (shop_id, name, position) values (1, ${name}, ${position}) returning id`;
+    if (username) {
+      await tx`
+        update shop_members set title_id = ${title.id}
+        where shop_id = 1 and member_id = (select id from members where username = ${username})`;
+    }
+  }
+  console.log("Titres d'exemple ajoutés au comptoir.");
+}
+
 const { url, ssl } = connectionOptions(migrationUrl());
 const sql = postgres(url, { ssl, max: 1, prepare: false, onnotice: () => {} });
 try {
@@ -236,6 +264,7 @@ try {
     // sample, which the real data rarely shows.
     if (await holdsProdCopy(tx)) {
       await addShareSample(tx);
+      await addTitleSample(tx, true);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -480,6 +509,8 @@ try {
       }
       console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }
+
+    await addTitleSample(tx, false);
 
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);

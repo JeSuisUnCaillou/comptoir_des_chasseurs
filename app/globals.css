@@ -669,6 +669,12 @@ td .inline-form {
   border: 1px solid var(--border);
 }
 
+/* A member's title, chosen by the shop: as long as a gérant names it, it may wrap. */
+.badge-title {
+  white-space: normal;
+  color: var(--muted);
+}
+
 .badge-green {
   color: var(--green);
   background: var(--green-bg);
@@ -3127,6 +3133,8 @@ tr.fresh td {
   .stack-cards td.stack-aside {
     order: -1;
     flex: none;
+    /* A long badge (a member's title) wraps inside the card. */
+    max-width: 100%;
   }
 
   .stack-cards td[data-label] {
@@ -3207,6 +3215,8 @@ tr.fresh td {
   .stack-cards-narrow td.stack-aside {
     order: -1;
     flex: none;
+    /* A long badge (a member's title) wraps inside the card. */
+    max-width: 100%;
   }
 
   .stack-cards-narrow td[data-label] {
@@ -3272,8 +3282,8 @@ tr.fresh td {
   margin-left: 4px;
 }
 
-/* The shop's categories on Gérer les marchandises: one row each, the name taking the room left by the buttons. */
-.category-list {
+/* A shop's named list in its order (categories on Gérer les marchandises, member titles): one row each, the name taking the room left by the buttons. */
+.named-list {
   list-style: none;
   margin: 0 0 10px;
   padding: 0;
@@ -3283,32 +3293,32 @@ tr.fresh td {
 }
 
 /* The handle on the left; the name, its count and its messages in one column beside it. */
-.category-row {
+.named-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: 8px;
 }
 
-.category-row > .drag-handle {
+.named-row > .drag-handle {
   align-self: center;
 }
 
-.category-row > :not(.drag-handle) {
+.named-row > :not(.drag-handle) {
   grid-column: 2;
 }
 
-.category-row p {
+.named-row p {
   margin: 4px 0 0;
 }
 
-.category-row .inline-form input,
-.category-add input {
+.named-row .inline-form input,
+.named-add input {
   flex: 1 1 0;
   min-width: 0;
 }
 
-.category-row .btn,
-.category-add .btn {
+.named-row .btn,
+.named-add .btn {
   white-space: nowrap;
 }
 
@@ -3319,12 +3329,12 @@ tr.fresh td {
   color: var(--muted);
 }
 
-.category-list li.dragging {
+.named-list li.dragging {
   background: var(--panel-2);
   outline: 1px solid var(--border-gold);
 }
 
-.category-list li.dragging .drag-handle {
+.named-list li.dragging .drag-handle {
   cursor: grabbing;
 }
 

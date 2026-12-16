@@ -1,4 +1,4 @@
-import { Pencil, ScrollText, UserPlus } from "lucide-react";
+import { Award, Pencil, ScrollText, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
@@ -55,9 +55,14 @@ export default async function Membres({
       <div className="panel-head">
         <PageHead title="Membres">{null}</PageHead>
         {gerant && (
-          <Link className="btn btn-small" href={at("/membres/inviter")}>
-            <UserPlus size={14} /> Inviter un employé
-          </Link>
+          <div className="row-actions">
+            <Link className="btn btn-small" href={at("/membres/titres")}>
+              <Award size={14} /> Gérer les titres
+            </Link>
+            <Link className="btn btn-small" href={at("/membres/inviter")}>
+              <UserPlus size={14} /> Inviter un employé
+            </Link>
+          </div>
         )}
       </div>
 
@@ -93,6 +98,7 @@ export default async function Membres({
                       <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
                       {/* Only the super admin sees that role, on their own line. */}
                       {m.superAdmin && m.id === me.id && <span className="badge badge-gold">Super admin</span>}
+                      {m.title && <span className="badge badge-title">{m.title}</span>}
                     </span>
                   </td>
                   <td data-label="Sa part">
