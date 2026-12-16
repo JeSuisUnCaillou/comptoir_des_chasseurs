@@ -44,6 +44,9 @@ test("un employé voit la liste des membres, sans les boutons des gérants", asy
   const { page: employee, username } = await newEmployeePage(browser, "aa-voit");
   await employee.getByRole("link", { name: "Membres" }).click();
   await expect(employee.getByRole("heading", { name: "Membres", level: 1 })).toBeVisible();
+  // The title alone: no line under it, no second title over the list.
+  await expect(employee.getByText("Les membres de la boutique.")).toHaveCount(0);
+  await expect(employee.getByRole("heading", { name: "Comptes" })).toHaveCount(0);
   const own = await memberRow(employee, username);
   await expect(own.getByRole("img", { name: /^Sa part :/ })).toBeVisible();
   const gerant = await memberRow(employee, GERANT.username);
@@ -102,7 +105,7 @@ test("un gérant réinitialise un mot de passe oublié", async ({ page, browser 
   await page.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(page.getByRole("status")).toHaveText("Mot de passe changé.");
   await page.getByRole("link", { name: "← Membres" }).click();
-  await expect(page.getByRole("heading", { name: "Comptes" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
 
   // Whoever was using the old password is signed out.
   await employee.goto("/");

@@ -52,22 +52,16 @@ export default async function Membres({
 
   return (
     <>
-      <PageHead title="Membres">
-        Les membres de la boutique.
-      </PageHead>
+      <div className="panel-head">
+        <PageHead title="Membres">{null}</PageHead>
+        {gerant && (
+          <Link className="btn btn-small" href={at("/membres/inviter")}>
+            <UserPlus size={14} /> Inviter un employé
+          </Link>
+        )}
+      </div>
 
-      <section className="panel" aria-labelledby="personnel">
-        <div className="panel-head">
-          <div>
-            <div className="eyebrow">Personnel de la boutique</div>
-            <h2 id="personnel">Comptes</h2>
-          </div>
-          {gerant && (
-            <Link className="btn btn-small" href={at("/membres/inviter")}>
-              <UserPlus size={14} /> Inviter un employé
-            </Link>
-          )}
-        </div>
+      <section className="panel" aria-label="Comptes">
         <p className="badges" aria-label="Nombre de comptes">
           {(Object.keys(GROUPS) as MemberRole[]).map((r) => (
             <span key={r} className={BADGE[r]}>

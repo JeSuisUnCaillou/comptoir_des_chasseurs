@@ -144,7 +144,7 @@ test("le super admin invite un nouveau gérant, qui crée son compte avec le lie
   await expect(guest.getByTestId("shop-name")).toHaveText(shop);
   await expect(guest.getByTestId("member-name")).toHaveText("Hulda");
   await guest.getByRole("link", { name: "Membres" }).click();
-  await expect(guest.getByRole("heading", { name: "Comptes" })).toBeVisible();
+  await expect(guest.getByRole("region", { name: "Comptes" })).toBeVisible();
   // Only in their shop: the comptoir's pages send them back to it.
   await guest.goto(COMPTOIR);
   await expect(guest).toHaveURL(new RegExp(`/${slugOf(shop)}$`));

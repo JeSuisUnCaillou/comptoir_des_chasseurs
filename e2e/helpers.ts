@@ -287,7 +287,7 @@ export async function memberRow(page: Page, username: string) {
   const next = page.getByRole("navigation", { name: "Pages des comptes" }).getByRole("link", { name: "Suivant" });
   for (let n = 1; ; n++) {
     await page.goto(`/membres?page=${n}`);
-    await expect(page.getByRole("heading", { name: "Comptes" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
     if ((await row.count()) > 0) return row;
     if ((await next.count()) === 0) throw new Error(`Aucun compte « ${username} » dans Membres.`);
   }
