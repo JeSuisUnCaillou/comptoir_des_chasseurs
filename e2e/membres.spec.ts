@@ -312,11 +312,14 @@ test("un compte tient sur une ligne fine, ses boutons à leur largeur", async ({
     // Each button at its own width, not a full-width one above the others.
     for (const box of boxes) expect(box!.width).toBeLessThan(150);
     if (width === 1280) {
-      // One line: the name (its username under it), the badge and the buttons side by side, in a thin row.
+      // One line: the name and its username, the badge and the buttons side by side, in a thin row.
       const name = await row.getByText(`0 ${username}`).boundingBox();
       for (const box of boxes) expect(Math.abs(box!.y - boxes[0]!.y)).toBeLessThan(4);
       expect(name!.y).toBeLessThan(boxes[0]!.y + boxes[0]!.height);
-      expect((await row.boundingBox())!.height).toBeLessThan(72);
+      // The username right after the name, on its line.
+      const login = await row.getByText(username, { exact: true }).boundingBox();
+      expect(Math.abs(login!.y + login!.height - (name!.y + name!.height))).toBeLessThan(4);
+      expect((await row.boundingBox())!.height).toBeLessThan(56);
     }
   }
 });

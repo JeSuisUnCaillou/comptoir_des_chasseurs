@@ -64,11 +64,6 @@ export default async function Membres({
             <UserPlus size={14} /> Inviter un employé
           </Link>
         </div>
-        <p className="muted">
-          Le nom affiché est celui utilisé dans les registres. Un compte désactivé ne peut plus
-          entrer, mais son nom reste dans l&apos;historique ; il passe en fin de liste et
-          « Réactiver » le rend employé. Seul le super admin peut modifier son propre compte.
-        </p>
         <p className="badges" aria-label="Nombre de comptes">
           {(Object.keys(GROUPS) as MemberRole[]).map((r) => (
             <span key={r} className={BADGE[r]}>
@@ -93,8 +88,7 @@ export default async function Membres({
               {members.map((m) => (
                 <tr key={m.id} data-testid={`member-${m.username}`}>
                   <td className="stack-title">
-                    <span>{m.name}</span>
-                    <div className="small muted member-username">{m.username}</div>
+                    <span>{m.name}</span> <span className="small muted member-username">{m.username}</span>
                   </td>
                   <td className="stack-aside">
                     <span className="badges">

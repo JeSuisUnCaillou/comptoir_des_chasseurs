@@ -4709,6 +4709,13 @@ button.count-read[aria-expanded="true"] .count-chevron {
 
 .member-username {
   font-weight: normal;
+  margin-left: 4px;
+}
+
+/* Membres: the buttons of an account a little smaller, for a thinner line. */
+.stack-cards-narrow .row-actions .btn-small {
+  padding: 3px 10px;
+  font-size: 12px;
 }
 
 /* The Semaines page: one card per declared week, the latest first. */
