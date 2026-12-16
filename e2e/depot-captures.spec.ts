@@ -20,14 +20,18 @@ test("un employé coche des objets de son inventaire et seuls ceux-là entrent a
   const form = page.getByRole("form", { name: "Choisir ce qui va au coffre" });
   await expect(form).toBeVisible({ timeout: 180_000 });
 
-  // The shop's merchandises first, nothing ticked, each with what was read.
+  // The shop's merchandises first, all ticked, each with what was read.
   const known = form.getByRole("region", { name: "Marchandises de la boutique" });
   const biche = known.getByRole("group", { name: "Peau de biche" });
   await expect(biche.getByLabel("Marchandise")).toHaveValue("Biche");
   await expect(biche.getByTestId("stock")).toHaveText("200");
   await expect(biche.getByLabel("Quantité")).toHaveValue("256");
-  await expect(biche.getByRole("checkbox")).not.toBeChecked();
-  await expect(form.getByRole("button", { name: /^Déposer/ })).toBeDisabled();
+  await expect(biche.getByRole("checkbox")).toBeChecked();
+
+  // The bear pelts stay in the inventory: unticked, and remembered so.
+  const ours = known.getByRole("group", { name: "Peau d'ours", exact: true });
+  await expect(ours.getByRole("checkbox")).toBeChecked();
+  await ours.getByRole("checkbox").uncheck();
 
   // Some of the wolf pelts only: a quantity typed ticks the item.
   const loup = known.getByRole("group", { name: "Peau de loup", exact: true });
@@ -53,7 +57,7 @@ test("un employé coche des objets de son inventaire et seuls ceux-là entrent a
 
   await form.getByRole("button", { name: "Déposer 3 objets" }).click();
   await expect(page).toHaveURL(new RegExp(`${shop}/inventaire\\?inscrit=`));
-  // Only what was ticked: the bear pelts read on the screenshots stay out.
+  // Only what was ticked: the bear pelts and the wheat read on the screenshots stay out.
   await expect(page.getByText(/^Mouvement de stock inscrit/)).toHaveText("Mouvement de stock inscrit : +20 Biche, +10 Loup.");
   await expect(page.getByText("Dépôt de mon inventaire").first()).toBeVisible();
 
@@ -62,8 +66,12 @@ test("un employé coche des objets de son inventaire et seuls ceux-là entrent a
   await upload(page, SCREENSHOTS.slice(0, 1), undefined, FIELD);
   const again = page.getByRole("form", { name: "Choisir ce qui va au coffre" });
   await expect(again).toBeVisible({ timeout: 120_000 });
-  const remembered = again.getByRole("region", { name: "Marchandises de la boutique" }).getByRole("group", { name: "Deer Pelt" });
+  const knownAgain = again.getByRole("region", { name: "Marchandises de la boutique" });
+  const remembered = knownAgain.getByRole("group", { name: "Deer Pelt" });
   await expect(remembered.getByLabel("Marchandise")).toHaveValue("Biche");
+  // What the employee left unticked stays unticked, the rest is ticked.
+  await expect(remembered.getByRole("checkbox")).toBeChecked();
+  await expect(knownAgain.getByRole("group", { name: "Peau d'ours", exact: true }).getByRole("checkbox")).not.toBeChecked();
 });
 
 test("la liste à cocher tient de 320 à 1600 px", async ({ browser }) => {
@@ -113,6 +121,10 @@ test("un objet que la boutique ne connaît pas devient une nouvelle marchandise 
   await upload(page, SCREENSHOTS.slice(1, 2), undefined, FIELD);
   const form = page.getByRole("form", { name: "Choisir ce qui va au coffre" });
   await expect(form).toBeVisible({ timeout: 180_000 });
+  // Only the new merchandise: what the shop knows, ticked from the start, is unticked.
+  for (const box of await form.getByRole("region", { name: "Marchandises de la boutique" }).getByRole("checkbox", { checked: true }).all()) {
+    await box.uncheck();
+  }
   await form.getByText(/^Autres objets/).click();
   const renard = form.getByRole("group", { name: "Peau de renard", exact: true });
   await pickProduct(renard, "Nouvelle marchandise");

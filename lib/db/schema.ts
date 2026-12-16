@@ -305,6 +305,23 @@ export const productAliases = pgTable(
   (t) => [primaryKey({ columns: [t.shopId, t.name] }), index("product_aliases_product_idx").on(t.productId)],
 ).enableRLS();
 
+/**
+ * A merchandise a member left unticked the last time they deposited it from
+ * their inventory screenshots: their next deposit leaves it unticked too.
+ */
+export const depositSkips = pgTable(
+  "deposit_skips",
+  {
+    memberId: integer("member_id")
+      .notNull()
+      .references(() => members.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.memberId, t.productId] }), index("deposit_skips_product_idx").on(t.productId)],
+).enableRLS();
+
 /** A shop's numbers, such as the price the blacksmith pays for a leather. */
 export const settings = pgTable(
   "settings",

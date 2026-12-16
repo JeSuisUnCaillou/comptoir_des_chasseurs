@@ -211,7 +211,9 @@ export async function recordPickedDeposit(_prev: MoveState, formData: FormData):
   }
   if (!reason) return { ok: false, message: "Précise la raison." };
 
-  const result = await attempt(() => recordDeposit(member, lines, reason));
+  // The shop's merchandises left unticked: unticked by default next time.
+  const skipped = formData.getAll("skipped").map(Number).filter(Number.isInteger).slice(0, MAX_COUNT_LINES);
+  const result = await attempt(() => recordDeposit(member, lines, reason, skipped));
   if (!result.ok) return result;
   revalidateShop();
   redirect(shopPath(member.shop.slug, `/inventaire?inscrit=${result.value.join(",")}`));
