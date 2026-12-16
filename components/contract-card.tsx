@@ -2,7 +2,7 @@ import { CalendarDays, Coins, Copy, PenLine, User } from "lucide-react";
 import Link from "next/link";
 import { ContractStepButton } from "@/components/contract-forms";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
-import type { ContractWithLines } from "@/lib/contracts";
+import type { ContractLine, ContractWithLines } from "@/lib/contracts";
 import { formatDay, parisToday } from "@/lib/dates";
 import { formatNumber, plural, septims } from "@/lib/pricing";
 
@@ -64,6 +64,16 @@ export function DeliverySteps({ contract, ready, taken }: { contract: ContractWi
         ariaLabel={`Prendre les marchandises de ${contract.name}`}
       />
     </div>
+  );
+}
+
+/** Under a line that takes several merchandises: the stock of each (« Smilodon 600 · Smilodon des Neiges 400 »). */
+export function ChoicesStock({ line }: { line: ContractLine }) {
+  if (line.choices.length < 2) return null;
+  return (
+    <span className="small muted">
+      {line.choices.map((c) => `${c.name} ${formatNumber(c.stock)}`).join(" · ")}
+    </span>
   );
 }
 
@@ -193,6 +203,7 @@ export function ContractCard({
                     {p.done ? "Prêt" : `Manque ${formatNumber(p.missing)} ${plural(line.unit, p.missing)}`}
                     {line.stock > line.quantity && ` · ${formatNumber(line.stock)} en stock`}
                   </span>
+                  <ChoicesStock line={line} />
                 </li>
               );
             })}

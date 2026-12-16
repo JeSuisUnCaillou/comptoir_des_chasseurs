@@ -21,6 +21,7 @@ import { attempt } from "@/lib/errors";
 import {
   CONTRACT_CLIENT_MAX,
   CONTRACT_LINES_MAX,
+  CONTRACT_LINE_CHOICES_MAX,
   CONTRACT_NAME_MAX,
   PRICE_ERROR,
   QUANTITY_ERROR,
@@ -35,18 +36,33 @@ import {
 export type ContractFormState = { ok: boolean; message: string; at?: number } | null;
 
 /**
- * The merchandises a new contract asks for: one productId and one quantity
- * field per line, in order; or the message saying what is wrong with them.
+ * The merchandises asked on line `index` of a form: its `productId-<index>`
+ * fields, in order (the first is its own, the others are also taken).
+ */
+function lineProducts(formData: FormData, index: number) {
+  return formData.getAll(`productId-${index}`).map((v) => Number(v));
+}
+
+/** Wrong merchandises on a line, or undefined. */
+function productsError(products: number[]) {
+  if (products.length === 0 || products.some((p) => !Number.isInteger(p) || p < 1)) return "Choisis une marchandise sur chaque ligne.";
+  if (products.length > CONTRACT_LINE_CHOICES_MAX) return `Une ligne accepte au plus ${CONTRACT_LINE_CHOICES_MAX} marchandises.`;
+}
+
+/**
+ * The lines a new contract asks for: one quantity field per line, in order,
+ * and its merchandises (`lineProducts`); or the message saying what is wrong with them.
  */
 function readLines(formData: FormData) {
-  const products = formData.getAll("productId").map((v) => Number(v));
   const quantities = formData.getAll("quantity").map((v) => Number(v));
-  if (products.length !== quantities.length || products.length > CONTRACT_LINES_MAX) {
-    return { error: `Un contrat demande au plus ${CONTRACT_LINES_MAX} marchandises.` };
+  if (quantities.length > CONTRACT_LINES_MAX) return { error: `Un contrat demande au plus ${CONTRACT_LINES_MAX} marchandises.` };
+  const lines = quantities.map((quantity, i) => ({ productIds: lineProducts(formData, i), quantity }));
+  for (const line of lines) {
+    const error = productsError(line.productIds);
+    if (error) return { error };
   }
-  if (products.some((p) => !Number.isInteger(p) || p < 1)) return { error: "Choisis une marchandise sur chaque ligne." };
   if (!quantities.every(isQuantity)) return { error: QUANTITY_ERROR };
-  return { lines: products.map((productId, i) => ({ productId, quantity: quantities[i] })) };
+  return { lines };
 }
 
 /** Writes a new contract with its merchandises, or changes the one the form carries the id of. */
@@ -89,11 +105,13 @@ export async function saveContract(_prev: ContractFormState, formData: FormData)
 export async function saveContractLine(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
   const member = await requireMember();
   const contractId = optionalId(formData, "contractId");
-  const productId = optionalId(formData, "productId");
+  const productIds = lineProducts(formData, 0);
   const quantity = Number(formData.get("quantity"));
-  if (!contractId || !productId) return { ok: false, message: "Choisis une marchandise." };
+  if (!contractId) return { ok: false, message: "Contrat inconnu." };
+  const error = productsError(productIds);
+  if (error) return { ok: false, message: error };
   if (!isQuantity(quantity)) return { ok: false, message: QUANTITY_ERROR };
-  const result = await attempt(() => ask(member, { contractId, productId, quantity }));
+  const result = await attempt(() => ask(member, contractId, { productIds, quantity }));
   if (!result.ok) return result;
   revalidateShop();
   return { ok: true, message: "Marchandise enregistrée.", at: Date.now() };

@@ -1062,11 +1062,16 @@ Recettes et Contacts dans le menu.
   8 décembre 2026 », heure de Paris).
 - « Nouveau contrat » prend tout d'un coup : nom, client, échéance et ses
   marchandises, une ligne chacune (« Ajouter une marchandise », la corbeille
-  pour en retirer une ; 25 au plus, et une marchandise une seule fois). Le
+  pour en retirer une ; 25 au plus, et une marchandise une seule fois dans
+  tout le contrat). « Accepter aussi », sur une ligne, y ajoute une autre
+  marchandise (« Ou », avec sa corbeille ; 5 par ligne au plus) : la
+  quantité se remplit de n'importe quel mélange d'entre elles (« 1000
+  Smilodon ou Smilodon des Neiges »). Le
   contrat créé, on revient aux Contrats. Le prix, s'il y en a un, s'affiche
   sur sa carte. Sa fiche (« Modifier ») ajoute,
-  change ou retire ensuite une marchandise : la redemander change sa
-  quantité.
+  change ou retire ensuite une ligne, avec « Accepter aussi » de même :
+  redemander la première marchandise d'une ligne remplace cette ligne, et
+  une marchandise déjà sur une autre ligne est refusée.
 - Chaque partie de la page (en cours, « Livrés, argent attendu »,
   « Contrats payés ») range ses contrats par semaine de création, la plus
   récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
@@ -1083,7 +1088,8 @@ Recettes et Contacts dans le menu.
   une vente, son stock (« En stock : 40 peaux ») et son prix de vente pour
   la quantité tapée, prix de gros compris, ou « aucun tarif ». Sous le
   prix du contrat, « Valeur à la vente » : ce que ses marchandises
-  rapporteraient vendues au tarif, recalculée à chaque ligne, avec le
+  rapporteraient vendues au tarif (une ligne à plusieurs marchandises au
+  tarif de la première), recalculée à chaque ligne, avec le
   nombre de celles sans tarif (« (1 sans tarif) ») ; une marchandise
   archivée depuis compte comme sans tarif.
 - Une carte par contrat en cours : pour chaque marchandise, le stock
@@ -1093,14 +1099,19 @@ Recettes et Contacts dans le menu.
   la moyenne des marchandises, chacune comptant autant quelle que soit sa
   quantité, et combien sont prêtes (« 2 marchandises prêtes sur 3 ») ;
   un contrat d'une seule marchandise n'a que sa ligne, qui dit son
-  pourcentage (« 50 % · Manque 5 peaux »).
+  pourcentage (« 50 % · Manque 5 peaux »). Une ligne à plusieurs
+  marchandises les nomme toutes (« Smilodon ou Smilodon des Neiges »),
+  compte leur stock additionné, et dit dessous celui de chacune
+  (« Smilodon 600 · Smilodon des Neiges 400 »).
 - L'étiquette dit « En cours », ou « Prêt à livrer » quand tout est en
   stock ; « Échéance passée » s'ajoute après le jour dit (heure de Paris).
 - Le stock compté est celui de la page Marchandises : deux contrats qui demandent
   la même marchandise voient le même stock.
 - « Prendre les marchandises », sur la carte et la fiche d'un contrat en
   cours prêt à livrer (rien tant qu'il manque du stock), les sort du stock
-  au nom du membre qui les prend, le temps de les porter au client : la
+  au nom du membre qui les prend (d'une ligne à plusieurs marchandises, la
+  première tant qu'elle en a, puis la suivante pour ce qui manque), le
+  temps de les porter au client : la
   carte dit « Pris par Lomone » et n'en garde que les quantités, les autres
   contrats voient le stock sans elles, et ses marchandises ne changent plus.
   À la place viennent « Reposer les marchandises », qui les remet dans le
@@ -1111,7 +1122,8 @@ Recettes et Contacts dans le menu.
   - « Livrer les marchandises » (après confirmation), sur la carte d'un
     contrat dont les marchandises sont prises (page Contrats et Grand
     livre) et sur sa fiche, inscrit au registre une
-    vente de ses marchandises à son client, note « Contrat « nom » », à son
+    vente de ce qui a été pris, une ligne par marchandise, à son client,
+    note « Contrat « nom » », à son
     prix partagé entre elles (au prorata de leur prix de vente quand toutes
     en ont un, sinon de leur quantité). La vente reprend leur sortie du
     stock au lieu de les sortir une seconde fois ; le serveur refuse de

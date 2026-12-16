@@ -19,8 +19,8 @@ import { randomBytes } from "node:crypto";
 // - Purchases and sales of several lines (Jarl de Vendeaume, Markir, Do'Dran,
 //   Faendal…), some waiting for the till, and two cash movements waiting for
 //   it (again once all are settled or cancelled).
-// - An open contract, « Commande de la semaine (exemple) », partly in stock
-//   (again while none is open); a recipe, Cuir and Flèches d'acier into a Kit
+// - An open contract, « Commande de la semaine (exemple) », partly in stock,
+//   one line taking Smilodon or Smilodon des neiges (again while none is open); a recipe, Cuir and Flèches d'acier into a Kit
 //   débutant (again while none is left).
 // - On the map of Bordeciel: points with creatures, one with a count, and two
 //   places, a grotte and a tertre (again once all are removed).
@@ -61,6 +61,8 @@ const STOCK = {
   "Viande d'horqueur": 60,
   "Flèches d'acier": 220,
   "Kit débutant": 5,
+  Smilodon: 4,
+  "Smilodon des neiges": 3,
 };
 
 // The comptoir's privileged groups and their price for a leather (the usual one is 4).
@@ -98,7 +100,8 @@ const SAMPLES = [
   ["rachat", "Faendal", true, [["Cuir", 10, 30], ["Loup", 2, 8], ["Venaison", 20, 20]]],
   ["vente", "Taverne de la Jument pie", true, [["Venaison", 30, 45], ["Viande d'horqueur", 10, 15]]],
 ];
-// An open contract of the comptoir, partly in stock: [product name, quantity asked].
+// An open contract of the comptoir, partly in stock: [product name, quantity
+// asked, other products the line takes as well].
 const CONTRACT = {
   name: "Commande de la semaine (exemple)",
   client: "Jarl de Vendeaume",
@@ -107,6 +110,7 @@ const CONTRACT = {
     ["Cuir", 120],
     ["Venaison", 60],
     ["Loup", 8],
+    ["Smilodon", 10, ["Smilodon des neiges"]],
   ],
 };
 // A recipe of the comptoir, to try its two steps: [product name, quantity] taken, then made.
@@ -352,10 +356,17 @@ try {
         insert into contracts (shop_id, name, client, due_on, price, member_id)
         values (1, ${CONTRACT.name}, ${CONTRACT.client}, (now() + interval '5 days')::date, ${CONTRACT.price}, ${memberId})
         returning id`;
-      for (const [product, quantity] of CONTRACT.lines) {
-        await tx`
+      for (const [product, quantity, others = []] of CONTRACT.lines) {
+        const [line] = await tx`
           insert into contract_lines (contract_id, product_id, quantity)
-          select ${contract.id}, id, ${quantity} from products where shop_id = 1 and name = ${product}`;
+          select ${contract.id}, id, ${quantity} from products where shop_id = 1 and name = ${product}
+          returning id`;
+        for (const other of others) {
+          if (!line) break;
+          await tx`
+            insert into contract_line_alternatives (line_id, product_id)
+            select ${line.id}, id from products where shop_id = 1 and name = ${other}`;
+        }
       }
       console.log("Contrat d'exemple ajouté.");
     }

@@ -4838,3 +4838,44 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin: 2px 0 0;
   font-weight: 600;
 }
+
+/* A contract line taking several merchandises: each one under the other, « Ou » before the others, with its bin. */
+.contract-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contract-choice + .contract-choice {
+  margin-top: 8px;
+}
+
+.contract-choice-field {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.contract-choice-field > .combobox {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Under a picked merchandise: its stock and price at left, « Accepter aussi » at right, wrapping under them when narrow. */
+.contract-choice-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px 12px;
+}
+
+.contract-choice-figures {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contract-choice-foot .btn {
+  margin-left: auto;
+}

@@ -2,7 +2,7 @@ import { Copy } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
-import { DeliverySteps, ProgressBar, undeliverQuestion } from "@/components/contract-card";
+import { ChoicesStock, DeliverySteps, ProgressBar, undeliverQuestion } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
@@ -81,6 +81,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                       </span>
                     </div>
                     <ProgressBar percent={p.percent} label={line.productName} done={p.done} />
+                    <ChoicesStock line={line} />
                     <form action={removeContractLine}>
                       <input type="hidden" name="id" value={line.id} />
                       <input type="hidden" name="contractId" value={contract.id} />
@@ -101,7 +102,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
         ) : (
           <>
             <h3>Demander une marchandise</h3>
-            <p className="small muted">Choisir une marchandise déjà demandée remplace sa quantité.</p>
+            <p className="small muted">Choisir une marchandise déjà demandée remplace sa ligne.</p>
             <ContractLineForm contractId={contract.id} products={products} />
           </>
         )}

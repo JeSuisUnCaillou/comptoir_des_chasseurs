@@ -66,6 +66,8 @@ export const CONTRACT_NAME_MAX = 100;
 export const CONTRACT_CLIENT_MAX = 100;
 /** The most merchandises a contract is written with at once. */
 export const CONTRACT_LINES_MAX = 25;
+/** The most merchandises one contract line takes (« Smilodon ou Smilodon des Neiges »). */
+export const CONTRACT_LINE_CHOICES_MAX = 5;
 
 /** A checkbox: true when ticked. */
 export function checked(formData: FormData, key: string) {
