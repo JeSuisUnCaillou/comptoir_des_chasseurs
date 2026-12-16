@@ -1346,6 +1346,8 @@ Ne comptent pas :
 - Chaque compte tient sur une ligne : nom, identifiant, badges, et les
   boutons « Activité », « Modifier » et « Désactiver ». Sur un écran étroit,
   la ligne devient une fiche.
+- Le badge « Super admin » n'est que sur la ligne du super admin, et lui
+  seul le voit : pour les autres gérants, c'est un gérant.
 - Sur chaque ligne, trois barres fines, l'une au-dessus de l'autre, montrent
   la part du compte dans la période : des septims des ventes de la boutique,
   de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
