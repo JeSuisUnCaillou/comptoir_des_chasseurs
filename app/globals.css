@@ -3252,6 +3252,12 @@ tr.fresh td {
   .stack-cards-narrow .row-actions {
     flex-wrap: nowrap;
   }
+
+  /* A little smaller, for a thinner line; cards on a phone keep theirs. */
+  .stack-cards-narrow .row-actions .btn-small {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
 }
 
 
@@ -4709,6 +4715,7 @@ button.count-read[aria-expanded="true"] .count-chevron {
 
 .member-username {
   font-weight: normal;
+  margin-left: 4px;
 }
 
 /* The Semaines page: one card per declared week, the latest first. */
