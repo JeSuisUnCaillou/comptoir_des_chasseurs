@@ -1432,7 +1432,7 @@ tr.cancelled td:last-child {
 
 /* Membres: a week's name is long. */
 .filters .week-filter {
-  width: 340px;
+  width: 250px;
   max-width: 100%;
 }
 
