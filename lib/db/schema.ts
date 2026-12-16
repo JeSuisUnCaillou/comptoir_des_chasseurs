@@ -130,6 +130,27 @@ export const members = pgTable(
 export type Member = typeof members.$inferSelect;
 export type MemberRole = (typeof memberRole.enumValues)[number];
 
+/**
+ * A rank a shop's gérants name and give to its members ("Flèche d'argent"),
+ * apart from the role, which alone sets what a member may do. Highest first
+ * by `position`.
+ */
+export const memberTitles = pgTable(
+  "member_titles",
+  {
+    id: serial("id").primaryKey(),
+    shopId: integer("shop_id")
+      .notNull()
+      .references(() => shops.id),
+    name: text("name").notNull(),
+    // Its badge's colour, a key of TITLE_COLORS (lib/title-colors.ts); none: plain.
+    color: text("color"),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("member_titles_shop_name_idx").on(t.shopId, t.name)],
+).enableRLS();
+
 /** Who may enter a shop, and as what. One account can belong to several shops. */
 export const shopMembers = pgTable(
   "shop_members",
@@ -141,6 +162,8 @@ export const shopMembers = pgTable(
       .notNull()
       .references(() => members.id, { onDelete: "cascade" }),
     role: memberRole("role").notNull().default("employe"),
+    // Their rank in this shop, if a gérant gave them one; gone with the title.
+    titleId: integer("title_id").references(() => memberTitles.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
