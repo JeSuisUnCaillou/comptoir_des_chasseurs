@@ -526,6 +526,26 @@ export const contractLines = pgTable(
 ).enableRLS();
 
 /**
+ * Another merchandise a contract line takes as well as its own (« 1000
+ * Smilodon ou Smilodon des Neiges »): any mix of them fills its quantity,
+ * taken in order, the line's own first, then these by id. A merchandise
+ * appears once in a whole contract (`lib/contracts.ts` checks it).
+ */
+export const contractLineAlternatives = pgTable(
+  "contract_line_alternatives",
+  {
+    id: serial("id").primaryKey(),
+    lineId: integer("line_id")
+      .notNull()
+      .references(() => contractLines.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [uniqueIndex("contract_line_alternatives_line_product_idx").on(t.lineId, t.productId)],
+).enableRLS();
+
+/**
  * A map of a shop (§ Carte): a named image its members put points on. Its
  * image is either uploaded by a member (`data`, kept apart from the points so
  * listing them doesn't load it) or one the app ships (`builtin`, a key of

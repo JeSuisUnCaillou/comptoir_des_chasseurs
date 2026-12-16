@@ -414,6 +414,13 @@
       "when": 1796987822314,
       "tag": "0058_viandes-en-reserve",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797455047518,
+      "tag": "0059_contrat-marchandises-au-choix",
+      "breakpoints": true
     }
   ]
 }

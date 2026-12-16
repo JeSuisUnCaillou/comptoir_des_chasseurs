@@ -16,39 +16,89 @@ export const PAID_PAGE_SIZE = 12;
 
 export type ContractValues = { name: string; client: string; dueOn: string | null; price: number | null; deliverableByAll: boolean };
 
-/** The lines of these contracts, with their merchandise's name, unit and stock now, by name. */
+/**
+ * The lines of these contracts, by name of their own merchandise: each says
+ * every merchandise it takes (`choices`, its own first, then the others by
+ * id), and adds up their names (« Smilodon ou Smilodon des Neiges ») and
+ * their stock now.
+ */
 async function linesOf(contractIds: number[]) {
   if (contractIds.length === 0) return new Map<number, ContractLine[]>();
   const l = schema.contractLines;
+  const a = schema.contractLineAlternatives;
   const p = schema.products;
-  const rows = await getDb()
-    .select({
-      id: l.id,
-      contractId: l.contractId,
-      productId: l.productId,
-      quantity: l.quantity,
-      productName: p.name,
-      unit: p.unit,
-      stock: p.stock,
-    })
-    .from(l)
-    .innerJoin(p, eq(p.id, l.productId))
-    .where(inArray(l.contractId, contractIds))
-    .orderBy(byName(p.name), asc(l.id));
+  const db = getDb();
+  const [rows, alternatives] = await Promise.all([
+    db
+      .select({
+        id: l.id,
+        contractId: l.contractId,
+        productId: l.productId,
+        quantity: l.quantity,
+        name: p.name,
+        unit: p.unit,
+        stock: p.stock,
+      })
+      .from(l)
+      .innerJoin(p, eq(p.id, l.productId))
+      .where(inArray(l.contractId, contractIds))
+      .orderBy(byName(p.name), asc(l.id)),
+    db
+      .select({
+        lineId: a.lineId,
+        productId: a.productId,
+        name: p.name,
+        unit: p.unit,
+        stock: p.stock,
+      })
+      .from(a)
+      .innerJoin(l, eq(l.id, a.lineId))
+      .innerJoin(p, eq(p.id, a.productId))
+      .where(inArray(l.contractId, contractIds))
+      .orderBy(asc(a.id)),
+  ]);
   const byContract = new Map<number, ContractLine[]>();
-  for (const { contractId, ...line } of rows) {
+  for (const { contractId, id, productId, quantity, name, unit, stock } of rows) {
+    const choices = [{ productId, name, unit, stock }, ...alternatives.filter((alt) => alt.lineId === id)];
+    const line: ContractLine = {
+      id,
+      productId,
+      quantity,
+      productName: choices.map((c) => c.name).join(" ou "),
+      unit,
+      stock: choices.reduce((sum, c) => sum + c.stock, 0),
+      choices: choices.map(({ productId, name, unit, stock }) => ({
+        productId,
+        name,
+        unit,
+        stock,
+      })),
+    };
     byContract.set(contractId, [...(byContract.get(contractId) ?? []), line]);
   }
   return byContract;
 }
 
-export type ContractLine = {
-  id: number;
+/** A merchandise a contract line takes, with its stock now. */
+export type ContractLineChoice = {
   productId: number;
-  quantity: number;
-  productName: string;
+  name: string;
   unit: string;
   stock: number;
+};
+
+export type ContractLine = {
+  id: number;
+  /** Its own merchandise, the first of `choices`. */
+  productId: number;
+  quantity: number;
+  /** The names of all it takes, « Smilodon ou Smilodon des Neiges ». */
+  productName: string;
+  unit: string;
+  /** The stock of all it takes, added up. */
+  stock: number;
+  /** Every merchandise it takes, in the order they are taken. */
+  choices: ContractLineChoice[];
 };
 
 /** The sale that delivered a contract, if any. */
@@ -181,7 +231,10 @@ export async function contractOf(shopId: number, id: number) {
 }
 
 /** What a new contract starts from when it copies another (« Dupliquer »). */
-export type ContractDraft = ContractValues & { lines: { productId: number; quantity: number }[] };
+export type ContractDraft = ContractValues & { lines: AskedLine[] };
+
+/** A line asked of a contract: the merchandises it takes, in order, and how much of them in all. */
+export type AskedLine = { productIds: number[]; quantity: number };
 
 /**
  * A new contract filled in like the shop's contract `id`: the same values and
@@ -191,7 +244,9 @@ export async function contractDraft(shopId: number, id: number, active: Set<numb
   const source = await contractOf(shopId, id);
   if (!source) return undefined;
   const { name, client, dueOn, price, deliverableByAll } = source;
-  const lines = source.lines.filter((l) => active.has(l.productId)).map(({ productId, quantity }) => ({ productId, quantity }));
+  const lines = source.lines
+    .map(({ choices, quantity }) => ({ productIds: choices.map((c) => c.productId).filter((id) => active.has(id)), quantity }))
+    .filter((l) => l.productIds.length > 0);
   return { name, client, dueOn, price, deliverableByAll, lines };
 }
 
@@ -212,21 +267,32 @@ async function assertActive(db: Tx | ReturnType<typeof getDb>, shopId: number, i
 export async function createContract(
   member: { id: number; shopId: number },
   values: ContractValues,
-  lines: { productId: number; quantity: number }[],
+  lines: AskedLine[],
 ) {
-  const ids = lines.map((l) => l.productId);
-  if (new Set(ids).size !== ids.length) throw new UserError("Une marchandise est demandée deux fois.");
+  const ids = lines.flatMap((l) => l.productIds);
+  if (new Set(ids).size !== ids.length) throw new UserError(TWICE);
   return getDb().transaction(async (tx) => {
     await assertActive(tx, member.shopId, ids);
     const [created] = await tx
       .insert(schema.contracts)
       .values({ ...values, shopId: member.shopId, memberId: member.id })
       .returning({ id: schema.contracts.id });
-    if (lines.length > 0) {
-      await tx.insert(schema.contractLines).values(lines.map((l) => ({ ...l, contractId: created.id })));
-    }
+    for (const line of lines) await insertLine(tx, created.id, line);
     return created.id;
   });
+}
+
+const TWICE = "Une marchandise est demandée deux fois.";
+
+/** Writes a line of a contract with the other merchandises it takes. */
+async function insertLine(tx: Tx, contractId: number, { productIds: [productId, ...others], quantity }: AskedLine) {
+  const [line] = await tx
+    .insert(schema.contractLines)
+    .values({ contractId, productId, quantity })
+    .returning({ id: schema.contractLines.id });
+  if (others.length > 0) {
+    await tx.insert(schema.contractLineAlternatives).values(others.map((id) => ({ lineId: line.id, productId: id })));
+  }
 }
 
 type Actor = Pick<ShopMember, "id" | "role" | "shopId">;
@@ -293,17 +359,6 @@ async function assertNotDelivered(member: Actor, contractId: number) {
 
 const DELIVER_DENIED = "Seuls les gérants et le créateur du contrat le livrent.";
 
-/** The merchandises a contract asks for, by name, with what its sale needs. */
-function goodsOf(tx: Tx, id: number) {
-  const p = schema.products;
-  return tx
-    .select({ productId: p.id, label: p.name, quantity: schema.contractLines.quantity, sellPrice: p.sellPrice, sellQty: p.sellQty })
-    .from(schema.contractLines)
-    .innerJoin(p, eq(p.id, schema.contractLines.productId))
-    .where(eq(schema.contractLines.contractId, id))
-    .orderBy(byName(p.name), asc(schema.contractLines.id));
-}
-
 /** The movements that took a contract's merchandises out, while they are out, locked. */
 function takenMovements(tx: Tx, shopId: number, id: number) {
   const m = schema.stockMovements;
@@ -327,13 +382,27 @@ export async function takeGoods(member: Actor, id: number) {
     const contract = await lockedContract(tx, member, id, DELIVER_DENIED, canDeliver);
     if (contract.delivered) throw new UserError("Ce contrat est déjà livré.");
     if (contract.takenBy) throw new UserError(`Ses marchandises sont déjà prises par ${contract.takenBy}.`);
-    const goods = await goodsOf(tx, id);
-    if (goods.length === 0) throw new UserError("Ce contrat ne demande aucune marchandise : rien à prendre.");
-    for (const g of goods) {
-      const reason = `Pris pour le contrat « ${contract.name} »`;
-      const moved = await moveStock(tx, member.shopId, g.productId, -g.quantity, member.id, reason, null, { contractId: id });
-      // Throwing puts back what was already taken.
-      if (!moved.ok) throw new UserError(`Pas assez de ${g.label} en stock.`);
+    const lines = (await linesOf([id])).get(id) ?? [];
+    if (lines.length === 0) throw new UserError("Ce contrat ne demande aucune marchandise : rien à prendre.");
+    const reason = `Pris pour le contrat « ${contract.name} »`;
+    for (const line of lines) {
+      // Its merchandises in order: the first as far as its stock goes, then the next for what is missing.
+      let left = line.quantity;
+      for (const choice of line.choices) {
+        if (left === 0) break;
+        const [locked] = await tx
+          .select({ stock: schema.products.stock })
+          .from(schema.products)
+          .where(eq(schema.products.id, choice.productId))
+          .for("update");
+        const taken = Math.min(left, Math.max(locked?.stock ?? 0, 0));
+        if (taken === 0) continue;
+        const moved = await moveStock(tx, member.shopId, choice.productId, -taken, member.id, reason, null, { contractId: id });
+        // Throwing puts back what was already taken.
+        if (!moved.ok) throw new UserError(`Pas assez de ${choice.name} en stock.`);
+        left -= taken;
+      }
+      if (left > 0) throw new UserError(`Pas assez de ${line.productName} en stock.`);
     }
     // A sale cancelled in the register no longer delivers it: restoring it would take the merchandises twice.
     if (contract.deliveredAt != null) await tx.update(c).set({ deliveredAt: null, deliveryLineId: null }).where(eq(c.id, id));
@@ -361,21 +430,28 @@ async function putBackIn(tx: Tx, member: Actor, id: number) {
   return moves.length;
 }
 
-/** Asks `quantity` of a merchandise of the shop in a contract of the shop; a merchandise already asked gets the new quantity. */
-export async function saveContractLine(
-  member: Actor,
-  { contractId, productId, quantity }: { contractId: number; productId: number; quantity: number },
-) {
-  const db = getDb();
+/**
+ * Asks `quantity` of merchandises of the shop in a contract of the shop,
+ * any mix of them (`productIds`, taken in that order). A line whose own
+ * merchandise is the first gets the new quantity and merchandises; any other
+ * merchandise already asked in the contract is refused.
+ */
+export async function saveContractLine(member: Actor, contractId: number, asked: AskedLine) {
+  const { productIds } = asked;
+  if (new Set(productIds).size !== productIds.length) throw new UserError(TWICE);
   await assertNotDelivered(member, contractId);
-  await assertActive(db, member.shopId, [productId]);
-  await db
-    .insert(schema.contractLines)
-    .values({ contractId, productId, quantity })
-    .onConflictDoUpdate({
-      target: [schema.contractLines.contractId, schema.contractLines.productId],
-      set: { quantity },
-    });
+  await getDb().transaction(async (tx) => {
+    await assertActive(tx, member.shopId, productIds);
+    const lines = (await linesOf([contractId])).get(contractId) ?? [];
+    const same = lines.find((l) => l.productId === productIds[0]);
+    const elsewhere = lines
+      .filter((l) => l !== same)
+      .flatMap((l) => l.choices)
+      .find((c) => productIds.includes(c.productId));
+    if (elsewhere) throw new UserError(`« ${elsewhere.name} » est déjà sur une autre ligne.`);
+    if (same) await tx.delete(schema.contractLines).where(eq(schema.contractLines.id, same.id));
+    await insertLine(tx, contractId, asked);
+  });
 }
 
 /** The ids of the shop's contracts, for a write that names a contract line. */
@@ -407,12 +483,42 @@ export async function deliverContract(member: Actor, id: number) {
     // One delivery at a time: a second click waits, then finds it delivered.
     const contract = await lockedContract(tx, member, id, DELIVER_DENIED, canDeliver);
     if (contract.delivered) throw new UserError("Ce contrat est déjà livré.");
-    const lines = await goodsOf(tx, id);
-    // Merchandises already taken out: the sale takes over their movements.
-    const taken = new Map((await takenMovements(tx, member.shopId, id)).map((m) => [m.productId, m.id]));
-    if (lines.length === 0) throw new UserError("Ce contrat ne demande aucune marchandise : rien à livrer.");
-    // Its merchandises are taken out first (`takeGoods`): it delivers only what someone holds.
-    if (taken.size === 0) throw new UserError("Prends d'abord ses marchandises.");
+    // It sells what was taken out (`takeGoods`), one line per merchandise: the sale takes over their movements.
+    const taken = await takenMovements(tx, member.shopId, id);
+    // It delivers only what someone holds.
+    if (taken.length === 0) throw new UserError("Prends d'abord ses marchandises.");
+    const p = schema.products;
+    const products = new Map(
+      (
+        await tx
+          .select({
+            id: p.id,
+            name: p.name,
+            sellPrice: p.sellPrice,
+            sellQty: p.sellQty,
+          })
+          .from(p)
+          .where(
+            inArray(
+              p.id,
+              taken.map((m) => m.productId),
+            ),
+          )
+      ).map((row) => [row.id, row]),
+    );
+    const lines = taken
+      .map((m) => {
+        const product = products.get(m.productId)!;
+        return {
+          productId: m.productId,
+          label: product.name,
+          quantity: -m.delta,
+          sellPrice: product.sellPrice,
+          sellQty: product.sellQty,
+          movementId: m.id,
+        };
+      })
+      .sort((a, b) => a.label.localeCompare(b.label, "fr"));
     const price = contract.price ?? 0;
     const amounts = splitPrice(
       price,
@@ -428,7 +534,7 @@ export async function deliverContract(member: Actor, id: number) {
         label: l.label,
         quantity: l.quantity,
         amount: amounts[i],
-        takenMovementId: taken.get(l.productId),
+        takenMovementId: l.movementId,
       })),
     });
     await tx.update(c).set({ deliveredAt: new Date(), deliveryLineId: first }).where(eq(c.id, id));

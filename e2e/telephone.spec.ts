@@ -640,11 +640,13 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     await check(`une vente en cours à ${width} px`);
   }
 
-  // A contract being written, with two merchandises, at every width.
+  // A contract being written, with two merchandises, the first taking another too, at every width.
   await page.goto(`${COMPTOIR}/contrats/nouveau`);
   await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
   const contractForm = page.getByRole("form", { name: "Le contrat" });
   await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), `${product} (peau)`);
+  await contractForm.getByRole("group", { name: "Marchandise 1" }).getByRole("button", { name: "Accepter aussi" }).click();
+  await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), "Loup (peau)", "Ou");
   await contractForm.getByRole("button", { name: "Ajouter une marchandise" }).click();
   await pickProduct(contractForm.getByRole("group", { name: "Marchandise 2" }), "Cuir (cuir)");
   for (const width of widths) {
