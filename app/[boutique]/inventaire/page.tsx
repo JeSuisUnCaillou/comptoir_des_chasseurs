@@ -18,8 +18,8 @@ import { privilegedGroups } from "@/lib/privileged-groups";
 import { activeProducts, type CategorizedProduct } from "@/lib/products";
 import { movementCount, recentMovements, type MovementFilter } from "@/lib/stock";
 import { shopCategories } from "@/lib/categories";
-import { shopWeekEnds } from "@/lib/register";
-import { listPeriod, weekList } from "@/lib/weeks";
+import { shopWeeks } from "@/lib/register";
+import { listPeriod } from "@/lib/weeks";
 import { memberNames } from "@/lib/members";
 import { blacksmithLeatherPrice } from "@/lib/settings";
 import { stockItem } from "@/components/stock-item";
@@ -48,12 +48,7 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
   const page = pageParam(search.page);
   const q = searchParam(search.q) || undefined;
   const sens = asDirection(param(search.sens));
-  const [authors, { opened, ends }] = await Promise.all([memberNames(member.shopId), shopWeekEnds(member.shop)]);
-  // The latest first.
-  const weeks = weekList(
-    opened,
-    ends.map((e) => e.declaredAt),
-  ).reverse();
+  const [authors, { weeks }] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
   const { week, du, au, from, to } = listPeriod(
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,

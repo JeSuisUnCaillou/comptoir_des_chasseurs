@@ -13,14 +13,14 @@ import { septims } from "@/lib/pricing";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { CASH_KINDS, isCashKind, signedAmount } from "@/lib/transaction-kinds";
 import { memberNames } from "@/lib/members";
-import { listPeriod, weekList } from "@/lib/weeks";
+import { listPeriod } from "@/lib/weeks";
 import {
   entryLines,
   hasPending,
   pendingTotals,
   registerCount,
   registerEntries,
-  shopWeekEnds,
+  shopWeeks,
   tillTotals,
   toSettle,
   type RegisterFilter,
@@ -48,12 +48,7 @@ export default async function AchatVente({ searchParams }: { searchParams: Promi
   const search = await searchParams;
   const operation = asOperation(param(search.type));
   const page = pageParam(search.page);
-  const [authors, { opened, ends }] = await Promise.all([memberNames(member.shopId), shopWeekEnds(member.shop)]);
-  // The latest first.
-  const weeks = weekList(
-    opened,
-    ends.map((e) => e.declaredAt),
-  ).reverse();
+  const [authors, { weeks }] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
   const { week, du, au, from, to } = listPeriod(
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,
