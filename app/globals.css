@@ -1437,9 +1437,9 @@ tr.cancelled td:last-child {
   width: 180px;
 }
 
-/* Membres: a week's name is long. */
+/* Membres: a week's name is long; wider, « Filtrer » would wrap at 1280 px. */
 .filters .week-filter {
-  width: 250px;
+  width: 320px;
   max-width: 100%;
 }
 
