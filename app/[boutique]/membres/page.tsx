@@ -8,8 +8,11 @@ import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
 import { NO_SHARE, memberShares } from "@/lib/activity";
-import { formatParisMinute, lastDays } from "@/lib/dates";
-import { lastWeekEnd } from "@/lib/week-ends";
+import { param } from "@/lib/pagination";
+import { shopWeekEnds } from "@/lib/register";
+import { activityPeriod, weekList } from "@/lib/weeks";
+import { MemberDateFilters } from "@/components/member-date-filters";
+import { WeekPicker } from "@/components/week-picker";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
 import { canEditAccount, canResetOrDeactivate, effectiveRole, isGerant } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
@@ -33,22 +36,44 @@ const BADGE: Record<MemberRole, string> = {
   desactive: "badge badge-red",
 };
 
-export default async function Membres({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string | string[] }>;
-}) {
+type Search = {
+  page?: string | string[];
+  semaine?: string | string[];
+  du?: string | string[];
+  au?: string | string[];
+};
+
+export default async function Membres({ searchParams }: { searchParams: Promise<Search> }) {
   const me = await requireMember();
   // Every member sees the list; the buttons that act on accounts are the gérants'.
   const gerant = isGerant(me);
   const at = (path: string) => shopPath(me.shop.slug, path);
-  const page = pageParam((await searchParams).page);
-  const { members, total, counts } = await shopMemberPage(me.shopId, page);
-  // Since the shop's last end of the week, or before the first the last 7 days, as a member's Activité.
-  const days = lastDays(undefined, undefined, 7);
-  const weekEnd = await lastWeekEnd(me.shopId);
-  const shares = await memberShares(me.shopId, weekEnd?.declaredAt ?? days.from!, days.to!);
-  const period = weekEnd ? `Depuis la fin de semaine du ${formatParisMinute(weekEnd.declaredAt)}` : "Sur 7 jours";
+  const path = at("/membres");
+  const search = await searchParams;
+  const page = pageParam(search.page);
+  const [{ members, total, counts }, { opened, ends }] = await Promise.all([
+    shopMemberPage(me.shopId, page),
+    shopWeekEnds(me.shop),
+  ]);
+  // The latest first.
+  const weeks = weekList(
+    opened,
+    ends.map((e) => e.declaredAt),
+  ).reverse();
+
+  // The bars' period: the same as a member's Activité, or a week of the shop.
+  const lastEnd = ends.at(-1)?.declaredAt;
+  const { from, to, asked, picked, week, du, au } = activityPeriod(
+    { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
+    weeks,
+    lastEnd,
+  );
+  const shares = await memberShares(me.shopId, from, to);
+  const params = {
+    semaine: picked ? String(picked.number) : undefined,
+    du: asked.du,
+    au: asked.au,
+  };
 
   return (
     <>
@@ -69,8 +94,22 @@ export default async function Membres({
             </span>
           ))}
         </p>
-        <p className="small muted">
-          {period} : <MemberShareLegend />
+        {/* A week opens at once, and leaves the dates; dates wait for « Filtrer ». The fields say the period. */}
+        <MemberDateFilters
+          path={path}
+          label="Choisir la période"
+          filters={params}
+          du={week ? undefined : du}
+          au={week ? undefined : au}
+          reset={false}
+        >
+          <label className="small muted" htmlFor="f-semaine">
+            Semaine
+          </label>
+          <WeekPicker path={path} weeks={weeks} value={week?.number ?? null} />
+        </MemberDateFilters>
+        <p className="small muted share-legend-line">
+          <MemberShareLegend />
         </p>
         <div className="table-wrap">
           <table className="stack-cards-narrow">
@@ -120,7 +159,7 @@ export default async function Membres({
             </tbody>
           </table>
         </div>
-        <Pagination page={page} total={total} path={at("/membres")} label="Pages des comptes" />
+        <Pagination page={page} total={total} path={path} params={params} label="Pages des comptes" />
       </section>
     </>
   );
