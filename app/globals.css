@@ -4788,6 +4788,11 @@ button.count-read[aria-expanded="true"] .count-chevron {
   background: var(--blue);
 }
 
+/* Membres: the stock regularizations' line has only its stock-in bar, in its place. */
+.share-bar.share-none {
+  background: none;
+}
+
 /* Membres: the bars' colours, on the right above the list. */
 .share-legend-line {
   display: flex;
