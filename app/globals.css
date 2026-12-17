@@ -4899,3 +4899,32 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .contract-choice-foot .btn {
   margin-left: auto;
 }
+
+/* On a contract's page, under a line: « Retirer », « Accepter aussi », and the field that opens to pick one, wrapping as needed. */
+.contract-line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 10px;
+}
+
+.contract-line-others {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.contract-line-others > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.contract-line-or {
+  flex-basis: 100%;
+}
+
+.contract-line-or .field {
+  margin-bottom: 0;
+}

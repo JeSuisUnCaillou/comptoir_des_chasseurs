@@ -5,9 +5,11 @@ import { shopPath } from "@/lib/paths";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import {
+  addLineChoice as acceptToo,
   createContract as create,
   deleteContract as remove,
   removeContractLine as unask,
+  removeLineChoice as unacceptToo,
   saveContract as save,
   saveContractLine as ask,
   cancelDelivery as undeliver,
@@ -124,6 +126,31 @@ export async function removeContractLine(formData: FormData) {
   if (!lineId || !contractId) return;
   // A delivered contract's merchandises don't change: its page shows no button for it.
   const result = await attempt(() => unask(member, contractId, lineId));
+  if (result.ok) revalidateShop();
+}
+
+/** A line of a contract takes another merchandise too (« Accepter aussi » on its page). */
+export async function addLineChoice(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
+  const member = await requireMember();
+  const contractId = optionalId(formData, "contractId");
+  const lineId = optionalId(formData, "lineId");
+  const productId = optionalId(formData, "productId");
+  if (!contractId || !lineId) return { ok: false, message: "Contrat inconnu." };
+  if (!productId) return { ok: false, message: "Choisis une marchandise." };
+  const result = await attempt(() => acceptToo(member, contractId, lineId, productId));
+  if (!result.ok) return result;
+  revalidateShop();
+  return { ok: true, message: "Marchandise acceptée.", at: Date.now() };
+}
+
+/** Takes off a line of a contract a merchandise it took too. */
+export async function removeLineChoice(formData: FormData) {
+  const member = await requireMember();
+  const contractId = optionalId(formData, "contractId");
+  const lineId = optionalId(formData, "lineId");
+  const productId = optionalId(formData, "productId");
+  if (!contractId || !lineId || !productId) return;
+  const result = await attempt(() => unacceptToo(member, contractId, lineId, productId));
   if (result.ok) revalidateShop();
 }
 
