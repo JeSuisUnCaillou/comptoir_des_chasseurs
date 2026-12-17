@@ -991,3 +991,33 @@ test("sur la fiche d'un contrat, redemander la première marchandise d'une ligne
   await expect(rows).toContainText("3 / 2 peaux");
   await expect(rows).not.toContainText(snow);
 });
+
+test("au téléphone, le compteur d'une ligne au nom long reste à droite du nom", async ({ page }) => {
+  const contract = uniqueName("Commande aux noms longs");
+  const plain = uniqueName("Peau de smilodon");
+  const snow = uniqueName("Peau de smilodon des neiges");
+  await createProduct(plain, { stock: 307 });
+  await createProduct(snow, { stock: 385 });
+  const id = await createContract(contract, [[plain, 990]]);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into contract_line_alternatives (line_id, product_id)
+      select l.id, p.id from contract_lines l, products p where l.contract_id = ${id} and p.shop_id = 1 and p.name = ${snow}`;
+  } finally {
+    await sql.end();
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  const row = line(page, contract, plain);
+  const name = row.getByText(`${plain} ou ${snow}`, { exact: true });
+  const count = row.getByText(/692 \/ 990/);
+  await expect(count).toBeVisible();
+  const n = (await name.boundingBox())!;
+  const c = (await count.boundingBox())!;
+  // The name wraps on several lines, the count beside its first one.
+  expect(n.height).toBeGreaterThan(30);
+  expect(c.x).toBeGreaterThanOrEqual(n.x + n.width);
+  expect(c.y).toBeLessThan(n.y + 20);
+});
