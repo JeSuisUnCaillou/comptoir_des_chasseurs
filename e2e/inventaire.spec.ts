@@ -5,7 +5,7 @@ import { ALERT, createProduct, loginAsGerant, newEmployeePage, parisDate, pickMe
 async function addProduct(page: Page, name: string) {
   await page.goto("/marchandises");
   const form = page.getByRole("region", { name: "Ajouter une marchandise" });
-  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Nom", { exact: true }).fill(name);
   await form.getByLabel("Catégorie").selectOption("Peaux");
   await form.getByLabel("Unité (au singulier)").fill("peau");
   await page.getByRole("button", { name: "Ajouter la marchandise" }).click();
@@ -186,7 +186,7 @@ test("un membre crée depuis l'inventaire une marchandise qui n'existe pas encor
   await expect(p.getByText("Aucune marchandise ne correspond.")).toBeVisible();
   await p.getByRole("button", { name: "Nouvelle marchandise" }).click();
   const form = p.getByRole("form", { name: "Nouvelle marchandise" });
-  await expect(form.getByLabel("Nom")).toHaveValue(name);
+  await expect(form.getByLabel("Nom", { exact: true })).toHaveValue(name);
   // An employee does not set prices.
   await expect(form.getByLabel("Ajouter des prix")).toHaveCount(0);
   await form.getByLabel("Catégorie").selectOption("Peaux");
@@ -213,7 +213,7 @@ test("un membre crée depuis l'inventaire une marchandise qui n'existe pas encor
   // A name already taken is refused, and nothing is recorded.
   await p.getByLabel("Rechercher une marchandise").fill("");
   await p.getByRole("button", { name: "Nouvelle marchandise" }).click();
-  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Nom", { exact: true }).fill(name);
   await form.getByLabel("Quantité ajoutée").fill("1");
   await form.getByLabel("Motif").fill("doublon");
   await form.getByRole("button", { name: "Créer et ajouter au stock" }).click();
@@ -230,7 +230,7 @@ test("un gérant fixe les prix d'une nouvelle marchandise en la créant", async 
   await page.goto("/inventaire");
   await page.getByRole("button", { name: "Nouvelle marchandise" }).click();
   const form = page.getByRole("form", { name: "Nouvelle marchandise" });
-  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Nom", { exact: true }).fill(name);
   await form.getByLabel("Catégorie").selectOption("Peaux");
   await form.getByLabel("Quantité ajoutée").fill("2");
   await form.getByLabel("Motif").fill("chasse au troll");

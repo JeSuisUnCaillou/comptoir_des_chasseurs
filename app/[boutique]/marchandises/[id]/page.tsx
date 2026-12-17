@@ -5,7 +5,7 @@ import { ProductForm } from "@/components/product-form";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { privilegedGroups } from "@/lib/privileged-groups";
-import { productOf } from "@/lib/products";
+import { aliasesOf, productOf } from "@/lib/products";
 import { shopCategories } from "@/lib/categories";
 
 export default async function EditProduct({
@@ -22,8 +22,9 @@ export default async function EditProduct({
   const from = depuis === "inventaire" || depuis === "fiche" ? depuis : undefined;
   const id = Number((await params).id);
   if (!Number.isInteger(id)) notFound();
-  const [product, groups, categories] = await Promise.all([
+  const [product, aliases, groups, categories] = await Promise.all([
     productOf(member.shopId, id),
+    aliasesOf(member.shopId, id),
     privilegedGroups(member.shopId),
     shopCategories(member.shopId),
   ]);
@@ -43,6 +44,7 @@ export default async function EditProduct({
       <section className="panel" style={{ maxWidth: 760 }}>
         <ProductForm
           product={product}
+          aliases={aliases}
           groups={groups.map(({ id, name }) => ({ id, name }))}
           categories={categories}
           from={from}

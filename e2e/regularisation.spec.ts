@@ -198,7 +198,7 @@ test("la relecture montre les lignes des captures, propose les noms approchants 
   await expect(eye.getByLabel("Marchandise")).toHaveValue("Ignorer");
   await createAll.click();
   await expect(eye.getByLabel("Marchandise")).toHaveValue("Nouvelle marchandise");
-  await eye.getByLabel("Nom").fill("Œil de smilodon");
+  await eye.getByLabel("Nom", { exact: true }).fill("Œil de smilodon");
   await pickProduct(unknown.getByRole("group", { name: "Leg of Gout" }), "Ignorer");
   await inscribe(review);
 

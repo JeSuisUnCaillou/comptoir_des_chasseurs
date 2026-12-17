@@ -240,7 +240,7 @@ test("une ligne ou une marchandise d'une autre boutique ne se modifie pas en cha
   }
   await openProductForm(page, mine);
   await retarget(page, page.locator('input[name="id"]'), other.productId);
-  await page.getByLabel("Nom").fill(uniqueName("Renommée"));
+  await page.getByLabel("Nom", { exact: true }).fill(uniqueName("Renommée"));
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
   await expect(page).toHaveURL(/\/inventaire$/);
 

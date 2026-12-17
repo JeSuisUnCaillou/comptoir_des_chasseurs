@@ -19,7 +19,7 @@ test("le gérant fixe un prix de rachat pour les citoyens d'Estemarche, appliqu�
   await loginAsGerant(page);
   await page.goto("/marchandises");
   const form = page.getByRole("region", { name: "Ajouter une marchandise" });
-  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Nom", { exact: true }).fill(name);
   await form.getByLabel("Catégorie").selectOption("Autres ressources");
   await form.getByRole("spinbutton", { name: "Prix en septims" }).first().fill("3");
   await form.getByLabel(`Prix pour : ${CITIZENS}`).fill("4");

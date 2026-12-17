@@ -14,7 +14,7 @@ test("un gérant crée puis modifie une marchandise, visible dans la page Marcha
   );
 
   const form = page.getByRole("region", { name: "Ajouter une marchandise" });
-  await form.getByLabel("Nom").fill(name);
+  await form.getByLabel("Nom", { exact: true }).fill(name);
   await form.getByLabel("Catégorie").selectOption("Peaux");
   await form.getByLabel("Unité (au singulier)").fill("peau");
   await form.getByRole("spinbutton", { name: "Prix en septims" }).first().fill("3");
@@ -46,7 +46,7 @@ test("deux marchandises ne peuvent pas porter le même nom", async ({ page }) =>
   await loginAsGerant(page);
   await page.goto("/marchandises");
   const form = page.getByRole("region", { name: "Ajouter une marchandise" });
-  await form.getByLabel("Nom").fill("Biche");
+  await form.getByLabel("Nom", { exact: true }).fill("Biche");
   await form.getByRole("button", { name: "Ajouter la marchandise" }).click();
   await expect(form.locator(ALERT)).toHaveText("Il y a déjà une marchandise à ce nom.");
 });
@@ -55,13 +55,13 @@ test("une saisie refusée garde ce qui a été tapé", async ({ page }) => {
   await loginAsGerant(page);
   await page.goto("/marchandises");
   const form = page.getByRole("region", { name: "Ajouter une marchandise" });
-  await form.getByLabel("Nom").fill("Peau à moitié remplie");
+  await form.getByLabel("Nom", { exact: true }).fill("Peau à moitié remplie");
   await form.getByLabel("Catégorie").selectOption("Peaux");
   await form.getByRole("spinbutton", { name: "Prix en septims" }).first().fill("4");
   await form.getByLabel("Peaux par lot").fill("2");
   await form.getByRole("button", { name: "Ajouter la marchandise" }).click();
   await expect(form.locator(ALERT)).toContainText("Remplis les peaux et les cuirs");
-  await expect(form.getByLabel("Nom")).toHaveValue("Peau à moitié remplie");
+  await expect(form.getByLabel("Nom", { exact: true })).toHaveValue("Peau à moitié remplie");
   await expect(form.getByRole("spinbutton", { name: "Prix en septims" }).first()).toHaveValue("4");
 });
 

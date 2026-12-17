@@ -481,6 +481,15 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await page.goto("/inventaire");
   await page.getByLabel("Rechercher une marchandise").fill(product);
   const goods = (await page.getByRole("link", { name: `Modifier ${product}` }).getAttribute("href"))!;
+  // With its game names, so the sweep sees them listed.
+  await page.goto(goods);
+  const aliases = page.getByRole("textbox", { name: "Noms alternatifs" });
+  for (const name of [uniqueName("leather strips of the north"), uniqueName("wolf pelt"), uniqueName("deer")]) {
+    await aliases.fill(name);
+    await aliases.press("Enter");
+  }
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(/\/inventaire$/);
   // The page editing the septims of that sale of millions.
   await page.goto("/achat-vente");
   const amounts = (await page

@@ -85,3 +85,52 @@ test("une marchandise se trouve partout par le nom du jeu que la boutique a rete
   await page.getByRole("searchbox", { name: "Chercher un nom, un lieu ou une marchandise" }).fill("Deer Pelt");
   await expect(page.getByRole("article", { name: contact, exact: true })).toBeVisible();
 });
+
+test("un gérant voit et change les noms alternatifs d'une marchandise dans Modifier", async ({ page }) => {
+  const { shop } = await shopWithGameName();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into product_aliases (shop_id, name, product_id)
+      select shop_id, 'wolf pelt', id from products where shop_id = (select id from shops where slug = ${shop.slice(1)}) and name = 'Loup'`;
+  } finally {
+    await sql.end();
+  }
+  await loginAsGerant(page);
+  await page.goto(`${shop}/inventaire`);
+  await page.getByRole("link", { name: "Modifier Biche" }).click();
+  const names = page.getByRole("group", { name: "Noms alternatifs" });
+  await expect(names.getByRole("listitem")).toHaveText(["deer pelt"]);
+
+  // A name another merchandise bears is refused, naming it.
+  await names.getByLabel("Noms alternatifs").fill("Wolf Pelts");
+  await names.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page.getByText("« wolf pelt » est déjà un nom alternatif de Loup.")).toBeVisible();
+
+  // Removed and added, then saved.
+  await names.getByRole("button", { name: "Retirer wolf pelt" }).click();
+  await names.getByRole("button", { name: "Retirer deer pelt" }).click();
+  await names.getByLabel("Noms alternatifs").fill("Doe Pelts");
+  await names.getByLabel("Noms alternatifs").press("Enter");
+  await expect(names.getByRole("listitem")).toHaveText(["doe pelt"]);
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(new RegExp(`${shop}/inventaire$`));
+
+  const search = page.getByLabel("Rechercher une marchandise");
+  await search.fill("doe");
+  await expect(page.getByTestId("stock-Biche")).toBeVisible();
+  await search.fill("deer");
+  await expect(page.getByTestId("stock-Biche")).toHaveCount(0);
+
+  await search.fill("");
+  await page.getByRole("link", { name: "Modifier Biche" }).click();
+  await expect(names.getByRole("listitem")).toHaveText(["doe pelt"]);
+
+  // A name typed but not added is saved too.
+  await names.getByLabel("Noms alternatifs").fill("Fawn Hide");
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(new RegExp(`${shop}/inventaire$`));
+  await page.getByRole("link", { name: "Modifier Biche" }).click();
+  await expect(names.getByRole("listitem")).toHaveText(["doe pelt", "fawn hide"]);
+});
