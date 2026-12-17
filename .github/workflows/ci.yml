@@ -14,7 +14,8 @@ jobs:
   test:
     name: Build et tests e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The whole suite takes about 15 minutes on main (December 2026): room to grow.
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
