@@ -1449,8 +1449,11 @@ Ne comptent pas :
 - Les [régularisations](#les-régularisations) ne comptent pour personne,
   pas même pour qui les a inscrites (Caillou, 2026-12-17, #615) : la
   ligne « Régularisation du stock », au pied de la liste sur chacune de
-  ses pages, à part des membres, n'a que leur barre des mises en stock, à sa place (« 60 % des
-  mises en stock », leur part de toutes les mises en stock). La part de
+  ses pages, à part des membres, n'a qu'une barre, à la place de celle des
+  mises en stock : en bleu foncé à gauche la part des régularisations dans
+  toutes les mises en stock, en bleu à droite celle des membres (Caillou,
+  2026-12-17). Son survol dit « 60 % des mises en stock sont dues à la
+  régularisation » ; la légende a « régularisation » en bleu foncé. La part de
   chaque membre se compte sur les mises en stock des membres seulement,
   sans elles : une grosse régularisation n'écrase pas leurs barres
   (Caillou, 2026-12-17).

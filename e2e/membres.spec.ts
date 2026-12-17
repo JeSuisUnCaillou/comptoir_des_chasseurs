@@ -517,11 +517,19 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   // Apart from every member, their own bar: their part of all the stock-ins.
   const regularization = page.getByTestId("member-regularisation");
   await expect(regularization).toContainText("Régularisation du stock");
-  await expect(regularization.getByRole("img")).toHaveAccessibleName("Sa part : 60 % des mises en stock");
+  await expect(regularization.getByRole("img")).toHaveAccessibleName(
+    "60 % des mises en stock sont dues à la régularisation",
+  );
+  // In the stock-ins' place: the regularizations in dark blue on the left, the members in blue on the right.
   const regularizationBars = regularization.locator(".share-bar");
   await expect(regularizationBars).toHaveCount(3);
-  const regularizationFill = await regularizationBars.nth(2).locator("span").boundingBox();
-  expect(regularizationFill!.width / (await regularizationBars.nth(2).boundingBox())!.width).toBeCloseTo(0.6, 1);
+  const split = (await regularizationBars.nth(2).boundingBox())!;
+  const dark = (await regularizationBars.nth(2).locator(".share-regularization").boundingBox())!;
+  const blue = (await regularizationBars.nth(2).locator(".share-members").boundingBox())!;
+  expect(dark.width / split.width).toBeCloseTo(0.6, 1);
+  expect(blue.width / split.width).toBeCloseTo(0.4, 1);
+  expect(blue.x).toBeGreaterThan(dark.x);
+  await expect(regularizationBars.nth(2).locator(".share-regularization")).toHaveCSS("background-color", "rgb(74, 114, 168)");
   // The gérant who opened the shop did nothing in it yet.
   await expect(page.getByTestId("member-lomone").getByRole("img")).toHaveAccessibleName(
     "Sa part : 0 % des ventes, 0 % des achats, 0 % des mises en stock",

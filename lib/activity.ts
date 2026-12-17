@@ -303,13 +303,13 @@ export const NO_SHARE: MemberShare = { sales: 0, buybacks: 0, stockIn: 0 };
  * `memberHandStock` counts them: a member's part of the members' stock-ins,
  * the stock regularizations left out. A member with none of it is left out.
  * `regularization` is the regularizations' part of all the stock-ins,
- * theirs included.
+ * theirs included, and whether anything came in at all.
  */
 export async function memberShares(
   shopId: number,
   from: Date,
   to: Date,
-): Promise<{ members: Map<number, MemberShare>; regularization: MemberShare }> {
+): Promise<{ members: Map<number, MemberShare>; regularization: { share: number; any: boolean } }> {
   const t = schema.transactions;
   const m = schema.stockMovements;
   const [money, stock] = await Promise.all([
@@ -343,6 +343,6 @@ export async function memberShares(
   for (const row of stock) {
     if (!row.regularization) shares.set(row.memberId, { ...of(row.memberId), stockIn: part(row.units, stockIn) });
   }
-  const regularization = { ...NO_SHARE, stockIn: part(regularized, stockIn + regularized) };
+  const regularization = { share: part(regularized, stockIn + regularized), any: stockIn + regularized > 0 };
   return { members: shares, regularization };
 }

@@ -8,25 +8,39 @@ const BARS = [
 
 const percent = (part: number) => `${Math.round(part * 100)} %`;
 
-/**
- * A member's part of the shop's sales, buybacks and stock-ins: three thin
- * bars, one above the other. With `stockInOnly`, the part of the stock
- * regularizations: their stock-in bar alone, in its place.
- */
-export function MemberShareBars({ share, stockInOnly = false }: { share: MemberShare; stockInOnly?: boolean }) {
-  const shown = BARS.filter((bar) => !stockInOnly || bar.key === "stockIn");
-  const label = shown.map((bar) => `${percent(share[bar.key])} des ${bar.label}`).join(", ");
+/** A member's part of the shop's sales, buybacks and stock-ins: three thin bars, one above the other. */
+export function MemberShareBars({ share }: { share: MemberShare }) {
+  const label = BARS.map((bar) => `${percent(share[bar.key])} des ${bar.label}`).join(", ");
   return (
     <div className="share-bars" role="img" aria-label={`Sa part : ${label}`} title={label}>
-      {BARS.map((bar) =>
-        !stockInOnly || bar.key === "stockIn" ? (
-          <span key={bar.key} className={`share-bar share-${bar.key}`}>
-            <span style={{ width: `${share[bar.key] * 100}%` }} />
-          </span>
-        ) : (
-          <span key={bar.key} className="share-bar share-none" />
-        ),
-      )}
+      {BARS.map((bar) => (
+        <span key={bar.key} className={`share-bar share-${bar.key}`}>
+          <span style={{ width: `${share[bar.key] * 100}%` }} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The stock regularizations' part of all the stock-ins, in the stock-ins'
+ * place: in dark blue on the left, the members' part in blue on the right. Empty
+ * when nothing came in.
+ */
+export function RegularizationShareBar({ share, any }: { share: number; any: boolean }) {
+  const label = `${percent(share)} des mises en stock sont dues à la régularisation`;
+  return (
+    <div className="share-bars" role="img" aria-label={label} title={label}>
+      <span className="share-bar share-none" />
+      <span className="share-bar share-none" />
+      <span className="share-bar share-split">
+        {any && (
+          <>
+            <span className="share-regularization" style={{ width: `${share * 100}%` }} />
+            <span className="share-members" style={{ width: `${(1 - share) * 100}%` }} />
+          </>
+        )}
+      </span>
     </div>
   );
 }
@@ -40,6 +54,7 @@ export function MemberShareLegend() {
           {bar.label}
         </span>
       ))}
+      <span className="share-key share-regularization">régularisation</span>
     </span>
   );
 }
