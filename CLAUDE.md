@@ -282,7 +282,9 @@ Pour merger :
 - Un test qui ne passe qu'à la relance (« flaky » dans le journal) rend le
   check rouge (`failOnFlakyTests`) : corrige ce test, dans une PR de tests à
   part s'il n'est pas le tien, au lieu de relancer (#456, #467).
-- Après le merge, vérifie que l'issue du `Closes #n` est fermée.
+- Après le merge, vérifie que l'issue du `Closes #n` est fermée, et
+  supprime le dossier de captures de la PR dans `/mnt/project-files/`
+  (2026-12-15).
 - Toujours pas vert 20 minutes après le push : dis au propriétaire quel check
   bloque.
 
