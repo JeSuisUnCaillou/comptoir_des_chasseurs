@@ -52,17 +52,14 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
   const path = at("/membres");
   const search = await searchParams;
   const page = pageParam(search.page);
-  const [{ members, total, counts }, { weeks, ends }] = await Promise.all([
-    shopMemberPage(me.shopId, page),
-    shopWeeks(me.shop),
-  ]);
+  const [{ members, total, counts }, oldest] = await Promise.all([shopMemberPage(me.shopId, page), shopWeeks(me.shop)]);
+  // The latest first.
+  const weeks = oldest.reverse();
 
   // The bars' period: the same as a member's Activité, or a week of the shop.
-  const lastEnd = ends.at(-1)?.declaredAt;
   const { from, to, asked, picked, week, du, au } = activityPeriod(
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,
-    lastEnd,
   );
   const shares = await memberShares(me.shopId, from, to);
   const params = {

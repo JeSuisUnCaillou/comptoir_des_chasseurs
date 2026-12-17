@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { openShop, parisDate, uniqueName } from "./helpers";
+import { addDays, openShop, parisDate, parisInstant, parisMonday, uniqueName } from "./helpers";
 
 /**
- * A shop of its own with two weeks: week 1 ended five days ago, week 2 is
- * still going. Each week has a sale and a stock movement by hand, named after it.
+ * A shop of its own with two weeks: week 1 is last week, Monday to Sunday,
+ * week 2 this one, still going. Each week has a sale and a stock movement by hand, named after it.
  */
 async function shopWithTwoWeeks(page: Page) {
   const shop = await openShop(page, uniqueName("Hutte des filtres"));
@@ -17,21 +17,20 @@ async function shopWithTwoWeeks(page: Page) {
       where s.slug = ${slug} limit 1`;
     const [{ id: categoryId }] = await sql<{ id: number }[]>`
       insert into product_categories (shop_id, name) values (${shopId}, 'Peaux') returning id`;
-    for (const [n, daysAgo] of [
-      [1, 10],
-      [2, 1],
-    ]) {
+    for (const [n, at] of [
+      [1, parisInstant(addDays(parisMonday(1), 2))],
+      [2, new Date(Date.now() - 60_000)],
+    ] as const) {
       const [{ id: productId }] = await sql<{ id: number }[]>`
         insert into products (shop_id, name, category_id, unit, stock)
         values (${shopId}, ${`${tag} stock ${n}`}, ${categoryId}, 'peau', 3) returning id`;
       await sql`
         insert into transactions (shop_id, kind, label, quantity, amount, member_id, created_at)
-        values (${shopId}, 'vente', ${`${tag} vente ${n}`}, 1, 100, ${memberId}, now() - make_interval(days => ${daysAgo}))`;
+        values (${shopId}, 'vente', ${`${tag} vente ${n}`}, 1, 100, ${memberId}, ${at})`;
       await sql`
         insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, created_at)
-        values (${shopId}, ${productId}, 3, 3, ${memberId}, 'chasse', now() - make_interval(days => ${daysAgo}))`;
+        values (${shopId}, ${productId}, 3, 3, ${memberId}, 'chasse', ${at})`;
     }
-    await sql`insert into week_ends (shop_id, member_id, declared_at) values (${shopId}, ${memberId}, now() - interval '5 days')`;
   } finally {
     await sql.end();
   }
@@ -68,7 +67,7 @@ test("le registre se filtre par semaine, en gardant les autres filtres", async (
   await expect(sale(2)).toHaveCount(0);
 
   await week.fill("Semaine 2");
-  await page.getByRole("option", { name: /^Semaine 2 · depuis le / }).click();
+  await page.getByRole("option", { name: /^Semaine 2 · du / }).click();
   await expect(page).toHaveURL(/semaine=2/);
   await expect(sale(2)).toBeVisible();
   await expect(sale(1)).toHaveCount(0);

@@ -1,54 +1,35 @@
 import "server-only";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
-import { formatParisMinute } from "@/lib/dates";
 import { getDb, schema } from "@/lib/db";
 import { UserError } from "@/lib/errors";
 import { isGerant } from "@/lib/policies";
+import { cutMonday, type DeclaredEnd } from "@/lib/weeks";
 
-export type WeekEnd = { declaredAt: Date; by: string };
-
-/** The shop's latest declared end of the week, with who declared it; null before the first. */
-export async function lastWeekEnd(shopId: number): Promise<WeekEnd | null> {
-  const w = schema.weekEnds;
-  const [row] = await getDb()
-    .select({ declaredAt: w.declaredAt, by: schema.members.name })
-    .from(w)
-    .innerJoin(schema.members, eq(schema.members.id, w.memberId))
-    .where(eq(w.shopId, shopId))
-    .orderBy(desc(w.declaredAt), desc(w.id))
-    .limit(1);
-  return row ?? null;
-}
-
-/** The shop's declared ends of the week, with who declared each, oldest first. */
-export async function weekEndList(shopId: number): Promise<WeekEnd[]> {
+/** The shop's declared ends of the week, with who declared each, in the order they were declared. */
+export async function weekEndList(shopId: number): Promise<DeclaredEnd[]> {
   const w = schema.weekEnds;
   return getDb()
     .select({ declaredAt: w.declaredAt, by: schema.members.name })
     .from(w)
     .innerJoin(schema.members, eq(schema.members.id, w.memberId))
     .where(eq(w.shopId, shopId))
-    .orderBy(asc(w.declaredAt), asc(w.id));
+    .orderBy(asc(w.id));
 }
 
 /**
- * Ends the shop's week `at` a past instant, now when none: the Grand livre's
- * tiles count again from zero from then. An instant of the last minute (the
- * window's default, to the minute) is now, to the second. A gérant only; it
- * must follow the previous end of the week.
+ * Ends the shop's week `at` a past instant, now when none, on a Sunday or the
+ * Monday after (Paris): that week stops there instead of at Monday midnight,
+ * and the next starts there. Declared again, the latest wins. An instant of
+ * the last minute (the window's default, to the minute) is now, to the
+ * second. A gérant only.
  */
 export async function declareWeekEnd(member: Pick<ShopMember, "id" | "role" | "shopId">, asked?: Date) {
   if (!isGerant(member)) throw new UserError("Seul un gérant peut déclarer la fin de semaine.");
   if (asked && asked.getTime() > Date.now()) throw new UserError("La fin de semaine ne peut pas être dans le futur.");
   const at = asked && Date.now() - asked.getTime() >= 60_000 ? asked : undefined;
-  if (at) {
-    const previous = await lastWeekEnd(member.shopId);
-    if (previous && at <= previous.declaredAt) {
-      throw new UserError(
-        `La fin de semaine doit suivre la précédente, du ${formatParisMinute(previous.declaredAt)}.`,
-      );
-    }
+  if (!cutMonday(at ?? new Date())) {
+    throw new UserError("La fin de semaine se déclare un dimanche, ou le lundi qui suit.");
   }
   await getDb()
     .insert(schema.weekEnds)

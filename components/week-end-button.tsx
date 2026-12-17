@@ -67,7 +67,7 @@ function WeekEndForm({
     <form action={action}>
       <h2 id="fin-de-semaine-titre">Déclarer la fin de semaine</h2>
       <p className="small muted">
-        Les chiffres du Grand livre repartiront de zéro à cette date ; les totaux et le registre ne changent pas.
+        Un dimanche ou le lundi qui suit : la semaine s'arrête là au lieu de lundi à minuit.
       </p>
       <div className="field">
         <label htmlFor="fin-de-semaine-date">Date et heure de la fin de semaine (heure de Paris)</label>
