@@ -1120,3 +1120,22 @@ test("une ligne d'un contrat se modifie sur place : sa quantité, sa marchandise
   await expect(otherRow).toContainText("20 / 50 pièces");
   await expect(lines.getByRole("listitem")).toHaveCount(2);
 });
+
+test("la ligne d'une marchandise archivée depuis se modifie sur place : seule sa quantité change", async ({ page }) => {
+  const contract = uniqueName("Commande d'une archivée");
+  const horn = uniqueName("Corne archivée");
+  await createProduct(horn, { unit: "corne", stock: 3, archived: true });
+  await createContract(contract, [[horn, 10]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  const row = page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem").filter({ hasText: horn });
+  await expect(row).toContainText("3 / 10 cornes");
+  await row.getByRole("button", { name: `Modifier ${horn}` }).click();
+  const edit = page.getByRole("form", { name: `Modifier ${horn}` });
+  await expect(edit.getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${horn} (corne)`);
+  await edit.getByLabel("Quantité demandée").fill("4");
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(row).toContainText("3 / 4 cornes");
+});

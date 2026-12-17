@@ -455,6 +455,12 @@ export async function saveContractLine(member: Actor, contractId: number, asked:
   });
 }
 
+/** A merchandise appears once in a whole contract. */
+function assertNotInContract(lines: ContractLine[], productId: number) {
+  const already = lines.flatMap((l) => l.choices).find((c) => c.productId === productId);
+  if (already) throw new UserError(`« ${already.name} » est déjà dans ce contrat.`);
+}
+
 /**
  * Changes a line of a contract of the shop in place: its own merchandise and
  * the quantity asked; the others it takes too stay. A new merchandise must be
@@ -474,8 +480,7 @@ export async function editContractLine(
     if (!line) throw new UserError("Cette ligne n'existe plus.");
     if (productId !== line.productId) {
       await assertActive(tx, member.shopId, [productId]);
-      const already = lines.flatMap((l) => l.choices).find((c) => c.productId === productId);
-      if (already) throw new UserError(`« ${already.name} » est déjà dans ce contrat.`);
+      assertNotInContract(lines, productId);
     }
     await tx.update(schema.contractLines).set({ productId, quantity }).where(eq(schema.contractLines.id, lineId));
   });
@@ -508,8 +513,7 @@ export async function addLineChoice(member: Actor, contractId: number, lineId: n
     const lines = (await linesOf([contractId])).get(contractId) ?? [];
     const line = lines.find((l) => l.id === lineId);
     if (!line) throw new UserError("Cette ligne n'existe plus.");
-    const already = lines.flatMap((l) => l.choices).find((c) => c.productId === productId);
-    if (already) throw new UserError(`« ${already.name} » est déjà dans ce contrat.`);
+    assertNotInContract(lines, productId);
     if (line.choices.length >= CONTRACT_LINE_CHOICES_MAX) {
       throw new UserError(`Une ligne accepte au plus ${CONTRACT_LINE_CHOICES_MAX} marchandises.`);
     }
