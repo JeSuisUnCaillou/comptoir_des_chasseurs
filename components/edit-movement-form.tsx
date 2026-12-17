@@ -9,15 +9,19 @@ type Line = { id: number; product: string; delta: number };
 
 /**
  * The units of each movement still counted of a Mouvement de stock, to
- * change; each keeps its direction, and the stock follows.
+ * change; each keeps its direction, and the stock follows. And whether the
+ * whole movement is a stock regularization.
  */
 export function EditMovementForm({
   id,
   lines,
+  regularization,
   back,
 }: {
   id: number;
   lines: Line[];
+  /** Whether the movement is marked as a stock regularization. */
+  regularization: boolean;
   /** The page of the shop to come back to, the Inventaire when null. */
   back: string | null;
 }) {
@@ -51,13 +55,16 @@ export function EditMovementForm({
           </div>
         ))}
       </div>
+      <label className="check">
+        <input type="checkbox" name="regularisation" defaultChecked={regularization} /> Régularisation du stock
+      </label>
       {state && !state.ok && (
         <p className="notice error" role="alert">
           {state.message}
         </p>
       )}
       <button className="btn btn-primary" type="submit" disabled={pending}>
-        <Save size={16} /> Enregistrer les quantités
+        <Save size={16} /> Enregistrer
       </button>
     </form>
   );

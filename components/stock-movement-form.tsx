@@ -188,6 +188,9 @@ export function StockMovementForm({
           </datalist>
         </div>
       </div>
+      <label className="check">
+        <input type="checkbox" name="regularisation" /> Régularisation du stock
+      </label>
       {short.map((p) => (
         <p key={p.id} className="notice error" role="alert">
           Stock insuffisant{lines.length > 1 ? ` de ${p.name}` : ""} : il ne reste que {p.stock}{" "}
