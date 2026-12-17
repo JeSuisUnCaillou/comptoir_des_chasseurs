@@ -261,9 +261,9 @@ async function addShareSample(tx) {
 }
 
 /**
- * The regularization sample: a stock regularization by Lomone this week (its
- * own line in Membres, a badge in the history), and a movement of hers not
- * marked yet, to mark by « Modifier », again once marked.
+ * The regularization sample: a stock regularization by Lomone this week (a
+ * badge in the history), and a movement of hers not marked yet, to mark by
+ * « Modifier », again once marked.
  */
 async function addRegularizationSample(tx) {
   const since = tx.unsafe(THIS_MONDAY);

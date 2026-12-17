@@ -246,8 +246,9 @@ export async function restoreStockMovement(_prev: MoveState, formData: FormData)
 
 /**
  * Changes the units of the movements of a Mouvement de stock, the stock
- * following, and whether it is a regularization, then goes back where the member came from (the Inventaire when
- * nowhere). Gérants, or the member who wrote it.
+ * following, and whether it is a regularization, then goes back where the
+ * member came from (the Inventaire when nowhere). Gérants, or the member who
+ * wrote it.
  */
 export async function editStockMovement(_prev: MoveState, formData: FormData): Promise<MoveState> {
   const member = await requireMember();
