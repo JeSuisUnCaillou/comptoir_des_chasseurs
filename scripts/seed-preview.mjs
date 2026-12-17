@@ -280,8 +280,8 @@ async function addRegularizationSample(tx) {
     await tx`
       insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, regularization, created_at)
       values (1, ${product.id}, ${delta}, ${moved.stock}, ${member.id}, ${reason}, ${regularization},
-        -- Apart from each other: movements by one member at one instant are one entry.
-        now() - ${regularization ? "1 minute" : "0 minutes"}::interval)`;
+        -- Apart from each other and the samples above: one entry per member and instant.
+        clock_timestamp() - ${regularization ? "1 minute" : "0 minutes"}::interval)`;
     console.log(`Exemple ajouté : ${reason}.`);
   }
 }
