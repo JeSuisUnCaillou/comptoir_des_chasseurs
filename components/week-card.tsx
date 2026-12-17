@@ -12,13 +12,17 @@ export function WeekCard({ week }: { week: WeekTill }) {
     ["Solde ventes − rachats", septims(till.margin, { signed: true }), till.margin < 0 ? "minus" : undefined],
     ["Mouvements de caisse", septims(cash, { signed: true }), cash < 0 ? "minus" : undefined],
     ["Caisse au début", septims(week.tillBefore)],
-    [week.end ? "Caisse à la fin" : "Caisse aujourd'hui", septims(week.tillAfter)],
+    [week.to ? "Caisse à la fin" : "Caisse aujourd'hui", septims(week.tillAfter)],
   ];
   return (
     <article className="week-card" aria-label={week.label}>
       <h2>{week.label}</h2>
       <p className="small muted">
-        {week.end ? `Finie le ${formatParisMinute(week.end.declaredAt)} par ${week.end.by}` : "En cours"}
+        {!week.to
+          ? "En cours"
+          : week.declared
+            ? `Finie le ${formatParisMinute(week.to)} par ${week.declared.by}`
+            : `Finie le ${formatParisMinute(week.to)}`}
       </p>
       <dl className="week-facts">
         {facts.map(([name, value, tone]) => (

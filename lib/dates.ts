@@ -46,6 +46,13 @@ export function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
+/** The "YYYY-MM-DD" day `days` days after another (before it when negative). */
+export function addDays(day: string, days: number) {
+  const utc = new Date(`${day}T12:00:00Z`);
+  utc.setUTCDate(utc.getUTCDate() + days);
+  return utc.toISOString().slice(0, 10);
+}
+
 /** Today's date in Paris, as "YYYY-MM-DD". */
 export function parisToday(now = new Date()) {
   return parisDate.format(now);

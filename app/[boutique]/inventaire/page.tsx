@@ -48,7 +48,9 @@ export default async function Inventaire({ searchParams }: { searchParams: Promi
   const page = pageParam(search.page);
   const q = searchParam(search.q) || undefined;
   const sens = asDirection(param(search.sens));
-  const [authors, { weeks }] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
+  const [authors, oldest] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
+  // The latest first.
+  const weeks = oldest.reverse();
   const { week, du, au, from, to } = listPeriod(
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,

@@ -20,7 +20,7 @@ export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
   const [till, waiting, recent, announcements, contracts, setup] = await Promise.all([
-    tillSummary(member.shopId),
+    tillSummary(member.shop),
     pendingTotals(member.shopId),
     registerEntries(member.shopId, {}, { limit: 25 }),
     announcementList(member.shopId),
@@ -38,9 +38,13 @@ export default async function GrandLivre() {
         <div className="week-end">
           <div>
             <p className="small muted" data-testid="fin-de-semaine">
-              {till.weekEnd
-                ? `Depuis la fin de semaine déclarée par ${till.weekEnd.by} le ${formatParisMinute(till.weekEnd.declaredAt)}.`
-                : "Depuis l'ouverture : aucune fin de semaine n'a encore été déclarée."}
+              {till.current.label}
+              {till.started && (
+                <>
+                  <br />
+                  Depuis la fin déclarée par {till.started.by} le {formatParisMinute(till.started.declaredAt)}
+                </>
+              )}
             </p>
             <Link className="small" href={at("/semaines")}>
               Voir les semaines précédentes →

@@ -48,7 +48,9 @@ export default async function AchatVente({ searchParams }: { searchParams: Promi
   const search = await searchParams;
   const operation = asOperation(param(search.type));
   const page = pageParam(search.page);
-  const [authors, { weeks }] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
+  const [authors, oldest] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
+  // The latest first.
+  const weeks = oldest.reverse();
   const { week, du, au, from, to } = listPeriod(
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,
