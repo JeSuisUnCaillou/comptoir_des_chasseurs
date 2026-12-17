@@ -125,5 +125,12 @@ test("un gérant voit et change les noms alternatifs d'une marchandise dans Modi
 
   await search.fill("");
   await page.getByRole("link", { name: "Modifier Biche" }).click();
-  await expect(page.getByRole("group", { name: "Noms alternatifs" }).getByRole("listitem")).toHaveText(["doe pelt"]);
+  await expect(names.getByRole("listitem")).toHaveText(["doe pelt"]);
+
+  // A name typed but not added is saved too.
+  await names.getByLabel("Noms alternatifs").fill("Fawn Hide");
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(new RegExp(`${shop}/inventaire$`));
+  await page.getByRole("link", { name: "Modifier Biche" }).click();
+  await expect(names.getByRole("listitem")).toHaveText(["doe pelt", "fawn hide"]);
 });

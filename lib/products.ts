@@ -106,8 +106,8 @@ export async function saveProduct(
   shopId: number,
   id: number | null,
   given: ProductValues,
-  privileged: PrivilegedInput = [],
-  aliases: string[] = [],
+  privileged: PrivilegedInput,
+  aliases: string[],
 ) {
   const values = batchFor(await categoryOf(getDb(), shopId, given.categoryId), given);
   try {

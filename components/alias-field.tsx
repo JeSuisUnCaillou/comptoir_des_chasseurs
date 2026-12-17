@@ -53,8 +53,10 @@ export function AliasField({ id, initial }: { id: string; initial: string[] }) {
         </ul>
       )}
       <div className="alias-add">
+        {/* Named too, so a name typed and saved without « Ajouter » is kept. */}
         <input
           id={id}
+          name="alias"
           maxLength={100}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
