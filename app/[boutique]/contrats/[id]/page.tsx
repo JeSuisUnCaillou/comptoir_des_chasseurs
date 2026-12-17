@@ -1,7 +1,13 @@
 import { Copy } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
+import {
+  ContractForm,
+  ContractLineForm,
+  ContractStepButton,
+  DeleteContractButton,
+  LineChoicesEditor,
+} from "@/components/contract-forms";
 import { ChoicesStock, DeliverySteps, ProgressBar, undeliverQuestion } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
@@ -82,13 +88,15 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                     </div>
                     <ProgressBar percent={p.percent} label={line.productName} done={p.done} />
                     <ChoicesStock line={line} />
-                    <form action={removeContractLine}>
-                      <input type="hidden" name="id" value={line.id} />
-                      <input type="hidden" name="contractId" value={contract.id} />
-                      <button className="btn btn-small btn-ghost" type="submit" aria-label={`Retirer ${line.productName}`}>
-                        Retirer
-                      </button>
-                    </form>
+                    <LineChoicesEditor contractId={contract.id} line={line} products={products}>
+                      <form action={removeContractLine}>
+                        <input type="hidden" name="id" value={line.id} />
+                        <input type="hidden" name="contractId" value={contract.id} />
+                        <button className="btn btn-small btn-ghost" type="submit" aria-label={`Retirer ${line.productName}`}>
+                          Retirer
+                        </button>
+                      </form>
+                    </LineChoicesEditor>
                   </li>
                 );
               })}

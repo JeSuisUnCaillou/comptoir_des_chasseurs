@@ -665,6 +665,16 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     await page.setViewportSize({ width, height: 900 });
     await check(`un contrat en cours d'écriture à ${width} px`);
   }
+
+  // On a contract's page, a line accepting another merchandise, its field « Ou » open, at every width.
+  await page.goto(`${COMPTOIR}/contrats/${contractId}`);
+  await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+  await page.getByRole("button", { name: "Accepter aussi pour Cuir" }).click();
+  await pickProduct(page.getByRole("form", { name: "Accepter aussi pour Cuir" }), "Loup (peau)", "Ou");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await check(`une ligne de contrat qui accepte aussi à ${width} px`);
+  }
 });
 
 test("le balayage des largeurs voit une liste trop longue pour être choisie sans taper", async ({ page }) => {
