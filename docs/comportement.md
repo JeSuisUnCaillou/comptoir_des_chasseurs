@@ -1119,7 +1119,11 @@ Recettes et Contacts dans le menu.
   demandée y a aussi son « Accepter aussi », qui ouvre un champ « Ou » pour
   lui ajouter une marchandise, et une corbeille par marchandise ajoutée
   ainsi (« Ou Smilodon des Neiges ») ; sa première marchandise ne s'en va
-  qu'avec la ligne (« Retirer »).
+  qu'avec la ligne (« Retirer »). « Modifier », sur la ligne, ouvre sur
+  place sa marchandise et sa quantité (« Enregistrer », « Annuler ») : les
+  marchandises acceptées aussi restent, une marchandise déjà dans le
+  contrat est refusée, et sa marchandise archivée depuis reste proposée pour
+  n'en changer que la quantité.
 - Chaque partie de la page (en cours, « Livrés, argent attendu »,
   « Contrats payés ») range ses contrats par semaine de création, la plus
   récente en haut, chacune ouverte par un trait titré « Semaine 4 · du

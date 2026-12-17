@@ -633,6 +633,16 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     await check(`parchemin déroulé à ${width} px`);
   }
 
+  // A contract's line being changed in place, with its long name, at every width.
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${COMPTOIR}/contrats/${contractId}`);
+    await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+    await page.getByRole("button", { name: `Modifier ${product}` }).click();
+    await expect(page.getByRole("form", { name: `Modifier ${product}` })).toBeVisible();
+    await check(`ligne de contrat modifiée à ${width} px`);
+  }
+
   // On the Marchandises page, the leather's sheet open (its privileged price, its margin) and a movement being typed, at every width.
   await page.goto("/inventaire");
   await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });

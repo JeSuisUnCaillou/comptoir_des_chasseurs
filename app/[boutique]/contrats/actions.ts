@@ -8,6 +8,7 @@ import {
   addLineChoice as acceptToo,
   createContract as create,
   deleteContract as remove,
+  editContractLine as change,
   removeContractLine as unask,
   removeLineChoice as unacceptToo,
   saveContract as save,
@@ -117,6 +118,22 @@ export async function saveContractLine(_prev: ContractFormState, formData: FormD
   if (!result.ok) return result;
   revalidateShop();
   return { ok: true, message: "Marchandise enregistrée.", at: Date.now() };
+}
+
+/** Changes a line of a contract in place: its own merchandise and the quantity asked (« Modifier » on the line). */
+export async function editContractLine(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
+  const member = await requireMember();
+  const contractId = optionalId(formData, "contractId");
+  const lineId = optionalId(formData, "lineId");
+  const productId = optionalId(formData, "productId");
+  const quantity = Number(formData.get("quantity"));
+  if (!contractId || !lineId) return { ok: false, message: "Contrat inconnu." };
+  if (!productId) return { ok: false, message: "Choisis une marchandise." };
+  if (!isQuantity(quantity)) return { ok: false, message: QUANTITY_ERROR };
+  const result = await attempt(() => change(member, contractId, lineId, { productId, quantity }));
+  if (!result.ok) return result;
+  revalidateShop();
+  return { ok: true, message: "Ligne enregistrée.", at: Date.now() };
 }
 
 export async function removeContractLine(formData: FormData) {

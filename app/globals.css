@@ -4983,3 +4983,27 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .contract-line-or .field {
   margin-bottom: 0;
 }
+
+/* A contract line changed in place: merchandise and quantity side by side, then its buttons. */
+.contract-line-edit .field {
+  margin-bottom: 0;
+}
+
+.contract-line-edit-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 8px 10px;
+}
+
+.contract-line-edit-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .contract-line-edit-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

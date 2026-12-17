@@ -455,6 +455,32 @@ export async function saveContractLine(member: Actor, contractId: number, asked:
   });
 }
 
+/**
+ * Changes a line of a contract of the shop in place: its own merchandise and
+ * the quantity asked; the others it takes too stay. A new merchandise must be
+ * active and nowhere else in the contract; the same one, even archived since,
+ * only changes its quantity.
+ */
+export async function editContractLine(
+  member: Actor,
+  contractId: number,
+  lineId: number,
+  { productId, quantity }: { productId: number; quantity: number },
+) {
+  await assertNotDelivered(member, contractId);
+  await getDb().transaction(async (tx) => {
+    const lines = (await linesOf([contractId])).get(contractId) ?? [];
+    const line = lines.find((l) => l.id === lineId);
+    if (!line) throw new UserError("Cette ligne n'existe plus.");
+    if (productId !== line.productId) {
+      await assertActive(tx, member.shopId, [productId]);
+      const already = lines.flatMap((l) => l.choices).find((c) => c.productId === productId);
+      if (already) throw new UserError(`« ${already.name} » est déjà dans ce contrat.`);
+    }
+    await tx.update(schema.contractLines).set({ productId, quantity }).where(eq(schema.contractLines.id, lineId));
+  });
+}
+
 /** The ids of the shop's contracts, for a write that names a contract line. */
 function contractsOfShop(shopId: number) {
   return getDb().select({ id: schema.contracts.id }).from(schema.contracts).where(eq(schema.contracts.shopId, shopId));
