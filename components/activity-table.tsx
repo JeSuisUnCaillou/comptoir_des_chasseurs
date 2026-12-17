@@ -1,5 +1,5 @@
 import { EntryButtons, LineButtons, hasEntryButtons, hasLineButtons } from "@/components/entry-buttons";
-import { AmountCell, CancelledNote, DateCell, KindCell, PartyCell, entryPlace } from "@/components/entry-cells";
+import { AmountCell, CancelledNote, DateCell, KindCell, PartyCell, ReasonWithMark, entryPlace } from "@/components/entry-cells";
 import { SettleButton } from "@/components/settle-button";
 import type { ActivityLine } from "@/lib/activity";
 import { entryClasses, entryPositions, entryTotals } from "@/lib/entry-groups";
@@ -90,7 +90,7 @@ export function ActivityTable({
                 <td
                   className={`small cell-notes${rep}`}
                   data-label={kind === "stock" && notes ? "Motif" : undefined}
-                >{shared(notes ?? "")}</td>
+                >{shared(kind === "stock" ? <ReasonWithMark reason={notes} regularization={l.regularization} /> : (notes ?? ""))}</td>
                 <td className="cell-actions">
                   {(cancelled || settles || buttons || whole || l.editedBy) && (
                     <div className="row-actions">

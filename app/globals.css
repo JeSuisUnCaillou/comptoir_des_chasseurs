@@ -1342,6 +1342,11 @@ th.num {
   width: auto;
 }
 
+/* A box ticked last, right above its form's button: they do not touch. */
+.check + button[type="submit"] {
+  margin-top: 16px;
+}
+
 @media (max-width: 600px) {
   .span-2 {
     grid-column: auto;

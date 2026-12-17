@@ -31,7 +31,8 @@ type CountedProduct = { id: number; name: string; stock: number };
  * stock movements with one reason, all together or not at all. The new
  * merchandises are created first, without prices; items tied to the same
  * new name make one. Items tied to the same merchandise add up. A
- * merchandise already at its count gets no movement. Each game name tied to
+ * merchandise already at its count gets no movement. The movements are
+ * marked as a regularization. Each game name tied to
  * a merchandise other than its own is remembered for the next count.
  * Gérants only. Returns the movements' ids and how many merchandises were created.
  */
@@ -192,7 +193,7 @@ async function settleStock(
   for (const product of products) {
     const delta = counted.get(product.id)! - product.stock;
     if (delta === 0) continue;
-    const moved = await moveStock(tx, member.shopId, product.id, delta, member.id, reason);
+    const moved = await moveStock(tx, member.shopId, product.id, delta, member.id, reason, null, { regularization: true });
     if (!moved.ok) throw new UserError(`${product.name} : ${moved.error}`);
     written.push(moved.id);
   }

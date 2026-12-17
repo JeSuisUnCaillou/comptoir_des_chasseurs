@@ -308,6 +308,9 @@ export const stockMovements = pgTable("stock_movements", {
   // that delivers it (`transactionId`). No foreign key, as on transactions: a
   // deleted contract leaves an id that matches nothing.
   contractId: integer("contract_id"),
+  // A stock regularization: the stock set right against the chest (Régulariser
+  // le stock, or a movement by hand marked so).
+  regularization: boolean("regularization").notNull().default(false),
 }, (t) => [index("stock_movements_contract_idx").on(t.contractId)]).enableRLS();
 
 /**

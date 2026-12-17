@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EntryButtons, LineButtons, hasEntryButtons, hasLineButtons } from "@/components/entry-buttons";
-import { CancelledNote } from "@/components/entry-cells";
+import { CancelledNote, ReasonWithMark } from "@/components/entry-cells";
 import type { MemberRole } from "@/lib/db/schema";
 import { entryClasses, entryPositions } from "@/lib/entry-groups";
 import { canActOn } from "@/lib/policies";
@@ -105,7 +105,9 @@ export function MovementTable({
                 <td className={`cell-member${rep}`} data-label="Employé">
                   {shared(m.member)}
                 </td>
-                <td className={`cell-notes${rep}`}>{shared(m.reason)}</td>
+                <td className={`cell-notes${rep}`}>
+                  {shared(<ReasonWithMark reason={m.reason} regularization={m.regularization} />)}
+                </td>
                 <td className="cell-actions">
                   {(cancelled || buttons || whole || m.editedBy) && (
                     <div className="row-actions">
