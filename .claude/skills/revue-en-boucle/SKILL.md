@@ -26,7 +26,8 @@ dans le cas courant, trois au plus. Le changement est toute la branche :
    registre), un accès qu'un rôle ne devrait pas avoir, un secret, une
    migration incompatible avec la prod pendant le build, un changement de
    comportement sans test e2e. Le reste (texte, style, code mal placé sans
-   bug) se corrige sans relancer de passe.
+   bug, un exemple de seed qui manque) se corrige sans relancer de passe,
+   mais avant la preview.
 
 3. **Si tu as touché du code**, lance la suite e2e (`CLAUDE.md` § Tests de
    bout en bout), puis pousse.

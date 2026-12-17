@@ -29,7 +29,11 @@ jusqu'à l'échec. Cherche aussi ce que le changement modifie au-delà de ce que
 son issue demandait. Puis vérifie que chaque changement de comportement a un
 test dans `e2e/` qui échouerait sans lui, et qu'un test ajouté ou changé ne
 compte ni sur la page, ni sur le rang, ni sur l'id de ce qu'il crée : les
-autres tests remplissent la même base en même temps.
+autres tests remplissent la même base en même temps. Vérifie enfin qu'un
+écran ou un état nouveau a son exemple dans `scripts/seed-preview.mjs`, y
+compris quand la base des previews est une copie de la prod (`CLAUDE.md`
+§ Donner un lien pour essayer) : sans lui, le propriétaire ne voit rien sur
+la preview.
 
 Rends chaque trouvaille ainsi : fichier:ligne, ce qui ne va pas, un cas
 concret où ça arrive, et s'il s'agit d'un bug de code, d'un test manquant ou
