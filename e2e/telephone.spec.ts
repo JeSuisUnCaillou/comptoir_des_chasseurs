@@ -31,7 +31,7 @@ test.use(PHONE);
 
 /** The page does not scroll sideways: everything fits the screen's width. */
 async function expectNoSideScroll(page: Page) {
-  // On failure, names the first element that passes the screen's right edge while its parent does not.
+  // On failure, names the first element that passes the screen's right edge while its parent does not, and where.
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -44,7 +44,9 @@ async function expectNoSideScroll(page: Page) {
             !el.closest(".nav, .table-wrap"),
         );
         const el = past[0];
-        return el ? `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} « ${el.textContent?.trim()} »` : "?";
+        const what = el ? `${el.tagName.toLowerCase()}.${[...el.classList].join(".")} « ${el.textContent?.trim()} »` : "?";
+        // The page and the width too, for a failure only the CI sees.
+        return `${what} (${location.pathname} à ${width} px)`;
       }),
     )
     .toBe("");

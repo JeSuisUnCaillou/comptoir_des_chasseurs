@@ -4794,11 +4794,12 @@ button.count-read[aria-expanded="true"] .count-chevron {
   width: auto;
 }
 
-/* Membres: each account's part of the sales, buybacks and stock-ins, three thin bars. */
+/* Membres: each account's part of the sales, buybacks and stock-ins, three thin bars,
+   each cut into ten sections of 8 px with 2 px gaps, so the tens of a percent read at a glance. */
 .share-bars {
   display: grid;
   gap: 4px;
-  width: 96px;
+  width: 98px;
 }
 
 .share-bar {
@@ -4807,6 +4808,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
   border-radius: 3px;
   background: var(--border);
   overflow: hidden;
+  -webkit-mask-image: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 10px);
+  mask-image: repeating-linear-gradient(to right, #000 0 8px, transparent 8px 10px);
 }
 
 .share-bar > span {

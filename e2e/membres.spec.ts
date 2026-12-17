@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type Locator, expect, test } from "@playwright/test";
 import postgres from "postgres";
 import {
   ALERT,
@@ -534,6 +534,9 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   expect(stock!.y).toBeGreaterThan(buybacks!.y);
   const fill = await bars.nth(0).locator("span").boundingBox();
   expect(fill!.width / sales!.width).toBeCloseTo(0.75, 1);
+  // Each bar is cut into ten sections, to read the tens of a percent at a glance.
+  for (const i of [0, 1, 2]) expect(await sections(bars.nth(i))).toBe(10);
+  expect(await sections(regularizationBars.nth(2))).toBe(10);
   // The bars' colours sit on the right, above the list.
   const legend = await page.locator(".share-legend").boundingBox();
   const list = await page.getByRole("table").boundingBox();
@@ -543,6 +546,33 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   await page.getByTestId(`member-${tag}-2`).getByRole("link", { name: "Activité" }).click();
   await expect(page.getByTestId("total-inventaire")).toContainText("(+1 / −5)");
 });
+
+/**
+ * How many sections a share bar shows on screen: the runs of its middle row
+ * that are not the colour of the gaps between them (that of the row behind).
+ */
+async function sections(bar: Locator) {
+  const png = (await bar.screenshot({ animations: "disabled" })).toString("base64");
+  return bar.page().evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    const row = context.getImageData(0, Math.floor(image.height / 2), image.width, 1).data;
+    // The bar is 98 px wide, sections of 8 px and gaps of 2 px: whatever its
+    // sub-pixel offset, the 10th pixel is wholly in the first gap. The row
+    // behind is a gradient, so a gap is any pixel close to that one's colour.
+    const at = Math.round((image.width * 9) / 98) * 4;
+    const isGap = (x: number) => [0, 1, 2].reduce((sum, c) => sum + Math.abs(row[x * 4 + c] - row[at + c]), 0) < 20;
+    let runs = 0;
+    for (let x = 0; x < image.width; x++) if (!isGap(x) && (x === 0 || isGap(x - 1))) runs++;
+    return runs;
+  }, png);
+}
 
 test("les barres d'une semaine passée, ou de dates choisies", async ({ page }) => {
   // A shop of its own, with its own ends of the week.
