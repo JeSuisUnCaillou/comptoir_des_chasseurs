@@ -1420,7 +1420,8 @@ Ne comptent pas :
   la ligne devient une fiche.
 - Le badge « Super admin » n'est que sur la ligne du super admin, et lui
   seul le voit : pour les autres gérants, c'est un gérant.
-- Sur chaque ligne, trois barres fines, l'une au-dessus de l'autre, montrent
+- Sur chaque ligne, trois barres fines, l'une au-dessus de l'autre, coupées
+  chacune en dix sections pour lire la dizaine de pour cent, montrent
   la part du compte dans la période : des septims des ventes de la boutique,
   de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
   comptées), et des unités mises dans le stock à la main (comme « Ses
