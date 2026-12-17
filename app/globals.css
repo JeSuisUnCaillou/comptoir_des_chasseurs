@@ -1180,6 +1180,11 @@ th.num {
   font-size: 13px;
 }
 
+/* The game's names can be many: on a line of their own. */
+.stock-facts .stock-aliases {
+  flex-basis: 100%;
+}
+
 .stock-facts dt.privileged {
   color: var(--gold);
 }

@@ -30,6 +30,9 @@ import { randomBytes } from "node:crypto";
 // - The end of last week declared on Sunday at 21:30 by Lomone, unless one
 //   was declared that Sunday or Monday (again each week). Added on a copy of
 //   production too.
+// - Two game names tied to Biche, « deer pelt » and « doe pelt », shown in its
+//   sheet, while the comptoir has none (again once removed). Added on a copy
+//   of production too, marked « preview ».
 // - Since this week's Monday, sales,
 //   buybacks and stock put in by Lomone and Aela, so that Membres shows their
 //   share bars (again once a new week starts). Unlike the others, this one
@@ -255,6 +258,23 @@ async function addShareSample(tx) {
 }
 
 /**
+ * Game names, as counts from screenshots retain them (normalized), while the
+ * comptoir has none: on a copy of production, marked « preview ».
+ */
+async function addAliasSample(tx, copy) {
+  const [{ aliases }] = await tx`select count(*)::int as aliases from product_aliases where shop_id = 1`;
+  if (aliases > 0) return;
+  const mark = copy ? " preview" : "";
+  for (const name of ["deer pelt", "doe pelt"]) {
+    await tx`
+      insert into product_aliases (shop_id, name, product_id)
+      select 1, ${name + mark}, id from products where shop_id = 1 and name = 'Biche'
+      on conflict do nothing`;
+  }
+  console.log("Noms alternatifs d'exemple ajoutés à Biche.");
+}
+
+/**
  * The titles sample, while the comptoir has none: on a copy of production,
  * marked « (preview) » and given to Aela alone, the real members kept as they are.
  */
@@ -298,6 +318,7 @@ try {
       await addWeekEndSample(tx);
       await addShareSample(tx);
       await addTitleSample(tx, true);
+      await addAliasSample(tx, true);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -552,6 +573,7 @@ try {
 
     await addWeekEndSample(tx);
     await addTitleSample(tx, false);
+    await addAliasSample(tx, false);
 
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);

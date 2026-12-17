@@ -904,7 +904,9 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
   avec une lettre de travers (« Wolf Peli »). C'est aussi un nom alternatif :
   partout où l'on cherche ou choisit une marchandise (page Marchandises,
   Contacts, les listes des formulaires), taper
-  « deer » trouve Biche.
+  « deer » trouve Biche. Les noms alternatifs d'une marchandise se lisent,
+  tels que retenus (en minuscules), dans sa fiche dépliée de la page
+  Marchandises et sur sa page.
 - Plusieurs objets rattachés à la même marchandise s'additionnent.
 - « Mettre le stock à jour » donne à chaque marchandise comptée le stock
   compté, par des mouvements d'entrée ou de sortie avec le motif (« Régularisation
@@ -1011,8 +1013,9 @@ Une marchandise archivée garde sa page, marquée « Archivée ».
 
 - Caractéristiques : sa catégorie, son stock, son rachat
   et sa vente, puis ce que donne sa fiche (clients privilégiés, gros,
-  transformation, bénéfice brut), et ce que la boutique en a acheté et vendu
-  (unités et septims des lignes du registre non annulées). Un gérant a un
+  transformation, bénéfice brut), ce que la boutique en a acheté et vendu
+  (unités et septims des lignes du registre non annulées), et ses « Noms
+  alternatifs », les noms du jeu retenus par les captures. Un gérant a un
   bouton « Modifier », qui ouvre la marchandise dans Gérer les marchandises ;
   l'enregistrer ramène à sa page.
 - Historique : chaque mouvement de son stock, du plus récent au plus ancien
