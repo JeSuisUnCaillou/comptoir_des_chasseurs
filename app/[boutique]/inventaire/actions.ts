@@ -11,7 +11,7 @@ import { safeReturnPath } from "@/lib/auth/return-path";
 import {
   cancelMovements,
   createStocked,
-  editQuantities,
+  editMovement,
   recordMovement as moveByHand,
   recordMovements,
   restoreMovements,
@@ -112,7 +112,7 @@ export async function recordStockMovement(_prev: MoveState, formData: FormData):
   }
   if (!reason) return { ok: false, message: "Précise la raison." };
 
-  const result = await attempt(() => recordMovements(member, direction, lines, reason));
+  const result = await attempt(() => recordMovements(member, direction, lines, reason, checked(formData, "regularisation")));
   if (!result.ok) return result;
   revalidateShop();
   // Back to the Inventaire, whose history shows the new movements.
@@ -246,8 +246,9 @@ export async function restoreStockMovement(_prev: MoveState, formData: FormData)
 
 /**
  * Changes the units of the movements of a Mouvement de stock, the stock
- * following, then goes back where the member came from (the Inventaire when
- * nowhere). Gérants, or the member who wrote it.
+ * following, and whether it is a regularization, then goes back where the
+ * member came from (the Inventaire when nowhere). Gérants, or the member who
+ * wrote it.
  */
 export async function editStockMovement(_prev: MoveState, formData: FormData): Promise<MoveState> {
   const member = await requireMember();
@@ -259,7 +260,9 @@ export async function editStockMovement(_prev: MoveState, formData: FormData): P
   }
   if (lineIds.some((lineId) => !Number.isInteger(lineId))) return { ok: false, message: "Mouvement inconnu." };
   // The service says which quantities a movement accepts.
-  const result = await attempt(() => editQuantities(member, id, new Map(lineIds.map((lineId, i) => [lineId, quantities[i]]))));
+  const result = await attempt(() =>
+    editMovement(member, id, new Map(lineIds.map((lineId, i) => [lineId, quantities[i]])), checked(formData, "regularisation")),
+  );
   if (!result.ok) return result;
   revalidateShop();
   const retour = formData.get("retour");

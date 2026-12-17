@@ -268,11 +268,11 @@ test("sur sa page d'activité, un membre annule, rétablit et modifie son mouvem
   await expect(page.getByRole("heading", { level: 1, name: "Modifier un mouvement de stock" })).toBeVisible();
   await page.getByRole("button", { name: `Annuler ${meat}` }).click();
   expect(asked.at(-1)).toBe(`Annuler −3 ${meat} ?`);
-  const edit = page.getByRole("region", { name: "Modifier les quantités" });
+  const edit = page.getByRole("region", { name: "Modifier le mouvement" });
   await expect(edit.getByLabel(`${meat} (sortie)`)).toHaveCount(0);
   await edit.getByLabel(`${hide} (entrée)`).fill("10");
   await expect(edit.getByText("Avant : 14")).toBeVisible();
-  await edit.getByRole("button", { name: "Enregistrer les quantités" }).click();
+  await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page).toHaveURL(mine);
   const hideRow = lines.filter({ hasText: hide });
   await expect(hideRow).toContainText("+10");
@@ -311,13 +311,13 @@ test("un mouvement de stock ne s'annule ni ne se modifie sous zéro, et chacun n
   await expect(own).not.toContainText("Annulée");
   // Down to two: four leave, one more than is left.
   await own.getByRole("link", { name: /^Modifier le mouvement de stock/ }).click();
-  const edit = employee.getByRole("region", { name: "Modifier les quantités" });
+  const edit = employee.getByRole("region", { name: "Modifier le mouvement" });
   await edit.getByLabel(`${hide} (entrée)`).fill("2");
-  await edit.getByRole("button", { name: "Enregistrer les quantités" }).click();
+  await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(edit.locator(ALERT)).toHaveText(`Impossible : il ne reste que 3 ${hide} en stock.`);
   // Down to three: the stock is empty, the history comes back.
   await edit.getByLabel(`${hide} (entrée)`).fill("3");
-  await edit.getByRole("button", { name: "Enregistrer les quantités" }).click();
+  await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(employee).toHaveURL(new RegExp(`/inventaire\\?q=`));
   await expect(own).toContainText("+3");
   await expect(await stockOf(employee, hide)).toHaveText("0");
@@ -351,4 +351,58 @@ test("un mouvement de stock ne s'annule ni ne se modifie sous zéro, et chacun n
   await expect(
     page.getByTestId("historique").getByRole("row").filter({ hasText: reason }).getByRole("button", { name: /^Annuler le mouvement de stock/ }),
   ).toBeVisible();
+});
+
+test("un mouvement de stock se marque comme régularisation en l'inscrivant, ou après coup par Modifier", async ({ browser }) => {
+  const hide = uniqueName("Peau de renard");
+  await createProduct(hide, { stock: 10 });
+  const { page, username } = await newEmployeePage(browser, "regul");
+  const marked = uniqueName("Coffre recompté");
+  const later = uniqueName("Oubli du coffre");
+
+  // Marked when it is written.
+  await page.goto("/inventaire/mouvement");
+  const form = page.getByRole("region", { name: "Inscrire un mouvement de stock" });
+  await form.getByRole("radio", { name: "Sortir du stock" }).check();
+  const line = form.getByRole("group", { name: "Marchandise 1" });
+  await pickProduct(line, hide, "Marchandise");
+  await line.getByLabel("Quantité").fill("2");
+  await form.getByLabel("Motif").fill(marked);
+  await form.getByLabel("Régularisation du stock").check();
+  await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
+  await expect(page).toHaveURL(/\/inventaire\?inscrit=\d+$/);
+  const history = page.getByTestId("historique");
+  const markedRow = history.getByRole("row").filter({ hasText: marked });
+  await expect(markedRow.getByText("Régularisation", { exact: true })).toBeVisible();
+
+  // One written without the mark, marked afterwards, then unmarked.
+  await createStockMovement(username, [[hide, 4]], later);
+  await page.goto(`/inventaire?q=${encodeURIComponent(hide)}`);
+  const laterRow = history.getByRole("row").filter({ hasText: later });
+  await expect(laterRow.getByText("Régularisation", { exact: true })).toHaveCount(0);
+  await laterRow.getByRole("link", { name: /^Modifier le mouvement de stock/ }).click();
+  const edit = page.getByRole("region", { name: "Modifier le mouvement" });
+  const box = edit.getByLabel("Régularisation du stock");
+  await expect(box).not.toBeChecked();
+  await box.check();
+  await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page).toHaveURL(/\/inventaire\?q=/);
+  await expect(laterRow.getByText("Régularisation", { exact: true })).toBeVisible();
+  await expect(laterRow).toContainText("Modifiée par");
+  // The stock did not move.
+  await expect(await stockOf(page, hide)).toHaveText("12");
+  // Also on the member's own activity.
+  await page.getByTestId("member-name").click();
+  await expect(page).toHaveURL(/\/membres\/\d+$/);
+  await expect(
+    page.getByRole("row").filter({ hasText: later }).getByText("Régularisation", { exact: true }),
+  ).toBeVisible();
+
+  await page.goto(`/inventaire?q=${encodeURIComponent(hide)}`);
+  await laterRow.getByRole("link", { name: /^Modifier le mouvement de stock/ }).click();
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page).toHaveURL(/\/inventaire\?q=/);
+  await expect(laterRow.getByText("Régularisation", { exact: true })).toHaveCount(0);
 });

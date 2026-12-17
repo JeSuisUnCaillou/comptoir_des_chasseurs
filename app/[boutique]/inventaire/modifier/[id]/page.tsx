@@ -49,17 +49,18 @@ export default async function ModifierMouvement({
           <ArrowLeft size={14} /> {back ? "Retour" : "Retour à l'Inventaire"}
         </Link>
       </p>
-      <section className="panel" style={{ maxWidth: 760 }} aria-label="Modifier les quantités">
+      <section className="panel" style={{ maxWidth: 760 }} aria-label="Modifier le mouvement">
         <div className="eyebrow">
           {dateTime.format(first.createdAt)} · {first.member}
         </div>
-        <h2>Modifier les quantités</h2>
+        <h2>Quantités</h2>
         <p className="small muted">Motif : {first.reason}</p>
         {/* Remounted when a movement is cancelled below or its units change, so its fields match the movements. */}
         <EditMovementForm
           key={lines.map((l) => `${l.id}:${l.delta}`).join(",")}
           id={id}
           back={back}
+          regularization={first.regularization}
           lines={lines.map((l) => ({ id: l.id, product: l.product, delta: l.delta }))}
         />
       </section>

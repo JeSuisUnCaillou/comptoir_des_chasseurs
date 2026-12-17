@@ -186,6 +186,8 @@ export type ActivityLine = {
   entryCancelledItems: string;
   /** A stock movement of a fabrication: it changes with its fabrication, never by hand. */
   locked: boolean;
+  /** A stock movement marked as a stock regularization. */
+  regularization: boolean;
 };
 
 const canceller = alias(schema.members, "canceller");
@@ -210,7 +212,7 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
       ${entryKeyColumn()} as entry_key, ${entrySumColumn()} as entry_sum,
       ${editor.name} as edited_by, ${t.productId} as product_id, ${stock.stockMoved} as stock_moved, ${stock.stockMoves} as stock_moves,
       ${state.entryActiveItems} as entry_active_items, ${state.entryCancelledItems} as entry_cancelled_items,
-      false as locked
+      false as locked, false as regularization
     from ${t}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${t.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${t.editedBy}
@@ -219,7 +221,7 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
     select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
       0, 0, '', ${movementEntryKey()}, null,
       ${editor.name}, ${m.productId}, 0, 0, ${moves.entryActiveItems}, ${moves.entryCancelledItems},
-      ${m.fabricationId} is not null or ${m.contractId} is not null
+      ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization}
     from ${m}
     join ${p} on ${p.id} = ${m.productId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}
@@ -271,6 +273,7 @@ export async function memberActivity(
     entryActiveItems: String(r.entry_active_items ?? ""),
     entryCancelledItems: String(r.entry_cancelled_items ?? ""),
     locked: r.locked === true,
+    regularization: r.regularization === true,
   }));
 }
 

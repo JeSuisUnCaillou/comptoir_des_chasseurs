@@ -99,6 +99,7 @@ export async function recentMovements(
       transactionId: schema.stockMovements.transactionId,
       fabricationId: schema.stockMovements.fabricationId,
       contractId: schema.stockMovements.contractId,
+      regularization: schema.stockMovements.regularization,
       cancelledAt: schema.stockMovements.cancelledAt,
       cancelledBy: canceller.name,
       editedBy: editor.name,
@@ -140,7 +141,8 @@ export async function moveStock(
     clamp = false,
     fabricationId = null,
     contractId = null,
-  }: { clamp?: boolean; fabricationId?: number | null; contractId?: number | null } = {},
+    regularization = false,
+  }: { clamp?: boolean; fabricationId?: number | null; contractId?: number | null; regularization?: boolean } = {},
 ): Promise<MoveResult> {
   if (clamp && delta < 0) {
     const [locked] = await tx
@@ -165,7 +167,9 @@ export async function moveStock(
   if (!updated) return { ok: false, error: "Stock insuffisant pour cette sortie." };
   const [movement] = await tx
     .insert(schema.stockMovements)
-    .values({ shopId, productId, delta, stockAfter: updated.stock, memberId, reason, transactionId, fabricationId, contractId })
+    .values({
+      shopId, productId, delta, stockAfter: updated.stock, memberId, reason, transactionId, fabricationId, contractId, regularization,
+    })
     .returning({ id: schema.stockMovements.id });
   return { ok: true, stock: updated.stock, id: movement.id };
 }
@@ -180,13 +184,15 @@ export async function recordMovement(member: Actor, productId: number, delta: nu
 /**
  * Several merchandises in or out of stock at once, with one reason and no
  * money: written all together or not at all, in one database transaction, so
- * they share their instant and show as one entry. Returns the movements' ids.
+ * they share their instant and show as one entry, marked as a regularization
+ * or not. Returns the movements' ids.
  */
 export async function recordMovements(
   member: Actor,
   direction: "in" | "out",
   lines: { productId: number; quantity: number }[],
   reason: string,
+  regularization = false,
 ) {
   return getDb().transaction(async (tx) => {
     const written: number[] = [];
@@ -201,7 +207,7 @@ export async function recordMovements(
       if (!product) throw new UserError(lineMessage(lines.length, i, "Marchandise inconnue."));
       const delta = direction === "in" ? quantity : -quantity;
       // Throwing rolls back every movement already written.
-      const moved = await moveStock(tx, member.shopId, productId, delta, member.id, reason);
+      const moved = await moveStock(tx, member.shopId, productId, delta, member.id, reason, null, { regularization });
       if (!moved.ok) throw new UserError(lineMessage(lines.length, i, moved.error));
       written.push(moved.id);
     }
@@ -266,6 +272,7 @@ export async function movementEntryLines(shopId: number, id: number) {
       memberId: m.memberId,
       member: schema.members.name,
       reason: m.reason,
+      regularization: m.regularization,
       createdAt: m.createdAt,
     })
     .from(m)
@@ -359,15 +366,17 @@ async function changeMovements(
 }
 
 /**
- * Changes the units of movements still counted of the entry by hand holding
- * movement `id`: `quantities` maps a movement's id to its new units, its
- * direction kept. The stock follows, never below zero; all of them or none.
- * Gérants, or the member who wrote it.
+ * Changes the entry by hand holding movement `id`: `quantities` maps a
+ * movement still counted to its new units, its direction kept, and
+ * `regularization` marks the whole entry as a regularization or not. The
+ * stock follows, never below zero; all of it or nothing. Gérants, or the
+ * member who wrote it.
  */
-export async function editQuantities(
+export async function editMovement(
   member: Actor & Pick<ShopMember, "role">,
   id: number,
   quantities: Map<number, number>,
+  regularization: boolean,
 ) {
   const m = schema.stockMovements;
   await getDb().transaction(async (tx) => {
@@ -380,6 +389,7 @@ export async function editQuantities(
     for (const moveId of quantities.keys()) {
       if (!byId.has(moveId)) throw new UserError("Un mouvement a été annulé entre-temps : recharge la page.");
     }
+    const edited = { editedAt: new Date(), editedBy: member.id };
     for (const [i, move] of moves.entries()) {
       const quantity = quantities.get(move.id);
       if (quantity === undefined || quantity === Math.abs(move.delta)) continue;
@@ -391,8 +401,15 @@ export async function editQuantities(
       if (refused) throw new UserError(lineMessage(moves.length, i, `Impossible : ${refused}.`));
       await tx
         .update(m)
-        .set({ delta, stockAfter: move.stockAfter + delta - move.delta, editedAt: new Date(), editedBy: member.id })
+        .set({ delta, stockAfter: move.stockAfter + delta - move.delta, ...edited })
         .where(eq(m.id, move.id));
+    }
+    // The whole entry, its cancelled lines too, so that one restored keeps the mark.
+    if (moves.some((move) => move.regularization !== regularization)) {
+      await tx
+        .update(m)
+        .set({ regularization, ...edited })
+        .where(and(eq(m.shopId, member.shopId), sameMovementEntryAs(id)));
     }
   });
 }

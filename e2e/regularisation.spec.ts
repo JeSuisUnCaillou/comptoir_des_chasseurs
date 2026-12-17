@@ -89,6 +89,8 @@ test("un gérant compte un coffre depuis des captures du jeu, et l'app retient l
     "Mouvement de stock inscrit : +70 Biche, +490 Cuir, +54 Ours.",
   );
   await expect(page.getByText("Régularisation du stock").first()).toBeVisible();
+  // Marked as a regularization, not only by its reason.
+  await expect(page.getByTestId("historique").locator("tr.fresh").first().getByText("Régularisation", { exact: true })).toBeVisible();
 
   // The next count remembers Deer Pelt and Leather.
   await page.getByRole("link", { name: "Régulariser le stock" }).click();
@@ -342,7 +344,7 @@ test("pour un gérant, Régulariser le stock est le bouton principal de l'Invent
   await loginAsGerant(page);
   await page.goto(`${COMPTOIR}/inventaire`);
   const count = page.getByRole("link", { name: "Régulariser le stock" });
-  const move = page.getByRole("main").getByRole("link", { name: "Mouvement de stock" });
+  const move = page.getByRole("main").getByRole("link", { name: "Mouvement de stock", exact: true });
   await expect(count).toHaveClass(/btn-primary/);
   await expect(move).not.toHaveClass(/btn-primary/);
   expect((await move.boundingBox())!.x).toBeLessThan((await count.boundingBox())!.x);

@@ -84,3 +84,13 @@ export function PartyCell({
 export function CancelledNote({ by, beside = false }: { by: string | null; beside?: boolean }) {
   return <span className={`small muted${beside ? " cancelled-by" : ""}`}>Annulée{by ? ` par ${by}` : ""}</span>;
 }
+
+/** A stock movement's reason, with « Régularisation » before it when it is marked so. */
+export function ReasonWithMark({ reason, regularization }: { reason: string | null; regularization: boolean }) {
+  if (!regularization) return reason ?? "";
+  return (
+    <>
+      <span className="badge badge-blue">Régularisation</span> {reason ?? ""}
+    </>
+  );
+}

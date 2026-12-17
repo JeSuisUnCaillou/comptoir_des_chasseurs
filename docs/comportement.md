@@ -815,7 +815,9 @@ sans septims :
   (Caillou, 2026-12-08), avec sa quantité et son stock après le
   mouvement (« Ajouter une marchandise », qui met le curseur dans la nouvelle ligne
   et garde le bouton à l'écran comme pour un achat, la corbeille, 25 au plus) ;
-- un motif commun.
+- un motif commun ;
+- la case « Régularisation du stock », pour un mouvement qui remet le stock
+  d'accord avec le coffre (voir [Les régularisations](#les-régularisations)).
 
 Tout est inscrit ensemble ou rien, jamais sous zéro. L'enregistrement ramène
 à la page Marchandises, qui le confirme. Dans l'historique et l'activité du membre,
@@ -908,8 +910,8 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
 - Plusieurs objets rattachés à la même marchandise s'additionnent.
 - « Mettre le stock à jour » donne à chaque marchandise comptée le stock
   compté, par des mouvements d'entrée ou de sortie avec le motif (« Régularisation
-  du stock » d'office), inscrits ensemble comme un Mouvement de stock, et
-  ramène à la page Marchandises qui les confirme. Une marchandise déjà juste n'a pas
+  du stock » d'office), inscrits ensemble comme un Mouvement de stock marqué
+  « Régularisation », et ramène à la page Marchandises qui les confirme. Une marchandise déjà juste n'a pas
   de mouvement ; une marchandise absente des captures garde son stock.
 
 ### Déposer par captures
@@ -992,7 +994,20 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
   sous zéro, tout ou rien. Pour plusieurs marchandises, « Annuler une seule
   ligne » les liste une par une. L'enregistrement ramène là d'où l'on vient
   (l'historique, avec ses filtres, ou la page d'activité) ; le mouvement
-  affiche « Modifiée par … ».
+  affiche « Modifiée par … ». La même page a la case « Régularisation du
+  stock », qui marque ou démarque tout le mouvement ; « Enregistrer » garde
+  les deux.
+
+### Les régularisations
+
+Un mouvement de stock à la main est une régularisation ou non : la base le
+retient pour chaque mouvement (Caillou, 2026-12-17, #614), au lieu de le
+deviner à son motif. Sont des régularisations les mouvements de Régulariser
+le stock, et ceux que leur auteur ou un gérant marque par la case
+« Régularisation du stock » (Mouvement de stock, Modifier). Dans
+l'historique, sur la page d'une marchandise et dans l'activité, leur motif
+suit un badge « Régularisation ». Les mouvements inscrits avant, dont le
+motif commence par « Régularisation », ont été marqués d'office.
 
 ### Historique des mouvements
 
