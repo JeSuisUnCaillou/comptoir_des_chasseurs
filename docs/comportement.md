@@ -6,7 +6,7 @@ fichier à jour dans le même commit.
 
 ## Sommaire
 
-- [Partout](#partout) : téléphone, pagination, ordre des listes
+- [Partout](#partout) : téléphone, pagination, ordre des listes, filtres de semaine et de dates
 - [Boutiques](#boutiques) : adresses, Mes boutiques, réglages, invitations
 - [Grand livre](#grand-livre) : la caisse, la fin de semaine, les semaines passées
 - [Achat, Vente et registre](#achat-vente-et-registre)
@@ -113,9 +113,18 @@ sur une page du registre.
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
 | Contrats | par semaine de création, la plus récente en haut (§ Contrats) ; dans une semaine, ceux en cours par échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien, ceux dont l'argent est attendu du premier livré au dernier ; les contrats payés, du plus récemment créé au plus ancien ; leurs marchandises par nom |
 
+### Les filtres de semaine et de dates
+
 Les filtres de dates (registre, historique du stock, activité d'un membre)
 sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
 se cherche en tapant le nom ; « Tous » le retire.
+
+Le registre et l'historique du stock ont, comme Membres, un filtre
+« Semaine » : on cherche une semaine de la boutique en tapant, la plus
+récente en tête, et la liste la montre aussitôt, en gardant les autres
+filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer »,
+l'emportent sur la semaine. Sans semaine ni dates, la liste montre tout.
+Les pages de la liste gardent la semaine, « Tout afficher » la retire.
 
 ## Boutiques
 
@@ -394,7 +403,7 @@ sortie d'argent) les septims :
 ### Le registre
 
 - **Filtres** : opération, employé (le membre qui a inscrit la ligne),
-  dates.
+  semaine, dates (§ Les filtres de semaine et de dates).
 Les boutons qui changent une écriture sont les mêmes dans le registre et
 sur la page d'activité d'un membre, pour son auteur ou un gérant. Un
 mouvement de stock fait à la main a les mêmes, dans l'historique de
@@ -980,7 +989,8 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
 - Chaque entrée ou sortie porte son motif.
 - Le nom de la marchandise ouvre sa page (§ La page d'une marchandise).
 - Recherche par marchandise, qui filtre pendant qu'on tape.
-- Filtres : employé, sens (entrées ou sorties), dates.
+- Filtres : employé, sens (entrées ou sorties), semaine, dates (§ Les
+  filtres de semaine et de dates).
 
 ### La page d'une marchandise
 

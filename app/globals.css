@@ -1490,9 +1490,17 @@ tr.cancelled td:last-child {
   width: 180px;
 }
 
-/* Membres: a week's name is long. */
+/* A week's name is long: « Semaine 12 · du 30 novembre au 6 décembre 2026 ». */
 .filters .week-filter {
-  width: 250px;
+  width: 340px;
+  max-width: 100%;
+}
+
+/* A label and its field, on the same line when the filters wrap. */
+.filters .filter-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   max-width: 100%;
 }
 
@@ -1513,6 +1521,10 @@ tr.cancelled td:last-child {
 
   .filters:has(> label) .member-filter {
     width: 100%;
+  }
+
+  .filters:has(> label) .filter-pair {
+    display: contents;
   }
 
   .filters:has(> label) > .btn {

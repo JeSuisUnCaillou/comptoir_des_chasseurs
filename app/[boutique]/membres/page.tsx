@@ -9,8 +9,8 @@ import { shopPath, withQuery } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
 import { NO_SHARE, memberShares } from "@/lib/activity";
 import { param } from "@/lib/pagination";
-import { shopWeekEnds } from "@/lib/register";
-import { activityPeriod, weekList } from "@/lib/weeks";
+import { shopWeeks } from "@/lib/register";
+import { activityPeriod } from "@/lib/weeks";
 import { MemberDateFilters } from "@/components/member-date-filters";
 import { WeekPicker } from "@/components/week-picker";
 import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
@@ -52,15 +52,10 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
   const path = at("/membres");
   const search = await searchParams;
   const page = pageParam(search.page);
-  const [{ members, total, counts }, { opened, ends }] = await Promise.all([
+  const [{ members, total, counts }, { weeks, ends }] = await Promise.all([
     shopMemberPage(me.shopId, page),
-    shopWeekEnds(me.shop),
+    shopWeeks(me.shop),
   ]);
-  // The latest first.
-  const weeks = weekList(
-    opened,
-    ends.map((e) => e.declaredAt),
-  ).reverse();
 
   // The bars' period: the same as a member's Activité, or a week of the shop.
   const lastEnd = ends.at(-1)?.declaredAt;

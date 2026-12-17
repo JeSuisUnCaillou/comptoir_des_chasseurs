@@ -1,4 +1,4 @@
-import { formatParisMinute, lastDays, parisDay, parisToday } from "@/lib/dates";
+import { dayRange, formatParisMinute, lastDays, parisDay, parisToday } from "@/lib/dates";
 
 /** A week of the shop: between two declared ends of the week, the first from its opening. */
 export type Week = { number: number; label: string };
@@ -103,4 +103,21 @@ export function activityPeriod(
         ? week.label
         : `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`;
   return { from, to, du, au, asked, dated, picked, week, label };
+}
+
+/**
+ * The period of a filtered list (the registre, the stock history): the dates
+ * asked (`du`, `au`) when there are any, else the shop's week numbered
+ * `semaine`, else no bound. `weeks` is weekList's. Lines count from `from`
+ * included to `to` excluded; `du`/`au` are the days typed, empty for a week.
+ */
+export function listPeriod(
+  { du: duParam, au: auParam, semaine }: { du?: string; au?: string; semaine?: string },
+  weeks: WeekSpan[],
+) {
+  const days = dayRange(duParam, auParam);
+  const week = days.du || days.au ? undefined : weeks.find((w) => String(w.number) === semaine);
+  return week
+    ? { week, from: week.from, to: week.to ?? undefined, du: undefined, au: undefined }
+    : { week, from: days.from, to: days.to, du: days.du, au: days.au };
 }

@@ -488,6 +488,12 @@ export async function shopWeekEnds(shop: { id: number; createdAt: Date }) {
   return { opened, ends };
 }
 
+/** The weeks of the shop (see weekList), the latest first, for a week filter; `ends` its declared ends. */
+export async function shopWeeks(shop: { id: number; createdAt: Date }) {
+  const { opened, ends } = await shopWeekEnds(shop);
+  return { weeks: weekList(opened, ends.map((e) => e.declaredAt)).reverse(), ends };
+}
+
 /** A declared week of the shop with its till: its own sums, and the till at its start and end. */
 export type WeekTill = WeekSpan & { end: WeekEnd | null; till: Till; tillBefore: number; tillAfter: number };
 
