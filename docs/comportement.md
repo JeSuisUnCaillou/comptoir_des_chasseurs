@@ -724,6 +724,14 @@ une ligne dorée par groupe (« Rachat · Citoyens d'Estemarche »).
   marchandise », « Archiver » (« Restaurer » si elle l'est), qui enregistre
   aussi ce qui a été tapé. Archivée, elle quitte la page Marchandises et les
   choix d'Achat/Vente.
+- Le formulaire d'une marchandise montre aussi ses « Noms alternatifs »,
+  les noms du jeu retenus par les captures (§ Régulariser le stock), avec
+  une ligne qui dit à quoi ils servent : la recherche et la lecture des
+  captures. Chacun se retire par sa croix ; « Ajouter » (ou Entrée) en
+  ajoute un, écrit comme l'app le retient (minuscules, sans accents ni
+  pluriel). Ils s'enregistrent avec la marchandise ; un nom qu'une autre
+  marchandise porte déjà est refusé en la nommant (Caillou, 2026-12-17,
+  #610).
 
 ### Glisser pour ordonner
 
@@ -904,9 +912,8 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
   avec une lettre de travers (« Wolf Peli »). C'est aussi un nom alternatif :
   partout où l'on cherche ou choisit une marchandise (page Marchandises,
   Contacts, les listes des formulaires), taper
-  « deer » trouve Biche. Les noms alternatifs d'une marchandise se lisent,
-  tels que retenus (en minuscules), dans sa fiche dépliée de la page
-  Marchandises et sur sa page.
+  « deer » trouve Biche. Ils se voient et se changent dans le formulaire
+  de la marchandise (§ Gérer les marchandises).
 - Plusieurs objets rattachés à la même marchandise s'additionnent.
 - « Mettre le stock à jour » donne à chaque marchandise comptée le stock
   compté, par des mouvements d'entrée ou de sortie avec le motif (« Régularisation
@@ -1013,9 +1020,8 @@ Une marchandise archivée garde sa page, marquée « Archivée ».
 
 - Caractéristiques : sa catégorie, son stock, son rachat
   et sa vente, puis ce que donne sa fiche (clients privilégiés, gros,
-  transformation, bénéfice brut), ce que la boutique en a acheté et vendu
-  (unités et septims des lignes du registre non annulées), et ses « Noms
-  alternatifs », les noms du jeu retenus par les captures. Un gérant a un
+  transformation, bénéfice brut), et ce que la boutique en a acheté et vendu
+  (unités et septims des lignes du registre non annulées). Un gérant a un
   bouton « Modifier », qui ouvre la marchandise dans Gérer les marchandises ;
   l'enregistrer ramène à sa page.
 - Historique : chaque mouvement de son stock, du plus récent au plus ancien

@@ -132,12 +132,12 @@ test("un objet que la boutique ne connaît pas devient une nouvelle marchandise 
   await expect(renard.getByLabel("Catégorie")).toHaveValue(/\d+/);
 
   // A name already taken, even archived, is refused and nothing is written.
-  await renard.getByLabel("Nom").fill("Biche");
+  await renard.getByLabel("Nom", { exact: true }).fill("Biche");
   await form.getByRole("button", { name: "Déposer 1 objet" }).click();
   await expect(form.getByRole("alert")).toContainText("peut-être archivée");
 
   const name = `Renard ${Date.now()}`;
-  await renard.getByLabel("Nom").fill(name);
+  await renard.getByLabel("Nom", { exact: true }).fill(name);
   await renard.getByLabel("Quantité").fill("30");
   await form.getByRole("button", { name: "Déposer 1 objet" }).click();
   await expect(page).toHaveURL(new RegExp(`${shop}/inventaire\\?inscrit=`));

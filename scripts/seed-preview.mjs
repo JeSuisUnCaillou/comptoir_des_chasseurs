@@ -31,7 +31,7 @@ import { randomBytes } from "node:crypto";
 //   was declared that Sunday or Monday (again each week). Added on a copy of
 //   production too.
 // - Two game names tied to Biche, « deer pelt » and « doe pelt », shown in its
-//   sheet, while the comptoir has none (again once removed). Added on a copy
+//   Modifier form, while the comptoir has none (again once removed). Added on a copy
 //   of production too, marked « preview ».
 // - Since this week's Monday, sales,
 //   buybacks and stock put in by Lomone and Aela, so that Membres shows their

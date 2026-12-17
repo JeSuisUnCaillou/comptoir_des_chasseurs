@@ -106,7 +106,7 @@ test("un gérant voit et change les noms alternatifs d'une marchandise dans Modi
   await names.getByLabel("Noms alternatifs").fill("Wolf Pelts");
   await names.getByRole("button", { name: "Ajouter" }).click();
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page.getByRole("alert")).toHaveText("« wolf pelt » est déjà un nom alternatif de Loup.");
+  await expect(page.getByText("« wolf pelt » est déjà un nom alternatif de Loup.")).toBeVisible();
 
   // Removed and added, then saved.
   await names.getByRole("button", { name: "Retirer wolf pelt" }).click();
