@@ -1,6 +1,7 @@
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import postgres from "postgres";
+import { addDays } from "../lib/dates";
 import { hashPassword } from "../lib/auth/password";
 
 /** An error message on the page, without the route announcer Next adds to every page. */
@@ -442,12 +443,7 @@ export function parisDate(offset = 0) {
   );
 }
 
-/** The "YYYY-MM-DD" day `days` days after `day` (before it when negative). */
-export function addDays(day: string, days: number) {
-  const utc = new Date(`${day}T12:00:00Z`);
-  utc.setUTCDate(utc.getUTCDate() + days);
-  return utc.toISOString().slice(0, 10);
-}
+export { addDays } from "../lib/dates";
 
 /** The Monday of the Paris week holding `day` ("YYYY-MM-DD"), today's by default. */
 export function mondayOf(day = parisDate()) {

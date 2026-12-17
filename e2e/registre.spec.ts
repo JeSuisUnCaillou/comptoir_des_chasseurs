@@ -1136,8 +1136,8 @@ test("le grand livre montre la trésorerie, les ventes, les rachats et leur sold
   }
 
   const before = await tiles();
-  await createTransactions(username, 1, { amount: 5_000_000 });
-  await createTransactions(username, 1, { amount: 2_000_000, kind: "rachat" });
+  await createTransactions(username, 1, { amount: 5_000_000, at: "now()" });
+  await createTransactions(username, 1, { amount: 2_000_000, kind: "rachat", at: "now()" });
   const after = await tiles();
 
   const near = (delta: number, expected: number) => {
