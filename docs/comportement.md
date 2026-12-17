@@ -1450,7 +1450,10 @@ Ne comptent pas :
   pas même pour qui les a inscrites (Caillou, 2026-12-17, #615) : la
   ligne « Régularisation du stock », au pied de la liste sur chacune de
   ses pages, à part des membres, n'a que leur barre des mises en stock, à sa place (« 60 % des
-  mises en stock »).
+  mises en stock », leur part de toutes les mises en stock). La part de
+  chaque membre se compte sur les mises en stock des membres seulement,
+  sans elles : une grosse régularisation n'écrase pas leurs barres
+  (Caillou, 2026-12-17).
 - « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
   réservée aux gérants) : « Nom, titre et rôle », puis « Mot de passe », un nouveau
   mot de passe à transmettre à la personne. Le titre se cherche en tapant,

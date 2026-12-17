@@ -511,9 +511,10 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   await expect(page).toHaveURL(/\?semaine=1$/);
   await expect(page.getByRole("combobox", { name: "Semaine" })).toHaveValue(`Semaine 1 · ${weekSpan(parisMonday())}`);
   const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
-  await expect(part(1)).toHaveAccessibleName("Sa part : 75 % des ventes, 0 % des achats, 30 % des mises en stock");
-  await expect(part(2)).toHaveAccessibleName("Sa part : 25 % des ventes, 100 % des achats, 10 % des mises en stock");
-  // The regularizations, apart from every member: their stock-in bar alone, in its place.
+  await expect(part(1)).toHaveAccessibleName("Sa part : 75 % des ventes, 0 % des achats, 75 % des mises en stock");
+  await expect(part(2)).toHaveAccessibleName("Sa part : 25 % des ventes, 100 % des achats, 25 % des mises en stock");
+  // The regularizations, far bigger here, leave the members' parts as they were.
+  // Apart from every member, their own bar: their part of all the stock-ins.
   const regularization = page.getByTestId("member-regularisation");
   await expect(regularization).toContainText("Régularisation du stock");
   await expect(regularization.getByRole("img")).toHaveAccessibleName("Sa part : 60 % des mises en stock");

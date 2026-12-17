@@ -300,9 +300,10 @@ export const NO_SHARE: MemberShare = { sales: 0, buybacks: 0, stockIn: 0 };
  * Each member's part, between two instants, of the septims of the shop's
  * sales and of its buybacks (cancelled lines left out, those still waiting
  * for the till counted), and of the units put in the stock by hand, as
- * `memberHandStock` counts them. A member with none of it is left out. The
- * stock regularizations count for no member: `regularization` is their own
- * part of the stock-ins.
+ * `memberHandStock` counts them: a member's part of the members' stock-ins,
+ * the stock regularizations left out. A member with none of it is left out.
+ * `regularization` is the regularizations' part of all the stock-ins,
+ * theirs included.
  */
 export async function memberShares(
   shopId: number,
@@ -330,17 +331,18 @@ export async function memberShares(
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
   const sales = sum(money.map((row) => row.sales));
   const buybacks = sum(money.map((row) => row.buybacks));
-  const stockIn = sum(stock.map((row) => row.units));
+  // A regularization can be far bigger than the members' stock-ins: their parts leave it out.
+  const stockIn = sum(stock.filter((row) => !row.regularization).map((row) => row.units));
+  const regularized = sum(stock.filter((row) => row.regularization).map((row) => row.units));
   const part = (value: number, of: number) => (of > 0 ? value / of : 0);
   const shares = new Map<number, MemberShare>();
   const of = (id: number) => shares.get(id) ?? NO_SHARE;
   for (const row of money) {
     shares.set(row.memberId, { ...of(row.memberId), sales: part(row.sales, sales), buybacks: part(row.buybacks, buybacks) });
   }
-  let regularized = 0;
   for (const row of stock) {
-    if (row.regularization) regularized += row.units;
-    else shares.set(row.memberId, { ...of(row.memberId), stockIn: part(row.units, stockIn) });
+    if (!row.regularization) shares.set(row.memberId, { ...of(row.memberId), stockIn: part(row.units, stockIn) });
   }
-  return { members: shares, regularization: { ...NO_SHARE, stockIn: part(regularized, stockIn) } };
+  const regularization = { ...NO_SHARE, stockIn: part(regularized, stockIn + regularized) };
+  return { members: shares, regularization };
 }
