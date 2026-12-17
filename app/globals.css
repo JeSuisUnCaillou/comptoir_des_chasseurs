@@ -610,6 +610,41 @@ textarea:focus {
   font-size: 13px;
 }
 
+/* A merchandise's game names, in Modifier: each with its cross, then the field that adds one. */
+.alias-hint {
+  margin: 0;
+}
+
+.alias-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alias-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.alias-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.alias-add input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
 .icon-btn {
   background: none;
   border: none;
@@ -1178,11 +1213,6 @@ th.num {
 .stock-facts dt {
   color: var(--muted);
   font-size: 13px;
-}
-
-/* The game's names can be many: on a line of their own. */
-.stock-facts .stock-aliases {
-  flex-basis: 100%;
 }
 
 .stock-facts dt.privileged {
@@ -4056,21 +4086,29 @@ button.count-read[aria-expanded="true"] .count-chevron {
   border-top: 1px solid var(--border);
 }
 
+/* A line's name wraps at left; its count stays at its right, never under it. */
 .contract-line-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 12px;
 }
 
 .contract-line-head > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .contract-line-count {
+  flex: 0 1 auto;
+  max-width: 60%;
   margin-left: auto;
   text-align: right;
+}
+
+.contract-line-count strong {
+  white-space: nowrap;
 }
 
 .progress {
@@ -4895,4 +4933,33 @@ button.count-read[aria-expanded="true"] .count-chevron {
 
 .contract-choice-foot .btn {
   margin-left: auto;
+}
+
+/* On a contract's page, under a line: « Retirer », « Accepter aussi », and the field that opens to pick one, wrapping as needed. */
+.contract-line-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 10px;
+}
+
+.contract-line-others {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.contract-line-others > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.contract-line-or {
+  flex-basis: 100%;
+}
+
+.contract-line-or .field {
+  margin-bottom: 0;
 }

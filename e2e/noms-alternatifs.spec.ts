@@ -86,38 +86,44 @@ test("une marchandise se trouve partout par le nom du jeu que la boutique a rete
   await expect(page.getByRole("article", { name: contact, exact: true })).toBeVisible();
 });
 
-/** Unfolds a merchandise's sheet on Marchandises, clicking again if the page was not yet ready for it. */
-async function unfold(item: Locator, name: string) {
-  const line = item.getByRole("button", { name: new RegExp(`^${name}`) });
-  await expect(async () => {
-    if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
-    await expect(line).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
-  }).toPass();
-}
-
-test("les noms du jeu retenus se lisent dans la fiche et sur la page de la marchandise", async ({ page }) => {
+test("un gérant voit et change les noms alternatifs d'une marchandise dans Modifier", async ({ page }) => {
   const { shop } = await shopWithGameName();
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     await sql`
       insert into product_aliases (shop_id, name, product_id)
-      select shop_id, 'doe pelt', id from products where shop_id = (select id from shops where slug = ${shop.slice(1)}) and name = 'Biche'`;
+      select shop_id, 'wolf pelt', id from products where shop_id = (select id from shops where slug = ${shop.slice(1)}) and name = 'Loup'`;
   } finally {
     await sql.end();
   }
   await loginAsGerant(page);
-
   await page.goto(`${shop}/inventaire`);
-  const biche = page.getByTestId("stock-Biche");
-  await unfold(biche, "Biche");
-  await expect(biche.getByTestId("noms-alternatifs")).toHaveText("deer pelt, doe pelt");
-  // A merchandise without game names shows none.
-  const loup = page.getByTestId("stock-Loup");
-  await unfold(loup, "Loup");
-  await expect(loup.getByRole("link", { name: "Voir l'historique" })).toBeVisible();
-  await expect(loup.getByText("Noms alternatifs")).toHaveCount(0);
+  await page.getByRole("link", { name: "Modifier Biche" }).click();
+  const names = page.getByRole("group", { name: "Noms alternatifs" });
+  await expect(names.getByRole("listitem")).toHaveText(["deer pelt"]);
 
-  await biche.getByRole("link", { name: "Voir l'historique" }).click();
-  await expect(page.getByRole("heading", { name: "Biche", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("noms-alternatifs")).toHaveText("deer pelt, doe pelt");
+  // A name another merchandise bears is refused, naming it.
+  await names.getByLabel("Noms alternatifs").fill("Wolf Pelts");
+  await names.getByRole("button", { name: "Ajouter" }).click();
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page.getByRole("alert")).toHaveText("« wolf pelt » est déjà un nom alternatif de Loup.");
+
+  // Removed and added, then saved.
+  await names.getByRole("button", { name: "Retirer wolf pelt" }).click();
+  await names.getByRole("button", { name: "Retirer deer pelt" }).click();
+  await names.getByLabel("Noms alternatifs").fill("Doe Pelts");
+  await names.getByLabel("Noms alternatifs").press("Enter");
+  await expect(names.getByRole("listitem")).toHaveText(["doe pelt"]);
+  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page).toHaveURL(new RegExp(`${shop}/inventaire$`));
+
+  const search = page.getByLabel("Rechercher une marchandise");
+  await search.fill("doe");
+  await expect(page.getByTestId("stock-Biche")).toBeVisible();
+  await search.fill("deer");
+  await expect(page.getByTestId("stock-Biche")).toHaveCount(0);
+
+  await search.fill("");
+  await page.getByRole("link", { name: "Modifier Biche" }).click();
+  await expect(page.getByRole("group", { name: "Noms alternatifs" }).getByRole("listitem")).toHaveText(["doe pelt"]);
 });

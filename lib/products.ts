@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, exists, getTableColumns, ilike, or } from "drizzle-orm";
+import { and, asc, eq, exists, getTableColumns, ilike, inArray, ne, notInArray, or } from "drizzle-orm";
 import { byName, containing, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { categoryOf } from "@/lib/categories";
 import { UserError } from "@/lib/errors";
@@ -107,6 +107,7 @@ export async function saveProduct(
   id: number | null,
   given: ProductValues,
   privileged: PrivilegedInput = [],
+  aliases: string[] = [],
 ) {
   const values = batchFor(await categoryOf(getDb(), shopId, given.categoryId), given);
   try {
@@ -119,12 +120,45 @@ export async function saveProduct(
               .where(and(eq(schema.products.id, id), eq(schema.products.shopId, shopId)))
               .returning({ id: schema.products.id })
           : await tx.insert(schema.products).values({ ...values, shopId }).returning({ id: schema.products.id });
-      if (saved) await setPrivilegedPrices(tx, shopId, saved.id, privileged);
+      if (saved) {
+        await setPrivilegedPrices(tx, shopId, saved.id, privileged);
+        await setProductAliases(tx, shopId, saved.id, aliases);
+      }
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw new UserError(DUPLICATE_PRODUCT_NAME);
     throw error;
   }
+}
+
+/**
+ * Gives a merchandise exactly these game names, normalized as counts from
+ * screenshots retain them. A name another merchandise of the shop bears is
+ * refused, naming it.
+ */
+async function setProductAliases(tx: Tx, shopId: number, productId: number, given: string[]) {
+  const a = schema.productAliases;
+  const names = [...new Set(given.map(normalizeName).filter(Boolean))];
+  if (names.length > 0) {
+    const [taken] = await tx
+      .select({ name: a.name, product: schema.products.name })
+      .from(a)
+      .innerJoin(schema.products, eq(schema.products.id, a.productId))
+      .where(and(eq(a.shopId, shopId), inArray(a.name, names), ne(a.productId, productId)))
+      .limit(1);
+    if (taken) throw new UserError(`« ${taken.name} » est déjà un nom alternatif de ${taken.product}.`);
+  }
+  await tx
+    .delete(a)
+    .where(and(eq(a.shopId, shopId), eq(a.productId, productId), names.length > 0 ? notInArray(a.name, names) : undefined));
+  if (names.length > 0) {
+    await tx.insert(a).values(names.map((name) => ({ shopId, name, productId }))).onConflictDoNothing();
+  }
+}
+
+/** The game names the shop tied to one of its merchandises, normalized, by name: Modifier shows them. */
+export async function aliasesOf(shopId: number, productId: number) {
+  return (await productAliases(shopId, productId)).map((a) => a.name).sort();
 }
 
 /** Archives a merchandise of the shop, or brings it back. */
@@ -145,7 +179,7 @@ export async function archivedProducts(shopId: number) {
     .orderBy(byName(schema.products.name), asc(schema.products.id));
 }
 
-/** A merchandise of the shop with its category, prices and the game names tied to it, archived or not: its page shows it. */
+/** A merchandise of the shop with its category and prices, archived or not: its page shows it (no game names: Modifier shows them). */
 export async function productSheet(shopId: number, id: number): Promise<CategorizedProduct | undefined> {
   const [product] = await getDb()
     .select(withCategory)
@@ -154,11 +188,8 @@ export async function productSheet(shopId: number, id: number): Promise<Categori
     .where(and(eq(schema.products.id, id), eq(schema.products.shopId, shopId)))
     .limit(1);
   if (!product) return undefined;
-  const [[priced], aliases] = await Promise.all([
-    withPrivilegedPrices([product]),
-    productAliases(shopId, id),
-  ]);
-  return { ...priced, aliases: aliases.map((a) => a.name) };
+  const [priced] = await withPrivilegedPrices([product]);
+  return { ...priced, aliases: [] };
 }
 
 /** A merchandise of the shop, archived or not, or undefined. */

@@ -28,7 +28,9 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (identityError) return { error: identityError };
   if (priceError) return { error: priceError };
 
-  const result = await attempt(() => save(member.shopId, id, values, privileged));
+  // The game names, at most 50 of 100 characters each.
+  const aliases = formData.getAll("alias").slice(0, 50).map((v) => String(v).slice(0, 100));
+  const result = await attempt(() => save(member.shopId, id, values, privileged, aliases));
   if (!result.ok) return { error: result.message };
   revalidateShop();
   const depuis = formData.get("depuis");
