@@ -2,6 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
+import { ALIAS_MAX } from "@/lib/forms";
 import { normalizeName } from "@/lib/game-count";
 
 /**
@@ -57,7 +58,7 @@ export function AliasField({ id, initial }: { id: string; initial: string[] }) {
         <input
           id={id}
           name="alias"
-          maxLength={100}
+          maxLength={ALIAS_MAX}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           onKeyDown={onKeyDown}

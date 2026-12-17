@@ -5,7 +5,7 @@ import { shopPath } from "@/lib/paths";
 import { revalidateShop } from "../revalidate";
 import { requireMember } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
-import { GROUP_NAME_MAX, checked, isAmount, optionalId, optionalInt, readProductIdentity, readProductPrices, text } from "@/lib/forms";
+import { GROUP_NAME_MAX, checked, isAmount, optionalId, optionalInt, readAliases, readProductIdentity, readProductPrices, text } from "@/lib/forms";
 import { createPrivilegedGroup, deletePrivilegedGroup, renamePrivilegedGroup } from "@/lib/privileged-groups";
 import { addCategory, deleteCategory, renameCategory, setCategoryOrder } from "@/lib/categories";
 import { saveProduct as save, setProductArchived } from "@/lib/products";
@@ -28,9 +28,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   if (identityError) return { error: identityError };
   if (priceError) return { error: priceError };
 
-  // The game names, at most 50 of 100 characters each.
-  const aliases = formData.getAll("alias").slice(0, 50).map((v) => String(v).slice(0, 100));
-  const result = await attempt(() => save(member.shopId, id, values, privileged, aliases));
+  const result = await attempt(() => save(member.shopId, id, values, privileged, readAliases(formData)));
   if (!result.ok) return { error: result.message };
   revalidateShop();
   const depuis = formData.get("depuis");

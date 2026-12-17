@@ -122,7 +122,7 @@ export async function saveProduct(
           : await tx.insert(schema.products).values({ ...values, shopId }).returning({ id: schema.products.id });
       if (saved) {
         await setPrivilegedPrices(tx, shopId, saved.id, privileged);
-        await setProductAliases(tx, shopId, saved.id, aliases);
+        await setProductAliases(tx, shopId, saved.id, values.name, aliases);
       }
     });
   } catch (error) {
@@ -133,12 +133,14 @@ export async function saveProduct(
 
 /**
  * Gives a merchandise exactly these game names, normalized as counts from
- * screenshots retain them. A name another merchandise of the shop bears is
+ * screenshots retain them, its own name left out as they leave it
+ * (lib/stock-count.ts). A name another merchandise of the shop bears is
  * refused, naming it.
  */
-async function setProductAliases(tx: Tx, shopId: number, productId: number, given: string[]) {
+async function setProductAliases(tx: Tx, shopId: number, productId: number, ownName: string, given: string[]) {
   const a = schema.productAliases;
-  const names = [...new Set(given.map(normalizeName).filter(Boolean))];
+  const own = normalizeName(ownName);
+  const names = [...new Set(given.map(normalizeName))].filter((n) => n && n !== own);
   if (names.length > 0) {
     const [taken] = await tx
       .select({ name: a.name, product: schema.products.name })

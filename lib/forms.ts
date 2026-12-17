@@ -152,6 +152,14 @@ export function readProductPrices(formData: FormData) {
 /** The longest name a privileged group may have. */
 export const GROUP_NAME_MAX = 60;
 
+/** The longest game name a merchandise's form takes (Noms alternatifs). */
+export const ALIAS_MAX = 100;
+
+/** A merchandise's game names as its form sends them, at most 50, normalized later by the service. */
+export function readAliases(formData: FormData) {
+  return formData.getAll("alias").slice(0, 50).map((v) => String(v).slice(0, ALIAS_MAX));
+}
+
 /** The name of a merchandise's price field for a privileged group: "privileged-3". */
 export const PRIVILEGED_PREFIX = "privileged-";
 const PRIVILEGED_FIELD = /^privileged-[1-9][0-9]{0,8}$/;
