@@ -130,6 +130,27 @@ export const members = pgTable(
 export type Member = typeof members.$inferSelect;
 export type MemberRole = (typeof memberRole.enumValues)[number];
 
+/**
+ * A rank a shop's gérants name and give to its members ("Flèche d'argent"),
+ * apart from the role, which alone sets what a member may do. Highest first
+ * by `position`.
+ */
+export const memberTitles = pgTable(
+  "member_titles",
+  {
+    id: serial("id").primaryKey(),
+    shopId: integer("shop_id")
+      .notNull()
+      .references(() => shops.id),
+    name: text("name").notNull(),
+    // Its badge's colour, a key of TITLE_COLORS (lib/title-colors.ts); none: plain.
+    color: text("color"),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("member_titles_shop_name_idx").on(t.shopId, t.name)],
+).enableRLS();
+
 /** Who may enter a shop, and as what. One account can belong to several shops. */
 export const shopMembers = pgTable(
   "shop_members",
@@ -141,6 +162,8 @@ export const shopMembers = pgTable(
       .notNull()
       .references(() => members.id, { onDelete: "cascade" }),
     role: memberRole("role").notNull().default("employe"),
+    // Their rank in this shop, if a gérant gave them one; gone with the title.
+    titleId: integer("title_id").references(() => memberTitles.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -541,6 +564,26 @@ export const contractLines = pgTable(
     uniqueIndex("contract_lines_contract_product_idx").on(t.contractId, t.productId),
     check("contract_lines_quantity_positive", sql`${t.quantity} > 0`),
   ],
+).enableRLS();
+
+/**
+ * Another merchandise a contract line takes as well as its own (« 1000
+ * Smilodon ou Smilodon des Neiges »): any mix of them fills its quantity,
+ * taken in order, the line's own first, then these by id. A merchandise
+ * appears once in a whole contract (`lib/contracts.ts` checks it).
+ */
+export const contractLineAlternatives = pgTable(
+  "contract_line_alternatives",
+  {
+    id: serial("id").primaryKey(),
+    lineId: integer("line_id")
+      .notNull()
+      .references(() => contractLines.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [uniqueIndex("contract_line_alternatives_line_product_idx").on(t.lineId, t.productId)],
 ).enableRLS();
 
 /**

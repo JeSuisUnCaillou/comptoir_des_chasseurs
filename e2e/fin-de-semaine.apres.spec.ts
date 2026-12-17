@@ -165,9 +165,9 @@ test("la page d'un membre montre la semaine en cours, coupée à la fin déclar�
   const memberPage = employee.url();
   const bilan = employee.getByTestId("bilan-caisse").locator(".stat-value");
   await expect(bilan).toHaveText("+7 septims");
-  // The week going on, picked in the week field, as on Membres; the dates wait.
+  // The week going on, picked in the week field, as on Membres, and written in the dates.
   await expect(employee.getByRole("combobox", { name: "Semaine" })).toHaveValue(weekTitle(monday));
-  await expect(employee.getByLabel("Du", { exact: true })).toHaveValue("");
+  await expect(employee.getByLabel("Du", { exact: true })).toHaveValue(monday);
 
   // The gérant declares the end at 22:00 on Sunday: the sale of 23:00 joins this week.
   await loginAsGerant(page);

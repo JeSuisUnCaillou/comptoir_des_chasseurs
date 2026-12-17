@@ -19,8 +19,8 @@ import { randomBytes } from "node:crypto";
 // - Purchases and sales of several lines (Jarl de Vendeaume, Markir, Do'Dran,
 //   Faendal…), some waiting for the till, and two cash movements waiting for
 //   it (again once all are settled or cancelled).
-// - An open contract, « Commande de la semaine (exemple) », partly in stock
-//   (again while none is open); a recipe, Cuir and Flèches d'acier into a Kit
+// - An open contract, « Commande de la semaine (exemple) », partly in stock,
+//   one line taking Smilodon or Smilodon des neiges (again while none is open); a recipe, Cuir and Flèches d'acier into a Kit
 //   débutant (again while none is left).
 // - On the map of Bordeciel: points with creatures, one with a count, and two
 //   places, a grotte and a tertre (again once all are removed).
@@ -35,6 +35,10 @@ import { randomBytes } from "node:crypto";
 //   share bars (again once a new week starts). Unlike the others, this one
 //   is added on a copy of production too: real data from before the copy
 //   leaves those bars empty.
+//
+// - Two titles in the comptoir, coloured, Flèche d'argent for Aela and Flèche de bronze
+//   for Faendal (again while the comptoir has none). Added on a copy of
+//   production too, marked « (preview) », Aela's alone.
 //
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
 // accounts and the share sample are added: nothing else on top of the real data.
@@ -60,6 +64,8 @@ const STOCK = {
   "Viande d'horqueur": 60,
   "Flèches d'acier": 220,
   "Kit débutant": 5,
+  Smilodon: 4,
+  "Smilodon des neiges": 3,
 };
 
 // The comptoir's privileged groups and their price for a leather (the usual one is 4).
@@ -97,7 +103,8 @@ const SAMPLES = [
   ["rachat", "Faendal", true, [["Cuir", 10, 30], ["Loup", 2, 8], ["Venaison", 20, 20]]],
   ["vente", "Taverne de la Jument pie", true, [["Venaison", 30, 45], ["Viande d'horqueur", 10, 15]]],
 ];
-// An open contract of the comptoir, partly in stock: [product name, quantity asked].
+// An open contract of the comptoir, partly in stock: [product name, quantity
+// asked, other products the line takes as well].
 const CONTRACT = {
   name: "Commande de la semaine (exemple)",
   client: "Jarl de Vendeaume",
@@ -106,6 +113,7 @@ const CONTRACT = {
     ["Cuir", 120],
     ["Venaison", 60],
     ["Loup", 8],
+    ["Smilodon", 10, ["Smilodon des neiges"]],
   ],
 };
 // A recipe of the comptoir, to try its two steps: [product name, quantity] taken, then made.
@@ -246,6 +254,36 @@ async function addShareSample(tx) {
   }
 }
 
+/**
+ * The titles sample, while the comptoir has none: on a copy of production,
+ * marked « (preview) » and given to Aela alone, the real members kept as they are.
+ */
+async function addTitleSample(tx, copy) {
+  const mark = copy ? " (preview)" : "";
+  // The sample of before colours came without colour: it takes them, the shop's own titles untouched.
+  for (const [name, color] of [["Flèche d'argent", "argent"], ["Flèche de bronze", "bronze"]]) {
+    await tx`
+      update member_titles set color = ${color}
+      where shop_id = 1 and name in (${name}, ${`${name} (preview)`}) and color is null`;
+  }
+  const [{ titles }] = await tx`select count(*)::int as titles from member_titles where shop_id = 1`;
+  if (titles > 0) return;
+  const given = [
+    [`Flèche d'argent${mark}`, "argent", SECOND_GERANT.username],
+    [`Flèche de bronze${mark}`, "bronze", copy ? null : "faendal"],
+  ];
+  for (const [position, [name, color, username]] of given.entries()) {
+    const [title] = await tx`
+      insert into member_titles (shop_id, name, color, position) values (1, ${name}, ${color}, ${position}) returning id`;
+    if (username) {
+      await tx`
+        update shop_members set title_id = ${title.id}
+        where shop_id = 1 and member_id = (select id from members where username = ${username})`;
+    }
+  }
+  console.log("Titres d'exemple ajoutés au comptoir.");
+}
+
 const { url, ssl } = connectionOptions(migrationUrl());
 const sql = postgres(url, { ssl, max: 1, prepare: false, onnotice: () => {} });
 try {
@@ -259,6 +297,7 @@ try {
     if (await holdsProdCopy(tx)) {
       await addWeekEndSample(tx);
       await addShareSample(tx);
+      await addTitleSample(tx, true);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -340,10 +379,17 @@ try {
         insert into contracts (shop_id, name, client, due_on, price, member_id)
         values (1, ${CONTRACT.name}, ${CONTRACT.client}, (now() + interval '5 days')::date, ${CONTRACT.price}, ${memberId})
         returning id`;
-      for (const [product, quantity] of CONTRACT.lines) {
-        await tx`
+      for (const [product, quantity, others = []] of CONTRACT.lines) {
+        const [line] = await tx`
           insert into contract_lines (contract_id, product_id, quantity)
-          select ${contract.id}, id, ${quantity} from products where shop_id = 1 and name = ${product}`;
+          select ${contract.id}, id, ${quantity} from products where shop_id = 1 and name = ${product}
+          returning id`;
+        for (const other of others) {
+          if (!line) break;
+          await tx`
+            insert into contract_line_alternatives (line_id, product_id)
+            select ${line.id}, id from products where shop_id = 1 and name = ${other}`;
+        }
       }
       console.log("Contrat d'exemple ajouté.");
     }
@@ -505,6 +551,8 @@ try {
     }
 
     await addWeekEndSample(tx);
+    await addTitleSample(tx, false);
+
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);
   });

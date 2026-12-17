@@ -5,6 +5,7 @@ import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { Member, MemberRole } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
+import { titleOf } from "@/lib/member-titles";
 import { canChangeRole, effectiveRole } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
 
@@ -178,7 +179,8 @@ function editableBy(me: Pick<ShopMember, "id" | "shopId">, id: number) {
 }
 
 /**
- * Renames an account of the gérant's shop and sets its role there, unless it
+ * Renames an account of the gérant's shop, gives it the shop's title
+ * `titleId` (null: none; undefined: unchanged), and sets its role there, unless it
  * is deactivated there or the role is (or null): deactivating and
  * reactivating have their own button (setAccountActive). A gérant cannot
  * demote themself, so the shop always keeps a gérant, and the super admin
@@ -189,6 +191,7 @@ export async function updateAccount(
   id: number,
   name: string,
   role: MemberRole | null,
+  titleId?: number | null,
 ) {
   await getDb().transaction(async (tx) => {
     const [member] = await tx
@@ -197,6 +200,13 @@ export async function updateAccount(
       .where(editableBy(me, id))
       .returning({ id: schema.members.id, superAdmin: schema.members.superAdmin });
     if (!member) throw new UserError("Tu ne peux pas modifier ce compte.");
+    if (titleId !== undefined) {
+      if (titleId !== null) await titleOf(tx, me.shopId, titleId);
+      await tx
+        .update(schema.shopMembers)
+        .set({ titleId })
+        .where(and(eq(schema.shopMembers.shopId, me.shopId), eq(schema.shopMembers.memberId, id)));
+    }
     if (!role || role === "desactive") return;
     await tx
       .update(schema.shopMembers)
@@ -255,21 +265,32 @@ export async function setOwnPassword(memberId: number, passwordHash: string) {
 }
 
 /**
- * One page of the shop's accounts, with their role there: gérants, then
- * employés, then deactivated ones, each by name. `counts` numbers each group,
+ * One page of the shop's accounts, with their role and title there:
+ * gérants, then employés, then deactivated ones, each by title (highest
+ * first, those without one last), then by name. `counts` numbers each group,
  * the super admin among the gérants.
  */
 export async function shopMemberPage(shopId: number, page: number) {
   const m = schema.members;
   const sm = schema.shopMembers;
+  const t = schema.memberTitles;
   const inShop = eq(sm.shopId, shopId);
   const [members, groups] = await Promise.all([
     getDb()
-      .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role })
+      .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role, title: t.name, titleColor: t.color })
       .from(m)
       .innerJoin(sm, eq(sm.memberId, m.id))
+      .leftJoin(t, eq(t.id, sm.titleId))
       .where(inShop)
-      .orderBy(sql`${sm.role} = 'desactive'`, sql`${sm.role} <> 'gerant'`, byName(m.name), asc(m.id))
+      .orderBy(
+        sql`${sm.role} = 'desactive'`,
+        sql`${sm.role} <> 'gerant'`,
+        sql`${t.position} is null`,
+        asc(t.position),
+        asc(t.id),
+        byName(m.name),
+        asc(m.id),
+      )
       .limit(PAGE_SIZE)
       .offset(offsetOf(page)),
     getDb()
@@ -294,6 +315,7 @@ export async function shopMemberOf(shopId: number, id: number) {
       username: schema.members.username,
       superAdmin: schema.members.superAdmin,
       role: schema.shopMembers.role,
+      titleId: schema.shopMembers.titleId,
     })
     .from(schema.members)
     .innerJoin(schema.shopMembers, eq(schema.shopMembers.memberId, schema.members.id))

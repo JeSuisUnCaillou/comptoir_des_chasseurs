@@ -6,7 +6,7 @@ fichier à jour dans le même commit.
 
 ## Sommaire
 
-- [Partout](#partout) : téléphone, pagination, ordre des listes
+- [Partout](#partout) : téléphone, pagination, ordre des listes, filtres de semaine et de dates
 - [Boutiques](#boutiques) : adresses, Mes boutiques, réglages, invitations
 - [Grand livre](#grand-livre) : la caisse, la fin de semaine, les semaines passées
 - [Achat, Vente et registre](#achat-vente-et-registre)
@@ -106,15 +106,25 @@ sur une page du registre.
 | Liste | Ordre |
 | --- | --- |
 | Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents |
-| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; chaque groupe par nom comme ci-dessus, sur toutes les pages |
+| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
+| Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
 | Registre, historique du stock, annonces | du plus récent au plus ancien |
 | Contrats | par semaine de création, la plus récente en haut (§ Contrats) ; dans une semaine, ceux en cours par échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien, ceux dont l'argent est attendu du premier livré au dernier ; les contrats payés, du plus récemment créé au plus ancien ; leurs marchandises par nom |
 
+### Les filtres de semaine et de dates
+
 Les filtres de dates (registre, historique du stock, activité d'un membre)
 sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
 se cherche en tapant le nom ; « Tous » le retire.
+
+Le registre et l'historique du stock ont, comme Membres, un filtre
+« Semaine » : on cherche une semaine de la boutique en tapant, la plus
+récente en tête, et la liste la montre aussitôt, en gardant les autres
+filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer »,
+l'emportent sur la semaine. Sans semaine ni dates, la liste montre tout.
+Les pages de la liste gardent la semaine, « Tout afficher » la retire.
 
 ## Boutiques
 
@@ -403,7 +413,7 @@ sortie d'argent) les septims :
 ### Le registre
 
 - **Filtres** : opération, employé (le membre qui a inscrit la ligne),
-  dates.
+  semaine, dates (§ Les filtres de semaine et de dates).
 Les boutons qui changent une écriture sont les mêmes dans le registre et
 sur la page d'activité d'un membre, pour son auteur ou un gérant. Un
 mouvement de stock fait à la main a les mêmes, dans l'historique de
@@ -989,7 +999,8 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
 - Chaque entrée ou sortie porte son motif.
 - Le nom de la marchandise ouvre sa page (§ La page d'une marchandise).
 - Recherche par marchandise, qui filtre pendant qu'on tape.
-- Filtres : employé, sens (entrées ou sorties), dates.
+- Filtres : employé, sens (entrées ou sorties), semaine, dates (§ Les
+  filtres de semaine et de dates).
 
 ### La page d'une marchandise
 
@@ -1071,25 +1082,31 @@ Recettes et Contacts dans le menu.
   8 décembre 2026 », heure de Paris).
 - « Nouveau contrat » prend tout d'un coup : nom, client, échéance et ses
   marchandises, une ligne chacune (« Ajouter une marchandise », la corbeille
-  pour en retirer une ; 25 au plus, et une marchandise une seule fois). Le
+  pour en retirer une ; 25 au plus, et une marchandise une seule fois dans
+  tout le contrat). « Accepter aussi », sur une ligne, y ajoute une autre
+  marchandise (« Ou », avec sa corbeille ; 5 par ligne au plus) : la
+  quantité se remplit de n'importe quel mélange d'entre elles (« 1000
+  Smilodon ou Smilodon des Neiges »). Le
   contrat créé, on revient aux Contrats. Le prix, s'il y en a un, s'affiche
   sur sa carte. Sa fiche (« Modifier ») ajoute,
-  change ou retire ensuite une marchandise : la redemander change sa
-  quantité.
+  change ou retire ensuite une ligne, avec « Accepter aussi » de même :
+  redemander la première marchandise d'une ligne remplace cette ligne, et
+  une marchandise déjà sur une autre ligne est refusée.
 - Chaque partie de la page (en cours, « Livrés, argent attendu »,
   « Contrats payés ») range ses contrats par semaine de création, la plus
   récente en haut, chacune ouverte par un trait titré « Semaine 4 · du
   7 au 13 décembre 2026 », celle qui court comprise. Ce sont les semaines
   de la page [Semaines](#semaines), du lundi au dimanche, coupées à la fin
   de semaine déclarée ; un contrat créé à l'instant où une semaine finit
-  est dans celle-ci. Les contrats payés se paginent du plus récemment
+  est dans la suivante. Les contrats payés se paginent du plus récemment
   créé au plus ancien.
 - En écrivant un contrat (« Nouveau contrat » comme « Demander une
   marchandise » sur sa fiche), chaque marchandise choisie montre, comme
   une vente, son stock (« En stock : 40 peaux ») et son prix de vente pour
   la quantité tapée, prix de gros compris, ou « aucun tarif ». Sous le
   prix du contrat, « Valeur à la vente » : ce que ses marchandises
-  rapporteraient vendues au tarif, recalculée à chaque ligne, avec le
+  rapporteraient vendues au tarif (une ligne à plusieurs marchandises au
+  tarif de la première), recalculée à chaque ligne, avec le
   nombre de celles sans tarif (« (1 sans tarif) ») ; une marchandise
   archivée depuis compte comme sans tarif.
 - Une carte par contrat en cours : pour chaque marchandise, le stock
@@ -1099,14 +1116,19 @@ Recettes et Contacts dans le menu.
   la moyenne des marchandises, chacune comptant autant quelle que soit sa
   quantité, et combien sont prêtes (« 2 marchandises prêtes sur 3 ») ;
   un contrat d'une seule marchandise n'a que sa ligne, qui dit son
-  pourcentage (« 50 % · Manque 5 peaux »).
+  pourcentage (« 50 % · Manque 5 peaux »). Une ligne à plusieurs
+  marchandises les nomme toutes (« Smilodon ou Smilodon des Neiges »),
+  compte leur stock additionné, et dit dessous celui de chacune
+  (« Smilodon 600 · Smilodon des Neiges 400 »).
 - L'étiquette dit « En cours », ou « Prêt à livrer » quand tout est en
   stock ; « Échéance passée » s'ajoute après le jour dit (heure de Paris).
 - Le stock compté est celui de la page Marchandises : deux contrats qui demandent
   la même marchandise voient le même stock.
 - « Prendre les marchandises », sur la carte et la fiche d'un contrat en
   cours prêt à livrer (rien tant qu'il manque du stock), les sort du stock
-  au nom du membre qui les prend, le temps de les porter au client : la
+  au nom du membre qui les prend (d'une ligne à plusieurs marchandises, la
+  première tant qu'elle en a, puis la suivante pour ce qui manque), le
+  temps de les porter au client : la
   carte dit « Pris par Lomone » et n'en garde que les quantités, les autres
   contrats voient le stock sans elles, et ses marchandises ne changent plus.
   À la place viennent « Reposer les marchandises », qui les remet dans le
@@ -1117,7 +1139,8 @@ Recettes et Contacts dans le menu.
   - « Livrer les marchandises » (après confirmation), sur la carte d'un
     contrat dont les marchandises sont prises (page Contrats et Grand
     livre) et sur sa fiche, inscrit au registre une
-    vente de ses marchandises à son client, note « Contrat « nom » », à son
+    vente de ce qui a été pris, une ligne par marchandise, à son client,
+    note « Contrat « nom » », à son
     prix partagé entre elles (au prorata de leur prix de vente quand toutes
     en ont un, sinon de leur quantité). La vente reprend leur sortie du
     stock au lieu de les sortir une seconde fois ; le serveur refuse de
@@ -1187,7 +1210,8 @@ Ce que le membre a fait sur une période, par défaut la semaine en cours
 Ses filtres sont ceux des barres de la page Membres (voir [Rôles et
 comptes](#rôles-et-comptes)) : « Semaine » (on
 la cherche en tapant) montre aussitôt une semaine, bornée à
-l'heure où elle commence et finit, et « Du » / « Au » puis « Filtrer » des
+l'heure où elle commence et finit, et écrit ses jours dans « Du » / « Au »,
+et « Du » / « Au » puis « Filtrer » des
 dates choisies, qui l'emportent ; « Semaine en cours » ramène à la
 période par défaut. Le bouton « Activité » de Membres l'ouvre sur la semaine ou les
 dates que Membres montrait, et « Retour aux membres » y ramène avec celles
@@ -1347,20 +1371,32 @@ Ne comptent pas :
 | Rôle | Peut |
 | --- | --- |
 | **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
-| **Gérant** | Gérer les marchandises ; sur la page Membres, ouvrir l'activité de chacun ; régulariser le stock ; inscrire un mouvement de caisse ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
+| **Gérant** | Gérer les marchandises ; sur la page Membres, ouvrir l'activité de chacun ; régulariser le stock ; inscrire un mouvement de caisse ; nommer les titres de la boutique et les donner (« Gérer les titres », « Modifier ») ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
 | **Employé** | les pages de sa boutique, sauf Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 
 - La page Membres, ouverte à tous les membres, ne montre que les membres de
   la boutique. Un employé y voit la liste, les badges et les barres, sans
-  « Inviter un employé » ni la colonne des boutons « Activité », « Modifier »
-  et « Désactiver » : ces pages-là lui restent fermées.
+  « Inviter un employé » ni « Gérer les titres », ni la colonne des boutons
+  « Activité », « Modifier » et « Désactiver » : ces pages-là lui restent
+  fermées.
 - Le bouton « Inviter un employé », dans l'en-tête de la liste des comptes,
   mène à sa page (`/<boutique>/membres/inviter`, réservée aux gérants) :
   « Créer un compte » d'un côté, « Lien d'invitation » de l'autre, avec les
   liens pas encore utilisés en dessous.
 - Au-dessus de la liste, trois badges comptent les gérants (super admin
   compris), les employés et les comptes désactivés de la boutique.
-- Chaque compte tient sur une ligne : nom, identifiant, badges, et les
+- Le bouton « Gérer les titres », à côté, mène à sa page
+  (`/<boutique>/membres/titres`, réservée aux gérants) : les titres que la
+  boutique donne à ses membres (« Flèche d'argent », « Flèche de bronze »),
+  du plus haut au plus bas. On en ajoute, on les renomme, on les range en
+  glissant leur poignée (ou avec les flèches du clavier), on les supprime.
+  Chaque titre a une couleur, à choisir dans une liste fixe, ou aucune : elle
+  colore son badge, sur la page Membres comme ici.
+  Chaque titre dit combien de membres le portent ; supprimé, il laisse ses
+  membres sans titre. Deux titres d'une boutique n'ont pas le même nom. Un
+  titre ne change aucun droit : seul le rôle en donne.
+- Chaque compte tient sur une ligne : nom, identifiant, badges (rôle, puis
+  titre s'il en a un), et les
   boutons « Activité », « Modifier » et « Désactiver ». Sur un écran étroit,
   la ligne devient une fiche.
 - Le badge « Super admin » n'est que sur la ligne du super admin, et lui
@@ -1373,17 +1409,19 @@ Ne comptent pas :
   défaut, la période est celle de l'activité d'un membre : la semaine en
   cours. Une ligne de filtres la dit et la change : « Semaine » (on la
   cherche en tapant, comme sur la page Semaines, la plus récente en tête)
-  montre aussitôt une autre semaine, et « Du » / « Au » puis « Filtrer » des
-  dates choisies, qui l'emportent ; les pages de la liste et le bouton
+  montre aussitôt une autre semaine et écrit ses jours dans « Du » / « Au »,
+  et « Du » / « Au » puis « Filtrer » des dates choisies, qui l'emportent ;
+  les pages de la liste et le bouton
   « Activité » gardent la période.
   Sous les filtres, la couleur de chaque barre. Le survol d'une barre donne
   ses pourcentages (« 5 % des ventes, 16 % des achats, 3 % des mises en
   stock »).
 - « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
-  réservée aux gérants) : « Nom et rôle », puis « Mot de passe », un nouveau
-  mot de passe à transmettre à la personne. Le sélecteur de rôle passe de
+  réservée aux gérants) : « Nom, titre et rôle », puis « Mot de passe », un nouveau
+  mot de passe à transmettre à la personne. Le titre se cherche en tapant,
+  parmi ceux de la boutique, ou « Aucun titre ». Le sélecteur de rôle passe de
   Gérant à Employé et retour ; il n'est ni sur la page d'un compte désactivé
-  ni sur celle du gérant connecté, qui n'y change que son nom, sans « Mot de
+  ni sur celle du gérant connecté, qui n'y change que son nom et son titre, sans « Mot de
   passe ». Seul le super admin ouvre la page de son compte : les autres
   gérants n'ont pas « Modifier » sur sa ligne.
 - Désactiver se fait par le bouton « Désactiver » de la ligne, et

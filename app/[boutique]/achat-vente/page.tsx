@@ -1,6 +1,7 @@
 import { Coins, ShoppingBasket, Wallet } from "lucide-react";
 import Link from "next/link";
 import { MemberDateFilters } from "@/components/member-date-filters";
+import { WeekPicker } from "@/components/week-picker";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { RegisterTable } from "@/components/register-table";
@@ -11,20 +12,21 @@ import { shopPath } from "@/lib/paths";
 import { septims } from "@/lib/pricing";
 import { PAGE_SIZE, offsetOf, pageParam, param } from "@/lib/pagination";
 import { CASH_KINDS, isCashKind, signedAmount } from "@/lib/transaction-kinds";
-import { dayRange } from "@/lib/dates";
 import { memberNames } from "@/lib/members";
+import { listPeriod } from "@/lib/weeks";
 import {
   entryLines,
   hasPending,
   pendingTotals,
   registerCount,
   registerEntries,
+  shopWeeks,
   tillTotals,
   toSettle,
   type RegisterFilter,
 } from "@/lib/register";
 
-type Search = Record<"type" | "employe" | "du" | "au" | "page" | "inscrit" | "modifie", string | string[] | undefined>;
+type Search = Record<"type" | "employe" | "semaine" | "du" | "au" | "page" | "inscrit" | "modifie", string | string[] | undefined>;
 
 
 /** What the "Opération" filter offers, and the lines each shows. */
@@ -45,12 +47,17 @@ export default async function AchatVente({ searchParams }: { searchParams: Promi
   const PATH = at("/achat-vente");
   const search = await searchParams;
   const operation = asOperation(param(search.type));
-  const { du, au, from, to } = dayRange(param(search.du), param(search.au));
   const page = pageParam(search.page);
-  const authors = await memberNames(member.shopId);
+  const [authors, oldest] = await Promise.all([memberNames(member.shopId), shopWeeks(member.shop)]);
+  // The latest first.
+  const weeks = oldest.reverse();
+  const { week, du, au, from, to } = listPeriod(
+    { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
+    weeks,
+  );
   const author = authors.find((a) => String(a.id) === param(search.employe));
   const employe = author && String(author.id);
-  const filters = { type: operation, employe, du, au };
+  const filters = { type: operation, employe, semaine: week && String(week.number), du, au };
   const filter: RegisterFilter = {
     ...(operation && OPERATIONS[operation]),
     memberId: author?.id,
@@ -65,7 +72,7 @@ export default async function AchatVente({ searchParams }: { searchParams: Promi
     pendingTotals(member.shopId, filter),
   ]);
   const anyWaiting = hasPending(waiting);
-  const filtered = Boolean(operation || employe || du || au);
+  const filtered = Boolean(operation || employe || week || du || au);
   // Coming back from the entry form: confirm the lines just written, in the order they were typed.
   const writtenIds = (param(search.inscrit) ?? "").split(",").map(Number);
   const written = writtenIds.flatMap((id) => entries.filter((e) => e.id === id));
@@ -131,7 +138,9 @@ export default async function AchatVente({ searchParams }: { searchParams: Promi
       <section className="panel" aria-labelledby="registre">
         <div className="eyebrow">Toutes les écritures</div>
         <h2 id="registre">Registre des achats, ventes et mouvements de caisse</h2>
-        <MemberDateFilters path={PATH} label="Filtrer le registre" filters={filters} members={authors} employe={employe} du={du} au={au}>
+        <MemberDateFilters path={PATH} label="Filtrer le registre" filters={filters} members={authors} employe={employe} du={du} au={au}
+          week={<WeekPicker path={PATH} weeks={weeks} value={week?.number ?? null} params={filters} />}
+        >
           <label className="small muted" htmlFor="r-type">
             Opération
           </label>

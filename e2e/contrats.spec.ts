@@ -885,3 +885,109 @@ test("un contrat payé se duplique : un nouveau contrat pareil, en cours, sans s
   await page.getByRole("link", { name: "Dupliquer" }).click();
   await expect(page.getByRole("form", { name: "Le contrat" }).getByLabel("Nom du contrat")).toHaveValue(contract);
 });
+
+test("une ligne de contrat accepte plusieurs marchandises : leur stock s'additionne, on prend la première puis la suivante", async ({ page }) => {
+  const contract = uniqueName("Commande de smilodons");
+  const other = uniqueName("Commande voisine");
+  const plain = uniqueName("Smilodon");
+  const snow = uniqueName("Smilodon des Neiges");
+  const third = uniqueName("Smilodon des vallées");
+  await createProduct(plain, { stock: 6, sellPrice: 10 });
+  await createProduct(snow, { stock: 10, sellPrice: 10 });
+  await createProduct(third, { stock: 2, sellPrice: 10 });
+  // Another contract asking the second one sees what taking leaves of it.
+  await createContract(other, [[snow, 8]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/nouveau`);
+  await page.getByLabel("Nom du contrat").fill(contract);
+  await page.getByLabel("Client").fill("Jarl de Vendeaume");
+  await page.getByLabel("Prix (septims)").fill("140");
+  // « Accepter aussi » comes once a merchandise is picked, and again once the « Ou » is.
+  await expect(newLine(page, 1).getByRole("button", { name: "Accepter aussi" })).toHaveCount(0);
+  await pickProduct(newLine(page, 1), `${plain} (peau)`);
+  await newLine(page, 1).getByRole("button", { name: "Accepter aussi" }).click();
+  await expect(newLine(page, 1).getByRole("button", { name: "Accepter aussi" })).toHaveCount(0);
+  await pickProduct(newLine(page, 1), `${snow} (peau)`, "Ou");
+  await expect(newLine(page, 1).getByRole("button", { name: "Accepter aussi" })).toHaveCount(1);
+  await newLine(page, 1).getByLabel("Quantité demandée").fill("12");
+  // A merchandise appears once in the whole contract.
+  await page.getByRole("button", { name: "Ajouter une marchandise" }).click();
+  await pickProduct(newLine(page, 2), `${snow} (peau)`);
+  await newLine(page, 2).getByLabel("Quantité demandée").fill("1");
+  await page.getByRole("button", { name: "Créer le contrat" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Une marchandise est demandée deux fois." })).toBeVisible();
+  await page.getByRole("button", { name: "Retirer la marchandise 2" }).click();
+  await page.getByRole("button", { name: "Créer le contrat" }).click();
+  await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
+
+  // Its card adds up their stock, and says each one's.
+  await expect(line(page, contract, plain)).toContainText(`${plain} ou ${snow}`);
+  await expect(line(page, contract, plain)).toContainText("12 / 12 peaux");
+  await expect(line(page, contract, plain)).toContainText("Prêt · 16 en stock");
+  await expect(line(page, contract, plain)).toContainText(`${plain} 6 · ${snow} 10`);
+  await expect(card(page, contract).getByText("Prêt à livrer")).toBeVisible();
+
+  // On its page, another line can't take a merchandise already asked.
+  await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  const form = page.getByRole("form", { name: "Demander une marchandise" });
+  await pickProduct(form, `${third} (peau)`);
+  await form.getByRole("button", { name: "Accepter aussi" }).click();
+  await pickProduct(form, `${snow} (peau)`, "Ou");
+  await form.getByLabel("Quantité demandée").fill("2");
+  await form.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(form.getByRole("alert")).toHaveText(`« ${snow} » est déjà sur une autre ligne.`);
+  await form.getByRole("button", { name: `Retirer ${snow} de la ligne` }).click();
+  await form.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem")).toHaveCount(2);
+
+  // Taken: the first as far as its stock goes, then the next for what is missing.
+  await page.goto(`${COMPTOIR}/contrats`);
+  await deliverContract(card(page, contract), page);
+  await expect(page.getByRole("region", { name: "Livrés, argent attendu" }).getByRole("article", { name: contract })).toBeVisible();
+  await expect(line(page, other, snow)).toContainText("4 / 8 peaux");
+  // Its sale has one line per merchandise taken, the price shared by their value.
+  await page.goto("/achat-vente");
+  const rows = page.getByTestId("registre").getByRole("row").filter({ hasText: "Jarl de Vendeaume" });
+  await expect(rows.filter({ hasText: plain }).filter({ hasNotText: snow })).toContainText("60 septims");
+  await expect(rows.filter({ hasText: snow })).toContainText("60 septims");
+  await expect(rows.filter({ hasText: third })).toContainText("20 septims");
+
+  // Paid, then duplicated: the new contract takes the same merchandises on that line.
+  await page.goto(`${COMPTOIR}/contrats`);
+  await card(page, contract).getByRole("button", { name: `Mettre 140 septims en caisse pour ${contract}` }).click();
+  await page.getByRole("region", { name: "Contrats payés" }).getByRole("link", { name: `Dupliquer ${contract}` }).click();
+  await expect(page.getByRole("heading", { name: "Nouveau contrat", level: 1 })).toBeVisible();
+  const copied = page.getByRole("group").filter({ has: page.getByRole("combobox", { name: "Ou", exact: true }) });
+  await expect(copied.getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${plain} (peau)`);
+  await expect(copied.getByRole("combobox", { name: "Ou", exact: true })).toHaveValue(`${snow} (peau)`);
+  await expect(copied.getByLabel("Quantité demandée")).toHaveValue("12");
+});
+
+test("sur la fiche d'un contrat, redemander la première marchandise d'une ligne remplace toute la ligne", async ({ page }) => {
+  const contract = uniqueName("Commande à revoir");
+  const plain = uniqueName("Smilodon");
+  const snow = uniqueName("Smilodon des Neiges");
+  await createProduct(plain, { stock: 3 });
+  await createProduct(snow, { stock: 4 });
+  const id = await createContract(contract, [[plain, 5]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  const form = page.getByRole("form", { name: "Demander une marchandise" });
+  const rows = page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem");
+  await pickProduct(form, `${plain} (peau)`);
+  await form.getByRole("button", { name: "Accepter aussi" }).click();
+  await pickProduct(form, `${snow} (peau)`, "Ou");
+  await form.getByLabel("Quantité demandée").fill("6");
+  await form.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText(`${plain} ou ${snow}`);
+  await expect(rows).toContainText("7 / 6 peaux");
+
+  // Asked alone again: the other merchandise leaves the line.
+  await pickProduct(form, `${plain} (peau)`);
+  await form.getByLabel("Quantité demandée").fill("2");
+  await form.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("3 / 2 peaux");
+  await expect(rows).not.toContainText(snow);
+});

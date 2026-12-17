@@ -15,6 +15,7 @@ export default async function globalSetup() {
     // The gérant is the super admin, as the first gérant of a real comptoir.
     // Members and everything they recorded go; the seeded price grid stays.
     await sql`truncate members restart identity cascade`;
+    await sql`delete from member_titles`;
     await sql`update products set stock = 0`;
     // The bards and their songs, whose files the fake storage forgot when it stopped.
     await sql`truncate bards restart identity cascade`;

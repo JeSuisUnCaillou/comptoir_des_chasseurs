@@ -54,11 +54,11 @@ export default async function ActiviteMembre({
   const back = withQuery(path, { ...filters, page: page > 1 ? String(page) : undefined });
 
   const [stock, fabrication, totals, lines, lineTotal] = await Promise.all([
-    memberHandStock(viewer.shopId, member.id, from!, to!),
-    memberFabrications(viewer.shopId, member.id, from!, to!),
+    memberHandStock(viewer.shopId, member.id, from, to),
+    memberFabrications(viewer.shopId, member.id, from, to),
     tillTotals(viewer.shopId, filter),
-    memberActivity(viewer.shopId, member.id, from!, to!, { limit: PAGE_SIZE, offset: offsetOf(page) }),
-    memberActivityCount(viewer.shopId, member.id, from!, to!),
+    memberActivity(viewer.shopId, member.id, from, to, { limit: PAGE_SIZE, offset: offsetOf(page) }),
+    memberActivityCount(viewer.shopId, member.id, from, to),
   ]);
   const cash = totals.inflows - totals.outflows;
   // What the till won or lost through this member.
@@ -79,8 +79,8 @@ export default async function ActiviteMembre({
           path={path}
           label="Choisir la période"
           filters={filters}
-          du={week ? undefined : du}
-          au={week ? undefined : au}
+          du={du}
+          au={au}
           resetLabel="Semaine en cours"
         >
           <label className="small muted" htmlFor="f-semaine">

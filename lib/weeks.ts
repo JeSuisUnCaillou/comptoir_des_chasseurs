@@ -1,4 +1,4 @@
-import { addDays, lastDays, parisDay, parisToday } from "@/lib/dates";
+import { addDays, dayRange, lastDays, parisDay, parisToday } from "@/lib/dates";
 
 /** A week of the shop: Monday to Sunday in Paris, numbered from the shop's first. */
 export type Week = { number: number; label: string };
@@ -89,12 +89,12 @@ export function weekList(opened: Date, ends: DeclaredEnd[], now = new Date()): W
 
 /**
  * The week of an instant, among `list` (weekList's, in any order). An instant
- * at the end of a week belongs to the week it ends.
+ * at the end of a week belongs to the next one, as on the Grand livre.
  */
 export function weekOf(list: WeekSpan[]) {
   const oldest = [...list].sort((x, y) => x.number - y.number);
   return (at: Date): Week => {
-    const week = oldest.find((w) => !w.to || at.getTime() <= w.to.getTime())!;
+    const week = oldest.find((w) => !w.to || at.getTime() < w.to.getTime())!;
     return { number: week.number, label: week.label };
   };
 }
@@ -136,4 +136,21 @@ export function activityPeriod(
   const au = week?.to ? parisToday(new Date(week.to.getTime() - 1)) : days.au!;
   const label = week ? week.label : `Du ${longDate.format(days.from!)} au ${longDate.format(parisDay(days.au)!)}`;
   return { from, to, du, au, asked, dated, picked, week, label };
+}
+
+/**
+ * The period of a filtered list (the registre, the stock history): the dates
+ * asked (`du`, `au`) when there are any, else the shop's week numbered
+ * `semaine`, else no bound. `weeks` is weekList's. Lines count from `from`
+ * included to `to` excluded; `du`/`au` are the days typed, empty for a week.
+ */
+export function listPeriod(
+  { du: duParam, au: auParam, semaine }: { du?: string; au?: string; semaine?: string },
+  weeks: WeekSpan[],
+) {
+  const days = dayRange(duParam, auParam);
+  const week = days.du || days.au ? undefined : weeks.find((w) => String(w.number) === semaine);
+  return week
+    ? { week, from: week.from, to: week.to ?? undefined, du: undefined, au: undefined }
+    : { week, from: days.from, to: days.to, du: days.du, au: days.au };
 }

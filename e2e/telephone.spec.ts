@@ -11,6 +11,7 @@ import {
   createStockMovement,
   createTransactions,
   deliverContract,
+  giveTitle,
   GERANT,
   createMap,
   loginAs,
@@ -98,6 +99,7 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     [`${COMPTOIR}/recettes/nouvelle`, "Nouvelle recette"],
     ["/membres", "Membres"],
     ["/membres/inviter", "Inviter un employé"],
+    ["/membres/titres", "Gérer les titres"],
     ["/boutiques", "Mes boutiques"],
     // Its heading sometimes says « Bordelibre »: only its start is sure.
     ["/les-bardes-de-libreciel", "Les bardes de "],
@@ -457,6 +459,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   const employee = uniqueName("Ingrid-Pierre-Brisée").toLowerCase();
   await createMember(employee, "mot-de-passe", "employe");
   const account = `/membres/${await memberId(employee)}/modifier`;
+  // A long title of their own, on their line of Membres and on Gérer les titres.
+  await giveTitle(employee, uniqueName("Flèche d'argent de Vendeaume"));
   // The page editing a parchment with a long title, and a text long enough to be rolled up on the boards.
   const parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
   await createAnnouncements(GERANT.username, 1, parchment, `${LONG_TEXT}\n${LONG_TEXT}`);
@@ -571,6 +575,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/recettes/${archivedRecipeId}`,
     "/membres",
     "/membres/inviter",
+    "/membres/titres",
     account,
     "/boutiques",
     "/les-bardes-de-libreciel",
@@ -647,11 +652,13 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     await check(`une vente en cours à ${width} px`);
   }
 
-  // A contract being written, with two merchandises, at every width.
+  // A contract being written, with two merchandises, the first taking another too, at every width.
   await page.goto(`${COMPTOIR}/contrats/nouveau`);
   await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
   const contractForm = page.getByRole("form", { name: "Le contrat" });
   await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), `${product} (peau)`);
+  await contractForm.getByRole("group", { name: "Marchandise 1" }).getByRole("button", { name: "Accepter aussi" }).click();
+  await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), "Loup (peau)", "Ou");
   await contractForm.getByRole("button", { name: "Ajouter une marchandise" }).click();
   await pickProduct(contractForm.getByRole("group", { name: "Marchandise 2" }), "Cuir (cuir)");
   for (const width of widths) {

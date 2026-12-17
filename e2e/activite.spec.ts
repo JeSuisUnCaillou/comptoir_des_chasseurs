@@ -8,6 +8,7 @@ import {
   loginAsGerant,
   memberRow,
   newEmployeePage,
+  parisDate,
   parisMonday,
   pickProduct,
   uniqueName,
@@ -84,9 +85,11 @@ test("l'activité d'un membre et ses totaux sur la semaine en cours", async ({ p
   await expect(page.getByTestId("total-inventaire")).toContainText("comptées au prix de rachat");
   await expect(page.getByTestId("total-inventaire")).toContainText("(+10 / −0)");
   await expect(page.getByTestId("total-caisse").locator(".stat-value")).toHaveText("+20 septims");
-  // The default period is the week going on, shown in the week field; the dates wait.
+  // The default period is the week going on, shown in the week field and the dates.
   await expect(page.getByRole("combobox", { name: "Semaine" })).toHaveValue(weekTitle(parisMonday()));
-  await expect(page.getByLabel("Du", { exact: true })).toHaveValue("");
+  // From Monday, or from the opening when the comptoir opened this week.
+  const du = await page.getByLabel("Du", { exact: true }).inputValue();
+  expect(du >= parisMonday() && du <= parisDate()).toBe(true);
 
   // Everything they did, in one list: the hunt (stock alone), the purchase,
   // both sales (the cancelled one struck out) and the cash movement. The stock

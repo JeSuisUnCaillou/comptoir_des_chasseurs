@@ -4,11 +4,12 @@ import { PageHead } from "@/components/page-head";
 import { AccountForm, ResetPasswordForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
 import { shopMemberOf } from "@/lib/members";
+import { shopTitles } from "@/lib/member-titles";
 import { shopPath } from "@/lib/paths";
 import { canChangeRole, canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
 
 /**
- * A gérant changes an account of the shop: its name and role, and its
+ * A gérant changes an account of the shop: its name, title and role, and its
  * password. Nobody but the super admin touches the super admin's account, and
  * nobody changes their own password or role here.
  */
@@ -20,6 +21,7 @@ export default async function ModifierMembre({ params }: { params: Promise<{ id:
   const member = await shopMemberOf(me.shopId, id);
   if (!member || !canEditAccount(me, member)) notFound();
   const role = effectiveRole(member);
+  const titles = await shopTitles(me.shopId);
 
   return (
     <>
@@ -27,11 +29,13 @@ export default async function ModifierMembre({ params }: { params: Promise<{ id:
         Identifiant : {member.username} · <Link href={shopPath(me.shop.slug, "/membres")}>← Membres</Link>
       </PageHead>
       <section className="panel" style={{ maxWidth: 520 }} aria-labelledby="nom-et-role">
-        <h2 id="nom-et-role">Nom et rôle</h2>
+        <h2 id="nom-et-role">Nom, titre et rôle</h2>
         <AccountForm
           id={member.id}
           name={member.name}
           role={canChangeRole(me, member) && role !== "desactive" ? role : undefined}
+          titles={titles}
+          titleId={member.titleId}
         />
       </section>
       {canResetOrDeactivate(me, member) && (
