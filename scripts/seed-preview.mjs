@@ -35,13 +35,17 @@ import { randomBytes } from "node:crypto";
 //   share bars (again once a new week starts). Unlike the others, this one
 //   is added on a copy of production too: real data from before the copy
 //   leaves those bars empty.
+// - Since this week's Monday, a stock regularization by Lomone, marked so, and
+//   one movement of hers that is not, to mark by « Modifier » (again once a
+//   new week starts). Added on a copy of production too.
 //
 // - Two titles in the comptoir, coloured, Flèche d'argent for Aela and Flèche de bronze
 //   for Faendal (again while the comptoir has none). Added on a copy of
 //   production too, marked « (preview) », Aela's alone.
 //
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts and the share sample are added: nothing else on top of the real data.
+// accounts, the week end, the titles, the share and the regularization samples
+// are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
 import { connectionOptions, migrationUrl } from "../lib/db/url.mjs";
@@ -132,6 +136,8 @@ const SHARES = [
   { username: GERANT.username, lines: [["vente", 300], ["rachat", 40]], stockIn: 3 },
   { username: SECOND_GERANT.username, lines: [["vente", 120], ["rachat", 90]], stockIn: 1 },
 ];
+const REGULARIZATION_NOTE = "Régularisation du stock (preview)";
+const UNMARKED_NOTE = "Coffre recompté, à marquer comme régularisation (preview)";
 const CASH_NOTE = "Exemple de mouvement de caisse pas encore en caisse (preview)";
 /** Cash movements waiting for the till: [kind, label, amount, counterparty]. */
 const CASH_SAMPLES = [
@@ -255,6 +261,32 @@ async function addShareSample(tx) {
 }
 
 /**
+ * The regularization sample: a stock regularization by Lomone this week (its
+ * own line in Membres, a badge in the history), and a movement of hers not
+ * marked yet, to mark by « Modifier », again once marked.
+ */
+async function addRegularizationSample(tx) {
+  const since = tx.unsafe(THIS_MONDAY);
+  const [product] = await tx`select id from products where shop_id = 1 and not archived order by id limit 1`;
+  const [member] = await tx`select id from members where username = ${GERANT.username}`;
+  if (!product || !member) return;
+  for (const [reason, delta, regularization] of [[REGULARIZATION_NOTE, 4, true], [UNMARKED_NOTE, 2, false]]) {
+    const [{ present }] = await tx`
+      select count(*)::int as present from stock_movements
+      where shop_id = 1 and reason = ${reason} and regularization = ${regularization}
+        and cancelled_at is null and created_at >= ${since}`;
+    if (present > 0) continue;
+    const [moved] = await tx`update products set stock = stock + ${delta} where id = ${product.id} returning stock`;
+    await tx`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, regularization, created_at)
+      values (1, ${product.id}, ${delta}, ${moved.stock}, ${member.id}, ${reason}, ${regularization},
+        -- Apart from each other: movements by one member at one instant are one entry.
+        now() - ${regularization ? "1 minute" : "0 minutes"}::interval)`;
+    console.log(`Exemple ajouté : ${reason}.`);
+  }
+}
+
+/**
  * The titles sample, while the comptoir has none: on a copy of production,
  * marked « (preview) » and given to Aela alone, the real members kept as they are.
  */
@@ -297,6 +329,7 @@ try {
     if (await holdsProdCopy(tx)) {
       await addWeekEndSample(tx);
       await addShareSample(tx);
+      await addRegularizationSample(tx);
       await addTitleSample(tx, true);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
@@ -555,6 +588,7 @@ try {
 
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);
+    await addRegularizationSample(tx);
   });
 } finally {
   await sql.end();
