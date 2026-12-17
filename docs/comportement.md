@@ -1136,7 +1136,9 @@ Recettes et Contacts dans le menu.
   rapporteraient vendues au tarif (une ligne à plusieurs marchandises au
   tarif de la première), recalculée à chaque ligne, avec le
   nombre de celles sans tarif (« (1 sans tarif) ») ; une marchandise
-  archivée depuis compte comme sans tarif.
+  archivée depuis compte comme sans tarif. Dans « Nouveau contrat », le
+  prix suit cette valeur tant qu'on n'en tape pas un ; un contrat dupliqué
+  garde le prix de l'original, s'il en avait un.
 - Une carte par contrat en cours : pour chaque marchandise, le stock
   d'aujourd'hui face à la quantité demandée (« 40 / 60 peaux »), une barre,
   et ce qui manque (« Manque 20 peaux ») ou « Prêt » ; un stock au-delà de
