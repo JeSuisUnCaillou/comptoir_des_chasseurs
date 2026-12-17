@@ -530,6 +530,10 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   expect(blue.width / split.width).toBeCloseTo(0.4, 1);
   expect(blue.x).toBeGreaterThan(dark.x);
   await expect(regularizationBars.nth(2).locator(".share-regularization")).toHaveCSS("background-color", "rgb(74, 114, 168)");
+  // The legend says what the dark blue stands for.
+  const key = page.locator(".share-legend").getByText("régularisation", { exact: true });
+  await expect(key).toBeVisible();
+  expect(await key.evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe("rgb(74, 114, 168)");
   // The gérant who opened the shop did nothing in it yet.
   await expect(page.getByTestId("member-lomone").getByRole("img")).toHaveAccessibleName(
     "Sa part : 0 % des ventes, 0 % des achats, 0 % des mises en stock",
