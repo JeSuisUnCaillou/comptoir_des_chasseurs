@@ -156,10 +156,7 @@ export async function productSheet(shopId: number, id: number): Promise<Categori
   if (!product) return undefined;
   const [[priced], aliases] = await Promise.all([
     withPrivilegedPrices([product]),
-    getDb()
-      .select({ name: schema.productAliases.name })
-      .from(schema.productAliases)
-      .where(and(eq(schema.productAliases.shopId, shopId), eq(schema.productAliases.productId, id))),
+    productAliases(shopId, id),
   ]);
   return { ...priced, aliases: aliases.map((a) => a.name) };
 }
@@ -174,10 +171,11 @@ export async function productOf(shopId: number, id: number): Promise<ShopProduct
   return product && (await withPrivilegedPrices([product]))[0];
 }
 
-/** The game's names the shop tied to its merchandises, normalized. */
-async function productAliases(shopId: number) {
+/** The game's names the shop tied to its merchandises, or to one of them, normalized. */
+async function productAliases(shopId: number, productId?: number) {
+  const a = schema.productAliases;
   return getDb()
-    .select({ name: schema.productAliases.name, productId: schema.productAliases.productId })
-    .from(schema.productAliases)
-    .where(eq(schema.productAliases.shopId, shopId));
+    .select({ name: a.name, productId: a.productId })
+    .from(a)
+    .where(and(eq(a.shopId, shopId), productId == null ? undefined : eq(a.productId, productId)));
 }
