@@ -991,3 +991,40 @@ test("sur la fiche d'un contrat, redemander la première marchandise d'une ligne
   await expect(rows).toContainText("3 / 2 peaux");
   await expect(rows).not.toContainText(snow);
 });
+
+test("sur la fiche d'un contrat, une ligne déjà demandée accepte aussi une autre marchandise, et la rend", async ({ page }) => {
+  const contract = uniqueName("Commande à élargir");
+  const plain = uniqueName("Smilodon");
+  const snow = uniqueName("Smilodon des Neiges");
+  const wolf = uniqueName("Loup");
+  await createProduct(plain, { stock: 3 });
+  await createProduct(snow, { stock: 4 });
+  await createProduct(wolf, { stock: 1 });
+  const id = await createContract(contract, [[plain, 6], [wolf, 1]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  const row = page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem").filter({ hasText: plain }).first();
+  await expect(row).toContainText("3 / 6 peaux");
+
+  // A merchandise already in the contract is refused.
+  await page.getByRole("button", { name: `Accepter aussi pour ${plain}` }).click();
+  const form = page.getByRole("form", { name: `Accepter aussi pour ${plain}` });
+  await pickProduct(form, `${wolf} (peau)`, "Ou");
+  await form.getByRole("button", { name: "Accepter", exact: true }).click();
+  await expect(form.getByRole("alert")).toHaveText(`« ${wolf} » est déjà dans ce contrat.`);
+
+  // Another one joins the line: their stock adds up.
+  await pickProduct(form, `${snow} (peau)`, "Ou");
+  await form.getByRole("button", { name: "Accepter", exact: true }).click();
+  await expect(row).toContainText(`${plain} ou ${snow}`);
+  await expect(row).toContainText("7 / 6 peaux");
+  await expect(form).toHaveCount(0);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(card(page, contract).getByText("Prêt à livrer")).toBeVisible();
+
+  // Its bin takes it off again; the line keeps its own merchandise.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await page.getByRole("button", { name: `Retirer ${snow} de la ligne` }).click();
+  await expect(row).toContainText("3 / 6 peaux");
+  await expect(row).not.toContainText(snow);
+});

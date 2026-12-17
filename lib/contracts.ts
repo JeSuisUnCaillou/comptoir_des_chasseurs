@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
+import { CONTRACT_LINE_CHOICES_MAX } from "@/lib/forms";
 import { canActOn, canDeliver } from "@/lib/policies";
 import { splitPrice, unitPrice } from "@/lib/pricing";
 import { activeIn } from "@/lib/products";
@@ -467,6 +468,41 @@ export async function removeContractLine(member: Actor, contractId: number, line
   await getDb()
     .delete(l)
     .where(and(eq(l.id, lineId), eq(l.contractId, contractId), inArray(l.contractId, contractsOfShop(shopId))));
+}
+
+/**
+ * Lets a line of a contract of the shop take another merchandise of the shop
+ * too, after those it takes: never one already in the contract, nor more than
+ * `CONTRACT_LINE_CHOICES_MAX` on a line.
+ */
+export async function addLineChoice(member: Actor, contractId: number, lineId: number, productId: number) {
+  await assertNotDelivered(member, contractId);
+  await getDb().transaction(async (tx) => {
+    await assertActive(tx, member.shopId, [productId]);
+    const lines = (await linesOf([contractId])).get(contractId) ?? [];
+    const line = lines.find((l) => l.id === lineId);
+    if (!line) throw new UserError("Cette ligne n'existe plus.");
+    const already = lines.flatMap((l) => l.choices).find((c) => c.productId === productId);
+    if (already) throw new UserError(`« ${already.name} » est déjà dans ce contrat.`);
+    if (line.choices.length >= CONTRACT_LINE_CHOICES_MAX) {
+      throw new UserError(`Une ligne accepte au plus ${CONTRACT_LINE_CHOICES_MAX} marchandises.`);
+    }
+    await tx.insert(schema.contractLineAlternatives).values({ lineId, productId });
+  });
+}
+
+/** Takes off a line of a contract of the shop a merchandise it took too; its own stays. */
+export async function removeLineChoice(member: Actor, contractId: number, lineId: number, productId: number) {
+  await assertNotDelivered(member, contractId);
+  const a = schema.contractLineAlternatives;
+  const l = schema.contractLines;
+  const ofContract = getDb()
+    .select({ id: l.id })
+    .from(l)
+    .where(and(eq(l.id, lineId), eq(l.contractId, contractId), inArray(l.contractId, contractsOfShop(member.shopId))));
+  await getDb()
+    .delete(a)
+    .where(and(eq(a.lineId, lineId), eq(a.productId, productId), inArray(a.lineId, ofContract)));
 }
 
 /**

@@ -1,16 +1,18 @@
 "use client";
 
-import { useActionState, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useActionState, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import {
+  addLineChoice,
   contractStep,
   deleteContract,
+  removeLineChoice,
   saveContract,
   saveContractLine,
   type ContractFormState,
 } from "@/app/[boutique]/contrats/actions";
 import { keepValues } from "@/components/keep-values";
-import type { ContractDraft } from "@/lib/contracts";
+import type { ContractDraft, ContractLine } from "@/lib/contracts";
 import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox } from "@/components/product-combobox";
 import { appliedRate, formatNumber, plural, rate, saleValue, septims } from "@/lib/pricing";
@@ -425,6 +427,97 @@ export function ContractLineForm({ contractId, products }: { contractId: number;
       </button>
       <Status state={state} />
     </form>
+  );
+}
+
+/**
+ * On a contract's page, under a line already asked: each merchandise it
+ * takes besides its own, with its bin, then its buttons and « Accepter
+ * aussi », which opens a field to pick one more.
+ */
+export function LineChoicesEditor({
+  contractId,
+  line,
+  products,
+  children,
+}: {
+  contractId: number;
+  line: ContractLine;
+  products: ContractProduct[];
+  /** The line's other buttons (« Retirer »), beside « Accepter aussi ». */
+  children?: ReactNode;
+}) {
+  const [state, action, pending] = useActionState<ContractFormState, FormData>(addLineChoice, null);
+  const [open, setOpen] = useState(false);
+  const [productId, setProductId] = useState<number | null>(null);
+  const fieldId = `l-${line.id}-or`;
+  // Accepted, the field closes.
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  if (state?.ok && state.at != null && state.at !== savedAt) {
+    setSavedAt(state.at);
+    setOpen(false);
+    setProductId(null);
+  }
+  const others = line.choices.slice(1);
+  return (
+    <div className="contract-line-actions">
+      {others.length > 0 && (
+        <div className="contract-line-others">
+          {others.map((c) => (
+            <div key={c.productId}>
+              <span className="small muted">Ou {c.name}</span>
+              <form action={removeLineChoice}>
+                <input type="hidden" name="contractId" value={contractId} />
+                <input type="hidden" name="lineId" value={line.id} />
+                <input type="hidden" name="productId" value={c.productId} />
+                <button type="submit" className="icon-btn" title="Retirer de la ligne" aria-label={`Retirer ${c.name} de la ligne`}>
+                  <Trash2 size={16} />
+                </button>
+              </form>
+            </div>
+          ))}
+        </div>
+      )}
+      {children}
+      {open ? (
+        <form onSubmit={keepValues(action)} className="contract-line-or" aria-label={`Accepter aussi pour ${line.choices[0].name}`}>
+          <input type="hidden" name="contractId" value={contractId} />
+          <input type="hidden" name="lineId" value={line.id} />
+          <div className="field">
+            <label htmlFor={fieldId}>Ou</label>
+            <div className="contract-choice-field">
+              <ProductCombobox
+                id={fieldId}
+                name="productId"
+                required
+                placeholder="Choisir ou taper un nom…"
+                products={withUnits(products)}
+                value={productId}
+                onChange={(id) => setProductId(id ?? null)}
+              />
+              <button className="btn btn-small" type="submit" disabled={pending}>
+                Accepter
+              </button>
+            </div>
+          </div>
+          <Status state={state} />
+        </form>
+      ) : (
+        line.choices.length < CONTRACT_LINE_CHOICES_MAX && (
+          <button
+            type="button"
+            className="btn btn-small btn-ghost"
+            aria-label={`Accepter aussi pour ${line.choices[0].name}`}
+            onClick={() => {
+              setOpen(true);
+              setTimeout(() => focusCombobox(fieldId));
+            }}
+          >
+            <Plus size={14} /> Accepter aussi
+          </button>
+        )
+      )}
+    </div>
   );
 }
 
