@@ -309,7 +309,8 @@ export const stockMovements = pgTable("stock_movements", {
   // deleted contract leaves an id that matches nothing.
   contractId: integer("contract_id"),
   // A stock regularization: the stock set right against the chest (Régulariser
-  // le stock, or a movement by hand marked so).
+  // le stock, or a movement by hand marked so). It counts for no member in
+  // their share of the stock-ins.
   regularization: boolean("regularization").notNull().default(false),
 }, (t) => [index("stock_movements_contract_idx").on(t.contractId)]).enableRLS();
 

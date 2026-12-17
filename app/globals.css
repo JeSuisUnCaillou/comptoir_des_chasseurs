@@ -3255,13 +3255,20 @@ tr.fresh td {
   }
 
   .stack-cards-narrow,
-  .stack-cards-narrow tbody {
+  .stack-cards-narrow tbody,
+  .stack-cards-narrow tfoot {
     display: block;
   }
 
   /* Labels and values stay close enough to read across. */
-  .stack-cards-narrow tbody {
+  .stack-cards-narrow tbody,
+  .stack-cards-narrow tfoot {
     max-width: 640px;
+  }
+
+  /* The regularizations' line has neither badge nor button. */
+  .stack-cards-narrow tfoot td:empty {
+    display: none;
   }
 
   .stack-cards-narrow tr {
@@ -4786,6 +4793,11 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .share-stockIn > span,
 .share-key.share-stockIn::before {
   background: var(--blue);
+}
+
+/* Membres: the stock regularizations' line has only its stock-in bar, in its place. */
+.share-bar.share-none {
+  background: none;
 }
 
 /* Membres: the bars' colours, on the right above the list. */

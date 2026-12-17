@@ -484,13 +484,16 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
     // Neither a cancelled sale nor money in or out of the till counts.
     await line(first, "vente", 1000, true);
     await line(first, "entree", 500);
-    const stockIn = (memberId: number, delta: number) => sql`
-      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason)
-      values (${shopId}, ${product}, ${delta}, 0, ${memberId}, 'Chasse')`;
+    const stockIn = (memberId: number, delta: number, regularization = false) => sql`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, regularization)
+      values (${shopId}, ${product}, ${delta}, 0, ${memberId}, 'Chasse', ${regularization})`;
     await stockIn(first, 3);
     await stockIn(second, 1);
     // A stock taken out is no stock put in.
     await stockIn(second, -5);
+    // A regularization counts for nobody: it has its own line.
+    await stockIn(second, 6, true);
+    await stockIn(second, -2, true);
   } finally {
     await sql.end();
   }
@@ -508,8 +511,16 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   await expect(page).toHaveURL(/\?semaine=1$/);
   await expect(page.getByRole("combobox", { name: "Semaine" })).toHaveValue(`Semaine 1 · ${weekSpan(parisMonday())}`);
   const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
-  await expect(part(1)).toHaveAccessibleName("Sa part : 75 % des ventes, 0 % des achats, 75 % des mises en stock");
-  await expect(part(2)).toHaveAccessibleName("Sa part : 25 % des ventes, 100 % des achats, 25 % des mises en stock");
+  await expect(part(1)).toHaveAccessibleName("Sa part : 75 % des ventes, 0 % des achats, 30 % des mises en stock");
+  await expect(part(2)).toHaveAccessibleName("Sa part : 25 % des ventes, 100 % des achats, 10 % des mises en stock");
+  // The regularizations, apart from every member: their stock-in bar alone, in its place.
+  const regularization = page.getByTestId("member-regularisation");
+  await expect(regularization).toContainText("Régularisation du stock");
+  await expect(regularization.getByRole("img")).toHaveAccessibleName("Sa part : 60 % des mises en stock");
+  const regularizationBars = regularization.locator(".share-bar");
+  await expect(regularizationBars).toHaveCount(3);
+  const regularizationFill = await regularizationBars.nth(2).locator("span").boundingBox();
+  expect(regularizationFill!.width / (await regularizationBars.nth(2).boundingBox())!.width).toBeCloseTo(0.6, 1);
   // The gérant who opened the shop did nothing in it yet.
   await expect(page.getByTestId("member-lomone").getByRole("img")).toHaveAccessibleName(
     "Sa part : 0 % des ventes, 0 % des achats, 0 % des mises en stock",
@@ -527,6 +538,10 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   const legend = await page.locator(".share-legend").boundingBox();
   const list = await page.getByRole("table").boundingBox();
   expect(Math.abs(legend!.x + legend!.width - (list!.x + list!.width))).toBeLessThan(2);
+
+  // Nor in the member's own totals: only their hunt and what they took out.
+  await page.getByTestId(`member-${tag}-2`).getByRole("link", { name: "Activité" }).click();
+  await expect(page.getByTestId("total-inventaire")).toContainText("(+1 / −5)");
 });
 
 test("les barres d'une semaine passée, ou de dates choisies", async ({ page }) => {

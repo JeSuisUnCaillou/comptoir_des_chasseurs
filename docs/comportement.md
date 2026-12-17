@@ -1258,7 +1258,7 @@ caisse :
 | Ventes | septims encaissés |
 | Achats | septims payés |
 | Mouvements de caisse | septims entrés − sortis, sans marchandise |
-| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications et marchandises prises pour un contrat), et leur valeur au prix de rachat d'aujourd'hui : ce que la boutique lui aurait payé |
+| Inventaire, à part | unités entrées et sorties à la main (hors achats, ventes, fabrications, marchandises prises pour un contrat et régularisations), et leur valeur au prix de rachat d'aujourd'hui : ce que la boutique lui aurait payé |
 | Fabrication, à part | bénéfice des fabrications qu'il a lancées et qui ont été posées sur la période, par qui que ce soit : leurs produits au prix de vente d'aujourd'hui, gros compris, moins leurs ressources au prix d'achat d'aujourd'hui ; avec le nombre de fabrications et ces deux montants |
 
 Ne comptent pas :
@@ -1424,7 +1424,8 @@ Ne comptent pas :
   la part du compte dans la période : des septims des ventes de la boutique,
   de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
   comptées), et des unités mises dans le stock à la main (comme « Ses
-  totaux » de son activité : ni achats, ni contrats, ni fabrications). Par
+  totaux » de son activité : ni achats, ni contrats, ni fabrications, ni
+  régularisations). Par
   défaut, la période est celle de l'activité d'un membre : la semaine en
   cours. Une ligne de filtres la dit et la change : « Semaine » (on la
   cherche en tapant, comme sur la page Semaines, la plus récente en tête)
@@ -1435,6 +1436,11 @@ Ne comptent pas :
   Sous les filtres, la couleur de chaque barre. Le survol d'une barre donne
   ses pourcentages (« 5 % des ventes, 16 % des achats, 3 % des mises en
   stock »).
+- Les [régularisations](#les-régularisations) ne comptent pour personne,
+  pas même pour qui les a inscrites (Caillou, 2026-12-17, #615) : la
+  ligne « Régularisation du stock », au pied de la liste sur chacune de
+  ses pages, à part des membres, n'a que leur barre des mises en stock, à sa place (« 60 % des
+  mises en stock »).
 - « Modifier » ouvre la page du compte (`/<boutique>/membres/<id>/modifier`,
   réservée aux gérants) : « Nom, titre et rôle », puis « Mot de passe », un nouveau
   mot de passe à transmettre à la personne. Le titre se cherche en tapant,

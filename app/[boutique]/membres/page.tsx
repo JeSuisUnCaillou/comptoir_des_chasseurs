@@ -61,7 +61,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
     { du: param(search.du), au: param(search.au), semaine: param(search.semaine) },
     weeks,
   );
-  const shares = await memberShares(me.shopId, from, to);
+  const { members: shares, regularization } = await memberShares(me.shopId, from, to);
   const params = {
     semaine: picked ? String(picked.number) : undefined,
     du: asked.du,
@@ -156,6 +156,19 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                 </tr>
               ))}
             </tbody>
+            {/* The stock regularizations count for no member: their part of the stock-ins, apart. */}
+            <tfoot>
+              <tr data-testid="member-regularisation">
+                <td className="stack-title">
+                  <span>Régularisation du stock</span>
+                </td>
+                <td className="stack-aside" />
+                <td data-label="Sa part">
+                  <MemberShareBars share={regularization} stockInOnly />
+                </td>
+                {gerant && <td />}
+              </tr>
+            </tfoot>
           </table>
         </div>
         <Pagination page={page} total={total} path={path} params={params} label="Pages des comptes" />
