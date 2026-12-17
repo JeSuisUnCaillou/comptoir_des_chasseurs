@@ -2,7 +2,7 @@ import { Copy } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ContractForm, ContractLineForm, ContractStepButton, DeleteContractButton } from "@/components/contract-forms";
-import { ChoicesStock, DeliverySteps, ProgressBar, undeliverQuestion } from "@/components/contract-card";
+import { ChoicesStock, DeliverySteps, LineName, ProgressBar, undeliverQuestion } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
@@ -56,7 +56,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
             {contract.lines.map((line) => (
               <li key={line.id}>
                 <div className="contract-line-head">
-                  <span>{line.productName}</span>
+                  <LineName line={line} />
                   <span className="contract-line-count">
                     {formatNumber(line.quantity)} {plural(line.unit, line.quantity)}
                   </span>
@@ -75,7 +75,7 @@ export default async function EditContract({ params }: { params: Promise<{ id: s
                 return (
                   <li key={line.id}>
                     <div className="contract-line-head">
-                      <span>{line.productName}</span>
+                      <LineName line={line} />
                       <span className={`contract-line-count${p.done ? " plus" : ""}`}>
                         {formatNumber(line.stock)} / {formatNumber(line.quantity)} {plural(line.unit, line.quantity)}
                       </span>

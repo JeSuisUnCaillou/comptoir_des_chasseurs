@@ -1020,4 +1020,8 @@ test("au téléphone, le compteur d'une ligne au nom long reste à droite du nom
   expect(n.height).toBeGreaterThan(30);
   expect(c.x).toBeGreaterThanOrEqual(n.x + n.width);
   expect(c.y).toBeLessThan(n.y + 20);
+  // Its « ou » is muted, unlike the names around it.
+  const or = name.getByText("ou", { exact: true });
+  const color = (el: Element) => getComputedStyle(el).color;
+  expect(await or.evaluate(color)).not.toBe(await name.evaluate(color));
 });
