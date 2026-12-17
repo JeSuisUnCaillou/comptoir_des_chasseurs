@@ -991,3 +991,74 @@ test("sur la fiche d'un contrat, redemander la première marchandise d'une ligne
   await expect(rows).toContainText("3 / 2 peaux");
   await expect(rows).not.toContainText(snow);
 });
+
+test("au téléphone, le compteur d'une ligne au nom long reste à droite du nom", async ({ page }) => {
+  const contract = uniqueName("Commande aux noms longs");
+  const plain = uniqueName("Peau de smilodon");
+  const snow = uniqueName("Peau de smilodon des neiges");
+  await createProduct(plain, { stock: 307 });
+  await createProduct(snow, { stock: 385 });
+  const id = await createContract(contract, [[plain, 990]]);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into contract_line_alternatives (line_id, product_id)
+      select l.id, p.id from contract_lines l, products p where l.contract_id = ${id} and p.shop_id = 1 and p.name = ${snow}`;
+  } finally {
+    await sql.end();
+  }
+  await page.setViewportSize({ width: 390, height: 900 });
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  const row = line(page, contract, plain);
+  const name = row.getByText(`${plain} ou ${snow}`, { exact: true });
+  const count = row.getByText(/692 \/ 990/);
+  await expect(count).toBeVisible();
+  const n = (await name.boundingBox())!;
+  const c = (await count.boundingBox())!;
+  // The name wraps on several lines, the count beside its first one.
+  expect(n.height).toBeGreaterThan(30);
+  expect(c.x).toBeGreaterThanOrEqual(n.x + n.width);
+  expect(c.y).toBeLessThan(n.y + 20);
+  // Its « ou » is muted, unlike the names around it.
+  const or = name.getByText("ou", { exact: true });
+  const color = (el: Element) => getComputedStyle(el).color;
+  expect(await or.evaluate(color)).not.toBe(await name.evaluate(color));
+});
+
+test("sur la fiche d'un contrat, une ligne déjà demandée accepte aussi une autre marchandise, et la rend", async ({ page }) => {
+  const contract = uniqueName("Commande à élargir");
+  const plain = uniqueName("Smilodon");
+  const snow = uniqueName("Smilodon des Neiges");
+  const wolf = uniqueName("Loup");
+  await createProduct(plain, { stock: 3 });
+  await createProduct(snow, { stock: 4 });
+  await createProduct(wolf, { stock: 1 });
+  const id = await createContract(contract, [[plain, 6], [wolf, 1]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  const row = page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem").filter({ hasText: plain }).first();
+  await expect(row).toContainText("3 / 6 peaux");
+
+  // A merchandise already in the contract is refused.
+  await page.getByRole("button", { name: `Accepter aussi pour ${plain}` }).click();
+  const form = page.getByRole("form", { name: `Accepter aussi pour ${plain}` });
+  await pickProduct(form, `${wolf} (peau)`, "Ou");
+  await form.getByRole("button", { name: "Accepter", exact: true }).click();
+  await expect(form.getByRole("alert")).toHaveText(`« ${wolf} » est déjà dans ce contrat.`);
+
+  // Another one joins the line: their stock adds up.
+  await pickProduct(form, `${snow} (peau)`, "Ou");
+  await form.getByRole("button", { name: "Accepter", exact: true }).click();
+  await expect(row).toContainText(`${plain} ou ${snow}`);
+  await expect(row).toContainText("7 / 6 peaux");
+  await expect(form).toHaveCount(0);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await expect(card(page, contract).getByText("Prêt à livrer")).toBeVisible();
+
+  // Its bin takes it off again; the line keeps its own merchandise.
+  await page.goto(`${COMPTOIR}/contrats/${id}`);
+  await page.getByRole("button", { name: `Retirer ${snow} de la ligne` }).click();
+  await expect(row).toContainText("3 / 6 peaux");
+  await expect(row).not.toContainText(snow);
+});

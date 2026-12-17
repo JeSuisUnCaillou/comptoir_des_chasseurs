@@ -1094,7 +1094,11 @@ Recettes et Contacts dans le menu.
   sur sa carte. Sa fiche (« Modifier ») ajoute,
   change ou retire ensuite une ligne, avec « Accepter aussi » de même :
   redemander la première marchandise d'une ligne remplace cette ligne, et
-  une marchandise déjà sur une autre ligne est refusée.
+  une marchandise déjà sur une autre ligne est refusée. Chaque ligne déjà
+  demandée y a aussi son « Accepter aussi », qui ouvre un champ « Ou » pour
+  lui ajouter une marchandise, et une corbeille par marchandise ajoutée
+  ainsi (« Ou Smilodon des Neiges ») ; sa première marchandise ne s'en va
+  qu'avec la ligne (« Retirer »).
 - Chaque partie de la page (en cours, « Livrés, argent attendu »,
   « Contrats payés ») range ses contrats par semaine de création, la plus
   récente en haut, chacune ouverte par un trait titré « Semaine 4 · du

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { CalendarDays, Coins, Copy, PenLine, User } from "lucide-react";
 import Link from "next/link";
 import { ContractStepButton } from "@/components/contract-forms";
@@ -64,6 +65,20 @@ export function DeliverySteps({ contract, ready, taken }: { contract: ContractWi
         ariaLabel={`Prendre les marchandises de ${contract.name}`}
       />
     </div>
+  );
+}
+
+/** A line's name: each merchandise it takes, a muted « ou » between them. */
+export function LineName({ line }: { line: ContractLine }) {
+  return (
+    <span>
+      {line.choices.map((c, i) => (
+        <Fragment key={c.productId}>
+          {i > 0 && <span className="muted"> ou </span>}
+          {c.name}
+        </Fragment>
+      ))}
+    </span>
   );
 }
 
@@ -158,7 +173,7 @@ export function ContractCard({
           {lines.map((line) => (
             <li key={line.id}>
               <div className="contract-line-head">
-                <span>{line.productName}</span>
+                <LineName line={line} />
                 <span className="contract-line-count">
                   <strong>{formatNumber(line.quantity)}</strong>{" "}
                   <span className="small muted">{plural(line.unit, line.quantity)}</span>
@@ -189,7 +204,7 @@ export function ContractCard({
               return (
                 <li key={line.id}>
                   <div className="contract-line-head">
-                    <span>{line.productName}</span>
+                    <LineName line={line} />
                     <span className="contract-line-count">
                       <strong>
                         {formatNumber(p.ready)} / {formatNumber(line.quantity)}
