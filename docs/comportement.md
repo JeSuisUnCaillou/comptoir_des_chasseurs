@@ -724,6 +724,14 @@ une ligne dorée par groupe (« Rachat · Citoyens d'Estemarche »).
   marchandise », « Archiver » (« Restaurer » si elle l'est), qui enregistre
   aussi ce qui a été tapé. Archivée, elle quitte la page Marchandises et les
   choix d'Achat/Vente.
+- Le formulaire d'une marchandise montre aussi ses « Noms alternatifs »,
+  les noms du jeu retenus par les captures (§ Régulariser le stock), avec
+  une ligne qui dit à quoi ils servent : la recherche et la lecture des
+  captures. Chacun se retire par sa croix ; « Ajouter » (ou Entrée) en
+  ajoute un, écrit comme l'app le retient (minuscules, sans accents ni
+  pluriel). Ils s'enregistrent avec la marchandise ; un nom qu'une autre
+  marchandise porte déjà est refusé en la nommant (Caillou, 2026-12-17,
+  #610).
 
 ### Glisser pour ordonner
 
@@ -906,7 +914,8 @@ d'inscrire, et une vente faite entre-temps serait effacée. Ensuite :
   avec une lettre de travers (« Wolf Peli »). C'est aussi un nom alternatif :
   partout où l'on cherche ou choisit une marchandise (page Marchandises,
   Contacts, les listes des formulaires), taper
-  « deer » trouve Biche.
+  « deer » trouve Biche. Ils se voient et se changent dans le formulaire
+  de la marchandise (§ Gérer les marchandises).
 - Plusieurs objets rattachés à la même marchandise s'additionnent.
 - « Mettre le stock à jour » donne à chaque marchandise comptée le stock
   compté, par des mouvements d'entrée ou de sortie avec le motif (« Régularisation

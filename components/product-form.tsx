@@ -5,17 +5,21 @@ import { useActionState, useState } from "react";
 import { saveProduct, type ProductFormState } from "@/app/[boutique]/marchandises/actions";
 import type { Product } from "@/lib/db/schema";
 import { CategorySelect, defaultCategory, type CategoryChoice } from "@/components/category-select";
+import { AliasField } from "@/components/alias-field";
 import { keepValues } from "@/components/keep-values";
 import { ProductPriceFields, type GroupChoice } from "@/components/product-price-fields";
 
 /** `from`: the form was opened from the Marchandises page or the merchandise's page, which saving goes back to. */
 export function ProductForm({
   product,
+  aliases = [],
   groups,
   categories,
   from,
 }: {
   product?: Product & { privileged: { groupId: number; price: number }[] };
+  /** The game names tied to it, normalized. */
+  aliases?: string[];
   /** The shop's privileged groups, a price field each. */
   groups: GroupChoice[];
   categories: CategoryChoice[];
@@ -40,6 +44,8 @@ export function ProductForm({
           <input id="f-unit" name="unit" maxLength={30} defaultValue={product?.unit ?? "pièce"} />
         </div>
       </div>
+
+      <AliasField id="f-aliases" initial={aliases} />
 
       <ProductPriceFields id="f" hides={hides} product={product} groups={groups} />
 

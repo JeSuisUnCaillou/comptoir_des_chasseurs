@@ -610,6 +610,41 @@ textarea:focus {
   font-size: 13px;
 }
 
+/* A merchandise's game names, in Modifier: each with its cross, then the field that adds one. */
+.alias-hint {
+  margin: 0;
+}
+
+.alias-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alias-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.alias-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.alias-add input {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
 .icon-btn {
   background: none;
   border: none;
