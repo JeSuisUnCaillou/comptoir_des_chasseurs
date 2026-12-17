@@ -155,7 +155,9 @@ Comment les tests sont écrits :
   présentation d'une PR qui change l'écran joint des captures à 390 et
   1280 px des états nouveaux : le propriétaire relit souvent sur son
   téléphone (« fait moi des screenshots des écrans desktop, mobile et
-  intermédiaire », 2026-11-18).
+  intermédiaire », 2026-11-18). Une page que voient gérants et employés,
+  mais pas pareil, se montre aussi vue par un employé (« je veux aussi voir
+  ce que voit un employé non gérant », redemandé le 2026-12-16).
 - Un test qui change un réglage de toute la boutique (une fin de semaine…)
   va dans un `*.apres.spec.ts` : il tourne après tous les autres, en série
   (`test.describe.configure({ mode: "serial" })`), et remet le réglage comme
@@ -280,7 +282,9 @@ Pour merger :
 - Un test qui ne passe qu'à la relance (« flaky » dans le journal) rend le
   check rouge (`failOnFlakyTests`) : corrige ce test, dans une PR de tests à
   part s'il n'est pas le tien, au lieu de relancer (#456, #467).
-- Après le merge, vérifie que l'issue du `Closes #n` est fermée.
+- Après le merge, vérifie que l'issue du `Closes #n` est fermée, et
+  supprime le dossier de captures de la PR dans `/mnt/project-files/`
+  (2026-12-15).
 - Toujours pas vert 20 minutes après le push : dis au propriétaire quel check
   bloque.
 
