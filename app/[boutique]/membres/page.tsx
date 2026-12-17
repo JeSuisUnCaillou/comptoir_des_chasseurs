@@ -155,7 +155,9 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                   )}
                 </tr>
               ))}
-              {/* The stock regularizations count for no member: their part of the stock-ins, apart. */}
+            </tbody>
+            {/* The stock regularizations count for no member: their part of the stock-ins, apart. */}
+            <tfoot>
               <tr data-testid="member-regularisation" className="share-apart">
                 <td className="stack-title">
                   <span>Régularisation du stock</span>
@@ -166,7 +168,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                 </td>
                 {gerant && <td />}
               </tr>
-            </tbody>
+            </tfoot>
           </table>
         </div>
         <Pagination page={page} total={total} path={path} params={params} label="Pages des comptes" />

@@ -3255,13 +3255,20 @@ tr.fresh td {
   }
 
   .stack-cards-narrow,
-  .stack-cards-narrow tbody {
+  .stack-cards-narrow tbody,
+  .stack-cards-narrow tfoot {
     display: block;
   }
 
   /* Labels and values stay close enough to read across. */
-  .stack-cards-narrow tbody {
+  .stack-cards-narrow tbody,
+  .stack-cards-narrow tfoot {
     max-width: 640px;
+  }
+
+  /* The regularizations' line has neither badge nor button. */
+  .stack-cards-narrow tfoot td:empty {
+    display: none;
   }
 
   .stack-cards-narrow tr {
