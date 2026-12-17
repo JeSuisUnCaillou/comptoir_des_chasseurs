@@ -1194,7 +1194,8 @@ laquelle), ou les 7 derniers jours, aujourd'hui compris, avant la première.
 Ses filtres sont ceux des barres de la page Membres (voir [Rôles et
 comptes](#rôles-et-comptes)) : « Semaine » (on
 la cherche en tapant) montre aussitôt une semaine déclarée, bornée à
-l'heure de ses fins de semaine, et « Du » / « Au » puis « Filtrer » des
+l'heure de ses fins de semaine, et écrit ses jours dans « Du » / « Au »,
+et « Du » / « Au » puis « Filtrer » des
 dates choisies, qui l'emportent ; « Depuis la fin de semaine » (ou « 7
 derniers jours ») ramène à la période par défaut. Le bouton « Activité » de Membres l'ouvre sur la semaine ou les
 dates que Membres montrait, et « Retour aux membres » y ramène avec celles
@@ -1393,8 +1394,9 @@ Ne comptent pas :
   cours, depuis la dernière fin de semaine, ou les 7 derniers jours avant la
   première. Une ligne de filtres la dit et la change : « Semaine » (on la
   cherche en tapant, comme sur la page Semaines, la plus récente en tête)
-  montre aussitôt une autre semaine, et « Du » / « Au » puis « Filtrer » des
-  dates choisies, qui l'emportent ; les pages de la liste et le bouton
+  montre aussitôt une autre semaine et écrit ses jours dans « Du » / « Au »,
+  et « Du » / « Au » puis « Filtrer » des dates choisies, qui l'emportent ;
+  les pages de la liste et le bouton
   « Activité » gardent la période.
   Sous les filtres, la couleur de chaque barre. Le survol d'une barre donne
   ses pourcentages (« 5 % des ventes, 16 % des achats, 3 % des mises en
