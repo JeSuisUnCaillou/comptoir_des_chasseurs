@@ -270,7 +270,7 @@ async function addRegularizationSample(tx) {
   const [product] = await tx`select id from products where shop_id = 1 and not archived order by id limit 1`;
   const [member] = await tx`select id from members where username = ${GERANT.username}`;
   if (!product || !member) return;
-  for (const [reason, delta, regularization] of [[REGULARIZATION_NOTE, 4, true], [UNMARKED_NOTE, 2, false]]) {
+  for (const [reason, delta, regularization] of [[REGULARIZATION_NOTE, 40, true], [UNMARKED_NOTE, 2, false]]) {
     const [{ present }] = await tx`
       select count(*)::int as present from stock_movements
       where shop_id = 1 and reason = ${reason} and regularization = ${regularization}
