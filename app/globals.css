@@ -4051,21 +4051,29 @@ button.count-read[aria-expanded="true"] .count-chevron {
   border-top: 1px solid var(--border);
 }
 
+/* A line's name wraps at left; its count stays at its right, never under it. */
 .contract-line-head {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 12px;
 }
 
 .contract-line-head > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .contract-line-count {
+  flex: 0 1 auto;
+  max-width: 60%;
   margin-left: auto;
   text-align: right;
+}
+
+.contract-line-count strong {
+  white-space: nowrap;
 }
 
 .progress {
