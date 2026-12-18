@@ -316,6 +316,11 @@ export function ContractForm({
       : [];
   });
   const shownValue = value ?? (products && picked.length > 0 ? saleValue(picked) : undefined);
+  // A new contract's price follows what its merchandises sell for until one is typed; a copy keeps its own.
+  const [typedPrice, setTypedPrice] = useState<string | null>(() =>
+    contract || filled?.price != null ? String(filled?.price ?? "") : null,
+  );
+  const price = typedPrice ?? (shownValue && shownValue.value > 0 ? String(shownValue.value) : "");
   return (
     <form onSubmit={keepValues(action)} aria-label="Le contrat">
       {contract && <input type="hidden" name="id" value={contract.id} />}
@@ -354,7 +359,8 @@ export function ContractForm({
             min={0}
             max={MAX_AMOUNT}
             step={1}
-            defaultValue={filled?.price ?? ""}
+            value={price}
+            onChange={(ev) => setTypedPrice(ev.target.value)}
             aria-describedby={shownValue ? "c-price-help c-price-value" : "c-price-help"}
           />
           <span id="c-price-help" className="small muted">

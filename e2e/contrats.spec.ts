@@ -293,6 +293,9 @@ test("en écrivant un contrat, chaque marchandise montre son stock et son prix d
   await expect(newLine(page, 1).getByTestId("prix-de-vente")).toHaveText("Prix de vente : 3 septims / unité");
   await newLine(page, 1).getByLabel("Quantité demandée").fill("10");
   await expect(value).toHaveText("Valeur à la vente : 30 septims");
+  // Until one is typed, the price is that value.
+  const price = page.getByLabel("Prix (septims)");
+  await expect(price).toHaveValue("30");
 
   // From its wholesale threshold, the wholesale price.
   await page.getByRole("button", { name: "Ajouter une marchandise" }).click();
@@ -314,7 +317,14 @@ test("en écrivant un contrat, chaque marchandise montre son stock et son prix d
   // A line taken away leaves the value.
   await page.getByRole("button", { name: "Retirer la marchandise 1" }).click();
   await expect(value).toHaveText("Valeur à la vente : 100 septims (1 sans tarif)");
-  await page.getByLabel("Prix (septims)").fill("120");
+  await expect(price).toHaveValue("100");
+  // A typed price stays, whatever the lines become.
+  await price.fill("120");
+  await newLine(page, 1).getByLabel("Quantité demandée").fill("5");
+  await expect(value).toHaveText("Valeur à la vente : 35 septims (1 sans tarif)");
+  await expect(price).toHaveValue("120");
+  await newLine(page, 1).getByLabel("Quantité demandée").fill("20");
+  await expect(value).toHaveText("Valeur à la vente : 100 septims (1 sans tarif)");
   await page.getByRole("button", { name: "Créer le contrat" }).click();
   await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
 
