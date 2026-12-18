@@ -1072,3 +1072,80 @@ test("sur la fiche d'un contrat, une ligne déjà demandée accepte aussi une au
   await expect(row).toContainText("3 / 6 peaux");
   await expect(row).not.toContainText(snow);
 });
+
+test("une ligne d'un contrat se modifie sur place : sa quantité, sa marchandise, ses « ou » gardés", async ({ page }) => {
+  const contract = uniqueName("Commande à corriger");
+  const tusk = uniqueName("Défense de horqueur");
+  const other = uniqueName("Défense de mammouth");
+  const snow = uniqueName("Défense des neiges");
+  const pelt = uniqueName("Peau de chèvre");
+  await createProduct(tusk, { unit: "pièce", stock: 40 });
+  await createProduct(other, { unit: "pièce", stock: 15 });
+  await createProduct(snow, { unit: "pièce", stock: 5 });
+  await createProduct(pelt, { stock: 2 });
+  await createContract(contract, [
+    [tusk, 470],
+    [pelt, 4],
+  ]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  const lines = page.getByRole("list", { name: "Marchandises demandées" });
+  const tuskRow = lines.getByRole("listitem").filter({ hasText: tusk });
+  await expect(tuskRow).toContainText("40 / 470 pièces");
+
+  // Its quantity, changed on the line itself.
+  await tuskRow.getByRole("button", { name: `Modifier ${tusk}` }).click();
+  const edit = page.getByRole("form", { name: `Modifier ${tusk}` });
+  await expect(edit.getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${tusk} (pièce)`);
+  await expect(edit.getByLabel("Quantité demandée")).toHaveValue("470");
+  await edit.getByLabel("Quantité demandée").fill("50");
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(tuskRow).toContainText("40 / 50 pièces");
+  await expect(edit).toHaveCount(0);
+  await expect(lines.getByRole("listitem")).toHaveCount(2);
+
+  // A merchandise taken too stays when its own one changes.
+  await tuskRow.getByRole("button", { name: `Accepter aussi pour ${tusk}` }).click();
+  const or = page.getByRole("form", { name: `Accepter aussi pour ${tusk}` });
+  await pickProduct(or, `${snow} (pièce)`, "Ou");
+  await or.getByRole("button", { name: "Accepter", exact: true }).click();
+  await expect(tuskRow).toContainText(`Ou ${snow}`);
+  await tuskRow.getByRole("button", { name: `Modifier ${tusk}` }).click();
+  await pickProduct(edit, `${other} (pièce)`);
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  const otherRow = lines.getByRole("listitem").filter({ hasText: other });
+  await expect(otherRow).toContainText(`${other} ou ${snow}`);
+  await expect(otherRow).toContainText("20 / 50 pièces");
+  await expect(lines.getByRole("listitem").filter({ hasText: tusk })).toHaveCount(0);
+
+  // A merchandise already in the contract is refused; « Annuler » gives the line back unchanged.
+  await otherRow.getByRole("button", { name: `Modifier ${other}` }).click();
+  const editOther = page.getByRole("form", { name: `Modifier ${other}` });
+  await pickProduct(editOther, `${pelt} (peau)`);
+  await editOther.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(editOther.getByRole("alert")).toHaveText(`« ${pelt} » est déjà dans ce contrat.`);
+  await editOther.getByRole("button", { name: "Annuler" }).click();
+  await expect(editOther).toHaveCount(0);
+  await expect(otherRow).toContainText("20 / 50 pièces");
+  await expect(lines.getByRole("listitem")).toHaveCount(2);
+});
+
+test("la ligne d'une marchandise archivée depuis se modifie sur place : seule sa quantité change", async ({ page }) => {
+  const contract = uniqueName("Commande d'une archivée");
+  const horn = uniqueName("Corne archivée");
+  await createProduct(horn, { unit: "corne", stock: 3, archived: true });
+  await createContract(contract, [[horn, 10]]);
+  await loginAsGerant(page);
+  await page.goto(`${COMPTOIR}/contrats`);
+  await card(page, contract).getByRole("link", { name: `Modifier ${contract}` }).click();
+  const row = page.getByRole("list", { name: "Marchandises demandées" }).getByRole("listitem").filter({ hasText: horn });
+  await expect(row).toContainText("3 / 10 cornes");
+  await row.getByRole("button", { name: `Modifier ${horn}` }).click();
+  const edit = page.getByRole("form", { name: `Modifier ${horn}` });
+  await expect(edit.getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${horn} (corne)`);
+  await edit.getByLabel("Quantité demandée").fill("4");
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(row).toContainText("3 / 4 cornes");
+});
