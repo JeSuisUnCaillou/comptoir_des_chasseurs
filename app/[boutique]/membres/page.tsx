@@ -13,7 +13,7 @@ import { shopWeeks } from "@/lib/register";
 import { activityPeriod } from "@/lib/weeks";
 import { MemberDateFilters } from "@/components/member-date-filters";
 import { WeekPicker } from "@/components/week-picker";
-import { MemberShareBars, MemberShareLegend } from "@/components/member-share-bars";
+import { MemberShareBars, MemberShareLegend, RegularizationShareBar } from "@/components/member-share-bars";
 import { canEditAccount, canResetOrDeactivate, effectiveRole, isGerant } from "@/lib/policies";
 import type { MemberRole } from "@/lib/db/schema";
 import { titleBadgeClass } from "@/lib/title-colors";
@@ -164,7 +164,7 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
                 </td>
                 <td className="stack-aside" />
                 <td data-label="Sa part">
-                  <MemberShareBars share={regularization} stockInOnly />
+                  <RegularizationShareBar {...regularization} />
                 </td>
                 {gerant && <td />}
               </tr>

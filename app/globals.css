@@ -19,6 +19,7 @@
   --orange: #f5843c;
   --blue: #9cc0e3;
   --blue-bg: #1f2e3c;
+  --blue-dark: #4a72a8;
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
@@ -4836,6 +4837,22 @@ button.count-read[aria-expanded="true"] .count-chevron {
 /* Membres: the stock regularizations' line has only its stock-in bar, in its place. */
 .share-bar.share-none {
   background: none;
+}
+
+/* Membres: the regularizations' part of the stock-ins in dark blue, the members' in blue. */
+.share-bar.share-split {
+  display: flex;
+}
+
+.share-split > .share-regularization,
+.share-key.share-regularization::before {
+  background: var(--blue-dark);
+  border-radius: 0;
+}
+
+.share-split > .share-members {
+  background: var(--blue);
+  border-radius: 0;
 }
 
 /* Membres: the bars' colours, on the right above the list. */
