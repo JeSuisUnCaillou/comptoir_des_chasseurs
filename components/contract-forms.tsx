@@ -1,11 +1,12 @@
 "use client";
 
 import { useActionState, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   addLineChoice,
   contractStep,
   deleteContract,
+  editContractLine,
   removeLineChoice,
   saveContract,
   saveContractLine,
@@ -449,6 +450,7 @@ export function LineChoicesEditor({
 }) {
   const [state, action, pending] = useActionState<ContractFormState, FormData>(addLineChoice, null);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [productId, setProductId] = useState<number | null>(null);
   const fieldId = `l-${line.id}-or`;
   // Accepted, the field closes.
@@ -459,6 +461,9 @@ export function LineChoicesEditor({
     setProductId(null);
   }
   const others = line.choices.slice(1);
+  if (editing) {
+    return <LineEditForm contractId={contractId} line={line} products={products} onDone={() => setEditing(false)} />;
+  }
   return (
     <div className="contract-line-actions">
       {others.length > 0 && (
@@ -478,6 +483,17 @@ export function LineChoicesEditor({
           ))}
         </div>
       )}
+      <button
+        type="button"
+        className="btn btn-small btn-ghost"
+        aria-label={`Modifier ${line.choices[0].name}`}
+        onClick={() => {
+          setEditing(true);
+          setOpen(false);
+        }}
+      >
+        <Pencil size={14} /> Modifier
+      </button>
       {children}
       {open ? (
         <form onSubmit={keepValues(action)} className="contract-line-or" aria-label={`Accepter aussi pour ${line.choices[0].name}`}>
@@ -518,6 +534,84 @@ export function LineChoicesEditor({
         )
       )}
     </div>
+  );
+}
+
+/**
+ * A line of a contract changed in place: its own merchandise and the quantity
+ * asked. Its own merchandise stays offered even if archived since, so that
+ * only its quantity changes. Saved or cancelled, the line comes back.
+ */
+function LineEditForm({
+  contractId,
+  line,
+  products,
+  onDone,
+}: {
+  contractId: number;
+  line: ContractLine;
+  products: ContractProduct[];
+  onDone: () => void;
+}) {
+  const [state, action, pending] = useActionState<ContractFormState, FormData>(async (prev, formData) => {
+    const result = await editContractLine(prev, formData);
+    if (result?.ok) onDone();
+    return result;
+  }, null);
+  const [productId, setProductId] = useState<number | null>(line.productId);
+  const [quantity, setQuantity] = useState(String(line.quantity));
+  const own = line.choices[0];
+  const choices = withUnits(products);
+  if (!choices.some((c) => c.id === own.productId)) choices.unshift({ id: own.productId, name: `${own.name} (${own.unit})`, aliases: undefined });
+  const product = products.find((p) => p.id === productId);
+  const id = `l-${line.id}-edit`;
+  return (
+    <form onSubmit={keepValues(action)} className="contract-line-edit" aria-label={`Modifier ${own.name}`}>
+      <input type="hidden" name="contractId" value={contractId} />
+      <input type="hidden" name="lineId" value={line.id} />
+      <div className="contract-line-edit-fields">
+        <div className="field">
+          <label htmlFor={`${id}-product`}>Marchandise</label>
+          <ProductCombobox
+            id={`${id}-product`}
+            name="productId"
+            required
+            placeholder="Choisir ou taper un nom…"
+            products={choices}
+            value={productId}
+            onChange={(picked) => setProductId(picked ?? null)}
+          />
+          {product && (
+            <div className="contract-choice-figures">
+              <ProductFigures product={product} quantity={wholeQuantity(quantity)} stockOnly={line.choices.length > 1} />
+            </div>
+          )}
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-quantity`}>Quantité demandée</label>
+          <input
+            id={`${id}-quantity`}
+            name="quantity"
+            type="number"
+            min={1}
+            max={MAX_QUANTITY}
+            step={1}
+            required
+            value={quantity}
+            onChange={(ev) => setQuantity(ev.target.value)}
+          />
+        </div>
+      </div>
+      <div className="contract-line-edit-buttons">
+        <button className="btn btn-small btn-primary" type="submit" disabled={pending}>
+          Enregistrer
+        </button>
+        <button className="btn btn-small btn-ghost" type="button" onClick={onDone}>
+          Annuler
+        </button>
+      </div>
+      <Status state={state} />
+    </form>
   );
 }
 
