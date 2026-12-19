@@ -2203,7 +2203,16 @@ tr.fresh td {
   margin: 12px 0 0;
 }
 
-/* The note of the contact named in a purchase or a sale, under the name. */
+/* The name field of a purchase or a sale, once it names a contact: their card, around it. */
+.contact-field {
+  padding: 16px;
+}
+
+.contact-field .supplier-place {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
 .contact-note {
   margin: 0;
   white-space: pre-wrap;

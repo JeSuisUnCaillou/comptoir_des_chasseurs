@@ -297,13 +297,13 @@ test("un nom inconnu dans une vente devient un contact « Créé lors d'une tran
   await gerant.close();
 });
 
-test("choisir un contact connu dans une vente ou un achat montre la note de sa fiche", async ({ browser }) => {
+test("choisir un contact connu dans une vente ou un achat en fait la carte, avec sa note", async ({ browser }) => {
   const name = uniqueName("Roy");
   const silent = uniqueName("Brand-Shei");
   const note = "Rachète nos griffes d'ours pour les revendre";
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
-    await sql`insert into suppliers (shop_id, name, notes) values (1, ${name}, ${note}), (1, ${silent}, '')`;
+    await sql`insert into suppliers (shop_id, name, place, notes) values (1, ${name}, 'Vendeaume', ${note}), (1, ${silent}, '', '')`;
   } finally {
     await sql.end();
   }
@@ -313,15 +313,23 @@ test("choisir un contact connu dans une vente ou un achat montre la note de sa f
     await page.goto(`/achat-vente/${kind}`);
     const form = page.getByRole("region", { name: kind === "vente" ? "Inscrire une vente" : "Inscrire un achat" });
     const field = form.getByLabel("Nom RP du client / vendeur (facultatif)");
+    const card = form.getByRole("group", { name: `Fiche de ${name}` });
     await field.fill(name.slice(0, -2));
+    await expect(card).toHaveCount(0);
     await expect(form.getByText(note)).toHaveCount(0);
     await page.getByRole("option", { name, exact: true }).click();
-    await expect(form.getByText(note)).toBeVisible();
-    // Typed by hand, case aside, the name is the same contact.
-    await field.fill(name.toUpperCase());
-    await expect(form.getByText(note)).toBeVisible();
-    // A contact with no note shows nothing.
+    await expect(card.getByText("Contact", { exact: true })).toBeVisible();
+    await expect(card.getByLabel("Nom RP du client / vendeur (facultatif)")).toHaveValue(name);
+    await expect(card.getByText("Vendeaume")).toBeVisible();
+    await expect(card.getByText(note)).toBeVisible();
+    // Typed by hand, case aside, the name is the same contact; the field keeps its focus.
+    await field.fill("");
+    await field.pressSequentially(name.toUpperCase());
+    await expect(card.getByText(note)).toBeVisible();
+    await expect(field).toBeFocused();
+    // A contact with no note gets its card, with no note.
     await field.fill(silent);
+    await expect(form.getByRole("group", { name: `Fiche de ${silent}` })).toBeVisible();
     await expect(form.getByText(note)).toHaveCount(0);
   }
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowLeftRight, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, MapPin, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
 import { ProductCombobox, choicesByCategory } from "@/components/product-combobox";
 import { recordTransaction, type TransactionState } from "@/app/[boutique]/achat-vente/actions";
 import { MAX_AMOUNT } from "@/lib/forms";
+import { CONTACT_KIND_LABELS, type ContactKind } from "@/lib/contact-kind";
 import type { TransactionKind } from "@/lib/db/schema";
 import type { CategorizedProduct } from "@/lib/products";
 import { keepValues } from "@/components/keep-values";
@@ -125,8 +126,8 @@ export function TransactionForm({
 }: {
   kind: TransactionKind;
   products: TransactionProduct[];
-  /** The shop's contacts, suggested in the name field, with the note of their card. */
-  contacts: (Choice<number> & { notes: string })[];
+  /** The shop's contacts, suggested in the name field, with what their card shows. */
+  contacts: (Choice<number> & { kind: ContactKind; place: string; notes: string })[];
   /** The shop's categories, for a merchandise created by a purchase. */
   categories: CategoryChoice[];
   /** What was filled in on the other form before switching to this one. */
@@ -143,7 +144,7 @@ export function TransactionForm({
   const [group, setGroup] = useState<number | null>(draft?.privileged ?? null);
   const [counterparty, setCounterparty] = useState(draft?.counterparty ?? "");
   const [notes, setNotes] = useState(draft?.notes ?? "");
-  // The contact the name field names, case aside, as on recording: their note shows under it.
+  // The contact the name field names, case aside, as on recording: the field becomes their card.
   const named = contacts.find((c) => c.name.toLowerCase() === counterparty.trim().toLowerCase());
   // The septims usually reach the till later, so the box starts checked.
   const [tillPending, setTillPending] = useState(draft?.tillPending ?? true);
@@ -462,7 +463,13 @@ export function TransactionForm({
             ))}
           </fieldset>
         )}
-        <div className="field full">
+        {/* The same element with or without a contact, so the field keeps its focus while typing. */}
+        <div
+          className={named ? `field full supplier-card supplier-card-${named.kind} contact-field` : "field full"}
+          role={named ? "group" : undefined}
+          aria-label={named ? `Fiche de ${named.name}` : undefined}
+        >
+          {named && <div className="eyebrow">{CONTACT_KIND_LABELS[named.kind]}</div>}
           <label htmlFor="t-counterparty">Nom RP du client / vendeur (facultatif)</label>
           <Combobox
             free
@@ -474,11 +481,12 @@ export function TransactionForm({
             value={counterparty}
             onChange={setCounterparty}
           />
-          {named?.notes && (
-            <p className="contact-note small muted">
-              {named.notes}
+          {named?.place && (
+            <p className="supplier-place">
+              <MapPin size={15} aria-hidden /> {named.place}
             </p>
           )}
+          {named?.notes && <p className="contact-note">{named.notes}</p>}
         </div>
         <div className="field full">
           <label htmlFor="t-notes">Notes (facultatif)</label>
