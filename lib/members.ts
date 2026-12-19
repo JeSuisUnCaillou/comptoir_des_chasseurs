@@ -265,25 +265,25 @@ export async function setOwnPassword(memberId: number, passwordHash: string) {
 }
 
 /**
- * One page of the shop's accounts, with their role and title there:
- * gérants, then employés, then deactivated ones, each by title (highest
- * first, those without one last), then by name. `counts` numbers each group,
- * the super admin among the gérants.
+ * One page of the shop's active accounts, with their role and title there:
+ * gérants, then employés, each by title (highest first, those without one
+ * last), then by name. `deactivated` holds every deactivated account, in the
+ * same order, for their own table. `counts` numbers each group, the super
+ * admin among the gérants.
  */
 export async function shopMemberPage(shopId: number, page: number) {
   const m = schema.members;
   const sm = schema.shopMembers;
   const t = schema.memberTitles;
   const inShop = eq(sm.shopId, shopId);
-  const [members, groups] = await Promise.all([
+  const list = (deactivated: boolean) =>
     getDb()
       .select({ id: m.id, username: m.username, name: m.name, superAdmin: m.superAdmin, role: sm.role, title: t.name, titleColor: t.color })
       .from(m)
       .innerJoin(sm, eq(sm.memberId, m.id))
       .leftJoin(t, eq(t.id, sm.titleId))
-      .where(inShop)
+      .where(and(inShop, deactivated ? eq(sm.role, "desactive") : ne(sm.role, "desactive")))
       .orderBy(
-        sql`${sm.role} = 'desactive'`,
         sql`${sm.role} <> 'gerant'`,
         sql`${t.position} is null`,
         asc(t.position),
@@ -291,8 +291,10 @@ export async function shopMemberPage(shopId: number, page: number) {
         byName(m.name),
         asc(m.id),
       )
-      .limit(PAGE_SIZE)
-      .offset(offsetOf(page)),
+      .$dynamic();
+  const [members, deactivated, groups] = await Promise.all([
+    list(false).limit(PAGE_SIZE).offset(offsetOf(page)),
+    list(true),
     getDb()
       .select({ role: sm.role, superAdmin: m.superAdmin, n: count() })
       .from(sm)
@@ -302,8 +304,9 @@ export async function shopMemberPage(shopId: number, page: number) {
   ]);
   const counts: Record<MemberRole, number> = { gerant: 0, employe: 0, desactive: 0 };
   for (const g of groups) counts[effectiveRole(g)] += g.n;
-  const total = counts.gerant + counts.employe + counts.desactive;
-  return { members, total, counts };
+  // The pages hold the active accounts only.
+  const total = counts.gerant + counts.employe;
+  return { members, deactivated, total, counts };
 }
 
 /** A member of the shop, or undefined. */

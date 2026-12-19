@@ -4,7 +4,8 @@ import { Check, PawPrint, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { addCreatureAction, deleteCreature, editCreature, type MapState } from "@/app/[boutique]/carte/actions";
 import { ChoiceMark, CreatureMark } from "@/components/choice-mark";
-import { Disclosure, Status } from "@/components/map-forms";
+import { Disclosure } from "@/components/disclosure";
+import { Status } from "@/components/map-forms";
 import { CREATURE_EMOJI_MAX, CREATURE_GROUPS, CREATURE_NAME_MAX, type Creature } from "@/lib/creatures";
 
 type ListedCreature = Creature & { points: number };
@@ -16,6 +17,7 @@ type ListedCreature = Creature & { points: number };
 export function CreatureManager({ creatures }: { creatures: ListedCreature[] }) {
   return (
     <Disclosure
+      className="panel map-tools"
       title={
         <>
           <PawPrint size={16} /> Créatures ({creatures.length})

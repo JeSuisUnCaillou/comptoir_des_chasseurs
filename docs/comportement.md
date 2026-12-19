@@ -106,7 +106,7 @@ sur une page du registre.
 | Liste | Ordre |
 | --- | --- |
 | Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents |
-| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
+| Comptes (Membres) | les gérants, puis les employés (les comptes désactivés, à part, dans le même ordre) ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
 | Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
@@ -1482,8 +1482,10 @@ Ne comptent pas :
   sur la ligne du gérant connecté ni sur celle du super admin, et le serveur
   refuse ces gestes, comme ceux de la page « Modifier », à qui n'en a pas le
   droit.
-- Les comptes désactivés sont en fin de liste, et ne comptent pas dans le
-  nombre de membres de Mes boutiques.
+- Les comptes désactivés ont leur propre table, sous la liste et repliée :
+  « 3 désactivés » la déroule d'un clic. Elle a les mêmes colonnes, avec
+  « Réactiver » pour le gérant, et n'est pas coupée en pages. Les comptes
+  désactivés ne comptent pas dans le nombre de membres de Mes boutiques.
 - Chacun change son mot de passe avec la clé, en haut à droite.
 
 ### Le super admin

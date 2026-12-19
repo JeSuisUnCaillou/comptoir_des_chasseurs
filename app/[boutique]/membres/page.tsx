@@ -1,9 +1,10 @@
-import { Award, Pencil, ScrollText, UserPlus } from "lucide-react";
+import { Award, ChevronRight, Pencil, ScrollText, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { pageParam } from "@/lib/pagination";
 import { ActiveToggleForm } from "@/components/member-forms";
+import { Disclosure } from "@/components/disclosure";
 import { requireMember } from "@/lib/auth/session";
 import { shopPath, withQuery } from "@/lib/paths";
 import { shopMemberPage } from "@/lib/members";
@@ -52,7 +53,10 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
   const path = at("/membres");
   const search = await searchParams;
   const page = pageParam(search.page);
-  const [{ members, total, counts }, oldest] = await Promise.all([shopMemberPage(me.shopId, page), shopWeeks(me.shop)]);
+  const [{ members, deactivated, total, counts }, oldest] = await Promise.all([
+    shopMemberPage(me.shopId, page),
+    shopWeeks(me.shop),
+  ]);
   // The latest first.
   const weeks = oldest.reverse();
 
@@ -67,6 +71,54 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
     du: asked.du,
     au: asked.au,
   };
+
+  type Row = (typeof members)[number];
+  const row = (m: Row) => (
+    <tr key={m.id} data-testid={`member-${m.username}`}>
+      <td className="stack-title">
+        <span>{m.name}</span> <span className="small muted member-username">{m.username}</span>
+      </td>
+      <td className="stack-aside">
+        <span className="badges">
+          <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
+          {/* Only the super admin sees that role, on their own line. */}
+          {m.superAdmin && m.id === me.id && <span className="badge badge-gold">Super admin</span>}
+          {m.title && <span className={titleBadgeClass(m.titleColor)}>{m.title}</span>}
+        </span>
+      </td>
+      <td data-label="Sa part">
+        <MemberShareBars share={shares.get(m.id) ?? NO_SHARE} />
+      </td>
+      {gerant && (
+        <td>
+          <div className="row-actions">
+            <Link className="btn btn-small btn-primary" href={withQuery(at(`/membres/${m.id}`), params)}>
+              <ScrollText size={14} /> Activité
+            </Link>
+            {canEditAccount(me, m) && (
+              <Link className="btn btn-small" href={at(`/membres/${m.id}/modifier`)}>
+                <Pencil size={14} /> Modifier
+              </Link>
+            )}
+            {canResetOrDeactivate(me, m) && (
+              <ActiveToggleForm id={m.id} name={m.name} active={effectiveRole(m) !== "desactive"} />
+            )}
+          </div>
+        </td>
+      )}
+    </tr>
+  );
+
+  const head = (
+    <thead>
+      <tr>
+        <th>Nom et identifiant</th>
+        <th>Statut</th>
+        <th>Sa part</th>
+        {gerant && <th>Actions</th>}
+      </tr>
+    </thead>
+  );
 
   return (
     <>
@@ -111,50 +163,9 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
         </p>
         <div className="table-wrap">
           <table className="stack-cards-narrow">
-            <thead>
-              <tr>
-                <th>Nom et identifiant</th>
-                <th>Statut</th>
-                <th>Sa part</th>
-                {gerant && <th>Actions</th>}
-              </tr>
-            </thead>
+            {head}
             <tbody>
-              {members.map((m) => (
-                <tr key={m.id} data-testid={`member-${m.username}`}>
-                  <td className="stack-title">
-                    <span>{m.name}</span> <span className="small muted member-username">{m.username}</span>
-                  </td>
-                  <td className="stack-aside">
-                    <span className="badges">
-                      <span className={BADGE[effectiveRole(m)]}>{LABELS[effectiveRole(m)]}</span>
-                      {/* Only the super admin sees that role, on their own line. */}
-                      {m.superAdmin && m.id === me.id && <span className="badge badge-gold">Super admin</span>}
-                      {m.title && <span className={titleBadgeClass(m.titleColor)}>{m.title}</span>}
-                    </span>
-                  </td>
-                  <td data-label="Sa part">
-                    <MemberShareBars share={shares.get(m.id) ?? NO_SHARE} />
-                  </td>
-                  {gerant && (
-                    <td>
-                      <div className="row-actions">
-                        <Link className="btn btn-small btn-primary" href={withQuery(at(`/membres/${m.id}`), params)}>
-                          <ScrollText size={14} /> Activité
-                        </Link>
-                        {canEditAccount(me, m) && (
-                          <Link className="btn btn-small" href={at(`/membres/${m.id}/modifier`)}>
-                            <Pencil size={14} /> Modifier
-                          </Link>
-                        )}
-                        {canResetOrDeactivate(me, m) && (
-                          <ActiveToggleForm id={m.id} name={m.name} active={effectiveRole(m) !== "desactive"} />
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
+              {members.map(row)}
             </tbody>
             {/* The stock regularizations count for no member: their part of the stock-ins, apart. */}
             <tfoot>
@@ -173,6 +184,26 @@ export default async function Membres({ searchParams }: { searchParams: Promise<
         </div>
         <Pagination page={page} total={total} path={path} params={params} label="Pages des comptes" />
       </section>
+
+      {/* The deactivated accounts in a table of their own, folded until asked for. */}
+      {deactivated.length > 0 && (
+        <Disclosure
+          label="Comptes désactivés"
+          title={
+            <>
+              <ChevronRight size={16} className="disclosure-chevron" /> {deactivated.length}{" "}
+              {GROUPS.desactive[deactivated.length > 1 ? 1 : 0]}
+            </>
+          }
+        >
+          <div className="table-wrap">
+            <table className="stack-cards-narrow">
+              {head}
+              <tbody>{deactivated.map(row)}</tbody>
+            </table>
+          </div>
+        </Disclosure>
+      )}
     </>
   );
 }
