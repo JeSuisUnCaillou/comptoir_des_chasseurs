@@ -306,10 +306,25 @@ export async function memberRow(page: Page, username: string) {
   const next = page.getByRole("navigation", { name: "Pages des comptes" }).getByRole("link", { name: "Suivant" });
   for (let n = 1; ; n++) {
     await page.goto(`/membres?page=${n}`);
-    await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Comptes", exact: true })).toBeVisible();
     if ((await row.count()) > 0) return row;
-    if ((await next.count()) === 0) throw new Error(`Aucun compte « ${username} » dans Membres.`);
+    if ((await next.count()) > 0) continue;
+    // Not among the active accounts: maybe in the folded table of the deactivated ones.
+    if ((await openDeactivated(page)) && (await row.count()) > 0) return row;
+    throw new Error(`Aucun compte « ${username} » dans Membres.`);
   }
+}
+
+/** Unfolds the table of the deactivated accounts on the Membres page, if it has one. */
+export async function openDeactivated(page: Page) {
+  const toggle = page.getByRole("region", { name: "Comptes désactivés" }).getByRole("button", { name: /^\d+ désactivés?$/ });
+  if ((await toggle.count()) === 0) return false;
+  // React replays a press made before hydration, so pressing again could fold the table back (#641):
+  // wait until React has hydrated the button (it then carries its props), and press once.
+  await expect.poll(() => toggle.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  return true;
 }
 
 /**

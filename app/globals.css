@@ -14,6 +14,7 @@
   --on-gold: #1c1a14;
   --green: #8fc79a;
   --green-bg: #1f3a29;
+  --green-dark: #4f8a5c;
   --red: #e0907f;
   --red-bg: #43231f;
   --orange: #f5843c;
@@ -4722,13 +4723,22 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 16px 20px;
 }
 
-.map-tools-toggle {
+.disclosure-toggle {
   text-decoration: none;
   color: var(--gold-strong);
   font-weight: 600;
 }
 
-.map-tools-body {
+.disclosure-chevron {
+  vertical-align: -3px;
+  transition: transform 0.15s;
+}
+
+.disclosure-toggle[aria-expanded="true"] .disclosure-chevron {
+  transform: rotate(90deg);
+}
+
+.disclosure-body {
   margin-top: 14px;
 }
 
@@ -4822,6 +4832,22 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .share-sales > span,
 .share-key.share-sales::before {
   background: var(--green);
+}
+
+/* Membres: in the sales' bar, the contracts in dark green at the end of the member's part, on the right. */
+.share-sales > span {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.share-bar .share-contracts {
+  display: block;
+  height: 100%;
+}
+
+.share-bar .share-contracts,
+.share-key.share-contracts::before {
+  background: var(--green-dark);
 }
 
 .share-buybacks > span,

@@ -12,6 +12,7 @@ import {
   memberRow,
   newEmployeePage,
   openAccount,
+  openDeactivated,
   openShop,
   parisDate,
   parisInstant,
@@ -110,7 +111,7 @@ test("un gérant réinitialise un mot de passe oublié", async ({ page, browser 
   await page.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(page.getByRole("status")).toHaveText("Mot de passe changé.");
   await page.getByRole("link", { name: "← Membres" }).click();
-  await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Comptes", exact: true })).toBeVisible();
 
   // Whoever was using the old password is signed out.
   await employee.goto("/");
@@ -346,7 +347,10 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await expect(owner.getByRole("link", { name: "Membres" })).toBeVisible();
 });
 
-test("un compte désactivé passe en fin de liste, et « Réactiver » le rend employé", async ({ page, browser }) => {
+test("un compte désactivé passe dans la table repliée des désactivés, et « Réactiver » le rend employé", async ({
+  page,
+  browser,
+}) => {
   // "0" sorts the account first while it is active.
   const username = uniqueName("0-ulfric").toLowerCase();
   await createMember(username, "mot-de-passe", "gerant", `0 ${username}`);
@@ -354,19 +358,27 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
   await page.goto("/membres");
   const row = page.getByTestId(`member-${username}`);
   await row.getByRole("button", { name: /^Désactiver/ }).click();
-  await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
 
-  // On its page, only deactivated accounts come after it.
-  const moved = await memberRow(page, username);
-  const badges = await page.locator("tbody tr").evaluateAll((rows, id) => {
-    const statuses = rows.map((tr) => tr.querySelector(".badge")?.textContent ?? "");
-    const at = rows.findIndex((tr) => tr.getAttribute("data-testid") === id);
-    return statuses.slice(at);
-  }, `member-${username}`);
+  // It leaves the list of the accounts for the deactivated ones', folded.
+  const accounts = page.getByRole("region", { name: "Comptes", exact: true });
+  const deactivated = page.getByRole("region", { name: "Comptes désactivés" });
+  const toggle = deactivated.getByRole("button", { name: /^\d+ désactivés?$/ });
+  await expect(accounts.getByTestId(`member-${username}`)).toHaveCount(0);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(row).toHaveCount(0);
+  // One click unfolds it: only deactivated accounts there.
+  await openDeactivated(page);
+  const moved = deactivated.getByTestId(`member-${username}`);
+  await expect(moved.locator(".badge")).toHaveText("Désactivé");
+  const badges = await deactivated.locator("tbody tr .badge:first-child").allTextContents();
   expect(badges.every((b) => b === "Désactivé")).toBe(true);
+  // A second click folds it back.
+  await toggle.click();
+  await expect(moved).toHaveCount(0);
 
+  await openDeactivated(page);
   await moved.getByRole("button", { name: /^Réactiver/ }).click();
-  await expect(moved.getByRole("button", { name: /^Réactiver/ })).toHaveCount(0);
+  await expect(moved).toHaveCount(0);
   // Back among the employés, after every gérant: maybe on another page.
   await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Employé");
 
@@ -374,6 +386,19 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
   await loginAs(back, username, "mot-de-passe");
   await expect(back.getByTestId("member-name")).toHaveText(`0 ${username}`);
   await expect(back.getByRole("link", { name: "Réglages" })).toHaveCount(0);
+});
+
+test("un employé déroule aussi la table des désactivés, sans boutons", async ({ browser }) => {
+  const gone = uniqueName("0-nazeem").toLowerCase();
+  await createMember(gone, "mot-de-passe", "desactive", `0 ${gone}`);
+  const { page } = await newEmployeePage(browser, "curieux");
+  await page.goto("/membres");
+  const deactivated = page.getByRole("region", { name: "Comptes désactivés" });
+  await expect(deactivated.getByTestId(`member-${gone}`)).toHaveCount(0);
+  await openDeactivated(page);
+  const row = deactivated.getByTestId(`member-${gone}`);
+  await expect(row.locator(".badge")).toHaveText("Désactivé");
+  await expect(row.getByRole("button")).toHaveCount(0);
 });
 
 test("le serveur refuse de désactiver à qui n'est plus gérant, même par une page ouverte avant", async ({ page }) => {
@@ -545,7 +570,7 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   expect(sales!.height).toBeLessThanOrEqual(6);
   expect(buybacks!.y).toBeGreaterThan(sales!.y);
   expect(stock!.y).toBeGreaterThan(buybacks!.y);
-  const fill = await bars.nth(0).locator("span").boundingBox();
+  const fill = await bars.nth(0).locator(":scope > span").boundingBox();
   expect(fill!.width / sales!.width).toBeCloseTo(0.75, 1);
   // Each bar is cut into ten sections, to read the tens of a percent at a glance.
   for (const i of [0, 1, 2]) expect(await sections(bars.nth(i))).toBe(10);
@@ -558,6 +583,78 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   // Nor in the member's own totals: only their hunt and what they took out.
   await page.getByTestId(`member-${tag}-2`).getByRole("link", { name: "Activité" }).click();
   await expect(page.getByTestId("total-inventaire")).toContainText("(+1 / −5)");
+});
+
+test("dans la barre des ventes, les contrats livrés sont en vert foncé, au bout à droite", async ({ page }) => {
+  // A shop of its own, so that no other test changes its totals.
+  const shop = await openShop(page, uniqueName("Hutte des contrats"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("contrat").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const member = async (n: number) => {
+      const [{ id }] = await sql<{ id: number }[]>`
+        with member as (
+          insert into members (username, name, password_hash) values (${`${tag}-${n}`}, ${`${tag} ${n}`}, 'x') returning id
+        )
+        insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+      return id;
+    };
+    const first = await member(1);
+    const second = await member(2);
+    const [{ id: contract }] = await sql<{ id: number }[]>`
+      insert into contracts (shop_id, name, member_id) values (${shopId}, 'Commande du jarl', ${first}) returning id`;
+    const sale = (memberId: number, amount: number, contractId: number | null, cancelled = false) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, contract_id, cancelled_at)
+      values (${shopId}, 'vente', 'Peau de loup', 1, ${amount}, ${memberId}, ${contractId}, ${cancelled ? sql`now()` : null})`;
+    // The first one sold 100 septims over the counter and delivered a contract of 100.
+    await sale(first, 100, null);
+    await sale(first, 100, contract);
+    // A cancelled delivery counts no more.
+    await sale(first, 500, contract, true);
+    await sale(second, 200, null);
+  } finally {
+    await sql.end();
+  }
+
+  await page.goto(`/${slug}/membres`);
+  const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
+  await expect(part(1)).toHaveAccessibleName(
+    "Sa part : 50 % des ventes dont 25 % en contrats, 0 % des achats, 0 % des mises en stock",
+  );
+  await expect(part(2)).toHaveAccessibleName("Sa part : 50 % des ventes, 0 % des achats, 0 % des mises en stock");
+
+  // The other sales in green, then the contracts in dark green, at the end of the part on the right.
+  const bar = page.getByTestId(`member-${tag}-1`).locator(".share-bar").first();
+  const whole = (await bar.boundingBox())!;
+  const fill = bar.locator(":scope > span");
+  const contracts = bar.locator(".share-contracts");
+  const green = (await fill.boundingBox())!;
+  const dark = (await contracts.boundingBox())!;
+  expect(green.width / whole.width).toBeCloseTo(0.5, 1);
+  expect(dark.width / whole.width).toBeCloseTo(0.25, 1);
+  expect(Math.abs(dark.x + dark.width - (green.x + green.width))).toBeLessThan(1);
+  await expect(fill).toHaveCSS("background-color", "rgb(143, 199, 154)");
+  await expect(contracts).toHaveCSS("background-color", "rgb(79, 138, 92)");
+  // No contract: no dark green.
+  const other = (await page.getByTestId(`member-${tag}-2`).locator(".share-contracts").boundingBox())!;
+  expect(other.width).toBe(0);
+  // No percentage written beside the bars: it weighs the line down.
+  await expect(page.getByTestId(`member-${tag}-1`).getByRole("img")).toHaveText("");
+  // The legend says what the dark green stands for, right after the sales.
+  const key = page.locator(".share-legend").getByText("contrats", { exact: true });
+  await expect(key).toBeVisible();
+  expect(await key.evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe("rgb(79, 138, 92)");
+  // Only its mark is dark green, not the word.
+  await expect(key).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator(".share-legend .share-key")).toHaveText([
+    "ventes",
+    "contrats",
+    "achats",
+    "mises en stock",
+    "régularisation",
+  ]);
 });
 
 /**

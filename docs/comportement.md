@@ -106,7 +106,7 @@ sur une page du registre.
 | Liste | Ordre |
 | --- | --- |
 | Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents |
-| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
+| Comptes (Membres) | les gérants, puis les employés (les comptes désactivés, à part, dans le même ordre) ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
 | Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
@@ -1450,9 +1450,14 @@ Ne comptent pas :
   et « Du » / « Au » puis « Filtrer » des dates choisies, qui l'emportent ;
   les pages de la liste et le bouton
   « Activité » gardent la période.
-  Sous les filtres, la couleur de chaque barre. Le survol d'une barre donne
-  ses pourcentages (« 5 % des ventes, 16 % des achats, 3 % des mises en
-  stock »).
+  Dans la barre des ventes, ses ventes de [contrats](#contrats) (celles
+  qu'il a livrées) sont en vert foncé, au bout de sa part à droite, le reste
+  de ses ventes en vert avant elles (Caillou, 2026-12-19). Pas de
+  pourcentage écrit à côté des barres : ça alourdit (Caillou, 2026-12-19).
+  Sous les filtres, la couleur de chaque barre, et « contrats » en vert
+  foncé. Le survol d'une barre donne ses pourcentages (« 5 % des ventes,
+  16 % des achats, 3 % des mises en stock », et « 40 % des ventes dont 10 %
+  en contrats » quand il en a livré).
 - Les [régularisations](#les-régularisations) ne comptent pour personne,
   pas même pour qui les a inscrites (Caillou, 2026-12-17, #615) : la
   ligne « Régularisation du stock », au pied de la liste sur chacune de
@@ -1477,8 +1482,10 @@ Ne comptent pas :
   sur la ligne du gérant connecté ni sur celle du super admin, et le serveur
   refuse ces gestes, comme ceux de la page « Modifier », à qui n'en a pas le
   droit.
-- Les comptes désactivés sont en fin de liste, et ne comptent pas dans le
-  nombre de membres de Mes boutiques.
+- Les comptes désactivés ont leur propre table, sous la liste et repliée :
+  « 3 désactivés » la déroule d'un clic. Elle a les mêmes colonnes, avec
+  « Réactiver » pour le gérant, et n'est pas coupée en pages. Les comptes
+  désactivés ne comptent pas dans le nombre de membres de Mes boutiques.
 - Chacun change son mot de passe avec la clé, en haut à droite.
 
 ### Le super admin
