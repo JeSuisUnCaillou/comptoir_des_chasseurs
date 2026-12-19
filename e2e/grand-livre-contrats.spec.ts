@@ -12,8 +12,9 @@ test("le Grand livre complète ses contrats en cours par les derniers livrés de
   const lastWeek = uniqueName("Livrée la semaine passée");
   const monday = parisMonday();
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  let shopId = 0;
   try {
-    const [{ id: shopId }] = await sql`select id from shops where slug = ${shop.slice(1)}`;
+    [{ id: shopId }] = await sql`select id from shops where slug = ${shop.slice(1)}`;
     // Opened weeks ago, so this week starts on Monday.
     await sql`update shops set created_at = ${parisInstant(parisMonday(3))} where id = ${shopId}`;
     const write = (name: string, createdAt: Date, deliveredAt: Date | null) => sql`
@@ -42,4 +43,18 @@ test("le Grand livre complète ses contrats en cours par les derniers livrés de
   await expect(paid.getByRole("link", { name: /Dupliquer/ })).toBeVisible();
   await expect(contracts.getByRole("article", { name: first, exact: true })).toHaveCount(0);
   await expect(contracts.getByRole("article", { name: lastWeek, exact: true })).toHaveCount(0);
+
+  // Four open: only them.
+  const more = [uniqueName("Deuxième en cours"), uniqueName("Troisième en cours"), uniqueName("Quatrième en cours")];
+  const db = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    for (const name of more) {
+      await db`insert into contracts (shop_id, name, member_id) values (${shopId}, ${name}, (select min(id) from members))`;
+    }
+  } finally {
+    await db.end();
+  }
+  await page.reload();
+  await expect(contracts.getByRole("article")).toHaveCount(4);
+  await expect(contracts.getByText("Payé", { exact: true })).toHaveCount(0);
 });

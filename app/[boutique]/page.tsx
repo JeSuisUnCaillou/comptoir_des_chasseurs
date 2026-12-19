@@ -34,7 +34,7 @@ export default async function GrandLivre() {
     // A new shop with nothing in stock is offered to its gérants to set up.
     isGerant(member) ? shopSetup(member.shop) : null,
   ]);
-  const contracts = [...open, ...done.slice(0, CONTRACTS_SHOWN - open.length)];
+  const contracts = [...open, ...done.slice(0, Math.max(0, CONTRACTS_SHOWN - open.length))];
   const today = parisToday();
 
   return (
