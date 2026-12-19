@@ -125,8 +125,8 @@ export function TransactionForm({
 }: {
   kind: TransactionKind;
   products: TransactionProduct[];
-  /** The shop's contacts, suggested in the name field. */
-  contacts: Choice<number>[];
+  /** The shop's contacts, suggested in the name field, with the note of their card. */
+  contacts: (Choice<number> & { notes: string })[];
   /** The shop's categories, for a merchandise created by a purchase. */
   categories: CategoryChoice[];
   /** What was filled in on the other form before switching to this one. */
@@ -143,6 +143,8 @@ export function TransactionForm({
   const [group, setGroup] = useState<number | null>(draft?.privileged ?? null);
   const [counterparty, setCounterparty] = useState(draft?.counterparty ?? "");
   const [notes, setNotes] = useState(draft?.notes ?? "");
+  // The contact the name field names, case aside, as on recording: their note shows under it.
+  const named = contacts.find((c) => c.name.toLowerCase() === counterparty.trim().toLowerCase());
   // The septims usually reach the till later, so the box starts checked.
   const [tillPending, setTillPending] = useState(draft?.tillPending ?? true);
   // A purchase can ask for a reminder to put its merchandise in the chest; off unless asked.
@@ -472,6 +474,11 @@ export function TransactionForm({
             value={counterparty}
             onChange={setCounterparty}
           />
+          {named?.notes && (
+            <p className="contact-note small muted">
+              {named.notes}
+            </p>
+          )}
         </div>
         <div className="field full">
           <label htmlFor="t-notes">Notes (facultatif)</label>

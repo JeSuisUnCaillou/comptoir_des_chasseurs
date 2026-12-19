@@ -296,3 +296,32 @@ test("un nom inconnu dans une vente devient un contact « Créé lors d'une tran
   await expect(gerant.getByText("Créé lors d'une transaction")).toBeVisible();
   await gerant.close();
 });
+
+test("choisir un contact connu dans une vente ou un achat montre la note de sa fiche", async ({ browser }) => {
+  const name = uniqueName("Roy");
+  const silent = uniqueName("Brand-Shei");
+  const note = "Rachète nos griffes d'ours pour les revendre";
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`insert into suppliers (shop_id, name, notes) values (1, ${name}, ${note}), (1, ${silent}, '')`;
+  } finally {
+    await sql.end();
+  }
+  const { page } = await newEmployeePage(browser, "employe-note-contact");
+
+  for (const kind of ["vente", "achat"] as const) {
+    await page.goto(`/achat-vente/${kind}`);
+    const form = page.getByRole("region", { name: kind === "vente" ? "Inscrire une vente" : "Inscrire un achat" });
+    const field = form.getByLabel("Nom RP du client / vendeur (facultatif)");
+    await field.fill(name.slice(0, -2));
+    await expect(form.getByText(note)).toHaveCount(0);
+    await page.getByRole("option", { name, exact: true }).click();
+    await expect(form.getByText(note)).toBeVisible();
+    // Typed by hand, case aside, the name is the same contact.
+    await field.fill(name.toUpperCase());
+    await expect(form.getByText(note)).toBeVisible();
+    // A contact with no note shows nothing.
+    await field.fill(silent);
+    await expect(form.getByText(note)).toHaveCount(0);
+  }
+});
