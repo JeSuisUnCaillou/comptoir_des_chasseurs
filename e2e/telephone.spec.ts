@@ -476,6 +476,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   // A contact's own page, and a merchandise's.
   const contact = uniqueName("Markir");
   await page.goto("/contacts/nouveau");
+  await page.getByLabel("Lieu").fill("Vendeaume, près des écuries de la porte sud");
+  await page.getByLabel("Note").fill(LONG_TEXT.slice(0, 300));
   await page.getByLabel("Nom", { exact: true }).fill(contact);
   await page.getByRole("button", { name: "Ajouter le contact" }).click();
   await expect(page.getByRole("heading", { name: contact, level: 1 })).toBeVisible();
@@ -668,6 +670,11 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await form.getByLabel("Quantité").fill("3");
   await form.getByRole("button", { name: "Ajouter une marchandise" }).click();
   await pickProduct(form.getByRole("group", { name: "Marchandise 2" }), product);
+  // Sold to a known contact: the name field is their card, with their place and long note.
+  const counterparty = form.getByLabel("Nom RP du client / vendeur (facultatif)");
+  await counterparty.fill(contact);
+  await counterparty.press("Escape");
+  await expect(form.getByRole("group", { name: `Fiche de ${contact}` })).toBeVisible();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     await check(`une vente en cours à ${width} px`);

@@ -3,7 +3,7 @@ import { and, asc, count, eq, exists, ilike, inArray, or, sql } from "drizzle-or
 import { byName, containing, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { UserError } from "@/lib/errors";
 import { offsetOf } from "@/lib/pagination";
-import { contactKind } from "@/lib/contact-kind";
+import { contactKindOf } from "@/lib/contact-kind";
 import type { OfferSide } from "@/lib/db/schema";
 import { offerPrices } from "@/lib/pricing";
 import { productNameMatches } from "@/lib/products";
@@ -262,7 +262,7 @@ export async function contactNames(shopId: number, side: OfferSide) {
     name,
     place,
     notes,
-    kind: contactKind([...(sells ? [{ side: "sells" as const }] : []), ...(buys ? [{ side: "buys" as const }] : [])]),
+    kind: contactKindOf(sells, buys),
     first,
     group: grouped ? (first ? heading : "Autres contacts") : undefined,
   }));
