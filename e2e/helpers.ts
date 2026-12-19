@@ -319,11 +319,11 @@ export async function memberRow(page: Page, username: string) {
 export async function openDeactivated(page: Page) {
   const toggle = page.getByRole("region", { name: "Comptes désactivés" }).getByRole("button", { name: /^\d+ désactivés?$/ });
   if ((await toggle.count()) === 0) return false;
-  // A press before the page is ready does nothing: press again until it opens.
-  await expect(async () => {
-    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
-  }).toPass();
+  // React replays a press made before hydration, so pressing again could fold the table back (#641):
+  // wait until React has hydrated the button (it then carries its props), and press once.
+  await expect.poll(() => toggle.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   return true;
 }
 
