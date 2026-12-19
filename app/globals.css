@@ -4722,13 +4722,22 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 16px 20px;
 }
 
-.map-tools-toggle {
+.disclosure-toggle {
   text-decoration: none;
   color: var(--gold-strong);
   font-weight: 600;
 }
 
-.map-tools-body {
+.disclosure-chevron {
+  vertical-align: -3px;
+  transition: transform 0.15s;
+}
+
+.disclosure-toggle[aria-expanded="true"] .disclosure-chevron {
+  transform: rotate(90deg);
+}
+
+.disclosure-body {
   margin-top: 14px;
 }
 

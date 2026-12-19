@@ -2,6 +2,7 @@
 
 import { Plus, Settings } from "lucide-react";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
+import { Disclosure } from "@/components/disclosure";
 import { addMap, deleteMap, editMap, type MapState } from "@/app/[boutique]/carte/actions";
 import { shrinkImage } from "@/components/shrink-image";
 import { MAP_MAX_BYTES, MAP_MAX_SIDE, MAP_NAME_MAX } from "@/lib/shop-map";
@@ -14,19 +15,6 @@ export function Status({ state }: { state: MapState }) {
     <p className={`small ${state.ok ? "plus" : "minus"}`} role={state.ok ? "status" : "alert"} style={{ margin: "6px 0 0" }}>
       {state.message}
     </p>
-  );
-}
-
-/** A panel whose content shows once its title is pressed (not a <details>: its hidden content would still take room). */
-export function Disclosure({ title, open: initial = false, children }: { title: React.ReactNode; open?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(initial);
-  return (
-    <section className="panel map-tools">
-      <button className="link-button map-tools-toggle" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {title}
-      </button>
-      {open && <div className="map-tools-body">{children}</div>}
-    </section>
   );
 }
 
@@ -95,6 +83,7 @@ export function NewMapForm({ open = false }: { open?: boolean }) {
   }
   return (
     <Disclosure
+      className="panel map-tools"
       open={open}
       title={
         <>
@@ -128,6 +117,7 @@ export function MapSettings({ id, name, points }: { id: number; name: string; po
   }
   return (
     <Disclosure
+      className="panel map-tools"
       title={
         <>
           <Settings size={16} style={{ verticalAlign: "-3px" }} /> Réglages de la carte
