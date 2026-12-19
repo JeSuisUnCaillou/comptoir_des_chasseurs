@@ -629,6 +629,8 @@ test("dans la barre des ventes, les contrats livrés sont en vert foncé, au bou
   const key = page.locator(".share-legend").getByText("contrats", { exact: true });
   await expect(key).toBeVisible();
   expect(await key.evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe("rgb(79, 138, 92)");
+  // Only its mark is dark green, not the word.
+  await expect(key).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator(".share-legend .share-key")).toHaveText([
     "ventes",
     "contrats",

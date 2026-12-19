@@ -4843,11 +4843,12 @@ button.count-read[aria-expanded="true"] .count-chevron {
   justify-content: flex-end;
 }
 
-.share-contracts {
+.share-bar .share-contracts {
+  display: block;
   height: 100%;
 }
 
-.share-contracts,
+.share-bar .share-contracts,
 .share-key.share-contracts::before {
   background: var(--green-dark);
 }
