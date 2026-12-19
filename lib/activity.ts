@@ -290,8 +290,11 @@ export async function memberActivityCount(shopId: number, memberId: number, from
   return row.total;
 }
 
-/** A member's part of the shop's sales, buybacks and hand stock-ins over a period, from 0 to 1. */
-/** `contracts` is the part of the shop's sales from the contracts the member delivered: within `sales`. */
+/**
+ * A member's part of the shop's sales, buybacks and hand stock-ins over a
+ * period, from 0 to 1. `contracts` is the part of the shop's sales from the
+ * contracts the member delivered: within `sales`.
+ */
 export type MemberShare = { sales: number; contracts: number; buybacks: number; stockIn: number };
 
 /** The part of a member who did none of it. */
