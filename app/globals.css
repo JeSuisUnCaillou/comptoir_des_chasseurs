@@ -14,6 +14,7 @@
   --on-gold: #1c1a14;
   --green: #8fc79a;
   --green-bg: #1f3a29;
+  --green-dark: #4f8a5c;
   --red: #e0907f;
   --red-bg: #43231f;
   --orange: #f5843c;
@@ -4799,8 +4800,20 @@ button.count-read[aria-expanded="true"] .count-chevron {
    each cut into ten sections of 8 px with 2 px gaps, so the tens of a percent read at a glance. */
 .share-bars {
   display: grid;
-  gap: 4px;
-  width: 98px;
+  grid-template-columns: 98px auto;
+  align-items: center;
+  gap: 1px 6px;
+  width: max-content;
+}
+
+/* Membres: each bar's percentage beside it, the number alone, small and grey. */
+.share-number {
+  min-width: 2ch;
+  font-size: 9px;
+  line-height: 9px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .share-bar {
@@ -4822,6 +4835,22 @@ button.count-read[aria-expanded="true"] .count-chevron {
 .share-sales > span,
 .share-key.share-sales::before {
   background: var(--green);
+}
+
+/* Membres: in the sales' bar, the contracts in dark green at the end of the member's part, on the right. */
+.share-sales > span {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.share-bar .share-contracts {
+  display: block;
+  height: 100%;
+}
+
+.share-bar .share-contracts,
+.share-key.share-contracts::before {
+  background: var(--green-dark);
 }
 
 .share-buybacks > span,
