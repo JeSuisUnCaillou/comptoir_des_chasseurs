@@ -10,7 +10,7 @@ export default async function Semaines() {
   return (
     <>
       <PageHead title="Semaines" />
-      <div className="week-grid">
+      <div className="week-list">
         {weeks.map((week) => (
           <WeekCard key={week.number} week={week} />
         ))}

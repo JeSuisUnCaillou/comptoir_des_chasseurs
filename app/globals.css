@@ -4890,9 +4890,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-left: 4px;
 }
 
-/* The Semaines page: one card per declared week, the latest first. */
-/* One week under the other; narrow enough that a card's figures sit three a row (sales, buybacks, margin; then the till). */
-.week-grid {
+/* The Semaines page: one card per week, one under the other, the latest first; narrow enough that a card's figures sit three a row. */
+.week-list {
   display: flex;
   flex-direction: column;
   gap: 16px;
