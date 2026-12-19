@@ -203,18 +203,27 @@ export async function unpaidContracts(shopId: number) {
   return withLines(rows);
 }
 
+/** At least this many contracts on the Grand livre, see `shelfContracts`. */
+const SHELF_MINIMUM = 3;
+
 /**
- * The shop's last `limit` delivered contracts (paid or not) written or
- * delivered since `since`, the last delivered first.
+ * The Grand livre's contracts: every open one, then, while fewer than
+ * SHELF_MINIMUM, the last delivered (paid or not) written or delivered since
+ * `since` (the week's start), the last delivered first.
  */
-export async function deliveredSince(shopId: number, since: Date, limit: number) {
-  if (limit <= 0) return [];
+export async function shelfContracts(shopId: number, since: Promise<Date>) {
+  // Awaited only when cards are missing: a failure there surfaces where the caller awaits its source.
+  since.catch(() => {});
+  const open = await openContracts(shopId);
+  const missing = SHELF_MINIMUM - open.length;
+  if (missing <= 0) return open;
   const c = schema.contracts;
+  const from = await since;
   const rows = await contracts()
-    .where(and(eq(c.shopId, shopId), deliveredSql, or(gte(c.createdAt, since), gte(c.deliveredAt, since))))
+    .where(and(eq(c.shopId, shopId), deliveredSql, or(gte(c.createdAt, from), gte(c.deliveredAt, from))))
     .orderBy(desc(c.deliveredAt), desc(c.id))
-    .limit(limit);
-  return withLines(rows);
+    .limit(missing);
+  return [...open, ...(await withLines(rows))];
 }
 
 /** A page of the shop's delivered and paid contracts, latest written first (as their weeks go), and how many there are. */

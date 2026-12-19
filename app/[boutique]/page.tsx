@@ -11,30 +11,24 @@ import { requireMember } from "@/lib/auth/session";
 import { canActOn, canDeliver, isGerant } from "@/lib/policies";
 import { shopPath } from "@/lib/paths";
 import { announcementList } from "@/lib/announcements";
-import { deliveredSince, openContracts } from "@/lib/contracts";
+import { shelfContracts } from "@/lib/contracts";
 import { formatParisMinute, parisToday } from "@/lib/dates";
 import { pendingTotals, registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
-
-/** At least this many contracts under the till, the week's delivered ones after the open ones. */
-const CONTRACTS_SHOWN = 3;
 
 export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
   const tillAndWeek = tillSummary(member.shop);
-  const [till, waiting, recent, announcements, open, done, setup] = await Promise.all([
+  const [till, waiting, recent, announcements, contracts, setup] = await Promise.all([
     tillAndWeek,
     pendingTotals(member.shopId),
     registerEntries(member.shopId, {}, { limit: 25 }),
     announcementList(member.shopId),
-    openContracts(member.shopId),
-    // The week's delivered contracts fill the section up to CONTRACTS_SHOWN.
-    tillAndWeek.then((t) => deliveredSince(member.shopId, t.current.from, CONTRACTS_SHOWN)),
+    shelfContracts(member.shopId, tillAndWeek.then((t) => t.current.from)),
     // A new shop with nothing in stock is offered to its gérants to set up.
     isGerant(member) ? shopSetup(member.shop) : null,
   ]);
-  const contracts = [...open, ...done.slice(0, Math.max(0, CONTRACTS_SHOWN - open.length))];
   const today = parisToday();
 
   return (
