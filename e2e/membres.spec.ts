@@ -12,6 +12,7 @@ import {
   memberRow,
   newEmployeePage,
   openAccount,
+  openDeactivated,
   openShop,
   parisDate,
   parisInstant,
@@ -110,7 +111,7 @@ test("un gérant réinitialise un mot de passe oublié", async ({ page, browser 
   await page.getByRole("button", { name: "Changer le mot de passe" }).click();
   await expect(page.getByRole("status")).toHaveText("Mot de passe changé.");
   await page.getByRole("link", { name: "← Membres" }).click();
-  await expect(page.getByRole("region", { name: "Comptes" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Comptes", exact: true })).toBeVisible();
 
   // Whoever was using the old password is signed out.
   await employee.goto("/");
@@ -346,7 +347,10 @@ test("le serveur refuse de modifier le super admin, même par un formulaire ouve
   await expect(owner.getByRole("link", { name: "Membres" })).toBeVisible();
 });
 
-test("un compte désactivé passe en fin de liste, et « Réactiver » le rend employé", async ({ page, browser }) => {
+test("un compte désactivé passe dans la table repliée des désactivés, et « Réactiver » le rend employé", async ({
+  page,
+  browser,
+}) => {
   // "0" sorts the account first while it is active.
   const username = uniqueName("0-ulfric").toLowerCase();
   await createMember(username, "mot-de-passe", "gerant", `0 ${username}`);
@@ -354,19 +358,27 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
   await page.goto("/membres");
   const row = page.getByTestId(`member-${username}`);
   await row.getByRole("button", { name: /^Désactiver/ }).click();
-  await expect(row.getByRole("button", { name: /^Désactiver/ })).toHaveCount(0);
 
-  // On its page, only deactivated accounts come after it.
-  const moved = await memberRow(page, username);
-  const badges = await page.locator("tbody tr").evaluateAll((rows, id) => {
-    const statuses = rows.map((tr) => tr.querySelector(".badge")?.textContent ?? "");
-    const at = rows.findIndex((tr) => tr.getAttribute("data-testid") === id);
-    return statuses.slice(at);
-  }, `member-${username}`);
+  // It leaves the list of the accounts for the deactivated ones', folded.
+  const accounts = page.getByRole("region", { name: "Comptes", exact: true });
+  const deactivated = page.getByRole("region", { name: "Comptes désactivés" });
+  const toggle = deactivated.getByRole("button", { name: /^\d+ désactivés?$/ });
+  await expect(accounts.getByTestId(`member-${username}`)).toHaveCount(0);
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(row).toHaveCount(0);
+  // One click unfolds it: only deactivated accounts there.
+  await openDeactivated(page);
+  const moved = deactivated.getByTestId(`member-${username}`);
+  await expect(moved.locator(".badge")).toHaveText("Désactivé");
+  const badges = await deactivated.locator("tbody tr .badge:first-child").allTextContents();
   expect(badges.every((b) => b === "Désactivé")).toBe(true);
+  // A second click folds it back.
+  await toggle.click();
+  await expect(moved).toHaveCount(0);
 
+  await openDeactivated(page);
   await moved.getByRole("button", { name: /^Réactiver/ }).click();
-  await expect(moved.getByRole("button", { name: /^Réactiver/ })).toHaveCount(0);
+  await expect(moved).toHaveCount(0);
   // Back among the employés, after every gérant: maybe on another page.
   await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Employé");
 
@@ -374,6 +386,19 @@ test("un compte désactivé passe en fin de liste, et « Réactiver » le rend e
   await loginAs(back, username, "mot-de-passe");
   await expect(back.getByTestId("member-name")).toHaveText(`0 ${username}`);
   await expect(back.getByRole("link", { name: "Réglages" })).toHaveCount(0);
+});
+
+test("un employé déroule aussi la table des désactivés, sans boutons", async ({ browser }) => {
+  const gone = uniqueName("0-nazeem").toLowerCase();
+  await createMember(gone, "mot-de-passe", "desactive", `0 ${gone}`);
+  const { page } = await newEmployeePage(browser, "curieux");
+  await page.goto("/membres");
+  const deactivated = page.getByRole("region", { name: "Comptes désactivés" });
+  await expect(deactivated.getByTestId(`member-${gone}`)).toHaveCount(0);
+  await openDeactivated(page);
+  const row = deactivated.getByTestId(`member-${gone}`);
+  await expect(row.locator(".badge")).toHaveText("Désactivé");
+  await expect(row.getByRole("button")).toHaveCount(0);
 });
 
 test("le serveur refuse de désactiver à qui n'est plus gérant, même par une page ouverte avant", async ({ page }) => {
