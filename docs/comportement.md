@@ -249,7 +249,8 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 ### Semaines
 
 La page `/<boutique>/semaines`, ouverte à tous les membres, relit les
-chiffres de chaque semaine, une carte par semaine, la plus récente en haut.
+chiffres de chaque semaine, une carte par semaine, les unes sous les
+autres, la plus récente en haut.
 Une semaine va du lundi au dimanche, à l'heure de Paris, sans que personne
 ne la crée : elle finit le lundi à minuit, ou à la fin de semaine déclarée
 ce dimanche-là (ou le lundi qui suit, voir [Grand livre](#grand-livre)), et
