@@ -1451,9 +1451,8 @@ Ne comptent pas :
   « Activité » gardent la période.
   Dans la barre des ventes, ses ventes de [contrats](#contrats) (celles
   qu'il a livrées) sont en vert foncé, au bout de sa part à droite, le reste
-  de ses ventes en vert avant elles (Caillou, 2026-12-19). À droite de
-  chaque barre, en tout petit et en gris, son pourcentage, le nombre seul
-  sans « % » (Caillou, 2026-12-19).
+  de ses ventes en vert avant elles (Caillou, 2026-12-19). Pas de
+  pourcentage écrit à côté des barres : ça alourdit (Caillou, 2026-12-19).
   Sous les filtres, la couleur de chaque barre, et « contrats » en vert
   foncé. Le survol d'une barre donne ses pourcentages (« 5 % des ventes,
   16 % des achats, 3 % des mises en stock », et « 40 % des ventes dont 10 %
@@ -1465,7 +1464,7 @@ Ne comptent pas :
   mises en stock : en bleu foncé à gauche la part des régularisations dans
   toutes les mises en stock, en bleu à droite celle des membres (Caillou,
   2026-12-17). Son survol dit « 60 % des mises en stock sont dues à la
-  régularisation », son nombre à côté (60) ; la légende a « régularisation » en bleu foncé. La part de
+  régularisation » ; la légende a « régularisation » en bleu foncé. La part de
   chaque membre se compte sur les mises en stock des membres seulement,
   sans elles : une grosse régularisation n'écrase pas leurs barres
   (Caillou, 2026-12-17).

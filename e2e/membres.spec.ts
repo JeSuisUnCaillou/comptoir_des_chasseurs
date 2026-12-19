@@ -554,8 +554,6 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   expect(dark.width / split.width).toBeCloseTo(0.6, 1);
   expect(blue.width / split.width).toBeCloseTo(0.4, 1);
   expect(blue.x).toBeGreaterThan(dark.x);
-  // Its percentage beside it, and nothing beside the empty places.
-  await expect(regularization.locator(".share-number")).toHaveText(["", "", "60"]);
   await expect(regularizationBars.nth(2).locator(".share-regularization")).toHaveCSS("background-color", "rgb(74, 114, 168)");
   // The legend says what the dark blue stands for.
   const key = page.locator(".share-legend").getByText("régularisation", { exact: true });
@@ -642,14 +640,8 @@ test("dans la barre des ventes, les contrats livrés sont en vert foncé, au bou
   // No contract: no dark green.
   const other = (await page.getByTestId(`member-${tag}-2`).locator(".share-contracts").boundingBox())!;
   expect(other.width).toBe(0);
-  // Beside each bar, its percentage, the number alone, small and grey.
-  const numbers = page.getByTestId(`member-${tag}-1`).locator(".share-number");
-  await expect(numbers).toHaveText(["50", "0", "0"]);
-  await expect(numbers.first()).toHaveCSS("color", "rgb(167, 165, 148)");
-  const number = (await numbers.first().boundingBox())!;
-  expect(number.height).toBeLessThanOrEqual(12);
-  expect(number.x).toBeGreaterThan(whole.x + whole.width);
-  expect(Math.abs(number.y + number.height / 2 - (whole.y + whole.height / 2))).toBeLessThan(2);
+  // No percentage written beside the bars: it weighs the line down.
+  await expect(page.getByTestId(`member-${tag}-1`).getByRole("img")).toHaveText("");
   // The legend says what the dark green stands for, right after the sales.
   const key = page.locator(".share-legend").getByText("contrats", { exact: true });
   await expect(key).toBeVisible();

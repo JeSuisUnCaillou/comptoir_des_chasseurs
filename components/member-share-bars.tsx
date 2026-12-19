@@ -9,14 +9,9 @@ const BARS = [
 
 const percent = (part: number) => `${Math.round(part * 100)} %`;
 
-/** A bar's percentage beside it, the number alone, small and grey. */
-function SharePercent({ part }: { part?: number }) {
-  return <span className="share-number">{part == null ? "" : Math.round(part * 100)}</span>;
-}
-
 /**
  * A member's part of the shop's sales, buybacks and stock-ins: three thin bars,
- * one above the other, each with its percentage beside it. In the sales' bar,
+ * one above the other. In the sales' bar,
  * the contracts they delivered are in dark green at the end of their part, on
  * the right, after their other sales in green.
  */
@@ -31,14 +26,11 @@ export function MemberShareBars({ share }: { share: MemberShare }) {
   return (
     <div className="share-bars" role="img" aria-label={`Sa part : ${label}`} title={label}>
       {BARS.map((bar) => (
-        <Fragment key={bar.key}>
-          <span className={`share-bar share-${bar.key}`}>
-            <span style={{ width: `${share[bar.key] * 100}%` }}>
-              {bar.key === "sales" && <span className="share-contracts" style={{ width: `${contracts * 100}%` }} />}
-            </span>
+        <span key={bar.key} className={`share-bar share-${bar.key}`}>
+          <span style={{ width: `${share[bar.key] * 100}%` }}>
+            {bar.key === "sales" && <span className="share-contracts" style={{ width: `${contracts * 100}%` }} />}
           </span>
-          <SharePercent part={share[bar.key]} />
-        </Fragment>
+        </span>
       ))}
     </div>
   );
@@ -46,17 +38,15 @@ export function MemberShareBars({ share }: { share: MemberShare }) {
 
 /**
  * The stock regularizations' part of all the stock-ins, in the stock-ins'
- * place: in dark blue on the left, the members' part in blue on the right,
- * its percentage beside it. Empty when nothing came in.
+ * place: in dark blue on the left, the members' part in blue on the right.
+ * Empty when nothing came in.
  */
 export function RegularizationShareBar({ share, any }: { share: number; any: boolean }) {
   const label = `${percent(share)} des mises en stock sont dues à la régularisation`;
   return (
     <div className="share-bars" role="img" aria-label={label} title={label}>
       <span className="share-bar share-none" />
-      <SharePercent />
       <span className="share-bar share-none" />
-      <SharePercent />
       <span className="share-bar share-split">
         {any && (
           <>
@@ -65,7 +55,6 @@ export function RegularizationShareBar({ share, any }: { share: number; any: boo
           </>
         )}
       </span>
-      <SharePercent part={any ? share : undefined} />
     </div>
   );
 }

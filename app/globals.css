@@ -4809,20 +4809,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
    each cut into ten sections of 8 px with 2 px gaps, so the tens of a percent read at a glance. */
 .share-bars {
   display: grid;
-  grid-template-columns: 98px auto;
-  align-items: center;
-  gap: 1px 6px;
-  width: max-content;
-}
-
-/* Membres: each bar's percentage beside it, the number alone, small and grey. */
-.share-number {
-  min-width: 2ch;
-  font-size: 9px;
-  line-height: 9px;
-  color: var(--muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  gap: 4px;
+  width: 98px;
 }
 
 .share-bar {
