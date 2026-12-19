@@ -318,6 +318,8 @@ export async function memberRow(page: Page, username: string) {
 /** Unfolds the table of the deactivated accounts on the Membres page, if it has one. */
 export async function openDeactivated(page: Page) {
   const toggle = page.getByRole("region", { name: "Comptes désactivés" }).getByRole("button", { name: /^\d+ désactivés?$/ });
+  // The page streams in after a "Chargement…": the deactivated accounts come with the list, not before it.
+  await expect(page.getByRole("region", { name: "Comptes", exact: true })).toBeVisible();
   if ((await toggle.count()) === 0) return false;
   // A press before the page is ready does nothing: press again until it opens.
   await expect(async () => {
