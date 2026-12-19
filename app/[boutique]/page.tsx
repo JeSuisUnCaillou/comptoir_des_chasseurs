@@ -11,23 +11,31 @@ import { requireMember } from "@/lib/auth/session";
 import { canActOn, canDeliver, isGerant } from "@/lib/policies";
 import { shopPath } from "@/lib/paths";
 import { announcementList } from "@/lib/announcements";
-import { openContracts } from "@/lib/contracts";
+import { deliveredSince, openContracts } from "@/lib/contracts";
 import { formatParisMinute, parisToday } from "@/lib/dates";
 import { pendingTotals, registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
 
+/** At least this many contracts under the till, the week's delivered ones after the open ones. */
+const CONTRACTS_SHOWN = 3;
+
 export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
-  const [till, waiting, recent, announcements, contracts, setup] = await Promise.all([
-    tillSummary(member.shop),
+  const tillAndWeek = tillSummary(member.shop);
+  const [till, waiting, recent, announcements, open, done, setup] = await Promise.all([
+    tillAndWeek,
     pendingTotals(member.shopId),
     registerEntries(member.shopId, {}, { limit: 25 }),
     announcementList(member.shopId),
     openContracts(member.shopId),
+    // The week's delivered contracts fill the section up to CONTRACTS_SHOWN.
+    tillAndWeek.then((t) => deliveredSince(member.shopId, t.current.from, CONTRACTS_SHOWN)),
     // A new shop with nothing in stock is offered to its gérants to set up.
     isGerant(member) ? shopSetup(member.shop) : null,
   ]);
+  const contracts = [...open, ...done.slice(0, CONTRACTS_SHOWN - open.length)];
+  const today = parisToday();
 
   return (
     <>
@@ -54,10 +62,10 @@ export default async function GrandLivre() {
         </div>
       </section>
       {contracts.length > 0 && (
-        <section className="section-gap" aria-label="Contrats en cours">
+        <section className="section-gap" aria-label="Contrats">
           <div className="panel-head">
             <h2>
-              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats en cours
+              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats
             </h2>
             <Link className="small" href={at("/contrats")}>
               Tous les contrats →
@@ -69,8 +77,10 @@ export default async function GrandLivre() {
                 key={c.id}
                 contract={c}
                 editHref={canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined}
-                today={parisToday()}
+                today={today}
                 canDeliver={canDeliver(member, c)}
+                canReceive={isGerant(member)}
+                duplicateHref={at(`/contrats/nouveau?depuis=${c.id}`)}
               />
             ))}
           </div>

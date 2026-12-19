@@ -240,9 +240,12 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   range quand même les écritures du bon côté. Déclarée deux fois pour la
   même semaine, la dernière déclaration l'emporte. La caisse, les totaux
   et le registre ne changent pas.
-- Sous la caisse, les contrats en cours, en cartes comme sur la page
-  [Contrats](#contrats), avec « Tous les contrats → » ; rien quand aucun
-  n'est en cours.
+- Sous la caisse, « Contrats » : ceux en cours, en cartes comme sur la page
+  [Contrats](#contrats), avec « Tous les contrats → ». S'il y en a moins de
+  trois, les derniers livrés (payés ou non) de la semaine qui court, écrits
+  ou livrés depuis son début, complètent jusqu'à trois cartes, le dernier
+  livré d'abord, avec leurs boutons de la page Contrats. Rien quand il n'y
+  a ni contrat en cours ni contrat livré cette semaine.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
 - Les 25 dernières écritures.
 

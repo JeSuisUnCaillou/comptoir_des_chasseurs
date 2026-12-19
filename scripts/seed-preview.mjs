@@ -41,6 +41,10 @@ import { randomBytes } from "node:crypto";
 // - Since this week's Monday, a sale of a delivered contract by Lomone and one
 //   by Aela, so that their sales bar in Membres shows its dark green part
 //   (again once a new week starts). Added on a copy of production too.
+// - Two contracts delivered and paid this week, « Commande livrée 1 (preview) »
+//   and 2, while the comptoir has fewer delivered this week, so that the Grand
+//   livre shows them after its open ones (again once a new week starts). Added
+//   on a copy of production too.
 // - Since this week's Monday, a stock regularization by Lomone, marked so, and
 //   one movement of hers that is not, to mark by « Modifier » (again once a
 //   new week starts). Added on a copy of production too.
@@ -50,7 +54,7 @@ import { randomBytes } from "node:crypto";
 //   production too, marked « (preview) », Aela's alone.
 //
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract and regularization samples
+// accounts, the week end, the titles, the share, contract, delivered contracts and regularization samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -273,6 +277,24 @@ async function addShareSample(tx) {
   }
 }
 
+/**
+ * Two contracts delivered and paid this week (no sale), while the comptoir
+ * has fewer, so that the Grand livre fills its contracts up to three.
+ */
+async function addDeliveredContractsSample(tx) {
+  const since = tx.unsafe(THIS_MONDAY);
+  const [{ delivered }] = await tx`
+    select count(*)::int as delivered from contracts
+    where shop_id = 1 and delivered_at is not null and (created_at >= ${since} or delivered_at >= ${since})`;
+  for (let i = delivered; i < 2; i++) {
+    await tx`
+      insert into contracts (shop_id, name, client, member_id, delivered_at)
+      select 1, ${`Commande livrée ${i + 1} (preview)`}, 'Exemple', id, now() - ${`${2 - i} minutes`}::interval
+      from members where username = ${GERANT.username}`;
+  }
+  if (delivered < 2) console.log("Contrats livrés d'exemple ajoutés.");
+}
+
 /** The contracts' part of the sales bars, once per week. */
 async function addContractShareSample(tx) {
   const since = tx.unsafe(THIS_MONDAY);
@@ -376,6 +398,7 @@ try {
       await addWeekEndSample(tx);
       await addShareSample(tx);
       await addContractShareSample(tx);
+      await addDeliveredContractsSample(tx);
       await addRegularizationSample(tx);
       await addTitleSample(tx, true);
       await addAliasSample(tx, true);
@@ -638,6 +661,7 @@ try {
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);
     await addContractShareSample(tx);
+    await addDeliveredContractsSample(tx);
     await addRegularizationSample(tx);
   });
 } finally {

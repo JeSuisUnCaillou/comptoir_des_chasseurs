@@ -237,7 +237,7 @@ test("un employé écrit un contrat et le modifie, un autre ne touche qu'aux sie
   await expect(other.getByLabel("Nom du contrat")).toHaveCount(0);
 });
 
-test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonces, pas les livrés", async ({ browser }) => {
+test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonces, un livré n'y est plus en cours", async ({ browser }) => {
   const contract = uniqueName("Commande de Blancherive");
   const delivered = uniqueName("Commande livrée");
   const hide = uniqueName("Peau de chèvre");
@@ -247,7 +247,7 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   const { page } = await newEmployeePage(browser, "employe-grand-livre-contrats");
 
   await expect(page.getByRole("heading", { name: "Grand livre" })).toBeVisible();
-  const open = page.getByRole("region", { name: "Contrats en cours" });
+  const open = page.getByRole("region", { name: "Contrats", exact: true });
   await expect(line(page, contract, hide)).toContainText("3 / 12 peaux");
   await expect(open.getByRole("article", { name: contract, exact: true })).toContainText("Manque 9 peaux");
   // Under the till, above the board.
@@ -259,7 +259,7 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   // An employé reads them: no button to change them.
   await expect(open.getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
 
-  // A delivered contract is gone from it.
+  // A delivered contract is no longer open there: gone, or among the week's last delivered when fewer than three are open.
   await expect(card(page, delivered)).toBeVisible();
   const gerant = await (await browser.newContext()).newPage();
   await loginAsGerant(gerant);
@@ -268,7 +268,8 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   await expect(gerant.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
   await page.goto(COMPTOIR);
   await expect(line(page, contract, hide)).toBeVisible();
-  await expect(card(page, delivered)).toHaveCount(0);
+  await expect(card(page, delivered).getByText("En cours", { exact: true })).toHaveCount(0);
+  await expect(card(page, delivered).getByRole("button", { name: /^(Prendre|Livrer)/ })).toHaveCount(0);
 
   await open.getByRole("link", { name: "Tous les contrats →" }).click();
   await expect(page.getByRole("heading", { name: "Contrats", level: 1 })).toBeVisible();
@@ -523,7 +524,7 @@ test("le créateur d'un contrat le livre depuis sa carte, un autre employé n'a 
   // Its author delivers it from the Grand livre.
   await author.goto(COMPTOIR);
   await deliverContract(card(author, contract), author);
-  await expect(card(author, contract)).toHaveCount(0);
+  await expect(card(author, contract).getByRole("button", { name: /^Livrer/ })).toHaveCount(0);
   await author.goto(`${COMPTOIR}/contrats`);
   const unpaid = author.getByRole("region", { name: "Livrés, argent attendu" });
   await expect(unpaid.getByRole("article", { name: contract, exact: true })).toBeVisible();
@@ -567,7 +568,7 @@ test("un employé crée un contrat livrable par tous : un autre employé le livr
   await other.goto(COMPTOIR);
   await expect(card(other, contract).getByRole("link", { name: `Modifier ${contract}` })).toHaveCount(0);
   await deliverContract(card(other, contract), other);
-  await expect(card(other, contract)).toHaveCount(0);
+  await expect(card(other, contract).getByRole("button", { name: /^Livrer/ })).toHaveCount(0);
   // Its septims wait for a gérant: no employee's card puts them in the till.
   await other.goto(`${COMPTOIR}/contrats`);
   const unpaid = other.getByRole("region", { name: "Livrés, argent attendu" });

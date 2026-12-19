@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
@@ -200,6 +200,20 @@ export async function unpaidContracts(shopId: number) {
   const rows = await contracts()
     .where(and(eq(c.shopId, shopId), deliveredSql, sql`not ${paidSql}`))
     .orderBy(asc(c.deliveredAt), asc(c.id));
+  return withLines(rows);
+}
+
+/**
+ * The shop's last `limit` delivered contracts (paid or not) written or
+ * delivered since `since`, the last delivered first.
+ */
+export async function deliveredSince(shopId: number, since: Date, limit: number) {
+  if (limit <= 0) return [];
+  const c = schema.contracts;
+  const rows = await contracts()
+    .where(and(eq(c.shopId, shopId), deliveredSql, or(gte(c.createdAt, since), gte(c.deliveredAt, since))))
+    .orderBy(desc(c.deliveredAt), desc(c.id))
+    .limit(limit);
   return withLines(rows);
 }
 
