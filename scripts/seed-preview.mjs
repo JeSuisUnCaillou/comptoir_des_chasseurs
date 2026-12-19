@@ -38,6 +38,9 @@ import { randomBytes } from "node:crypto";
 //   share bars (again once a new week starts). Unlike the others, this one
 //   is added on a copy of production too: real data from before the copy
 //   leaves those bars empty.
+// - Since this week's Monday, a sale of a delivered contract by Lomone and one
+//   by Aela, so that their sales bar in Membres shows its dark green part
+//   (again once a new week starts). Added on a copy of production too.
 // - Since this week's Monday, a stock regularization by Lomone, marked so, and
 //   one movement of hers that is not, to mark by « Modifier » (again once a
 //   new week starts). Added on a copy of production too.
@@ -47,7 +50,7 @@ import { randomBytes } from "node:crypto";
 //   production too, marked « (preview) », Aela's alone.
 //
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share and the regularization samples
+// accounts, the week end, the titles, the share, contract and regularization samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -138,6 +141,13 @@ const SHARE_NOTE = "Exemple pour les barres de Membres (preview)";
 const SHARES = [
   { username: GERANT.username, lines: [["vente", 300], ["rachat", 40]], stockIn: 3 },
   { username: SECOND_GERANT.username, lines: [["vente", 120], ["rachat", 90]], stockIn: 1 },
+];
+// Sales of a delivered contract, this week: [username, septims]. No contract
+// row: the id matches nothing, as for a deleted contract.
+const CONTRACT_SHARE_NOTE = "Contrat « Commande d'exemple » (preview)";
+const CONTRACT_SHARES = [
+  [GERANT.username, 150],
+  [SECOND_GERANT.username, 60],
 ];
 const REGULARIZATION_NOTE = "Régularisation du stock (preview)";
 const UNMARKED_NOTE = "Coffre recompté, à marquer comme régularisation (preview)";
@@ -263,6 +273,22 @@ async function addShareSample(tx) {
   }
 }
 
+/** The contracts' part of the sales bars, once per week. */
+async function addContractShareSample(tx) {
+  const since = tx.unsafe(THIS_MONDAY);
+  const [{ delivered }] = await tx`
+    select count(*)::int as delivered from transactions
+    where shop_id = 1 and notes = ${CONTRACT_SHARE_NOTE} and created_at >= ${since} and cancelled_at is null`;
+  if (delivered > 0) return;
+  for (const [username, amount] of CONTRACT_SHARES) {
+    await tx`
+      insert into transactions (shop_id, kind, label, quantity, amount, counterparty, notes, member_id, contract_id)
+      select 1, 'vente', 'Vente d''exemple', 1, ${amount}, 'Exemple', ${CONTRACT_SHARE_NOTE}, id, 0
+      from members where username = ${username}`;
+  }
+  console.log("Ventes de contrats d'exemple de Lomone et Aela ajoutées.");
+}
+
 /**
  * Game names, as counts from screenshots retain them (normalized), while the
  * comptoir has none: on a copy of production, marked « preview ».
@@ -349,6 +375,7 @@ try {
     if (await holdsProdCopy(tx)) {
       await addWeekEndSample(tx);
       await addShareSample(tx);
+      await addContractShareSample(tx);
       await addRegularizationSample(tx);
       await addTitleSample(tx, true);
       await addAliasSample(tx, true);
@@ -610,6 +637,7 @@ try {
 
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);
+    await addContractShareSample(tx);
     await addRegularizationSample(tx);
   });
 } finally {

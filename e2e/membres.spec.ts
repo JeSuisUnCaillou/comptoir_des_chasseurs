@@ -529,6 +529,8 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   expect(dark.width / split.width).toBeCloseTo(0.6, 1);
   expect(blue.width / split.width).toBeCloseTo(0.4, 1);
   expect(blue.x).toBeGreaterThan(dark.x);
+  // Its percentage beside it, and nothing beside the empty places.
+  await expect(regularization.locator(".share-number")).toHaveText(["", "", "60"]);
   await expect(regularizationBars.nth(2).locator(".share-regularization")).toHaveCSS("background-color", "rgb(74, 114, 168)");
   // The legend says what the dark blue stands for.
   const key = page.locator(".share-legend").getByText("régularisation", { exact: true });
@@ -545,7 +547,7 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   expect(sales!.height).toBeLessThanOrEqual(6);
   expect(buybacks!.y).toBeGreaterThan(sales!.y);
   expect(stock!.y).toBeGreaterThan(buybacks!.y);
-  const fill = await bars.nth(0).locator("span").boundingBox();
+  const fill = await bars.nth(0).locator(":scope > span").boundingBox();
   expect(fill!.width / sales!.width).toBeCloseTo(0.75, 1);
   // Each bar is cut into ten sections, to read the tens of a percent at a glance.
   for (const i of [0, 1, 2]) expect(await sections(bars.nth(i))).toBe(10);
@@ -558,6 +560,82 @@ test("chaque compte montre sa part des ventes, des achats et des mises en stock 
   // Nor in the member's own totals: only their hunt and what they took out.
   await page.getByTestId(`member-${tag}-2`).getByRole("link", { name: "Activité" }).click();
   await expect(page.getByTestId("total-inventaire")).toContainText("(+1 / −5)");
+});
+
+test("dans la barre des ventes, les contrats livrés sont en vert foncé, au bout à droite", async ({ page }) => {
+  // A shop of its own, so that no other test changes its totals.
+  const shop = await openShop(page, uniqueName("Hutte des contrats"));
+  const slug = shop.split("/")[1];
+  const tag = uniqueName("contrat").toLowerCase();
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    const [{ id: shopId }] = await sql<{ id: number }[]>`select id from shops where slug = ${slug}`;
+    const member = async (n: number) => {
+      const [{ id }] = await sql<{ id: number }[]>`
+        with member as (
+          insert into members (username, name, password_hash) values (${`${tag}-${n}`}, ${`${tag} ${n}`}, 'x') returning id
+        )
+        insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member returning member_id as id`;
+      return id;
+    };
+    const first = await member(1);
+    const second = await member(2);
+    const [{ id: contract }] = await sql<{ id: number }[]>`
+      insert into contracts (shop_id, name, member_id) values (${shopId}, 'Commande du jarl', ${first}) returning id`;
+    const sale = (memberId: number, amount: number, contractId: number | null, cancelled = false) => sql`
+      insert into transactions (shop_id, kind, label, quantity, amount, member_id, contract_id, cancelled_at)
+      values (${shopId}, 'vente', 'Peau de loup', 1, ${amount}, ${memberId}, ${contractId}, ${cancelled ? sql`now()` : null})`;
+    // The first one sold 100 septims over the counter and delivered a contract of 100.
+    await sale(first, 100, null);
+    await sale(first, 100, contract);
+    // A cancelled delivery counts no more.
+    await sale(first, 500, contract, true);
+    await sale(second, 200, null);
+  } finally {
+    await sql.end();
+  }
+
+  await page.goto(`/${slug}/membres`);
+  const part = (n: number) => page.getByTestId(`member-${tag}-${n}`).getByRole("img");
+  await expect(part(1)).toHaveAccessibleName(
+    "Sa part : 50 % des ventes dont 25 % en contrats, 0 % des achats, 0 % des mises en stock",
+  );
+  await expect(part(2)).toHaveAccessibleName("Sa part : 50 % des ventes, 0 % des achats, 0 % des mises en stock");
+
+  // The other sales in green, then the contracts in dark green, at the end of the part on the right.
+  const bar = page.getByTestId(`member-${tag}-1`).locator(".share-bar").first();
+  const whole = (await bar.boundingBox())!;
+  const fill = bar.locator(":scope > span");
+  const contracts = bar.locator(".share-contracts");
+  const green = (await fill.boundingBox())!;
+  const dark = (await contracts.boundingBox())!;
+  expect(green.width / whole.width).toBeCloseTo(0.5, 1);
+  expect(dark.width / whole.width).toBeCloseTo(0.25, 1);
+  expect(Math.abs(dark.x + dark.width - (green.x + green.width))).toBeLessThan(1);
+  await expect(fill).toHaveCSS("background-color", "rgb(143, 199, 154)");
+  await expect(contracts).toHaveCSS("background-color", "rgb(79, 138, 92)");
+  // No contract: no dark green.
+  const other = (await page.getByTestId(`member-${tag}-2`).locator(".share-contracts").boundingBox())!;
+  expect(other.width).toBe(0);
+  // Beside each bar, its percentage, the number alone, small and grey.
+  const numbers = page.getByTestId(`member-${tag}-1`).locator(".share-number");
+  await expect(numbers).toHaveText(["50", "0", "0"]);
+  await expect(numbers.first()).toHaveCSS("color", "rgb(167, 165, 148)");
+  const number = (await numbers.first().boundingBox())!;
+  expect(number.height).toBeLessThanOrEqual(12);
+  expect(number.x).toBeGreaterThan(whole.x + whole.width);
+  expect(Math.abs(number.y + number.height / 2 - (whole.y + whole.height / 2))).toBeLessThan(2);
+  // The legend says what the dark green stands for, right after the sales.
+  const key = page.locator(".share-legend").getByText("contrats", { exact: true });
+  await expect(key).toBeVisible();
+  expect(await key.evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe("rgb(79, 138, 92)");
+  await expect(page.locator(".share-legend .share-key")).toHaveText([
+    "ventes",
+    "contrats",
+    "achats",
+    "mises en stock",
+    "régularisation",
+  ]);
 });
 
 /**

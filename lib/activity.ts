@@ -291,10 +291,11 @@ export async function memberActivityCount(shopId: number, memberId: number, from
 }
 
 /** A member's part of the shop's sales, buybacks and hand stock-ins over a period, from 0 to 1. */
-export type MemberShare = { sales: number; buybacks: number; stockIn: number };
+/** `contracts` is the part of the shop's sales from the contracts the member delivered: within `sales`. */
+export type MemberShare = { sales: number; contracts: number; buybacks: number; stockIn: number };
 
 /** The part of a member who did none of it. */
-export const NO_SHARE: MemberShare = { sales: 0, buybacks: 0, stockIn: 0 };
+export const NO_SHARE: MemberShare = { sales: 0, contracts: 0, buybacks: 0, stockIn: 0 };
 
 /**
  * Each member's part, between two instants, of the septims of the shop's
@@ -317,6 +318,7 @@ export async function memberShares(
       .select({
         memberId: t.memberId,
         sales: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'vente'), 0)::float8`,
+        contracts: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'vente' and ${t.contractId} is not null), 0)::float8`,
         buybacks: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'rachat'), 0)::float8`,
       })
       .from(t)
@@ -338,7 +340,12 @@ export async function memberShares(
   const shares = new Map<number, MemberShare>();
   const of = (id: number) => shares.get(id) ?? NO_SHARE;
   for (const row of money) {
-    shares.set(row.memberId, { ...of(row.memberId), sales: part(row.sales, sales), buybacks: part(row.buybacks, buybacks) });
+    shares.set(row.memberId, {
+      ...of(row.memberId),
+      sales: part(row.sales, sales),
+      contracts: part(row.contracts, sales),
+      buybacks: part(row.buybacks, buybacks),
+    });
   }
   for (const row of stock) {
     if (!row.regularization) shares.set(row.memberId, { ...of(row.memberId), stockIn: part(row.units, stockIn) });
