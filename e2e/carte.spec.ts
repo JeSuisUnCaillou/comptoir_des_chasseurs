@@ -296,7 +296,7 @@ test("la carte s'ouvre verrouillée : on la zoome et la fait glisser, sans rien 
   // A pin opens only the card saying who put it, and doesn't move when dragged.
   await marker.click();
   await expect(page.getByTestId("carte").getByText(`${lair} · Ours`, { exact: true })).toBeVisible();
-  await expect(page.getByRole("dialog", { name: `${lair} · Ours` })).toHaveText(new RegExp(`Posé par ${GERANT.name}\\.$`));
+  await expect(page.getByRole("dialog", { name: `${lair} · Ours` })).toHaveText(new RegExp(`Posé par ${GERANT.name}\\. Modifier$`));
   await expect(page.getByRole("dialog").getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
   // The mouse reaches only what is on screen: other tests' maps can push the map down.
   await marker.scrollIntoViewIfNeeded();
@@ -356,7 +356,7 @@ test("sur la carte verrouillée, un clic sur un point dit qui l'a posé et ses d
   // Nobody else changed it yet: only its author.
   const first = await newEmployeePage(browser, "brenuin");
   const card = await pointCard(first.page);
-  await expect(card).toHaveText(new RegExp(`Posé par ${GERANT.name}\\.$`));
+  await expect(card).toHaveText(new RegExp(`Posé par ${GERANT.name}\\. Modifier$`));
   await expect(card).not.toContainText("Modifié par");
 
   // Three members change it, its author too, who isn't a contributor; then the first one again.
@@ -374,7 +374,7 @@ test("sur la carte verrouillée, un clic sur un point dit qui l'a posé et ses d
   }
 
   // Its two latest contributors, latest first, on the locked map and in the card that changes it.
-  await expect(await pointCard(second.page)).toHaveText(new RegExp(`Posé par ${GERANT.name}\\.Modifié par ${first.username} et ${third.username}\\.$`));
+  await expect(await pointCard(second.page)).toHaveText(new RegExp(`Posé par ${GERANT.name}\\.Modifié par ${first.username} et ${third.username}\\. Modifier$`));
   await unlock(second.page);
   await pin(second.page, title).click();
   await expect(second.page.getByRole("dialog", { name: title })).toContainText(`Modifié par ${first.username} et ${third.username}.`);
@@ -384,6 +384,29 @@ test("sur la carte verrouillée, un clic sur un point dit qui l'a posé et ses d
   await expect(locked).toBeVisible();
   await clickMap(third.page, 0.2, 0.2);
   await expect(locked).toHaveCount(0);
+});
+
+test("sur la carte verrouillée, « Modifier » dans la fiche d'un point la déverrouille et ouvre ce point à modifier", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte à corriger"));
+  const lair = uniqueName("Tanière");
+  await createMapPoints(GERANT.username, mapId, [[lair, "Ours", 0.5, 0.5]]);
+  const title = `${lair} · Ours`;
+  // Any member, not only a gérant.
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+
+  await pin(page, title).click();
+  const card = page.getByRole("dialog", { name: title });
+  await card.getByRole("button", { name: "Modifier", exact: true }).click();
+
+  // Unlocked, with the card that changes this point open.
+  await expect(page.getByRole("button", { name: "Verrouiller la carte" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Enregistrer" })).toBeVisible();
+  await card.getByLabel("Nombre").fill("4");
+  await card.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toHaveText("Point enregistré.");
+  await expect(pin(page, `${lair} · 4 × Ours`)).toBeVisible();
 });
 
 test("sur un petit téléphone, le lien « Déverrouiller la carte » reste dans le cadre où qu'on clique", async ({ page }) => {

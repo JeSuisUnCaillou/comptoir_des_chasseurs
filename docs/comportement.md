@@ -606,7 +606,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   point ouvre une petite fiche, comme celle qui le modifie : son nom, qui
   l'a posé (« Posé par Lomone. ») et les deux derniers autres membres qui
   l'ont modifié ou déplacé, le plus récent d'abord (« Modifié par Aela et
-  Faendal. », Caillou, 2026-12-09) ; un clic ailleurs montre un instant, à côté du
+  Faendal. », Caillou, 2026-12-09) et un bouton « Modifier », qui
+  déverrouille la carte et ouvre la fiche qui modifie ce point (Caillou,
+  2026-12-20) ; un clic ailleurs montre un instant, à côté du
   curseur, un lien « Déverrouiller la carte » (Caillou, 2026-12-02) qui,
   comme **« Modifier la carte »**, la déverrouille pour ce qui suit, et « Verrouiller la carte » la referme, avec
   la fiche ouverte. Déverrouillée, elle se verrouille seule (et ferme sa

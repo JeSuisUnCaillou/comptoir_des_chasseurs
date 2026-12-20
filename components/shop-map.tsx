@@ -261,7 +261,17 @@ export function ShopMap({
           />
         )}
         {described && (
-          <PointInfoCard key={described.id} point={described} title={titleOf(described)} onClose={() => setEditor(null)} />
+          <PointInfoCard
+            key={described.id}
+            point={described}
+            title={titleOf(described)}
+            // Unlocks the map, as « Modifier la carte » does, with this point's card open to change it.
+            onEdit={() => {
+              setLock(true);
+              setEditor({ kind: "edit", id: described.id, spot: { x: described.x, y: described.y } });
+            }}
+            onClose={() => setEditor(null)}
+          />
         )}
         {lockedAt && (
           // A click on the message unlocks the map, as « Modifier la carte » does.
