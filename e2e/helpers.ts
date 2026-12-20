@@ -317,6 +317,9 @@ export async function memberRow(page: Page, username: string) {
 
 /** Unfolds the table of the deactivated accounts on the Membres page, if it has one. */
 export async function openDeactivated(page: Page) {
+  // The page streams in behind its loading screen, in a hidden block that React reveals a little
+  // after `load` (#646): wait for the list of the accounts, revealed with the table, before asking.
+  await expect(page.getByRole("region", { name: "Comptes", exact: true })).toBeVisible();
   const toggle = page.getByRole("region", { name: "Comptes désactivés" }).getByRole("button", { name: /^\d+ désactivés?$/ });
   if ((await toggle.count()) === 0) return false;
   // React replays a press made before hydration, so pressing again could fold the table back (#641):
