@@ -3,29 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { BARDES_PREVIEW } from "../lib/page-previews";
 import { touchingBlocks } from "./blocs";
-import { loginAsGerant, uniqueName } from "./helpers";
+import { BARDES, approveOnDiscord, discordAccount, joinAsBard, signInAsBard } from "./bardes";
+import { ALERT, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
 
-const BARDES = "/les-bardes-de-libreciel";
 /** Its heading, which sometimes says « Bordelibre » for a joke. */
 const BARDES_HEADING = /^Les bardes de (Libreciel|Bordelibre)$/;
-
-// Discord is played by e2e/fake-discord.mjs, started by playwright.config.ts.
-
-/** A Discord account unique to this test. */
-function discordAccount(prefix: string) {
-  return { id: String(Math.floor(Math.random() * 1e15)), name: uniqueName(prefix) };
-}
-
-/** Signs in as a bard from the bards' page, on the fake Discord. */
-async function signInAsBard(page: Page, account: { id: string; name: string }) {
-  await page.goto(BARDES);
-  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
-  await expect(page.getByRole("heading", { name: "Faux Discord" })).toBeVisible();
-  await page.getByLabel("Identifiant Discord").fill(account.id);
-  await page.getByLabel("Nom Discord").fill(account.name);
-  await page.getByRole("button", { name: "Autoriser" }).click();
-  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
-}
 
 /** Where the player is in the song it plays, in seconds. */
 function currentTime(page: Page) {
@@ -95,7 +77,7 @@ test("la page des bardes s'ouvre sans compte et ne mène à aucune boutique", as
 
 test("un barde se connecte avec Discord, sans entrer dans les boutiques, et se déconnecte", async ({ page }) => {
   const discord = discordAccount("Sven");
-  await signInAsBard(page, discord);
+  await joinAsBard(page, discord);
   await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
   await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toHaveCount(0);
   await expectLayoutHolds(page);
@@ -115,6 +97,83 @@ test("un barde se connecte avec Discord, sans entrer dans les boutiques, et se d
   const renamed = { id: discord.id, name: uniqueName("Sven le Barde") };
   await signInAsBard(page, renamed);
   await expect(page.getByTestId("bard-name")).toHaveText(renamed.name);
+});
+
+test("le super admin invite un barde par un lien, qui ne sert qu'une fois", async ({ page, browser }) => {
+  await loginAsGerant(page);
+  await page.goto(BARDES);
+  await page.getByRole("button", { name: "Inviter un barde" }).click();
+  const dialog = page.getByRole("dialog", { name: "Inviter un barde" });
+  const form = dialog.getByRole("form", { name: "Inviter un barde" });
+  const name = uniqueName("Lisette");
+  await form.getByLabel("Nom du barde (facultatif)").fill(name);
+  await form.getByRole("button", { name: "Créer un lien d'invitation" }).click();
+  await expect(form.getByRole("status")).toContainText(`Lien créé pour ${name}.`);
+  const link = await form.getByLabel("Nouveau lien d'invitation").inputValue();
+  expect(new URL(link).pathname).toMatch(new RegExp(`^${BARDES}/invitation/`));
+  const pending = dialog.getByRole("list", { name: "Liens pas encore utilisés" }).getByRole("listitem").filter({ hasText: name });
+  await expect(pending.getByRole("textbox")).toHaveValue(link);
+  await expectLayoutHolds(page);
+
+  // The bard opens it, signs in with Discord, and may send songs.
+  const bard = await (await browser.newContext()).newPage();
+  const discord = discordAccount("Lisette");
+  await bard.goto(link);
+  await expect(bard).toHaveTitle("Les bardes de Libreciel");
+  await expect(bard.getByText("Tu es invité à envoyer tes musiques.")).toBeVisible();
+  for (let width = 320; width <= 1600; width += 80) {
+    await bard.setViewportSize({ width, height: 900 });
+    expect(await bard.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
+    expect(await touchingBlocks(bard), `${width} px`).toEqual([]);
+  }
+  await joinAsBard(bard, discord, link);
+  await expect(bard.getByRole("button", { name: "Envoyer une musique" })).toBeVisible();
+
+  // Spent: the link says so, and leaves the super admin's list.
+  const late = await (await browser.newContext()).newPage();
+  await late.goto(link);
+  await expect(late.locator(ALERT)).toHaveText(
+    "Cette invitation n'est plus valable : elle a déjà servi, ou le lien est incomplet.",
+  );
+  await expect(late.getByRole("link", { name: "Se connecter avec Discord" })).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "Inviter un barde" }).click();
+  await expect(page.getByRole("dialog").getByText(name)).toHaveCount(0);
+});
+
+test("sans invitation, Discord ne fait pas d'un visiteur un barde, ni ne laisse un membre inviter", async ({ page, browser }) => {
+  await page.goto(BARDES);
+  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await approveOnDiscord(page, discordAccount("Nazeem"));
+  await expect(page).toHaveURL(new RegExp(`${BARDES}\\?discord=invitation$`));
+  await expect(page.locator(ALERT)).toHaveText("Il faut une invitation pour envoyer des musiques.");
+  await expect(page.getByTestId("bard-name")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Envoyer une musique" })).toHaveCount(0);
+
+  // A member of a shop who is no super admin makes no link.
+  const { page: employe } = await newEmployeePage(browser, "Nazeem");
+  await employe.goto(BARDES);
+  await expect(employe.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
+  await expect(employe.getByRole("button", { name: "Inviter un barde" })).toHaveCount(0);
+});
+
+test("un barde connecté qui n'a plus le droit d'envoyer ne voit plus l'envoi", async ({ page }) => {
+  const discord = discordAccount("Hrongar");
+  await joinAsBard(page, discord);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`update bards set can_send = false where discord_id = ${discord.id}`;
+  } finally {
+    await sql.end();
+  }
+  await page.reload();
+  await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
+  await expect(page.getByRole("button", { name: "Envoyer une musique" })).toHaveCount(0);
+  // Nor does Discord sign them in again.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await approveOnDiscord(page, discord);
+  await expect(page.locator(ALERT)).toHaveText("Il faut une invitation pour envoyer des musiques.");
 });
 
 test("une connexion de barde annulée sur Discord le dit sur la page des bardes", async ({ page }) => {
@@ -148,7 +207,7 @@ async function closeWindow(page: Page) {
 }
 
 test("un barde envoie une musique avec son titre et son artiste, que tout le monde écoute", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Lucia"));
+  await joinAsBard(page, discordAccount("Lucia"));
   const song = { title: uniqueName("Le Dragonborn arrive"), artist: uniqueName("Les Voix de Libreciel") };
   const form = await sendSong(page, song);
   await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
@@ -187,7 +246,7 @@ test("un barde envoie une musique avec son titre et son artiste, que tout le mon
 });
 
 test("une musique jouée met son artiste et son titre dans l'adresse, et ce lien la joue chez qui le reçoit", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Lydia"));
+  await joinAsBard(page, discordAccount("Lydia"));
   const tag = uniqueName("x").slice(2);
   const songs = [
     { title: `Le Serment de l'Été ${tag}`, artist: `Lydia ${tag}` },
@@ -224,7 +283,7 @@ test("une musique jouée met son artiste et son titre dans l'adresse, et ce lien
 });
 
 test("deux musiques au même artiste et au même titre ont chacune leur lien", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Lydia"));
+  await joinAsBard(page, discordAccount("Lydia"));
   const tag = uniqueName("x").slice(2);
   const song = { title: `Double ${tag}`, artist: `Echo ${tag}` };
   for (let i = 0; i < 2; i++) await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
@@ -243,7 +302,7 @@ test("deux musiques au même artiste et au même titre ont chacune leur lien", a
 });
 
 test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Sven"));
+  await joinAsBard(page, discordAccount("Sven"));
   const song = { title: uniqueName("Chant de la vaisselle"), artist: uniqueName("Sven") };
   const form = await sendSong(page, song);
   await expect(form.getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
@@ -286,7 +345,7 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
 });
 
 test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement les siennes", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Talsgar"));
+  await joinAsBard(page, discordAccount("Talsgar"));
   const song = { title: uniqueName("Chant du Grand Arbre"), artist: uniqueName("Talsgar") };
   const inge = discordAccount("Inge");
   await expect((await sendSong(page, song)).getByRole("status")).toHaveText(`« ${song.title} » est en ligne.`);
@@ -296,7 +355,7 @@ test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement l
 
   // Another bard has no pencil on it.
   const other = await (await browser.newContext()).newPage();
-  await signInAsBard(other, inge);
+  await joinAsBard(other, inge);
   await expect(other.getByRole("listitem").filter({ hasText: song.title })).toBeVisible();
   await expect(other.getByRole("button", { name: `Modifier « ${song.title} »` })).toHaveCount(0);
 
@@ -352,7 +411,7 @@ test("un barde renomme ou retire ses musiques depuis leur crayon, et seulement l
 });
 
 test("une musique trop lourde ou un fichier qui n'est pas une musique est refusé", async ({ page }) => {
-  await signInAsBard(page, discordAccount("Mikael"));
+  await joinAsBard(page, discordAccount("Mikael"));
   const heavy = { title: uniqueName("Trop longue"), artist: "Mikael" };
   let form = await sendSong(page, heavy, {
     name: "longue.mp3",
@@ -372,7 +431,7 @@ test("une musique trop lourde ou un fichier qui n'est pas une musique est refus�
 
 test("un barde garde trente musiques au plus", async ({ page }) => {
   const discord = discordAccount("Talsgar");
-  await signInAsBard(page, discord);
+  await joinAsBard(page, discord);
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     await sql`
@@ -388,7 +447,7 @@ test("un barde garde trente musiques au plus", async ({ page }) => {
 });
 
 test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîné", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Mikael"));
+  await joinAsBard(page, discordAccount("Mikael"));
   const mikael = uniqueName("Mikael le Barde");
   const sven = uniqueName("Sven le Barde");
   const songs = [
@@ -436,7 +495,7 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
 });
 
 test("la musique suivante est chargée pendant la précédente, et joue même sans réseau à la fin", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Olava"));
+  await joinAsBard(page, discordAccount("Olava"));
   const olava = uniqueName("Olava la Barde");
   const songs = [
     { title: uniqueName("Berceuse du Givre"), artist: olava },
@@ -470,7 +529,7 @@ test("la musique suivante est chargée pendant la précédente, et joue même sa
 });
 
 test("sur Android, un son muet tourne sous les musiques et ne s'arrête pas entre deux, seulement à la pause", async ({ page, browser }) => {
-  await signInAsBard(page, discordAccount("Brelyna"));
+  await joinAsBard(page, discordAccount("Brelyna"));
   const brelyna = uniqueName("Brelyna la Barde");
   const songs = [
     { title: uniqueName("Neige sur Fortdhiver"), artist: brelyna },

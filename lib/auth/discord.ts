@@ -21,13 +21,14 @@ export type DiscordUser = { id: string; name: string; username: string };
 /**
  * Where the flow goes back to: sign in, link Discord to the signed-in member,
  * take an invitation link with Discord (creating the account if need be), or
- * sign in as a bard of Libreciel, apart from the shops.
+ * sign in as a bard of Libreciel, apart from the shops (taking their
+ * invitation link, `token`, the first time).
  */
 export type DiscordFlow =
   | { mode: "login"; returnPath: string }
   | { mode: "link"; memberId: number; returnPath: string }
   | { mode: "invite"; token: string }
-  | { mode: "bard" };
+  | { mode: "bard"; token?: string };
 
 export const CALLBACK_PATH = "/auth/discord/callback";
 
@@ -99,7 +100,9 @@ export async function finishDiscordFlow(state: string | null): Promise<DiscordFl
     return { mode: "link", memberId: payload.memberId, returnPath: safeReturnPath(payload.returnPath) };
   }
   if (payload.mode === "invite" && typeof payload.token === "string") return { mode: "invite", token: payload.token };
-  if (payload.mode === "bard") return { mode: "bard" };
+  if (payload.mode === "bard") {
+    return typeof payload.token === "string" ? { mode: "bard", token: payload.token } : { mode: "bard" };
+  }
   if (payload.mode === "login") return { mode: "login", returnPath: safeReturnPath(payload.returnPath) };
   return null;
 }
