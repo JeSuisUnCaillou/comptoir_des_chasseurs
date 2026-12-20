@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Trash2, X } from "lucide-react";
+import { MapPin, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
 import { creatureChoice, PlaceSymbol } from "@/components/choice-mark";
@@ -207,10 +207,26 @@ export function EditPointCard({
 }
 
 /** The card over the locked map that says who made a point: its author, then its latest contributors. */
-export function PointInfoCard({ point, title, onClose }: { point: MapPointView; title: string; onClose: () => void }) {
+export function PointInfoCard({
+  point,
+  title,
+  onEdit,
+  onClose,
+}: {
+  point: MapPointView;
+  title: string;
+  /** Unlocks the map and opens the card that changes the point. */
+  onEdit: () => void;
+  onClose: () => void;
+}) {
   return (
     <PointCard title={title} onClose={onClose}>
       <PointAuthors point={point} />
+      <div className="map-card-actions">
+        <button className="btn btn-small" type="button" onClick={onEdit}>
+          <Pencil size={14} /> Modifier
+        </button>
+      </div>
     </PointCard>
   );
 }
