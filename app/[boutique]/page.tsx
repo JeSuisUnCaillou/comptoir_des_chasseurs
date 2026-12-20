@@ -56,7 +56,8 @@ export default async function GrandLivre() {
         </div>
       </section>
       {contracts.length > 0 && (
-        <section className="section-gap" aria-label="Contrats">
+        // Only delivered ones: shown on a computer only, as they are.
+        <section className={`section-gap${contracts.some((c) => !c.delivered) ? "" : " desktop-only"}`} aria-label="Contrats">
           <div className="panel-head">
             <h2>
               <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats

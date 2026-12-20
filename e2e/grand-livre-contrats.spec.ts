@@ -65,4 +65,18 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
   await page.reload();
   await expect(contracts.getByRole("article")).toHaveCount(4);
   await expect(contracts.getByText("Payé", { exact: true })).toHaveCount(0);
+
+  // None open: the section on a computer only.
+  const db2 = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await db2`update contracts set delivered_at = now() where shop_id = ${shopId} and delivered_at is null`;
+  } finally {
+    await db2.end();
+  }
+  await page.reload();
+  await expect(contracts.getByRole("article")).toHaveCount(3);
+  await expect(contracts.getByText("En cours", { exact: true })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(contracts).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Contrats", level: 2 })).toBeHidden();
 });

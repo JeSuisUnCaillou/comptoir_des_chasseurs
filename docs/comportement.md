@@ -247,7 +247,7 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   livré d'abord, avec leurs boutons de la page Contrats ; ces livrés-là
   ne se montrent que sur un écran d'ordinateur (plus de 860 px), pas au
   téléphone. Rien quand il n'y a ni contrat en cours ni contrat livré cette
-  semaine.
+  semaine, ni au téléphone quand aucun n'est en cours.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
 - Les 25 dernières écritures.
 
