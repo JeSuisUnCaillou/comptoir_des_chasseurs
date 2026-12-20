@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
@@ -201,6 +201,29 @@ export async function unpaidContracts(shopId: number) {
     .where(and(eq(c.shopId, shopId), deliveredSql, sql`not ${paidSql}`))
     .orderBy(asc(c.deliveredAt), asc(c.id));
   return withLines(rows);
+}
+
+/** At least this many contracts on the Grand livre, see `shelfContracts`. */
+const SHELF_MINIMUM = 3;
+
+/**
+ * The Grand livre's contracts: every open one, then, while fewer than
+ * SHELF_MINIMUM, the last delivered (paid or not) written or delivered since
+ * `since` (the week's start), the last delivered first.
+ */
+export async function shelfContracts(shopId: number, since: Promise<Date>) {
+  // Awaited only when cards are missing: a failure there surfaces where the caller awaits its source.
+  since.catch(() => {});
+  const open = await openContracts(shopId);
+  const missing = SHELF_MINIMUM - open.length;
+  if (missing <= 0) return open;
+  const c = schema.contracts;
+  const from = await since;
+  const rows = await contracts()
+    .where(and(eq(c.shopId, shopId), deliveredSql, or(gte(c.createdAt, from), gte(c.deliveredAt, from))))
+    .orderBy(desc(c.deliveredAt), desc(c.id))
+    .limit(missing);
+  return [...open, ...(await withLines(rows))];
 }
 
 /** A page of the shop's delivered and paid contracts, latest written first (as their weeks go), and how many there are. */

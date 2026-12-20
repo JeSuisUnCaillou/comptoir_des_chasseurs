@@ -11,7 +11,7 @@ import { requireMember } from "@/lib/auth/session";
 import { canActOn, canDeliver, isGerant } from "@/lib/policies";
 import { shopPath } from "@/lib/paths";
 import { announcementList } from "@/lib/announcements";
-import { openContracts } from "@/lib/contracts";
+import { shelfContracts } from "@/lib/contracts";
 import { formatParisMinute, parisToday } from "@/lib/dates";
 import { pendingTotals, registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
@@ -19,15 +19,17 @@ import { shopSetup } from "@/lib/shop-setup";
 export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
+  const tillAndWeek = tillSummary(member.shop);
   const [till, waiting, recent, announcements, contracts, setup] = await Promise.all([
-    tillSummary(member.shop),
+    tillAndWeek,
     pendingTotals(member.shopId),
     registerEntries(member.shopId, {}, { limit: 25 }),
     announcementList(member.shopId),
-    openContracts(member.shopId),
+    shelfContracts(member.shopId, tillAndWeek.then((t) => t.current.from)),
     // A new shop with nothing in stock is offered to its gérants to set up.
     isGerant(member) ? shopSetup(member.shop) : null,
   ]);
+  const today = parisToday();
 
   return (
     <>
@@ -54,10 +56,11 @@ export default async function GrandLivre() {
         </div>
       </section>
       {contracts.length > 0 && (
-        <section className="section-gap" aria-label="Contrats en cours">
+        // Only delivered ones: shown on a computer only, as they are.
+        <section className={`section-gap${contracts.some((c) => !c.delivered) ? "" : " desktop-only"}`} aria-label="Contrats">
           <div className="panel-head">
             <h2>
-              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats en cours
+              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats
             </h2>
             <Link className="small" href={at("/contrats")}>
               Tous les contrats →
@@ -69,8 +72,12 @@ export default async function GrandLivre() {
                 key={c.id}
                 contract={c}
                 editHref={canActOn(member, c) ? at(`/contrats/${c.id}`) : undefined}
-                today={parisToday()}
+                today={today}
                 canDeliver={canDeliver(member, c)}
+                canReceive={isGerant(member)}
+                duplicateHref={at(`/contrats/nouveau?depuis=${c.id}`)}
+                // The week's delivered ones fill the section on a computer only.
+                className={c.delivered ? "desktop-only" : undefined}
               />
             ))}
           </div>
