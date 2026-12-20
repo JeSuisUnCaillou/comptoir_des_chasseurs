@@ -106,7 +106,7 @@ sur une page du registre.
 | Liste | Ordre |
 | --- | --- |
 | Marchandises (archivées de Gérer les marchandises, choix d'Achat/Vente), contacts | par nom, de A à Z, sans tenir compte des majuscules ni des accents |
-| Comptes (Membres) | les gérants, puis les employés, puis les comptes désactivés ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
+| Comptes (Membres) | les gérants, puis les employés (les comptes désactivés, à part, dans le même ordre) ; dans chaque groupe, par titre (du plus haut, les comptes sans titre en dernier), puis par nom comme ci-dessus, sur toutes les pages |
 | Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
@@ -249,7 +249,8 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 ### Semaines
 
 La page `/<boutique>/semaines`, ouverte à tous les membres, relit les
-chiffres de chaque semaine, une carte par semaine, la plus récente en haut.
+chiffres de chaque semaine, une carte par semaine, les unes sous les
+autres, la plus récente en haut.
 Une semaine va du lundi au dimanche, à l'heure de Paris, sans que personne
 ne la crée : elle finit le lundi à minuit, ou à la fin de semaine déclarée
 ce dimanche-là (ou le lundi qui suit, voir [Grand livre](#grand-livre)), et
@@ -1453,9 +1454,8 @@ Ne comptent pas :
   « Activité » gardent la période.
   Dans la barre des ventes, ses ventes de [contrats](#contrats) (celles
   qu'il a livrées) sont en vert foncé, au bout de sa part à droite, le reste
-  de ses ventes en vert avant elles (Caillou, 2026-12-19). À droite de
-  chaque barre, en tout petit et en gris, son pourcentage, le nombre seul
-  sans « % » (Caillou, 2026-12-19).
+  de ses ventes en vert avant elles (Caillou, 2026-12-19). Pas de
+  pourcentage écrit à côté des barres : ça alourdit (Caillou, 2026-12-19).
   Sous les filtres, la couleur de chaque barre, et « contrats » en vert
   foncé. Le survol d'une barre donne ses pourcentages (« 5 % des ventes,
   16 % des achats, 3 % des mises en stock », et « 40 % des ventes dont 10 %
@@ -1467,7 +1467,7 @@ Ne comptent pas :
   mises en stock : en bleu foncé à gauche la part des régularisations dans
   toutes les mises en stock, en bleu à droite celle des membres (Caillou,
   2026-12-17). Son survol dit « 60 % des mises en stock sont dues à la
-  régularisation », son nombre à côté (60) ; la légende a « régularisation » en bleu foncé. La part de
+  régularisation » ; la légende a « régularisation » en bleu foncé. La part de
   chaque membre se compte sur les mises en stock des membres seulement,
   sans elles : une grosse régularisation n'écrase pas leurs barres
   (Caillou, 2026-12-17).
@@ -1484,8 +1484,10 @@ Ne comptent pas :
   sur la ligne du gérant connecté ni sur celle du super admin, et le serveur
   refuse ces gestes, comme ceux de la page « Modifier », à qui n'en a pas le
   droit.
-- Les comptes désactivés sont en fin de liste, et ne comptent pas dans le
-  nombre de membres de Mes boutiques.
+- Les comptes désactivés ont leur propre table, sous la liste et repliée :
+  « 3 désactivés » la déroule d'un clic. Elle a les mêmes colonnes, avec
+  « Réactiver » pour le gérant, et n'est pas coupée en pages. Les comptes
+  désactivés ne comptent pas dans le nombre de membres de Mes boutiques.
 - Chacun change son mot de passe avec la clé, en haut à droite.
 
 ### Le super admin

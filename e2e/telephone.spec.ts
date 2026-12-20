@@ -18,6 +18,7 @@ import {
   loginAsGerant,
   memberId,
   memberRow,
+  openDeactivated,
   openShop,
   pickProduct,
   uniqueName,
@@ -623,6 +624,16 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
       await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
       await check(`${path} à ${width} px`);
     }
+  }
+
+  // The deactivated accounts unfolded under the Membres list, at every width.
+  await createMember(uniqueName("nazeem").toLowerCase(), "mot-de-passe", "desactive");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/membres");
+    await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+    await openDeactivated(page);
+    await check(`désactivés dépliés à ${width} px`);
   }
 
   // The long parchment unrolled, on the Grand livre's board, at every width.

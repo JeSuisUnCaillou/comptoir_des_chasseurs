@@ -288,6 +288,9 @@ test("la page Semaines montre les chiffres de chaque semaine, la plus récente e
   const titles = employee.getByRole("heading", { level: 2, name: /^Semaine \d+ · / });
   await expect(titles.nth(0)).toHaveText(weekTitle(monday));
   await expect(titles.nth(1)).toHaveText(weekTitle(parisMonday(1)));
+  // Each week under the other, not side by side.
+  const [above, below] = [await thisWeek.boundingBox(), await lastWeek.boundingBox()];
+  expect(below!.y).toBeGreaterThanOrEqual(above!.y + above!.height);
   expect(await fact(thisWeek, "Caisse aujourd'hui")).toBe(Number(treasury!.replace(/[^\d-−]/g, "").replace("−", "-")));
 
   // Lines of last week count in it; one after its end on Sunday, in this one.

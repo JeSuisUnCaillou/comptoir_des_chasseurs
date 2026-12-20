@@ -4734,13 +4734,22 @@ button.count-read[aria-expanded="true"] .count-chevron {
   padding: 16px 20px;
 }
 
-.map-tools-toggle {
+.disclosure-toggle {
   text-decoration: none;
   color: var(--gold-strong);
   font-weight: 600;
 }
 
-.map-tools-body {
+.disclosure-chevron {
+  vertical-align: -3px;
+  transition: transform 0.15s;
+}
+
+.disclosure-toggle[aria-expanded="true"] .disclosure-chevron {
+  transform: rotate(90deg);
+}
+
+.disclosure-body {
   margin-top: 14px;
 }
 
@@ -4811,20 +4820,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
    each cut into ten sections of 8 px with 2 px gaps, so the tens of a percent read at a glance. */
 .share-bars {
   display: grid;
-  grid-template-columns: 98px auto;
-  align-items: center;
-  gap: 1px 6px;
-  width: max-content;
-}
-
-/* Membres: each bar's percentage beside it, the number alone, small and grey. */
-.share-number {
-  min-width: 2ch;
-  font-size: 9px;
-  line-height: 9px;
-  color: var(--muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+  gap: 4px;
+  width: 98px;
 }
 
 .share-bar {
@@ -4930,11 +4927,12 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-left: 4px;
 }
 
-/* The Semaines page: one card per declared week, the latest first. */
-.week-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+/* The Semaines page: one card per week, one under the other, the latest first; narrow enough that a card's figures sit three a row. */
+.week-list {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  max-width: 600px;
 }
 
 .week-card {
