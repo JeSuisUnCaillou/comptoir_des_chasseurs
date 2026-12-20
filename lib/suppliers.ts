@@ -3,6 +3,7 @@ import { and, asc, count, eq, exists, ilike, inArray, or, sql } from "drizzle-or
 import { byName, containing, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import { UserError } from "@/lib/errors";
 import { offsetOf } from "@/lib/pagination";
+import { contactKindOf } from "@/lib/contact-kind";
 import type { OfferSide } from "@/lib/db/schema";
 import { offerPrices } from "@/lib/pricing";
 import { productNameMatches } from "@/lib/products";
@@ -233,7 +234,8 @@ export async function createContactFromTransaction(
 /**
  * The shop's contacts by name, for the name field of a purchase or a sale:
  * those who go `side` (suppliers for a purchase, customers for a sale) first,
- * under their own heading, then the others.
+ * under their own heading, then the others. Each carries what its card
+ * shows once the field names it: its kind (its colours) and note.
  */
 export async function contactNames(shopId: number, side: OfferSide) {
   const { suppliers, supplierOffers } = schema;
@@ -241,7 +243,10 @@ export async function contactNames(shopId: number, side: OfferSide) {
     .select({
       id: suppliers.id,
       name: suppliers.name,
+      notes: suppliers.notes,
       first: sql<boolean>`coalesce(bool_or(${supplierOffers.side} = ${side}), false)`,
+      sells: sql<boolean>`coalesce(bool_or(${supplierOffers.side} = 'sells'), false)`,
+      buys: sql<boolean>`coalesce(bool_or(${supplierOffers.side} = 'buys'), false)`,
     })
     .from(suppliers)
     .leftJoin(supplierOffers, eq(supplierOffers.supplierId, suppliers.id))
@@ -251,9 +256,11 @@ export async function contactNames(shopId: number, side: OfferSide) {
   // Headings only when someone goes this way.
   const grouped = rows.some((r) => r.first);
   const heading = side === "sells" ? "Fournisseurs" : "Clients";
-  const named = rows.map(({ id, name, first }) => ({
+  const named = rows.map(({ id, name, notes, first, sells, buys }) => ({
     id,
     name,
+    notes,
+    kind: contactKindOf(sells, buys),
     first,
     group: grouped ? (first ? heading : "Autres contacts") : undefined,
   }));

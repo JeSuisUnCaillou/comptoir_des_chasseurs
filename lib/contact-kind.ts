@@ -16,8 +16,14 @@ export const CONTACT_KIND_LABELS: Record<ContactKind, string> = {
 
 /** What a contact is to the shop, from the way their merchandise goes. Pure. */
 export function contactKind(offers: { side: OfferSide }[]): ContactKind {
-  const sells = offers.some((o) => o.side === "sells");
-  const buys = offers.some((o) => o.side === "buys");
+  return contactKindOf(
+    offers.some((o) => o.side === "sells"),
+    offers.some((o) => o.side === "buys"),
+  );
+}
+
+/** What a contact is to the shop, from whether they sell us and buy from us. Pure. */
+export function contactKindOf(sells: boolean, buys: boolean): ContactKind {
   if (sells && buys) return "les-deux";
   if (sells) return "fournisseur";
   if (buys) return "client";

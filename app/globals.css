@@ -2203,6 +2203,17 @@ tr.fresh td {
   margin: 12px 0 0;
 }
 
+/* The name field of a purchase or a sale, once it names a contact: their card, around it. */
+.contact-field {
+  padding: 16px;
+}
+
+.contact-note {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .supplier-offers-title {
   color: var(--gold);
   font-size: 13px;

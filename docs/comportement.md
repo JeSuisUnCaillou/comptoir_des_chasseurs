@@ -350,7 +350,9 @@ page ; l'écriture enregistrée ramène au registre.
   même marchandise additionnées, le prix réduit : 6 septims pour 2 peaux
   donnent « 3 septims pour 1 peau ») ; un article hors stock n'y va pas.
   Un nom connu s'inscrit tel que le contact l'écrit, et ses marchandises
-  ne changent pas. Annuler l'écriture ne supprime pas
+  ne changent pas. Dès que le champ porte le nom d'un contact (majuscules
+  mises à part), il devient sa carte, aux couleurs de Contacts, avec
+  sa note sous le champ (ni étiquette ni lieu). Annuler l'écriture ne supprime pas
   le contact.
 - **Prix privilégié du vendeur** (achat seulement) : un seul choix par achat,
   « Aucun » ou l'un des clients privilégiés qui ont un prix sur au moins une
