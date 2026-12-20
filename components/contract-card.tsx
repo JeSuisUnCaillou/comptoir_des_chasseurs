@@ -101,7 +101,7 @@ export function ChoicesStock({ line }: { line: ContractLine }) {
  * its merchandises out of the stock, put them back, and deliver it;
  * `canReceive` (a gérant) puts the septims of a delivered one in the till,
  * and undoes its delivery. `duplicateHref`, on a paid one, opens a new
- * contract filled in like it.
+ * contract filled in like it. `className` is added to the card's own.
  */
 export function ContractCard({
   contract,
@@ -110,6 +110,7 @@ export function ContractCard({
   canDeliver,
   canReceive,
   duplicateHref,
+  className,
 }: {
   contract: ContractWithLines;
   editHref?: string;
@@ -117,13 +118,14 @@ export function ContractCard({
   canDeliver?: boolean;
   canReceive?: boolean;
   duplicateHref?: string;
+  className?: string;
 }) {
   const duplicate = contract.paid && duplicateHref;
   const { lines } = contract;
   const progress = contractProgress(lines);
   const { allReady, late, taken, out } = contractStatus(contract, today);
   return (
-    <article className={`contract-card${allReady || taken ? " contract-card-ready" : ""}`} aria-label={contract.name}>
+    <article className={`contract-card${allReady || taken ? " contract-card-ready" : ""}${className ? ` ${className}` : ""}`} aria-label={contract.name}>
       <div className="contract-card-head">
         <div className="badges">
           {contract.paid ? (

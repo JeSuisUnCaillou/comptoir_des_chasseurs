@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { openShop, parisInstant, parisMonday, uniqueName } from "./helpers";
 
-test("le Grand livre complète ses contrats en cours par les derniers livrés de la semaine, jusqu'à trois", async ({ page }) => {
+test("sur ordinateur, le Grand livre complète ses contrats en cours par les derniers livrés de la semaine, jusqu'à trois", async ({ page }) => {
   // A shop of its own: no other test writes contracts to it.
   const shop = await openShop(page, uniqueName("Comptoir des contrats"));
   const open = uniqueName("Commande en cours");
@@ -43,6 +43,14 @@ test("le Grand livre complète ses contrats en cours par les derniers livrés de
   await expect(paid.getByRole("link", { name: /Dupliquer/ })).toBeVisible();
   await expect(contracts.getByRole("article", { name: first, exact: true })).toHaveCount(0);
   await expect(contracts.getByRole("article", { name: lastWeek, exact: true })).toHaveCount(0);
+
+  // On a phone, the open ones only.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(contracts.getByRole("article", { name: open, exact: true })).toBeVisible();
+  await expect(contracts.getByRole("article")).toHaveCount(1);
+  await page.setViewportSize(size);
+  await expect(contracts.getByRole("article")).toHaveCount(3);
 
   // Four open: only them.
   const more = [uniqueName("Deuxième en cours"), uniqueName("Troisième en cours"), uniqueName("Quatrième en cours")];

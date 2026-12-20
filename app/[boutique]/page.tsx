@@ -75,6 +75,8 @@ export default async function GrandLivre() {
                 canDeliver={canDeliver(member, c)}
                 canReceive={isGerant(member)}
                 duplicateHref={at(`/contrats/nouveau?depuis=${c.id}`)}
+                // The week's delivered ones fill the section on a computer only.
+                className={c.delivered ? "desktop-only" : undefined}
               />
             ))}
           </div>
