@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { DiscordUser } from "@/lib/auth/discord";
-import { getDb, schema } from "@/lib/db";
+import { getDb, schema, type Tx } from "@/lib/db";
 import type { Bard, Member } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
 import { SPENT } from "@/lib/invitations";
@@ -10,12 +10,27 @@ import { canInviteBards } from "@/lib/policies";
 
 /**
  * The bards of Libreciel: their accounts, apart from the shops' members.
- * Sending songs takes an invitation link from the super admin; Discord then
- * signs the bard back in.
+ * Sending songs takes an invitation link from the super admin, or the bards'
+ * role on their Discord server; Discord then signs the bard back in.
  */
 
-/** The bard of this Discord account if they may send songs, their name following Discord's; null otherwise. */
+/** The bard of this Discord account, made if need be, who may send songs from now on. */
+async function letSend(db: Tx | ReturnType<typeof getDb>, user: DiscordUser): Promise<Bard> {
+  const [bard] = await db
+    .insert(schema.bards)
+    .values({ discordId: user.id, name: user.name, canSend: true })
+    .onConflictDoUpdate({ target: schema.bards.discordId, set: { name: sql`excluded.name`, canSend: true } })
+    .returning();
+  return bard;
+}
+
+/**
+ * The bard of this Discord account if they may send songs, their name
+ * following Discord's; null otherwise. Holding the bards' role on Discord
+ * gives the right (made now if need be), as an invitation does.
+ */
 export async function signInBard(user: DiscordUser): Promise<Bard | null> {
+  if (user.bardRole) return letSend(getDb(), user);
   const [bard] = await getDb()
     .update(schema.bards)
     .set({ name: user.name })
@@ -71,11 +86,7 @@ export async function takeBardInvitation(token: string, user: DiscordUser): Prom
       .where(and(eq(i.token, token), isNull(i.usedAt)))
       .returning({ id: i.id });
     if (!claimed) throw new UserError(SPENT);
-    const [bard] = await tx
-      .insert(schema.bards)
-      .values({ discordId: user.id, name: user.name, canSend: true })
-      .onConflictDoUpdate({ target: schema.bards.discordId, set: { name: sql`excluded.name`, canSend: true } })
-      .returning();
+    const bard = await letSend(tx, user);
     await tx.update(i).set({ usedBy: bard.id }).where(eq(i.id, claimed.id));
     return bard;
   });
