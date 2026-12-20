@@ -16,7 +16,9 @@ export async function GET(request: NextRequest) {
   const flow = await finishDiscordFlow(params.get("state"));
   if (!flow) redirect("/connexion?discord=erreur");
   const code = params.get("code");
-  const user = code ? await discordUser(request.nextUrl.origin, code) : null;
+  // A bard signing in without a link may hold the bards' role instead.
+  const bardRole = flow.mode === "bard" && !flow.token;
+  const user = code ? await discordUser(request.nextUrl.origin, code, { bardRole }) : null;
 
   if (flow.mode === "bard" && flow.token) {
     const here = bardInvitationPath(flow.token);
@@ -29,7 +31,7 @@ export async function GET(request: NextRequest) {
 
   if (flow.mode === "bard") {
     if (!user) redirect(`${BARDES_PATH}?discord=erreur`);
-    // Only a bard who took an invitation signs in again.
+    // Only a bard who took an invitation, or holds the bards' role on Discord.
     const bard = await signInBard(user);
     if (!bard) redirect(`${BARDES_PATH}?discord=invitation`);
     await startBardSession(bard);

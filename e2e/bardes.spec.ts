@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { BARDES_PREVIEW } from "../lib/page-previews";
 import { touchingBlocks } from "./blocs";
-import { BARDES, approveOnDiscord, discordAccount, joinAsBard, signInAsBard } from "./bardes";
+import { BARDES, BARD_ROLE_ID, approveOnDiscord, discordAccount, joinAsBard, signInAsBard } from "./bardes";
 import { ALERT, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
 
 /** Its heading, which sometimes says « Bordelibre » for a joke. */
@@ -155,6 +155,23 @@ test("sans invitation, Discord ne fait pas d'un visiteur un barde, ni ne laisse 
   await employe.goto(BARDES);
   await expect(employe.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
   await expect(employe.getByRole("button", { name: "Inviter un barde" })).toHaveCount(0);
+});
+
+test("le rôle « Barde de libreciel » sur Discord fait un barde qui envoie, sans invitation", async ({ page }) => {
+  const discord = discordAccount("Viarmo");
+  await page.goto(BARDES);
+  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await approveOnDiscord(page, discord, ["111", BARD_ROLE_ID]);
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+  await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
+  await expect(page.getByRole("button", { name: "Envoyer une musique" })).toBeVisible();
+
+  // Another role on the server is not enough.
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await approveOnDiscord(page, discordAccount("Pantea"), ["111"]);
+  await expect(page.locator(ALERT)).toHaveText("Il faut une invitation pour envoyer des musiques.");
+  await expect(page.getByTestId("bard-name")).toHaveCount(0);
 });
 
 test("un barde connecté qui n'a plus le droit d'envoyer ne voit plus l'envoi", async ({ page }) => {

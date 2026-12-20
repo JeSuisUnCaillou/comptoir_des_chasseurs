@@ -9,14 +9,23 @@ import { attempt } from "@/lib/errors";
 import { linkDiscord } from "@/lib/members";
 
 /**
- * Signing in with Discord (OAuth2, scope "identify"). Discord only tells who
+ * Signing in with Discord (OAuth2, scope "identify", and "guilds.members.read"
+ * for a bard, to read their roles on the bards' server). Discord only tells who
  * the visitor is; a shop's account still comes from the comptoir, where a
  * member links their Discord account themself. A bard's account comes from
  * Discord alone (lib/bards.ts).
  */
 
-/** `name` is the name shown on Discord, `username` the unique one. */
-export type DiscordUser = { id: string; name: string; username: string };
+/**
+ * `name` is the name shown on Discord, `username` the unique one;
+ * `bardRole`, asked for on the bards' sign-in only, whether they hold the
+ * bards' role on the bards' Discord server.
+ */
+export type DiscordUser = { id: string; name: string; username: string; bardRole?: boolean };
+
+/** The Discord server of the bards of Libreciel, and its role « Barde de libreciel ». */
+export const BARDS_GUILD_ID = "1570363137377435669";
+export const BARD_ROLE_ID = "1570363900137046096";
 
 /**
  * Where the flow goes back to: sign in, link Discord to the signed-in member,
@@ -83,7 +92,8 @@ export async function startDiscordFlow(origin: string, flow: DiscordFlow) {
   url.search = new URLSearchParams({
     response_type: "code",
     client_id: process.env.DISCORD_CLIENT_ID!,
-    scope: "identify",
+    // A bard's sign-in also reads their roles on the bards' server: no bot needed.
+    scope: flow.mode === "bard" ? "identify guilds.members.read" : "identify",
     state,
     redirect_uri: origin + CALLBACK_PATH,
   }).toString();
@@ -107,8 +117,27 @@ export async function finishDiscordFlow(state: string | null): Promise<DiscordFl
   return null;
 }
 
-/** Trades the code Discord gave for who the visitor is on Discord, or null. */
-export async function discordUser(origin: string, code: string): Promise<DiscordUser | null> {
+/** Whether the Discord account of `accessToken` holds the bards' role on their server; false when not on it. */
+async function holdsBardRole(accessToken: string): Promise<boolean> {
+  try {
+    const member = await fetch(`${API_URL}/users/@me/guilds/${BARDS_GUILD_ID}/member`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!member.ok) return false;
+    const { roles } = (await member.json()) as { roles?: unknown };
+    return Array.isArray(roles) && roles.includes(BARD_ROLE_ID);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Trades the code Discord gave for who the visitor is on Discord, or null;
+ * with `bardRole`, also whether they hold the bards' role.
+ */
+export async function discordUser(origin: string, code: string, { bardRole = false } = {}): Promise<DiscordUser | null> {
   try {
     const token = await fetch(`${API_URL}/oauth2/token`, {
       method: "POST",
@@ -134,7 +163,9 @@ export async function discordUser(origin: string, code: string): Promise<Discord
     if (!me.ok) return null;
     const user = (await me.json()) as { id?: string; username?: string; global_name?: string | null };
     if (!user.id || !user.username) return null;
-    return { id: user.id, name: user.global_name || user.username, username: user.username };
+    const found: DiscordUser = { id: user.id, name: user.global_name || user.username, username: user.username };
+    if (bardRole) found.bardRole = await holdsBardRole(access_token);
+    return found;
   } catch {
     return null;
   }
