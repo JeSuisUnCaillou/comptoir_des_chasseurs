@@ -4916,11 +4916,12 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-left: 4px;
 }
 
-/* The Semaines page: one card per declared week, the latest first. */
-.week-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+/* The Semaines page: one card per week, one under the other, the latest first; narrow enough that a card's figures sit three a row. */
+.week-list {
+  display: flex;
+  flex-direction: column;
   gap: 16px;
+  max-width: 600px;
 }
 
 .week-card {
