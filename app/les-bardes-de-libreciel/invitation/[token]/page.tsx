@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LogIn } from "lucide-react";
 import { discordConfigured } from "@/lib/auth/discord";
-import { BARD_INVITATION_SPENT, isBardInvitationOpen } from "@/lib/bards";
+import { isBardInvitationOpen } from "@/lib/bards";
+import { SPENT } from "@/lib/invitations";
 import { previewMetadata } from "@/lib/link-preview";
 import { BARDES_LOGO } from "@/lib/logo";
 import { BARDES_PREVIEW } from "@/lib/page-previews";
@@ -42,7 +43,7 @@ export default async function BardInvitation({
         <h1>Les bardes de Libreciel</h1>
         {!invited ? (
           <p className="notice error" role="alert" style={{ textAlign: "left" }}>
-            {BARD_INVITATION_SPENT}
+            {SPENT}
           </p>
         ) : (
           <>

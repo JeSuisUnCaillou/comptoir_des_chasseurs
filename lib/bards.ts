@@ -5,6 +5,7 @@ import type { DiscordUser } from "@/lib/auth/discord";
 import { getDb, schema } from "@/lib/db";
 import type { Bard, Member } from "@/lib/db/schema";
 import { UserError } from "@/lib/errors";
+import { SPENT } from "@/lib/invitations";
 import { canInviteBards } from "@/lib/policies";
 
 /**
@@ -12,8 +13,6 @@ import { canInviteBards } from "@/lib/policies";
  * Sending songs takes an invitation link from the super admin; Discord then
  * signs the bard back in.
  */
-
-export const BARD_INVITATION_SPENT = "Cette invitation n'est plus valable : elle a déjà servi, ou le lien est incomplet.";
 
 /** The bard of this Discord account if they may send songs, their name following Discord's; null otherwise. */
 export async function signInBard(user: DiscordUser): Promise<Bard | null> {
@@ -71,7 +70,7 @@ export async function takeBardInvitation(token: string, user: DiscordUser): Prom
       .set({ usedAt: new Date() })
       .where(and(eq(i.token, token), isNull(i.usedAt)))
       .returning({ id: i.id });
-    if (!claimed) throw new UserError(BARD_INVITATION_SPENT);
+    if (!claimed) throw new UserError(SPENT);
     const [bard] = await tx
       .insert(schema.bards)
       .values({ discordId: user.id, name: user.name, canSend: true })
