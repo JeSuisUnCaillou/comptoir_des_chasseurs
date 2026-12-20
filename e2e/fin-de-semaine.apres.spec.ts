@@ -146,9 +146,10 @@ test("un gérant déclare à quelle heure la semaine a fini le dimanche soir", a
   await expect.poll(() => amount(page, "total-ventes")).toBe(before + 500);
   await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText(since("Ventes", sunday));
 
-  // Declared again, the latest wins: past midnight, the sale is last week's again.
-  await declareAt(page, `${monday}T00:30`);
-  await expect(page.getByTestId("fin-de-semaine")).toContainText(`le ${fullDay(monday)} à 00:30`);
+  // Declared again, the latest wins: at midnight, the sale is last week's again.
+  // Midnight on Monday is never in the future, even when the suite runs early on Monday (#663).
+  await declareAt(page, `${monday}T00:00`);
+  await expect(page.getByTestId("fin-de-semaine")).toContainText(`le ${fullDay(monday)} à 00:00`);
   await expect.poll(() => amount(page, "total-ventes")).toBe(before);
 });
 
