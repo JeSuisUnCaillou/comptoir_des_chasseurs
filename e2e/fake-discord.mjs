@@ -42,6 +42,7 @@ createServer(async (request, response) => {
       200,
       "text/html; charset=utf-8",
       `<!doctype html><title>Faux Discord</title><h1>Faux Discord</h1>
+      <p>Demande : ${escape(q.get("scope"))}</p>
       <form action="/oauth2/approve">${hidden}
         <label>Identifiant Discord <input name="id"></label>
         <label>Nom Discord <input name="name"></label>

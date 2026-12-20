@@ -81,6 +81,11 @@ async function setCookie(name: string, value: string) {
   });
 }
 
+/** A bard signing in without an invitation link: the bards' role may let them in, so it is read. */
+export function readsBardRole(flow: DiscordFlow) {
+  return flow.mode === "bard" && !flow.token;
+}
+
 /**
  * Starts the flow: remembers where it goes back to, tied to a random state
  * Discord sends back, and gives the Discord page to send the visitor to.
@@ -93,7 +98,7 @@ export async function startDiscordFlow(origin: string, flow: DiscordFlow) {
     response_type: "code",
     client_id: process.env.DISCORD_CLIENT_ID!,
     // A bard's sign-in also reads their roles on the bards' server: no bot needed.
-    scope: flow.mode === "bard" ? "identify guilds.members.read" : "identify",
+    scope: readsBardRole(flow) ? "identify guilds.members.read" : "identify",
     state,
     redirect_uri: origin + CALLBACK_PATH,
   }).toString();

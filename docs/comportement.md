@@ -1383,8 +1383,9 @@ Ne comptent pas :
   connecter avec Discord » (quand l'app Discord est configurée) reconnecte
   un barde invité. Celui qui a le rôle « Barde de libreciel » sur le serveur
   Discord des bardes devient barde par cette connexion, sans invitation :
-  Discord lui demande de laisser l'app lire ses rôles sur ses serveurs, et
-  il garde l'envoi ensuite. Sans invitation ni ce rôle, Discord ne fait de
+  ce bouton (et lui seul, pas le lien d'invitation) demande à Discord de
+  laisser l'app lire ses rôles sur ses serveurs, et il garde l'envoi
+  ensuite. Sans invitation ni ce rôle, Discord ne fait de
   personne un barde : la page dit « Il faut une invitation pour envoyer des
   musiques. ». Le
   compte d'un barde naît à son invitation et prend son nom Discord, mis à

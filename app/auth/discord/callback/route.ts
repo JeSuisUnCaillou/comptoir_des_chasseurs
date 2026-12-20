@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { discordUser, finishDiscordFlow, rememberPendingDiscord } from "@/lib/auth/discord";
+import { discordUser, finishDiscordFlow, readsBardRole, rememberPendingDiscord } from "@/lib/auth/discord";
 import { loginUrl } from "@/lib/auth/return-path";
 import { startBardSession } from "@/lib/auth/bard-session";
 import { currentAccount, startSession } from "@/lib/auth/session";
@@ -16,9 +16,7 @@ export async function GET(request: NextRequest) {
   const flow = await finishDiscordFlow(params.get("state"));
   if (!flow) redirect("/connexion?discord=erreur");
   const code = params.get("code");
-  // A bard signing in without a link may hold the bards' role instead.
-  const bardRole = flow.mode === "bard" && !flow.token;
-  const user = code ? await discordUser(request.nextUrl.origin, code, { bardRole }) : null;
+  const user = code ? await discordUser(request.nextUrl.origin, code, { bardRole: readsBardRole(flow) }) : null;
 
   if (flow.mode === "bard" && flow.token) {
     const here = bardInvitationPath(flow.token);

@@ -126,6 +126,9 @@ test("le super admin invite un barde par un lien, qui ne sert qu'une fois", asyn
     expect(await bard.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
     expect(await touchingBlocks(bard), `${width} px`).toEqual([]);
   }
+  // The link asks Discord for nothing but who they are: no roles to read.
+  await bard.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await expect(bard.getByText("Demande : identify", { exact: true })).toBeVisible();
   await joinAsBard(bard, discord, link);
   await expect(bard.getByRole("button", { name: "Envoyer une musique" })).toBeVisible();
 
@@ -161,6 +164,7 @@ test("le rôle « Barde de libreciel » sur Discord fait un barde qui envoie, sa
   const discord = discordAccount("Viarmo");
   await page.goto(BARDES);
   await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
+  await expect(page.getByText("Demande : identify guilds.members.read", { exact: true })).toBeVisible();
   await approveOnDiscord(page, discord, ["111", BARD_ROLE_ID]);
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
   await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
