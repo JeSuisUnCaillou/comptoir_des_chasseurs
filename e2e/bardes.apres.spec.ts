@@ -1,22 +1,16 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
+import { BARDES, discordAccount, joinAsBard } from "./bardes";
 import { uniqueName } from "./helpers";
 
 // Tests that fill or empty the whole album, which every bard would see:
 // after the other tests, one at a time.
 test.describe.configure({ mode: "serial" });
 
-const BARDES = "/les-bardes-de-libreciel";
-
 test("l'album plein refuse toute nouvelle musique, puis la reprend une fois de la place faite", async ({ page }) => {
-  const discord = { id: String(Math.floor(Math.random() * 1e15)), name: uniqueName("Inge") };
-  await page.goto(BARDES);
-  await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
-  await page.getByLabel("Identifiant Discord").fill(discord.id);
-  await page.getByLabel("Nom Discord").fill(discord.name);
-  await page.getByRole("button", { name: "Autoriser" }).click();
-  await expect(page.getByTestId("bard-name")).toHaveText(discord.name);
+  const discord = discordAccount("Inge");
+  await joinAsBard(page, discord);
 
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const filler = uniqueName("album-plein");
@@ -48,12 +42,8 @@ test("l'album plein refuse toute nouvelle musique, puis la reprend une fois de l
 /** Sends these songs, one after the other, signed in as a new bard if need be. */
 async function bardSends(page: Page, titles: string[]) {
   await page.goto(BARDES);
-  const signIn = page.getByRole("link", { name: "Se connecter avec Discord" });
-  if (await signIn.isVisible()) {
-    await signIn.click();
-    await page.getByLabel("Identifiant Discord").fill(String(Math.floor(Math.random() * 1e15)));
-    await page.getByLabel("Nom Discord").fill(uniqueName("Mjoll"));
-    await page.getByRole("button", { name: "Autoriser" }).click();
+  if (await page.getByRole("link", { name: "Se connecter avec Discord" }).isVisible()) {
+    await joinAsBard(page, discordAccount("Mjoll"));
   }
   await page.getByRole("button", { name: "Envoyer une musique" }).click();
   const form = page.getByRole("form", { name: "Envoyer une musique" });

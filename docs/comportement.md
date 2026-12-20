@@ -1367,17 +1367,31 @@ Ne comptent pas :
   des bardes de Libreciel. », avec ce dessin, sans rien du Codex.
 - Son adresse est réservée : aucune boutique ne la prend. Sa première
   adresse, `/les-bardes-de-libre-ciel`, y mène.
+- **Inviter un barde** (super admin, connecté aux boutiques) : dans le
+  bandeau, « Inviter un barde » ouvre une fenêtre : un nom facultatif (pour
+  s'y retrouver) et « Créer un lien d'invitation », qui donne le lien à
+  copier ; dessous, les liens pas encore utilisés, avec leur nom, leur date
+  et « Copier ». Personne d'autre ne voit ce bouton.
+- **Lien d'invitation** (`/les-bardes-de-libreciel/invitation/<jeton>`) :
+  « Tu es invité à envoyer tes musiques. » et « Se connecter avec Discord » ;
+  celui qui s'y connecte devient un **barde** qui envoie, et arrive sur la
+  page des bardes. Un lien ne sert qu'une fois : ensuite, il dit « Cette
+  invitation n'est plus valable : elle a déjà servi, ou le lien est
+  incomplet. » et quitte la liste du super admin. Les bardes qui
+  avaient envoyé une musique avant les invitations gardent l'envoi.
 - **Se connecter** : en haut, « Pour envoyer une musique » puis « Se
-  connecter avec Discord » (quand l'app Discord est configurée) fait du visiteur un **barde**, pour envoyer ses
-  musiques. Son compte naît à sa première connexion et prend son nom
-  Discord, mis à jour à chaque connexion ; la page montre « Connecté : »
-  son nom et « Se déconnecter ». Une connexion annulée ou refusée par
-  Discord le dit sur la page.
+  connecter avec Discord » (quand l'app Discord est configurée) reconnecte
+  un barde invité. Sans invitation, Discord ne fait de personne un barde :
+  la page dit « Il faut une invitation pour envoyer des musiques. ». Le
+  compte d'un barde naît à son invitation et prend son nom Discord, mis à
+  jour à chaque connexion ; la page montre « Connecté : » son nom et « Se
+  déconnecter ». Une connexion annulée ou refusée par Discord le dit sur
+  la page.
 - Les bardes sont à part des membres des boutiques, comme une boutique de
   plus : un barde connecté n'entre dans aucune boutique, et un membre
   connecté à sa boutique n'est pas barde sans se connecter ici. Les deux
   connexions ont chacune leur cookie et ne se ferment pas l'une l'autre.
-- **Envoyer une musique** (barde connecté) : dans le bandeau, « Envoyer une
+- **Envoyer une musique** (barde invité, connecté) : dans le bandeau, « Envoyer une
   musique » ouvre le formulaire dans une fenêtre : un fichier, un titre (100 caractères au
   plus) et un artiste (60). Formats MP3, OGG, M4A,
   AAC, FLAC, WAV ou WebM, 15 Mo au plus : une bonne chanson de cinq minutes
@@ -1414,7 +1428,7 @@ Ne comptent pas :
 
 | Rôle | Peut |
 | --- | --- |
-| **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
+| **Super admin** | tout ce que fait un gérant, dans toutes les boutiques ; seul à ouvrir une boutique ; seul à inviter les bardes de Libreciel ; seul à pouvoir modifier son propre compte (nom, rôle, mot de passe) |
 | **Gérant** | Gérer les marchandises ; sur la page Membres, ouvrir l'activité de chacun ; régulariser le stock ; inscrire un mouvement de caisse ; nommer les titres de la boutique et les donner (« Gérer les titres », « Modifier ») ; créer les comptes des employés de sa boutique (identifiant + mot de passe provisoire), ou un lien d'invitation d'employé (avec un nom facultatif), sur la page « Inviter un employé » ; voir les liens pas encore utilisés, avec « Copier » ; changer le nom, le rôle et le mot de passe d'un compte (« Modifier ») ; désactiver un compte dans sa boutique |
 | **Employé** | les pages de sa boutique, sauf Gérer les marchandises, Régulariser le stock et Mouvement de caisse, et sauf les gestes que les sections ci-dessus réservent aux gérants |
 

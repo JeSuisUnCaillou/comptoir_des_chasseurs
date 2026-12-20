@@ -796,12 +796,35 @@ export const bards = pgTable(
     discordId: text("discord_id").notNull(),
     // The name shown on Discord, refreshed at each sign-in.
     name: text("name").notNull(),
+    // May send songs: taken an invitation link (bardInvitations), or sent
+    // songs before sending needed one.
+    canSend: boolean("can_send").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("bards_discord_id_idx").on(t.discordId)],
 ).enableRLS();
 
 export type Bard = typeof bards.$inferSelect;
+
+/**
+ * A link the super admin gives someone to become a bard who sends songs,
+ * named beforehand or not. It works once.
+ */
+export const bardInvitations = pgTable(
+  "bard_invitations",
+  {
+    id: serial("id").primaryKey(),
+    token: text("token").notNull(),
+    name: text("name"),
+    createdBy: integer("created_by")
+      .notNull()
+      .references(() => members.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    usedBy: integer("used_by").references(() => bards.id),
+  },
+  (t) => [uniqueIndex("bard_invitations_token_idx").on(t.token)],
+).enableRLS();
 
 /**
  * A song a bard sent to the bards' page. Its file is in Supabase Storage

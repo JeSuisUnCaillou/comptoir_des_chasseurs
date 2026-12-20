@@ -66,6 +66,11 @@ export function invitationPath(token: string) {
   return `/invitation/${token}`;
 }
 
+/** The address of the link that lets someone send songs to the bards' page. */
+export function bardInvitationPath(token: string) {
+  return `${BARDES_PATH}/invitation/${token}`;
+}
+
 /** The address of `path` ("/inventaire", "/" for its Grand livre) in the shop `slug`. */
 export function shopPath(slug: string, path = "/") {
   return path === "/" ? `/${slug}` : `/${slug}${path}`;

@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentBard, endBardSession } from "@/lib/auth/bard-session";
+import { currentAccount } from "@/lib/auth/session";
+import { createBardInvitation } from "@/lib/bards";
 import { UserError, attempt } from "@/lib/errors";
-import { BARDES_PATH } from "@/lib/paths";
+import { optionalText } from "@/lib/forms";
+import { BARDES_PATH, bardInvitationPath } from "@/lib/paths";
 import { countPlay, editSong, finishSong, prepareSong, removeSong, type SongDraft } from "@/lib/songs";
 
 export async function logoutBard() {
@@ -56,4 +59,19 @@ export async function removeSongAction(songId: number) {
   const done = await attempt(async () => removeSong(await signedInBard(), Number(songId)));
   if (done.ok) revalidatePath(BARDES_PATH);
   return done;
+}
+
+export type BardInvitationState = { ok: true; link: string; name: string | null } | { ok: false; message: string } | null;
+
+/** The super admin, signed in to the shops, makes a link that lets someone send songs. */
+export async function inviteBard(_prev: BardInvitationState, formData: FormData): Promise<BardInvitationState> {
+  const account = await currentAccount();
+  const name = optionalText(formData, "name", 60);
+  const made = await attempt(async () => {
+    if (!account) throw new UserError("Seul le super admin peut inviter un barde.");
+    return createBardInvitation(account, name);
+  });
+  if (!made.ok) return { ok: false, message: made.message };
+  revalidatePath(BARDES_PATH);
+  return { ok: true, link: bardInvitationPath(made.value), name };
 }
