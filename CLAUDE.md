@@ -281,7 +281,10 @@ Pour merger :
   `expectedHeadSha` égal à la tête relue. Rouge : corrige, et relis.
 - Un test qui ne passe qu'à la relance (« flaky » dans le journal) rend le
   check rouge (`failOnFlakyTests`) : corrige ce test, dans une PR de tests à
-  part s'il n'est pas le tien, au lieu de relancer (#456, #467).
+  part s'il n'est pas le tien, au lieu de relancer (#456, #467). Un échec
+  qui n'est pas le tien se cherche d'abord (titre du test, page) dans les
+  issues et PR ouvertes : s'il y est, complète-la plutôt qu'en ouvrir une
+  autre (trois fils sur le même test, #642, #643, #648).
 - Après le merge, vérifie que l'issue du `Closes #n` est fermée, et
   supprime le dossier de captures de la PR dans `/mnt/project-files/`
   (2026-12-15).
