@@ -272,7 +272,8 @@ seulement « V » (ou « v ») veut dire « valider » : c'est son feu vert
 Pour merger :
 
 - La fin de la CI ne réveille pas toujours la session. Un tour qui finit en
-  attendant la CI programme un rappel `send_later` de 3 minutes ; à chaque
+  attendant la CI programme un rappel `send_later` de 3 minutes (le hook
+  Stop le rappelle une fois par tête relue dont la CI tourne) ; à chaque
   réveil, lis le check « Build et tests e2e » de la tête (`pull_request_read`,
   `get_check_runs`) ; encore en file ou en cours, reprogramme un rappel de
   2 minutes. Une PR en conflit avec `main` n'a pas de CI : merge `main`
