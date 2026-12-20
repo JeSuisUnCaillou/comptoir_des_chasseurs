@@ -10,6 +10,7 @@ import { focusCombobox } from "@/components/combobox";
 import { ProductCombobox, choicesByCategory } from "@/components/product-combobox";
 import type { CategorizedProduct } from "@/lib/products";
 import { plural } from "@/lib/pricing";
+import { RegularizationCheck } from "@/components/regularization-check";
 import { MAX_LINES } from "@/lib/transaction-kinds";
 
 export type StockMovementProduct = Pick<CategorizedProduct, "id" | "name" | "categoryId" | "categoryName" | "categoryPosition" | "unit" | "stock">;
@@ -188,9 +189,7 @@ export function StockMovementForm({
           </datalist>
         </div>
       </div>
-      <label className="check">
-        <input type="checkbox" name="regularisation" /> Régularisation du stock
-      </label>
+      <RegularizationCheck hint="Ce mouvement ne comptera pas dans ta participation à la semaine." />
       {short.map((p) => (
         <p key={p.id} className="notice error" role="alert">
           Stock insuffisant{lines.length > 1 ? ` de ${p.name}` : ""} : il ne reste que {p.stock}{" "}

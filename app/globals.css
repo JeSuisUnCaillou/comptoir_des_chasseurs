@@ -1344,8 +1344,14 @@ th.num {
   width: auto;
 }
 
+/* A box with a line under it saying what it changes. */
+.check-with-hint p {
+  margin: 4px 0 0;
+}
+
 /* A box ticked last, right above its form's button: they do not touch. */
-.check + button[type="submit"] {
+.check + button[type="submit"],
+.check-with-hint + button[type="submit"] {
   margin-top: 16px;
 }
 
