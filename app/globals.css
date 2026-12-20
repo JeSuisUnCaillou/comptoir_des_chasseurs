@@ -2208,13 +2208,8 @@ tr.fresh td {
   padding: 16px;
 }
 
-.contact-field .supplier-place {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
 .contact-note {
-  margin: 0;
+  margin: 4px 0 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

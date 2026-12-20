@@ -670,7 +670,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await form.getByLabel("Quantité").fill("3");
   await form.getByRole("button", { name: "Ajouter une marchandise" }).click();
   await pickProduct(form.getByRole("group", { name: "Marchandise 2" }), product);
-  // Sold to a known contact: the name field is their card, with their place and long note.
+  // Sold to a known contact: the name field is their card, with their long note.
   const counterparty = form.getByLabel("Nom RP du client / vendeur (facultatif)");
   await counterparty.fill(contact);
   await counterparty.press("Escape");

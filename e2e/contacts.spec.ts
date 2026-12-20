@@ -318,9 +318,8 @@ test("choisir un contact connu dans une vente ou un achat en fait la carte, avec
     await expect(card).toHaveCount(0);
     await expect(form.getByText(note)).toHaveCount(0);
     await page.getByRole("option", { name, exact: true }).click();
-    await expect(card.getByText("Contact", { exact: true })).toBeVisible();
     await expect(card.getByLabel("Nom RP du client / vendeur (facultatif)")).toHaveValue(name);
-    await expect(card.getByText("Vendeaume")).toBeVisible();
+    await expect(card.getByText("Vendeaume")).toHaveCount(0);
     await expect(card.getByText(note)).toBeVisible();
     // Typed by hand, case aside, the name is the same contact; the field keeps its focus.
     await field.fill("");

@@ -235,7 +235,7 @@ export async function createContactFromTransaction(
  * The shop's contacts by name, for the name field of a purchase or a sale:
  * those who go `side` (suppliers for a purchase, customers for a sale) first,
  * under their own heading, then the others. Each carries what its card
- * shows once the field names it: its kind, place and note.
+ * shows once the field names it: its kind (its colours) and note.
  */
 export async function contactNames(shopId: number, side: OfferSide) {
   const { suppliers, supplierOffers } = schema;
@@ -243,7 +243,6 @@ export async function contactNames(shopId: number, side: OfferSide) {
     .select({
       id: suppliers.id,
       name: suppliers.name,
-      place: suppliers.place,
       notes: suppliers.notes,
       first: sql<boolean>`coalesce(bool_or(${supplierOffers.side} = ${side}), false)`,
       sells: sql<boolean>`coalesce(bool_or(${supplierOffers.side} = 'sells'), false)`,
@@ -257,10 +256,9 @@ export async function contactNames(shopId: number, side: OfferSide) {
   // Headings only when someone goes this way.
   const grouped = rows.some((r) => r.first);
   const heading = side === "sells" ? "Fournisseurs" : "Clients";
-  const named = rows.map(({ id, name, place, notes, first, sells, buys }) => ({
+  const named = rows.map(({ id, name, notes, first, sells, buys }) => ({
     id,
     name,
-    place,
     notes,
     kind: contactKindOf(sells, buys),
     first,
