@@ -6,6 +6,9 @@ import { createServer } from "node:http";
 
 const FAKE_DISCORD_PORT = 3999;
 const FAKE_DISCORD_CLIENT = { id: "comptoir-e2e", secret: "comptoir-e2e-secret" };
+// What the app asks for: who you are, and for a bard, your roles on the bards' server.
+const SCOPES = ["identify", "identify guilds.members.read"];
+const BARDS_GUILD_ID = "1570363137377435669";
 
 const encode = (user) => Buffer.from(JSON.stringify(user)).toString("base64url");
 const decode = (token) => JSON.parse(Buffer.from(token, "base64url").toString());
@@ -29,19 +32,21 @@ createServer(async (request, response) => {
 
   if (url.pathname === "/oauth2/authorize") {
     const q = url.searchParams;
-    if (q.get("client_id") !== FAKE_DISCORD_CLIENT.id || q.get("scope") !== "identify") {
+    if (q.get("client_id") !== FAKE_DISCORD_CLIENT.id || !SCOPES.includes(q.get("scope"))) {
       return send(400, "text/plain", "client_id ou scope inattendu");
     }
-    const hidden = ["redirect_uri", "state"]
+    const hidden = ["redirect_uri", "state", "scope"]
       .map((name) => `<input type="hidden" name="${name}" value="${escape(q.get(name) ?? "")}">`)
       .join("");
     return send(
       200,
       "text/html; charset=utf-8",
       `<!doctype html><title>Faux Discord</title><h1>Faux Discord</h1>
+      <p>Demande : ${escape(q.get("scope"))}</p>
       <form action="/oauth2/approve">${hidden}
         <label>Identifiant Discord <input name="id"></label>
         <label>Nom Discord <input name="name"></label>
+        <label>Rôles sur le serveur des bardes <input name="roles"></label>
         <button>Autoriser</button>
         <button name="cancel" value="1">Annuler</button>
       </form>`,
@@ -53,7 +58,11 @@ createServer(async (request, response) => {
     const back = new URL(q.get("redirect_uri"));
     back.searchParams.set("state", q.get("state"));
     if (q.get("cancel")) back.searchParams.set("error", "access_denied");
-    else back.searchParams.set("code", encode({ id: q.get("id"), name: q.get("name"), redirect: q.get("redirect_uri") }));
+    else {
+      const roles = (q.get("roles") ?? "").split(",").map((role) => role.trim()).filter(Boolean);
+      const code = { id: q.get("id"), name: q.get("name"), redirect: q.get("redirect_uri"), scope: q.get("scope"), roles };
+      back.searchParams.set("code", encode(code));
+    }
     response.writeHead(302, { Location: back.toString() });
     return response.end();
   }
@@ -76,6 +85,19 @@ createServer(async (request, response) => {
     try {
       const { id, name } = decode((request.headers.authorization ?? "").replace(/^Bearer /, ""));
       return json(200, { id, username: name.toLowerCase(), global_name: name });
+    } catch {
+      return json(401, { message: "401: Unauthorized" });
+    }
+  }
+
+  // The bards' server: a member there answers with their roles, given the scope.
+  const guildMember = url.pathname.match(/^\/api\/users\/@me\/guilds\/(\d+)\/member$/);
+  if (guildMember) {
+    try {
+      const { scope, roles } = decode((request.headers.authorization ?? "").replace(/^Bearer /, ""));
+      if (!String(scope).split(" ").includes("guilds.members.read")) return json(401, { message: "401: Unauthorized" });
+      if (guildMember[1] !== BARDS_GUILD_ID || !roles?.length) return json(404, { message: "Unknown Guild" });
+      return json(200, { roles });
     } catch {
       return json(401, { message: "401: Unauthorized" });
     }

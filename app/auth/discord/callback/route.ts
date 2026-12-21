@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
-import { discordUser, finishDiscordFlow, rememberPendingDiscord } from "@/lib/auth/discord";
+import { discordUser, finishDiscordFlow, readsBardRole, rememberPendingDiscord } from "@/lib/auth/discord";
 import { loginUrl } from "@/lib/auth/return-path";
 import { startBardSession } from "@/lib/auth/bard-session";
 import { currentAccount, startSession } from "@/lib/auth/session";
@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const flow = await finishDiscordFlow(params.get("state"));
   if (!flow) redirect("/connexion?discord=erreur");
   const code = params.get("code");
-  const user = code ? await discordUser(request.nextUrl.origin, code) : null;
+  const user = code ? await discordUser(request.nextUrl.origin, code, { bardRole: readsBardRole(flow) }) : null;
 
   if (flow.mode === "bard" && flow.token) {
     const here = bardInvitationPath(flow.token);
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
   if (flow.mode === "bard") {
     if (!user) redirect(`${BARDES_PATH}?discord=erreur`);
-    // Only a bard who took an invitation signs in again.
+    // Only a bard who took an invitation, or holds the bards' role on Discord.
     const bard = await signInBard(user);
     if (!bard) redirect(`${BARDES_PATH}?discord=invitation`);
     await startBardSession(bard);

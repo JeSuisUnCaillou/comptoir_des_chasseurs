@@ -26,11 +26,15 @@ export async function bardInvitationLink(name: string | null = null) {
   return `${BARDES}/invitation/${token}`;
 }
 
-/** Answers the fake Discord as `account`. */
-export async function approveOnDiscord(page: Page, account: { id: string; name: string }) {
+/** The bards' role « Barde de libreciel » on their Discord server. */
+export const BARD_ROLE_ID = "1570363900137046096";
+
+/** Answers the fake Discord as `account`, holding these roles on the bards' server. */
+export async function approveOnDiscord(page: Page, account: { id: string; name: string }, roles: string[] = []) {
   await expect(page.getByRole("heading", { name: "Faux Discord" })).toBeVisible();
   await page.getByLabel("Identifiant Discord").fill(account.id);
   await page.getByLabel("Nom Discord").fill(account.name);
+  await page.getByLabel("Rôles sur le serveur des bardes").fill(roles.join(","));
   await page.getByRole("button", { name: "Autoriser" }).click();
 }
 
