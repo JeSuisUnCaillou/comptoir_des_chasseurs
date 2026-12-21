@@ -1310,7 +1310,9 @@ Ne comptent pas :
   (rien ne bouge en dessous ; « Fermer », Échap ou un clic à côté la
   ferment) ; puis les musiques, la dernière envoyée en tête, chacune avec son titre et son
   artiste, et combien de fois elle a été écoutée (« 3 écoutes ») ; sans
-  musique, « Aucune musique pour l'instant. ». Une écoute compte une fois
+  musique, « Aucune musique pour l'instant. ». Le bandeau et la recherche
+  restent en haut de l'écran : seules les musiques défilent dessous (un
+  lien vers une musique l'arrête sous la recherche). Une écoute compte une fois
   dix secondes entendues (la moitié d'une musique plus courte), une fois
   par lecture : une musique passée aussitôt, ou sautée par la barre, ne
   compte pas. Un visiteur sans compte compte aussi.

@@ -467,6 +467,53 @@ test("un barde garde trente musiques au plus", async ({ page }) => {
   await expect(form.getByRole("alert")).toHaveText("Tu as déjà 30 musiques : c'est le plus.");
 });
 
+test("en faisant défiler l'album, seules les musiques défilent : le titre et les filtres restent en haut", async ({ page }) => {
+  const discord = discordAccount("Sven");
+  await joinAsBard(page, discord);
+  const artist = uniqueName("Sven le barde");
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`
+      insert into songs (bard_id, title, artist, path, size)
+      select b.id, 'Refrain ' || n, ${artist}, b.id || '/refrain-' || n || '.mp3', 1000
+      from bards b, generate_series(1, 25) n
+      where b.discord_id = ${discord.id}`;
+  } finally {
+    await sql.end();
+  }
+  await page.goto(BARDES);
+  const heading = page.getByRole("heading", { level: 1 });
+  const search = page.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" });
+  const songs = page.getByRole("list", { name: "Musiques" });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const firstSong = await songs.getByRole("listitem").first().boundingBox();
+    const top = await search.boundingBox();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(heading).toBeInViewport();
+    await expect(search).toBeInViewport();
+    // The heading and filters haven't moved; the songs went up under them.
+    expect(await search.boundingBox(), `${width} px`).toEqual(top);
+    const scrolled = await songs.getByRole("listitem").first().boundingBox();
+    expect(scrolled!.y, `${width} px`).toBeLessThan(firstSong!.y - 100);
+    // The visible songs start below the filters, none showing through them.
+    const block = await page.locator(".bardes-top").boundingBox();
+    const shown = await page.evaluate((bottom) => {
+      const hit = document.elementFromPoint(window.innerWidth / 2, bottom - 2);
+      return hit?.closest(".bardes-songs") === null;
+    }, block!.y + block!.height);
+    expect(shown, `${width} px`).toBe(true);
+  }
+  // A song reached by its link stops below the filters, not behind them.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const last = songs.getByRole("listitem").filter({ hasText: "Refrain 25" });
+  await page.goto(`${BARDES}#${await last.getAttribute("id")}`);
+  await expect(last).toBeInViewport();
+  const block = await page.locator(".bardes-top").boundingBox();
+  expect((await last.boundingBox())!.y).toBeGreaterThanOrEqual(block!.y + block!.height);
+});
+
 test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîné", async ({ page, browser }) => {
   await joinAsBard(page, discordAccount("Mikael"));
   const mikael = uniqueName("Mikael le Barde");

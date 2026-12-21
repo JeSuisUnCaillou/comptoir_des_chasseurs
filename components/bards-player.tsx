@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Pencil, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
@@ -40,8 +40,13 @@ function clock(seconds: number) {
  * that plays them one after another, screen off or in another tab, and from
  * the phone's lock screen (Media Session).
  */
-export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: number | null }) {
+/**
+ * The album: `top` (the page's heading and account) and the filters held at
+ * the top of the screen, only the songs scrolling, the player at the bottom.
+ */
+export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardId: number | null; top: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const topBlock = useRef<HTMLDivElement>(null);
   // The bard's own song being changed, in its window.
   const editDialog = useRef<HTMLDialogElement>(null);
   // Counted, so each opening starts a fresh form, without the last message.
@@ -228,6 +233,21 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     }
   }, [volume, muted]);
 
+  // A song reached by its link stops under the block held at the top, not behind it.
+  useEffect(() => {
+    const block = topBlock.current;
+    if (!block) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => {
+      root.style.scrollPaddingTop = `${block.offsetHeight + 8}px`;
+    });
+    observer.observe(block);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingTop = "";
+    };
+  }, []);
+
   // The address names the song playing (#lydia-le-serment): copied, the link plays it again.
   useEffect(() => {
     const name = currentId === null ? undefined : anchors.get(currentId);
@@ -350,31 +370,34 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
 
   return (
     <>
-      {songs.length > 0 && (
-        <div className="bardes-filters" role="search" aria-label="Chercher dans l'album">
-          <input
-            type="search"
-            aria-label="Chercher une chanson ou un artiste"
-            placeholder="Chercher une chanson ou un artiste"
-            value={search}
-            maxLength={100}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <div className="bardes-artist">
-            <label htmlFor="bardes-artiste" className="sr-only">
-              Artiste
-            </label>
-            <Combobox
-              id="bardes-artiste"
-              choices={artists}
-              listLabel="Artistes"
-              emptyText="Aucun artiste ne correspond."
-              value={artist}
-              onChange={(id) => setArtist(id)}
+      <div className="bardes-top" ref={topBlock}>
+        {top}
+        {songs.length > 0 && (
+          <div className="bardes-filters" role="search" aria-label="Chercher dans l'album">
+            <input
+              type="search"
+              aria-label="Chercher une chanson ou un artiste"
+              placeholder="Chercher une chanson ou un artiste"
+              value={search}
+              maxLength={100}
+              onChange={(event) => setSearch(event.target.value)}
             />
+            <div className="bardes-artist">
+              <label htmlFor="bardes-artiste" className="sr-only">
+                Artiste
+              </label>
+              <Combobox
+                id="bardes-artiste"
+                choices={artists}
+                listLabel="Artistes"
+                emptyText="Aucun artiste ne correspond."
+                value={artist}
+                onChange={(id) => setArtist(id)}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {songs.length === 0 ? (
         <p className="muted bardes-empty">Aucune musique pour l&apos;instant.</p>
       ) : shown.length === 0 ? (

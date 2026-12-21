@@ -56,8 +56,9 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
   ]);
   const invitations = account && canInviteBards(account) ? await pendingBardInvitations() : null;
 
-  return (
-    <div className="bardes">
+  // The heading and account, held at the top of the screen with the filters.
+  const top = (
+    <>
       <header className="bardes-header">
         <h1>Les bardes de {headingPlace()}</h1>
         <div className="bardes-account">
@@ -118,8 +119,13 @@ export default async function Bardes({ searchParams }: { searchParams: Promise<{
           {INVITED_ONLY}
         </p>
       )}
+    </>
+  );
+
+  return (
+    <div className="bardes">
       <main>
-        <BardsPlayer songs={songs} bardId={bard?.id ?? null} />
+        <BardsPlayer songs={songs} bardId={bard?.id ?? null} top={top} />
       </main>
     </div>
   );

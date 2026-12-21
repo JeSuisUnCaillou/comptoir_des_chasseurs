@@ -2457,14 +2457,25 @@ tr.fresh td {
   margin-bottom: 12px;
 }
 
-/* The bards' album, apart from the shops: a small header, the songs in a
-   column, the player fixed at the bottom of the screen. */
+/* The bards' album, apart from the shops: a small header and the filters
+   held at the top of the screen, only the songs scrolling under them, the
+   player fixed at the bottom. */
 .bardes {
   --bardes-bar: 132px;
   max-width: 760px;
   margin: 0 auto;
-  padding: 12px 16px calc(var(--bardes-bar) + 24px);
+  padding: 0 16px calc(var(--bardes-bar) + 24px);
   overflow-wrap: anywhere;
+}
+
+/* The page's own background, fixed like the body's, so the songs vanish
+   under it without a seam. Above the rows, under the player and its windows. */
+.bardes-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-top: 12px;
+  background: radial-gradient(ellipse at 50% 0%, var(--bg-glow), var(--bg) 60%) fixed, var(--bg);
 }
 
 .bardes-header {
@@ -2497,7 +2508,7 @@ tr.fresh td {
   width: auto;
 }
 
-.bardes > .notice {
+.bardes-top > .notice {
   margin: 0 0 16px;
 }
 
@@ -2535,7 +2546,7 @@ tr.fresh td {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 12px;
 }
 
 .bardes-filters > input {
@@ -2569,8 +2580,9 @@ tr.fresh td {
   align-items: center;
   gap: 4px;
   border-radius: 3px;
-  /* Reached by a link (#musique-12): clear of the player at the bottom. */
-  scroll-margin: 16px 0 calc(var(--bardes-bar) + 16px);
+  /* Reached by a link: clear of the player at the bottom (and of the top
+     block, by the page's scroll padding: components/bards-player.tsx). */
+  scroll-margin-bottom: calc(var(--bardes-bar) + 16px);
 }
 
 .bardes-row:nth-child(odd) {
