@@ -1312,7 +1312,9 @@ Ne comptent pas :
   artiste, et combien de fois elle a été écoutée (« 3 écoutes ») ; sans
   musique, « Aucune musique pour l'instant. ». Le bandeau et la recherche
   restent en haut de l'écran : seules les musiques défilent dessous (un
-  lien vers une musique l'arrête sous la recherche). Une écoute compte une fois
+  lien vers une musique l'arrête sous la recherche). Sur un écran bas (un
+  téléphone tenu à l'horizontale), ils défilent avec elles, pour laisser
+  voir les musiques. Une écoute compte une fois
   dix secondes entendues (la moitié d'une musique plus courte), une fois
   par lecture : une musique passée aussitôt, ou sautée par la barre, ne
   compte pas. Un visiteur sans compte compte aussi.

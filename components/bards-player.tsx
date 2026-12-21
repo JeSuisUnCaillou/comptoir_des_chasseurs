@@ -231,21 +231,20 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
   }, [volume, muted]);
 
   // A song reached by its link stops under the block held at the top, not behind it.
-  // A link opened in a new tab jumped before this padding: it jumps again once set.
+  // A link opened in a new tab jumped before this height was known: it jumps again once measured.
   useLayoutEffect(() => {
     const block = topBlock.current;
     if (!block) return;
     const root = document.documentElement;
-    const pad = () => {
-      root.style.scrollPaddingTop = `${block.offsetHeight + 8}px`;
-    };
-    pad();
-    if (window.location.hash) document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
-    const observer = new ResizeObserver(pad);
+    // On the rows only (globals.css): a padding on the page would scroll it at each key typed in the filters.
+    const measure = () => root.style.setProperty("--bardes-top", `${block.offsetHeight}px`);
+    measure();
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    const observer = new ResizeObserver(measure);
     observer.observe(block);
     return () => {
       observer.disconnect();
-      root.style.scrollPaddingTop = "";
+      root.style.removeProperty("--bardes-top");
     };
   }, []);
 

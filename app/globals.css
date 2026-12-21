@@ -2483,6 +2483,18 @@ tr.fresh td {
   z-index: 11;
 }
 
+/* A phone held sideways: the block and the player would leave no room for
+   the songs, so the block scrolls with them. */
+@media (max-height: 500px) {
+  .bardes-top {
+    position: static;
+  }
+
+  .bardes-row {
+    --bardes-top: 0px;
+  }
+}
+
 .bardes-header {
   display: flex;
   align-items: center;
@@ -2585,9 +2597,14 @@ tr.fresh td {
   align-items: center;
   gap: 4px;
   border-radius: 3px;
-  /* Reached by a link: clear of the player at the bottom (and of the top
-     block, by the page's scroll padding: components/bards-player.tsx). */
-  scroll-margin-bottom: calc(var(--bardes-bar) + 16px);
+  /* Reached by a link: clear of the block at the top (its height set by
+     components/bards-player.tsx) and of the player at the bottom. */
+  scroll-margin: calc(var(--bardes-top, 0px) + 8px) 0 calc(var(--bardes-bar) + 16px);
+}
+
+/* A song reached by the keyboard: clear of the block at the top too. */
+.bardes-row > button {
+  scroll-margin: inherit;
 }
 
 .bardes-row:nth-child(odd) {
