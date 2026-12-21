@@ -467,15 +467,16 @@ test("un barde garde trente musiques au plus", async ({ page }) => {
   await expect(form.getByRole("alert")).toHaveText("Tu as déjà 30 musiques : c'est le plus.");
 });
 
-test("en faisant défiler l'album, seules les musiques défilent : le titre et les filtres restent en haut", async ({ page }) => {
+test("en faisant défiler l'album, seules les musiques défilent : le titre et les filtres restent en haut", async ({ page, browser }) => {
   const discord = discordAccount("Sven");
   await joinAsBard(page, discord);
+  // Twelve artists: their list, open, is longer than a low screen.
   const artist = uniqueName("Sven le barde");
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     await sql`
       insert into songs (bard_id, title, artist, path, size)
-      select b.id, 'Refrain ' || n, ${artist}, b.id || '/refrain-' || n || '.mp3', 1000
+      select b.id, 'Refrain ' || n || ' ' || ${artist}, ${artist} || ' ' || (n % 12), b.id || '/refrain-' || n || '.mp3', 1000
       from bards b, generate_series(1, 25) n
       where b.discord_id = ${discord.id}`;
   } finally {
@@ -505,13 +506,33 @@ test("en faisant défiler l'album, seules les musiques défilent : le titre et l
     }, block!.y + block!.height);
     expect(shown, `${width} px`).toBe(true);
   }
-  // A song reached by its link stops below the filters, not behind them.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  const last = songs.getByRole("listitem").filter({ hasText: "Refrain 25" });
-  await page.goto(`${BARDES}#${await last.getAttribute("id")}`);
-  await expect(last).toBeInViewport();
-  const block = await page.locator(".bardes-top").boundingBox();
-  expect((await last.boundingBox())!.y).toBeGreaterThanOrEqual(block!.y + block!.height);
+  // On a low screen, the artists' list, open, shows over the player.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.getByRole("combobox", { name: "Artiste" }).click();
+  const list = page.getByRole("listbox", { name: "Artistes" });
+  await expect(list).toBeVisible();
+  const box = (await list.boundingBox())!;
+  const bar = (await page.locator(".bardes-bar").boundingBox())!;
+  // Where the list and the player meet, the list is the one shown.
+  const onTop = await page.evaluate(
+    ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest("[role=listbox]")),
+    { x: box.x + box.width / 2, y: Math.min(box.y + box.height, bar.y + bar.height) - 8 },
+  );
+  expect(onTop).toBe(true);
+  await page.keyboard.press("Escape");
+
+  // A song reached by its link, opened in a new tab, stops below the filters, not behind them.
+  const last = songs.getByRole("listitem").filter({ hasText: `Refrain 25 ${artist}` });
+  const link = `${BARDES}#${await last.getAttribute("id")}`;
+  for (const width of [390, 1280]) {
+    const listener = await (await browser.newContext({ viewport: { width, height: 700 } })).newPage();
+    await listener.goto(link);
+    const row = listener.getByRole("list", { name: "Musiques" }).getByRole("listitem").filter({ hasText: `Refrain 25 ${artist}` });
+    await expect(row).toBeInViewport();
+    const block = await listener.locator(".bardes-top").boundingBox();
+    await expect.poll(async () => (await row.boundingBox())!.y, `${width} px`).toBeGreaterThanOrEqual(block!.y + block!.height);
+    await listener.close();
+  }
 });
 
 test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîné", async ({ page, browser }) => {

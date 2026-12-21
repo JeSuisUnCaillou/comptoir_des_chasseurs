@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Pencil, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
@@ -36,13 +36,10 @@ function clock(seconds: number) {
 }
 
 /**
- * The bards' album: the list of songs, and a bar at the bottom of the screen
- * that plays them one after another, screen off or in another tab, and from
- * the phone's lock screen (Media Session).
- */
-/**
- * The album: `top` (the page's heading and account) and the filters held at
- * the top of the screen, only the songs scrolling, the player at the bottom.
+ * The bards' album: `top` (the page's heading and account) and the filters
+ * held at the top of the screen, only the songs scrolling under them, and a
+ * bar at the bottom of the screen that plays them one after another, screen
+ * off or in another tab, and from the phone's lock screen (Media Session).
  */
 export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardId: number | null; top: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -234,13 +231,17 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
   }, [volume, muted]);
 
   // A song reached by its link stops under the block held at the top, not behind it.
-  useEffect(() => {
+  // A link opened in a new tab jumped before this padding: it jumps again once set.
+  useLayoutEffect(() => {
     const block = topBlock.current;
     if (!block) return;
     const root = document.documentElement;
-    const observer = new ResizeObserver(() => {
+    const pad = () => {
       root.style.scrollPaddingTop = `${block.offsetHeight + 8}px`;
-    });
+    };
+    pad();
+    if (window.location.hash) document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
+    const observer = new ResizeObserver(pad);
     observer.observe(block);
     return () => {
       observer.disconnect();

@@ -2478,6 +2478,11 @@ tr.fresh td {
   background: radial-gradient(ellipse at 50% 0%, var(--bg-glow), var(--bg) 60%) fixed, var(--bg);
 }
 
+/* The artists' list, open, over the player too. */
+.bardes-top:has([aria-expanded="true"]) {
+  z-index: 11;
+}
+
 .bardes-header {
   display: flex;
   align-items: center;
