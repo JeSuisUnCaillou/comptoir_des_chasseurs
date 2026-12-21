@@ -368,7 +368,9 @@ test("un mouvement de stock se marque comme régularisation en l'inscrivant, ou 
   await pickProduct(line, hide, "Marchandise");
   await line.getByLabel("Quantité").fill("2");
   await form.getByLabel("Motif").fill(marked);
-  await form.getByLabel("Régularisation du stock").check();
+  const markBox = form.getByLabel("Régularisation du stock");
+  await expect(markBox).toHaveAccessibleDescription("Ce mouvement ne comptera pas dans ta participation à la semaine.");
+  await markBox.check();
   await form.getByRole("button", { name: "Inscrire le mouvement" }).click();
   await expect(page).toHaveURL(/\/inventaire\?inscrit=\d+$/);
   const history = page.getByTestId("historique");
@@ -384,6 +386,9 @@ test("un mouvement de stock se marque comme régularisation en l'inscrivant, ou 
   const edit = page.getByRole("region", { name: "Modifier le mouvement" });
   const box = edit.getByLabel("Régularisation du stock");
   await expect(box).not.toBeChecked();
+  await expect(box).toHaveAccessibleDescription(
+    "Ce mouvement ne comptera dans la participation de personne à la semaine.",
+  );
   await box.check();
   await edit.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page).toHaveURL(/\/inventaire\?q=/);

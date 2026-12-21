@@ -4,6 +4,7 @@ import { Save } from "lucide-react";
 import { useActionState, useState } from "react";
 import { editStockMovement, type MoveState } from "@/app/[boutique]/inventaire/actions";
 import { formatNumber } from "@/lib/pricing";
+import { RegularizationCheck } from "@/components/regularization-check";
 
 type Line = { id: number; product: string; delta: number };
 
@@ -55,9 +56,10 @@ export function EditMovementForm({
           </div>
         ))}
       </div>
-      <label className="check">
-        <input type="checkbox" name="regularisation" defaultChecked={regularization} /> Régularisation du stock
-      </label>
+      <RegularizationCheck
+        defaultChecked={regularization}
+        hint="Ce mouvement ne comptera dans la participation de personne à la semaine."
+      />
       {state && !state.ok && (
         <p className="notice error" role="alert">
           {state.message}

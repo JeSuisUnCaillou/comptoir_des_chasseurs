@@ -835,7 +835,9 @@ sans septims :
   et garde le bouton à l'écran comme pour un achat, la corbeille, 25 au plus) ;
 - un motif commun ;
 - la case « Régularisation du stock », pour un mouvement qui remet le stock
-  d'accord avec le coffre (voir [Les régularisations](#les-régularisations)).
+  d'accord avec le coffre (voir [Les régularisations](#les-régularisations)),
+  avec en petit et en gris dessous « Ce mouvement ne comptera pas dans ta
+  participation à la semaine. » (Caillou, 2026-12-20).
 
 Tout est inscrit ensemble ou rien, jamais sous zéro. L'enregistrement ramène
 à la page Marchandises, qui le confirme. Dans l'historique et l'activité du membre,
@@ -1014,7 +1016,8 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
   ligne » les liste une par une. L'enregistrement ramène là d'où l'on vient
   (l'historique, avec ses filtres, ou la page d'activité) ; le mouvement
   affiche « Modifiée par … ». La même page a la case « Régularisation du
-  stock », qui marque ou démarque tout le mouvement ; « Enregistrer » garde
+  stock », qui marque ou démarque tout le mouvement, avec dessous « Ce
+  mouvement ne comptera dans la participation de personne à la semaine. » ; « Enregistrer » garde
   les deux.
 
 ### Les régularisations
