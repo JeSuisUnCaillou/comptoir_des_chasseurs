@@ -307,8 +307,13 @@ function PointFields({
   }, []);
   useEffect(() => {
     if (!picks) return;
-    // After the event that picked: Tab's own move, or the list's blur, must not undo it.
-    const frame = requestAnimationFrame(() => document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus());
+    // After the event that picked, so that Tab's own move or the list's blur does not undo it;
+    // a field the member has already gone to keeps the focus.
+    const frame = requestAnimationFrame(() => {
+      const left = document.activeElement;
+      if (left && left !== document.body && left.id !== `${id}-creature`) return;
+      document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, [id, counted, picks]);
   return (
