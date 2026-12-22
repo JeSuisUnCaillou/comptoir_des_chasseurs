@@ -588,6 +588,36 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
   await expectLayoutHolds(listener);
 });
 
+test("sous le pointeur, une ligne claire comme une foncée change de couleur", async ({ page, browser }) => {
+  await joinAsBard(page, discordAccount("Ralof"));
+  const artist = uniqueName("Ralof le Barde");
+  for (const title of [uniqueName("Le Ciel de Rorikbourg"), uniqueName("La Forge de Rivebois")]) {
+    const form = await sendSong(page, { title, artist });
+    await expect(form.getByRole("status")).toHaveText(`« ${title} » est en ligne.`);
+  }
+
+  const listener = await (await browser.newContext()).newPage();
+  await listener.goto(BARDES);
+  await listener.getByRole("searchbox", { name: "Chercher une chanson ou un artiste" }).fill(artist);
+  const rows = listener.getByRole("list", { name: "Musiques" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+
+  // Its red, green and blue, whatever its transparency.
+  const background = async (index: number) =>
+    (await rows.nth(index).evaluate((row) => getComputedStyle(row).backgroundColor)).match(/\d+/g)!.slice(0, 3).map(Number);
+  // How far two colours are apart: under 12, the eye hardly tells them apart.
+  const gap = (a: number[], b: number[]) => a.reduce((sum, channel, i) => sum + Math.abs(channel - b[i]), 0);
+  // Away from the list, the rows alternate a light and a dark stripe.
+  await listener.mouse.move(0, 0);
+  const stripes = [await background(0), await background(1)];
+  expect(gap(stripes[0], stripes[1])).toBeGreaterThan(0);
+  for (const index of [0, 1]) {
+    await rows.nth(index).hover();
+    const hovered = await background(index);
+    for (const stripe of stripes) expect(gap(hovered, stripe), `ligne ${index + 1}`).toBeGreaterThanOrEqual(12);
+  }
+});
+
 test("la musique suivante est chargée pendant la précédente, et joue même sans réseau à la fin", async ({ page, browser }) => {
   await joinAsBard(page, discordAccount("Olava"));
   const olava = uniqueName("Olava la Barde");

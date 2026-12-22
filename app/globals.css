@@ -2609,8 +2609,10 @@ tr.fresh td {
   background: rgb(31 39 35 / 0.95);
 }
 
+/* Lighter than both stripes, or a light row would not change under the
+   pointer (it is already --panel-2). */
 .bardes-row:hover {
-  background: var(--panel-2);
+  background: #36433c;
   box-shadow: inset 3px 0 0 var(--border-gold);
 }
 
