@@ -2457,14 +2457,44 @@ tr.fresh td {
   margin-bottom: 12px;
 }
 
-/* The bards' album, apart from the shops: a small header, the songs in a
-   column, the player fixed at the bottom of the screen. */
+/* The bards' album, apart from the shops: a small header and the filters
+   held at the top of the screen, only the songs scrolling under them, the
+   player fixed at the bottom. */
 .bardes {
   --bardes-bar: 132px;
-  max-width: 760px;
+  /* The songs' width, which the player at the bottom takes too. */
+  --bardes-songs: 728px;
+  max-width: calc(var(--bardes-songs) + 32px);
   margin: 0 auto;
-  padding: 12px 16px calc(var(--bardes-bar) + 24px);
+  padding: 0 16px calc(var(--bardes-bar) + 24px);
   overflow-wrap: anywhere;
+}
+
+/* The page's own background, fixed like the body's, so the songs vanish
+   under it without a seam. Above the rows, under the player and its windows. */
+.bardes-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-top: 12px;
+  background: radial-gradient(ellipse at 50% 0%, var(--bg-glow), var(--bg) 60%) fixed, var(--bg);
+}
+
+/* The artists' list, open, over the player too. */
+.bardes-top:has([aria-expanded="true"]) {
+  z-index: 11;
+}
+
+/* A phone held sideways: the block and the player would leave no room for
+   the songs, so the block scrolls with them. */
+@media (max-height: 500px) {
+  .bardes-top {
+    position: static;
+  }
+
+  .bardes-row {
+    --bardes-top: 0px;
+  }
 }
 
 .bardes-header {
@@ -2497,7 +2527,7 @@ tr.fresh td {
   width: auto;
 }
 
-.bardes > .notice {
+.bardes-top > .notice {
   margin: 0 0 16px;
 }
 
@@ -2535,7 +2565,7 @@ tr.fresh td {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 12px;
+  padding-bottom: 12px;
 }
 
 .bardes-filters > input {
@@ -2569,8 +2599,14 @@ tr.fresh td {
   align-items: center;
   gap: 4px;
   border-radius: 3px;
-  /* Reached by a link (#musique-12): clear of the player at the bottom. */
-  scroll-margin: 16px 0 calc(var(--bardes-bar) + 16px);
+  /* Reached by a link: clear of the block at the top (its height set by
+     components/bards-player.tsx) and of the player at the bottom. */
+  scroll-margin: calc(var(--bardes-top, 0px) + 8px) 0 calc(var(--bardes-bar) + 16px);
+}
+
+/* A song reached by the keyboard: clear of the block at the top too. */
+.bardes-row > button {
+  scroll-margin: inherit;
 }
 
 .bardes-row:nth-child(odd) {
@@ -2645,7 +2681,7 @@ tr.fresh td {
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  width: min(100%, 600px);
+  width: min(100%, var(--bardes-songs));
   min-height: var(--bardes-bar);
   padding: 10px 16px 12px;
   background: #101512;

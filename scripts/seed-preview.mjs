@@ -53,13 +53,20 @@ import { randomBytes } from "node:crypto";
 //   for Faendal (again while the comptoir has none). Added on a copy of
 //   production too, marked « (preview) », Aela's alone.
 //
+// - Thirty songs on the bards' page by five artists, sent by « Barde
+//   d'exemple (preview) », so the album scrolls and filters (again once
+//   removed). Their files are a short sample put in the preview's storage by
+//   scripts/bardes-bucket.mjs. Added on a copy of production too, marked
+//   « (preview) ».
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts and regularization samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
 import { connectionOptions, migrationUrl } from "../lib/db/url.mjs";
 import { ensurePreviewAccounts, GERANT, holdsProdCopy, SECOND_GERANT } from "./preview/accounts.mjs";
+import { PREVIEW_SONGS, previewSongPath, previewSongSize } from "./preview/songs.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 if (process.env.VERCEL_ENV !== "preview") {
@@ -234,6 +241,33 @@ const FROM_SALE = { name: "Ulfgar", notes: "Chasseur de Morthal, passe chaque se
 /** Midnight on this week's Monday in Paris, in SQL: weeks run Monday to Sunday (lib/weeks.ts). */
 const THIS_MONDAY = "date_trunc('week', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris'";
 
+const SONG_ARTISTS = ["Lydia", "Mikael", "Sven", "Talsgar", "Lurbuk"];
+const SONG_TITLES = [
+  "Ragnar le Rouge", "L'Âge de l'oppression", "Les Contes de Sovngarde", "Le Dragonborn arrive",
+  "La Chute du Fort-Neige", "Le Serment de l'été", "Brume sur Libreciel", "La Chanson du chasseur",
+  "Les Neiges de Vendeaume", "Le Cerf blanc", "Chant pour Kynareth", "Le Retour du mammouth",
+];
+
+/**
+ * Thirty songs, six by each artist, from a bard of the preview: the album is
+ * long enough to scroll and to filter. Their files (`preview/chanson-N.mp3`)
+ * are uploaded by scripts/bardes-bucket.mjs. A removed song comes back.
+ */
+async function addSongsSample(tx) {
+  const [bard] = await tx`
+    insert into bards (discord_id, name) values ('preview-exemple', 'Barde d''exemple (preview)')
+    on conflict (discord_id) do update set name = excluded.name
+    returning id`;
+  for (let n = 1; n <= PREVIEW_SONGS; n++) {
+    const title = `${SONG_TITLES[(n - 1) % SONG_TITLES.length]} ${Math.ceil(n / SONG_TITLES.length)} (preview)`;
+    const artist = SONG_ARTISTS[(n - 1) % SONG_ARTISTS.length];
+    await tx`
+      insert into songs (bard_id, title, artist, path, size, created_at)
+      values (${bard.id}, ${title}, ${artist}, ${previewSongPath(n)}, ${previewSongSize()}, now() - ${`${n} minutes`}::interval)
+      on conflict (path) do nothing`;
+  }
+}
+
 /**
  * The end of last week declared on Sunday at 21:30 by Lomone, when nobody
  * declared one that Sunday or this Monday: the Grand livre and the Semaines
@@ -402,6 +436,7 @@ try {
       await addRegularizationSample(tx);
       await addTitleSample(tx, true);
       await addAliasSample(tx, true);
+      await addSongsSample(tx);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -657,6 +692,7 @@ try {
     await addWeekEndSample(tx);
     await addTitleSample(tx, false);
     await addAliasSample(tx, false);
+    await addSongsSample(tx);
 
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);

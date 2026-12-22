@@ -4,7 +4,9 @@
 // lib/song-rules.mjs. Never fails the build: without storage, the page lists
 // songs but offers no sending.
 import { SONG_MAX_BYTES, SONG_TYPES } from "../lib/song-rules.mjs";
+import { readFileSync } from "node:fs";
 import { SONGS_BUCKET, storageConfig } from "../lib/storage-env.mjs";
+import { PREVIEW_SONG_FILE, PREVIEW_SONGS, previewSongPath } from "./preview/songs.mjs";
 
 
 const config = storageConfig();
@@ -27,6 +29,19 @@ try {
       });
   if (!response.ok) throw new Error(`${response.status} ${await response.text()}`);
   console.log(`Bardes : stockage prêt (bucket ${SONGS_BUCKET} ${found.ok ? "mis à jour" : "créé"}).`);
+  // A preview's sample songs (scripts/seed-preview.mjs) play a short song of their own.
+  if (process.env.VERCEL_ENV === "preview") {
+    const file = readFileSync(PREVIEW_SONG_FILE);
+    for (let n = 1; n <= PREVIEW_SONGS; n++) {
+      const upload = await fetch(`${config.api}/object/${SONGS_BUCKET}/${previewSongPath(n)}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${config.key}`, apikey: config.key, "Content-Type": "audio/mpeg", "x-upsert": "true" },
+        body: file,
+      });
+      if (!upload.ok) throw new Error(`musique d'exemple ${n} : ${upload.status} ${await upload.text()}`);
+    }
+    console.log(`Bardes : ${PREVIEW_SONGS} musiques d'exemple en place.`);
+  }
 } catch (error) {
   console.warn(`::warning::Bardes : le bucket ${SONGS_BUCKET} n'a pas pu être préparé : ${error.message}`);
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Pencil, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { countPlayAction } from "@/app/les-bardes-de-libreciel/actions";
 import { BardsDialog } from "@/components/bards-modal";
 import { Combobox, type Choice } from "@/components/combobox";
@@ -36,12 +36,14 @@ function clock(seconds: number) {
 }
 
 /**
- * The bards' album: the list of songs, and a bar at the bottom of the screen
- * that plays them one after another, screen off or in another tab, and from
- * the phone's lock screen (Media Session).
+ * The bards' album: `top` (the page's heading and account) and the filters
+ * held at the top of the screen, only the songs scrolling under them, and a
+ * bar at the bottom of the screen that plays them one after another, screen
+ * off or in another tab, and from the phone's lock screen (Media Session).
  */
-export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: number | null }) {
+export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardId: number | null; top: ReactNode }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const topBlock = useRef<HTMLDivElement>(null);
   // The bard's own song being changed, in its window.
   const editDialog = useRef<HTMLDialogElement>(null);
   // Counted, so each opening starts a fresh form, without the last message.
@@ -228,6 +230,24 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
     }
   }, [volume, muted]);
 
+  // A song reached by its link stops under the block held at the top, not behind it.
+  // A link opened in a new tab jumped before this height was known: it jumps again once measured.
+  useLayoutEffect(() => {
+    const block = topBlock.current;
+    if (!block) return;
+    const root = document.documentElement;
+    // On the rows only (globals.css): a padding on the page would scroll it at each key typed in the filters.
+    const measure = () => root.style.setProperty("--bardes-top", `${block.offsetHeight}px`);
+    measure();
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    const observer = new ResizeObserver(measure);
+    observer.observe(block);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--bardes-top");
+    };
+  }, []);
+
   // The address names the song playing (#lydia-le-serment): copied, the link plays it again.
   useEffect(() => {
     const name = currentId === null ? undefined : anchors.get(currentId);
@@ -350,31 +370,34 @@ export function BardsPlayer({ songs, bardId }: { songs: PlayerSong[]; bardId: nu
 
   return (
     <>
-      {songs.length > 0 && (
-        <div className="bardes-filters" role="search" aria-label="Chercher dans l'album">
-          <input
-            type="search"
-            aria-label="Chercher une chanson ou un artiste"
-            placeholder="Chercher une chanson ou un artiste"
-            value={search}
-            maxLength={100}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <div className="bardes-artist">
-            <label htmlFor="bardes-artiste" className="sr-only">
-              Artiste
-            </label>
-            <Combobox
-              id="bardes-artiste"
-              choices={artists}
-              listLabel="Artistes"
-              emptyText="Aucun artiste ne correspond."
-              value={artist}
-              onChange={(id) => setArtist(id)}
+      <div className="bardes-top" ref={topBlock}>
+        {top}
+        {songs.length > 0 && (
+          <div className="bardes-filters" role="search" aria-label="Chercher dans l'album">
+            <input
+              type="search"
+              aria-label="Chercher une chanson ou un artiste"
+              placeholder="Chercher une chanson ou un artiste"
+              value={search}
+              maxLength={100}
+              onChange={(event) => setSearch(event.target.value)}
             />
+            <div className="bardes-artist">
+              <label htmlFor="bardes-artiste" className="sr-only">
+                Artiste
+              </label>
+              <Combobox
+                id="bardes-artiste"
+                choices={artists}
+                listLabel="Artistes"
+                emptyText="Aucun artiste ne correspond."
+                value={artist}
+                onChange={(id) => setArtist(id)}
+              />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       {songs.length === 0 ? (
         <p className="muted bardes-empty">Aucune musique pour l&apos;instant.</p>
       ) : shown.length === 0 ? (
