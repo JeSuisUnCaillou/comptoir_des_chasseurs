@@ -66,7 +66,7 @@ import nextEnv from "@next/env";
 import postgres from "postgres";
 import { connectionOptions, migrationUrl } from "../lib/db/url.mjs";
 import { ensurePreviewAccounts, GERANT, holdsProdCopy, SECOND_GERANT } from "./preview/accounts.mjs";
-import { PREVIEW_SONG_SIZE, PREVIEW_SONGS, previewSongPath } from "./preview/songs.mjs";
+import { PREVIEW_SONGS, previewSongPath, previewSongSize } from "./preview/songs.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 if (process.env.VERCEL_ENV !== "preview") {
@@ -241,11 +241,6 @@ const FROM_SALE = { name: "Ulfgar", notes: "Chasseur de Morthal, passe chaque se
 /** Midnight on this week's Monday in Paris, in SQL: weeks run Monday to Sunday (lib/weeks.ts). */
 const THIS_MONDAY = "date_trunc('week', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris'";
 
-/**
- * The end of last week declared on Sunday at 21:30 by Lomone, when nobody
- * declared one that Sunday or this Monday: the Grand livre and the Semaines
- * show a week cut at the hour of the salaries.
- */
 const SONG_ARTISTS = ["Lydia", "Mikael", "Sven", "Talsgar", "Lurbuk"];
 const SONG_TITLES = [
   "Ragnar le Rouge", "L'Âge de l'oppression", "Les Contes de Sovngarde", "Le Dragonborn arrive",
@@ -268,11 +263,16 @@ async function addSongsSample(tx) {
     const artist = SONG_ARTISTS[(n - 1) % SONG_ARTISTS.length];
     await tx`
       insert into songs (bard_id, title, artist, path, size, created_at)
-      values (${bard.id}, ${title}, ${artist}, ${previewSongPath(n)}, ${PREVIEW_SONG_SIZE}, now() - ${`${n} minutes`}::interval)
+      values (${bard.id}, ${title}, ${artist}, ${previewSongPath(n)}, ${previewSongSize()}, now() - ${`${n} minutes`}::interval)
       on conflict (path) do nothing`;
   }
 }
 
+/**
+ * The end of last week declared on Sunday at 21:30 by Lomone, when nobody
+ * declared one that Sunday or this Monday: the Grand livre and the Semaines
+ * show a week cut at the hour of the salaries.
+ */
 async function addWeekEndSample(tx) {
   const monday = tx.unsafe(THIS_MONDAY);
   const [{ declared }] = await tx`
