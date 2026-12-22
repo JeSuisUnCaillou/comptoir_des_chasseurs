@@ -551,11 +551,22 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
 
   // One artist only, picked by typing: the player goes through their songs alone.
   const artist = listener.getByRole("combobox", { name: "Artiste" });
+  const artists = listener.getByRole("listbox", { name: "Artistes" });
   await artist.fill(sven);
-  await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: sven, exact: true }).click();
+  await artists.getByRole("option", { name: sven, exact: true }).click();
   await expect(list).toHaveText([`${songs[2].title}${sven}0 écoute`]);
+  // The choice made, a click on the field opens the list again, without clicking elsewhere first.
+  await expect(artist).not.toBeFocused();
+  await expect(artists).toBeHidden();
+  await artist.click();
+  await expect(artists).toBeVisible();
+  // Closed by Escape, the cursor still in the field, a click opens it again too.
+  await artist.press("Escape");
+  await expect(artists).toBeHidden();
+  await artist.click();
+  await expect(artists).toBeVisible();
   await artist.fill(mikael);
-  await listener.getByRole("listbox", { name: "Artistes" }).getByRole("option", { name: mikael, exact: true }).click();
+  await artists.getByRole("option", { name: mikael, exact: true }).click();
   await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`, `${songs[0].title}${mikael}0 écoute`]);
   const nowPlaying = listener.getByTestId("now-playing");
   await listener.getByRole("button", { name: "Lecture", exact: true }).click();
