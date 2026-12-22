@@ -73,7 +73,7 @@ test("la page des bardes s'ouvre sans compte et ne mène à aucune boutique", as
   await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
   // Signing in is said to be for sending songs, right before its button.
-  await expect(page.locator(".bardes-account")).toContainText(/Pour envoyer une musique\s*Se connecter avec Discord/);
+  await expect(page.locator(".bardes-account")).toContainText(/Pour ajouter une musique\s*Se connecter avec Discord/);
   const links = await page.getByRole("link").evaluateAll((all) => all.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
   expect(links).toEqual([`${BARDES}/connexion`]);
 });

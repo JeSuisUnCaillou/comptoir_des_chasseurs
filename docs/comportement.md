@@ -1380,7 +1380,7 @@ Ne comptent pas :
   des bardes de Libreciel. », avec ce dessin, sans rien du Codex.
 - Son adresse est réservée : aucune boutique ne la prend. Sa première
   adresse, `/les-bardes-de-libre-ciel`, y mène.
-- **Se connecter** : en haut, « Pour envoyer une musique » puis « Se
+- **Se connecter** : en haut, « Pour ajouter une musique » puis « Se
   connecter avec Discord » (quand l'app Discord est configurée). Celui qui
   a le rôle « Barde de libreciel » sur le serveur Discord des bardes
   devient un **barde** qui envoie : ce bouton demande à Discord de laisser
