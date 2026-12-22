@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin, Pencil, Trash2, X } from "lucide-react";
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
 import { creatureChoice, PlaceSymbol } from "@/components/choice-mark";
 import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
@@ -296,9 +296,8 @@ function PointFields({
     known ? placeValue(known) : creature || (focusSubject ? null : ""),
   );
   const counted = !!subject && !placeOfValue(subject);
-  // Set when a creature or place is picked: the field to type in takes the focus once drawn.
-  const picked = useRef(false);
-  // Counts the picks, so that picking the same choice again moves the focus too.
+  // Counts the picks of a creature or place, the same one again too: the field to type in
+  // takes the focus once drawn.
   const [picks, setPicks] = useState(0);
   useEffect(() => {
     if (focusSubject) focusCombobox(`${id}-creature`);
@@ -307,12 +306,11 @@ function PointFields({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!picked.current) return;
-    picked.current = false;
+    if (!picks) return;
     // After the event that picked: Tab's own move, or the list's blur, must not undo it.
     const frame = requestAnimationFrame(() => document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [id, subject, counted, picks]);
+  }, [id, counted, picks]);
   return (
     <>
       <div className="field">
@@ -322,7 +320,6 @@ function PointFields({
           creatures={creatures}
           value={subject}
           onChange={(value) => {
-            picked.current = true;
             setSubject(value);
             setPicks((n) => n + 1);
           }}
