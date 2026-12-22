@@ -119,6 +119,8 @@ test("le lecteur enchaîne l'album, saute une musique qui ne se charge pas, et l
   await seek(listener, "end");
   await expect(nowPlaying).toHaveText(`${evening} Mjoll`);
 
+  // The album repeats at first; the taps go on to the song, then to no repeat.
+  await listener.getByRole("button", { name: "Répéter la musique" }).click();
   // Without repeat, the album stops after its last song.
   await listener.getByRole("button", { name: "Ne plus répéter" }).click();
   await songs.last().click();
@@ -128,6 +130,7 @@ test("le lecteur enchaîne l'album, saute une musique qui ne se charge pas, et l
   await expect(nowPlaying).toHaveText(`${morning} Mjoll`);
 
   // Repeating the song: at its end, it starts again.
+  await listener.getByRole("button", { name: "Répéter l'album" }).click();
   await listener.getByRole("button", { name: "Répéter la musique" }).click();
   await songs.first().click();
   await expect.poll(() => currentTime(listener)).toBeGreaterThan(0);
@@ -145,11 +148,10 @@ test("le lecteur enchaîne l'album, saute une musique qui ne se charge pas, et l
   const shuffle = listener.getByRole("button", { name: "Lecture aléatoire" });
   await shuffle.click();
   await expect(shuffle).toHaveAttribute("aria-pressed", "true");
-  await expect(listener.getByRole("button", { name: "Ne plus répéter" })).toBeVisible();
+  await expect(listener.getByRole("button", { name: "Répéter la musique" })).toBeVisible();
   // Repeating the song again turns shuffling off.
-  await listener.getByRole("button", { name: "Ne plus répéter" }).click();
   await listener.getByRole("button", { name: "Répéter la musique" }).click();
-  await expect(listener.getByRole("button", { name: "Répéter l'album" })).toBeVisible();
+  await expect(listener.getByRole("button", { name: "Ne plus répéter" })).toBeVisible();
   await expect(shuffle).toHaveAttribute("aria-pressed", "false");
   // The order shuffled is tested on its own: tests/song-queue.test.mjs.
 });

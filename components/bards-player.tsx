@@ -14,9 +14,9 @@ import { listenCounts } from "@/lib/song-rules.mjs";
 
 // What a tap on the repeat button does, by the mode it's in (lib/song-queue.mjs).
 const REPEAT_TAP: Record<RepeatMode, string> = {
-  off: "Répéter la musique",
-  one: "Répéter l'album",
-  all: "Ne plus répéter",
+  off: "Répéter l'album",
+  all: "Répéter la musique",
+  one: "Ne plus répéter",
 };
 
 const ALL_ARTISTS: Choice<string> = { id: "", name: "Tous les artistes" };
