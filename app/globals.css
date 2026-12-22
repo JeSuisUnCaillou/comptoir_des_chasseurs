@@ -2519,14 +2519,6 @@ tr.fresh td {
   margin: 0;
 }
 
-.bardes-modal form + .invitation-list {
-  margin-top: 18px;
-}
-
-.bardes-modal .invitation-list li {
-  grid-template-columns: minmax(0, 1fr);
-}
-
 .song-upload input[type="file"] {
   max-width: 100%;
 }

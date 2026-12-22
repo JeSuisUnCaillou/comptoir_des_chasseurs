@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       })),
       // The bards' page was first spelt « Libre-Ciel ».
       { source: `${OLD_BARDES_PATH}/:path*`, destination: `${BARDES_PATH}/:path*`, permanent: false },
+      // The bards' invitation links are gone (#668): an old one leads to their page.
+      { source: `${BARDES_PATH}/invitation/:token`, destination: BARDES_PATH, permanent: false },
     ];
   },
 };

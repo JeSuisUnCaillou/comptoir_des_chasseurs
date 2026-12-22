@@ -810,7 +810,7 @@ export type Bard = typeof bards.$inferSelect;
 /**
  * The links the super admin gave someone to become a bard who sends songs,
  * before they were removed (#668): no longer read nor written, the table
- * goes in a later PR, once the code that used it has left production.
+ * goes in a later PR (#670), once the code that used it has left production.
  */
 export const bardInvitations = pgTable(
   "bard_invitations",
