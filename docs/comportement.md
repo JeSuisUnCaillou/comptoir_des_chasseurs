@@ -44,6 +44,9 @@ fichier à jour dans le même commit.
   l'invité. Hors d'une boutique, ou pour une boutique qui n'existe pas,
   l'aperçu est celui du Codex : « Codex enchanté », sa phrase et son logo.
   La page des [bardes](#les-bardes-de-libreciel) a le sien.
+- Un choix dans une liste longue se cherche en tapant. Une fois un choix
+  cliqué, le champ est quitté : un nouveau clic dedans rouvre la liste, comme
+  après Échap.
 - Dans l'en-tête de chaque page d'une boutique (sauf la [Carte](#carte), qui
   n'en a pas), entre le nom de la boutique
   et celui du membre, quatre boutons pareils, aucun mis en avant :

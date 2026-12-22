@@ -610,6 +610,13 @@ test("un point est une créature avec leur nombre, sans nom, ou un nom sans cré
   await expect(card.getByLabel("Créature ou lieu", { exact: true })).toBeFocused();
   await card.getByLabel("Créature ou lieu", { exact: true }).press("Tab");
   await expect(card.getByLabel("Nombre")).toBeFocused();
+  // The same creature picked again from its list: the cursor still goes to the count.
+  await pickCreature(card, "mamm", "🦣 Mammouth");
+  await expect(card.getByLabel("Nombre")).toBeFocused();
+  // Typed again, Tab keeps it and goes to the count, not past it.
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("mamm");
+  await card.getByLabel("Créature ou lieu", { exact: true }).press("Tab");
+  await expect(card.getByLabel("Nombre")).toBeFocused();
   await card.getByLabel("Nombre").press("Enter");
   await expect(page.getByRole("status")).toHaveText("« Mammouth » est sur la carte.");
   await expect(pin(page, "Mammouth")).toBeVisible();

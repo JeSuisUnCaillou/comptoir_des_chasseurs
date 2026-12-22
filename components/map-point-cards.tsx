@@ -298,6 +298,8 @@ function PointFields({
   const counted = !!subject && !placeOfValue(subject);
   // Set when a creature or place is picked: the field to type in takes the focus once drawn.
   const picked = useRef(false);
+  // Counts the picks, so that picking the same choice again moves the focus too.
+  const [picks, setPicks] = useState(0);
   useEffect(() => {
     if (focusSubject) focusCombobox(`${id}-creature`);
     else document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus();
@@ -307,8 +309,10 @@ function PointFields({
   useEffect(() => {
     if (!picked.current) return;
     picked.current = false;
-    document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus();
-  }, [id, subject, counted]);
+    // After the event that picked: Tab's own move, or the list's blur, must not undo it.
+    const frame = requestAnimationFrame(() => document.getElementById(`${id}-${counted ? "quantity" : "name"}`)?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [id, subject, counted, picks]);
   return (
     <>
       <div className="field">
@@ -320,6 +324,7 @@ function PointFields({
           onChange={(value) => {
             picked.current = true;
             setSubject(value);
+            setPicks((n) => n + 1);
           }}
         />
       </div>

@@ -560,6 +560,11 @@ test("chercher une chanson ou un artiste, et n'écouter qu'un artiste, enchaîn�
   await expect(artists).toBeHidden();
   await artist.click();
   await expect(artists).toBeVisible();
+  // Closed by Escape, the cursor still in the field, a click opens it again too.
+  await artist.press("Escape");
+  await expect(artists).toBeHidden();
+  await artist.click();
+  await expect(artists).toBeVisible();
   await artist.fill(mikael);
   await artists.getByRole("option", { name: mikael, exact: true }).click();
   await expect(list).toHaveText([`${songs[1].title}${mikael}0 écoute`, `${songs[0].title}${mikael}0 écoute`]);
