@@ -128,8 +128,8 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
     setStray(false);
   }
   const field = useRef<HTMLInputElement>(null);
-  // The blur that follows Tab must not undo what Tab did.
-  const tabbed = useRef(false);
+  // The blur that follows Tab, or a click on a choice, must not undo the choice.
+  const chosen = useRef(false);
   const strayText = props.free ? "" : (props.strayText ?? "Choisis dans la liste.");
   useEffect(() => field.current?.setCustomValidity(stray ? strayText : ""), [stray, strayText]);
   const query = text.trim().toLocaleLowerCase("fr");
@@ -161,9 +161,17 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
     setOpen(false);
   }
 
+  // A choice clicked leaves the field, so the next click on it opens the list again.
+  function chooseAndLeave(c: Choice<T>) {
+    choose(c);
+    if (document.activeElement !== field.current) return;
+    chosen.current = true;
+    field.current?.blur();
+  }
+
   function close() {
-    if (tabbed.current) {
-      tabbed.current = false;
+    if (chosen.current) {
+      chosen.current = false;
       return;
     }
     if (!props.free) setPickedText(selected?.name ?? "");
@@ -194,6 +202,8 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
           setActive(props.free ? -1 : Math.max(0, shown.findIndex((c) => c.id === props.value)));
           if (!quietFocus) setOpen(true);
         }}
+        // A click opens the list again after Escape closed it, the focus still in the field.
+        onClick={() => setOpen(true)}
         onBlur={close}
         onChange={(e) => {
           setText(e.target.value);
@@ -219,7 +229,7 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
           } else if (e.key === "Tab" && !props.free && editing && query) {
             // Tab moves on with the highlighted match (the first one unless the
             // arrows moved), or the fallback, or keeps the typed text when nothing matches.
-            tabbed.current = true;
+            chosen.current = true;
             const match = matches.length > 0 ? (shown[active] ?? matches[0]) : fallback;
             if (match) choose(match);
             // Only a field sent with a form keeps the text, which the form then refuses;
@@ -229,7 +239,7 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
               setEditing(false);
               setOpen(false);
             } else {
-              tabbed.current = false;
+              chosen.current = false;
               close();
             }
           } else if (e.key === "Escape") {
@@ -253,7 +263,7 @@ function OneCombobox<T extends number | string>(props: Picked<T> | Typed<T>) {
                 aria-selected={i === active}
                 // Keep the focus in the field, so its blur does not close the list before the click.
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => choose(c)}
+                onClick={() => chooseAndLeave(c)}
                 onMouseEnter={() => setActive(i)}
               >
                 <ChoiceText c={c} />

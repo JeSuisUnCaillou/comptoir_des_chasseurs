@@ -59,7 +59,8 @@ bardes (`/les-bardes-de-libreciel`, `BARDES_PATH`), ouverte à tous.
   plusieurs (« Points montrés »), et `ProductField`
   (`components/product-field.tsx`) pour une marchandise ; jamais un
   `<select>` ni une liste de cases, gardés pour les listes courtes et fixes
-  (rôle, opération, sens, groupe, catégorie). Un besoin qu'il ne couvre pas
+  (rôle, opération, sens, groupe, catégorie). Un choix cliqué quitte le
+  champ (sauf avec `multiple`), pour qu'un clic le rouvre. Un besoin qu'il ne couvre pas
   se paramètre dans `Combobox`, pas dans une liste à part. Le propriétaire
   l'a redemandé cinq fois (2026-11-10, 13, 15, 29 et 2026-12-03).
 
