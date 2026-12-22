@@ -2462,7 +2462,9 @@ tr.fresh td {
    player fixed at the bottom. */
 .bardes {
   --bardes-bar: 132px;
-  max-width: 760px;
+  /* The songs' width, which the player at the bottom takes too. */
+  --bardes-songs: 728px;
+  max-width: calc(var(--bardes-songs) + 32px);
   margin: 0 auto;
   padding: 0 16px calc(var(--bardes-bar) + 24px);
   overflow-wrap: anywhere;
@@ -2679,7 +2681,7 @@ tr.fresh td {
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  width: min(100%, 600px);
+  width: min(100%, var(--bardes-songs));
   min-height: var(--bardes-bar);
   padding: 10px 16px 12px;
   background: #101512;

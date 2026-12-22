@@ -505,6 +505,12 @@ test("en faisant défiler l'album, seules les musiques défilent : le titre et l
       return hit?.closest(".bardes-songs") === null;
     }, block!.y + block!.height);
     expect(shown, `${width} px`).toBe(true);
+    // On a wide screen, the player at the bottom is as wide as the songs.
+    if (width === 1280) {
+      const list = (await songs.boundingBox())!;
+      const player = (await page.locator(".bardes-bar").boundingBox())!;
+      expect([player.x, player.width]).toEqual([list.x, list.width]);
+    }
     // Going from one filter to the other, the songs stay where they were.
     const scrollY = await page.evaluate(() => window.scrollY);
     await search.click();
