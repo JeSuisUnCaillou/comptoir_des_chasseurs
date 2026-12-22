@@ -100,12 +100,12 @@ async function checkRoom(bardId: number, size: number) {
   if (Number(all.bytes) + size > SONGS_TOTAL_MAX_BYTES) throw new UserError("L'album est plein.");
 }
 
-/** Said to a bard who signed in before sending needed an invitation, and never took one. */
-export const INVITED_ONLY = "Il faut une invitation pour envoyer des musiques.";
+/** Said to someone who may not send songs: without the bards' role on Discord. */
+export const BARD_ROLE_ONLY = "Il faut le rôle « Barde de libreciel » sur Discord pour envoyer des musiques.";
 
 /** Checks the song announced and gives where to send its file, and the ticket that finishes it. */
 export async function prepareSong(bard: Bard, draft: SongDraft) {
-  if (!bard.canSend) throw new UserError(INVITED_ONLY);
+  if (!bard.canSend) throw new UserError(BARD_ROLE_ONLY);
   const { title, artist } = songNames(draft);
   const extension = SONG_TYPES[draft.type];
   if (!extension) throw new UserError(`Envoie une musique en ${SONG_FORMATS_LABEL}.`);

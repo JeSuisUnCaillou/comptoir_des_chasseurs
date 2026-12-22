@@ -4,7 +4,10 @@ import postgres from "postgres";
 import { BARDES_PREVIEW } from "../lib/page-previews";
 import { touchingBlocks } from "./blocs";
 import { BARDES, BARD_ROLE_ID, approveOnDiscord, discordAccount, joinAsBard, signInAsBard } from "./bardes";
-import { ALERT, loginAsGerant, newEmployeePage, uniqueName } from "./helpers";
+import { ALERT, loginAsGerant, uniqueName } from "./helpers";
+
+/** Said to someone who signed in with Discord without the bards' role. */
+const BARD_ROLE_ONLY = "Il faut le rôle « Barde de libreciel » sur Discord pour envoyer des musiques.";
 
 /** Its heading, which sometimes says « Bordelibre » for a joke. */
 const BARDES_HEADING = /^Les bardes de (Libreciel|Bordelibre)$/;
@@ -99,68 +102,28 @@ test("un barde se connecte avec Discord, sans entrer dans les boutiques, et se d
   await expect(page.getByTestId("bard-name")).toHaveText(renamed.name);
 });
 
-test("le super admin invite un barde par un lien, qui ne sert qu'une fois", async ({ page, browser }) => {
-  await loginAsGerant(page);
-  await page.goto(BARDES);
-  await page.getByRole("button", { name: "Inviter un barde" }).click();
-  const dialog = page.getByRole("dialog", { name: "Inviter un barde" });
-  const form = dialog.getByRole("form", { name: "Inviter un barde" });
-  const name = uniqueName("Lisette");
-  await form.getByLabel("Nom du barde (facultatif)").fill(name);
-  await form.getByRole("button", { name: "Créer un lien d'invitation" }).click();
-  await expect(form.getByRole("status")).toContainText(`Lien créé pour ${name}.`);
-  const link = await form.getByLabel("Nouveau lien d'invitation").inputValue();
-  expect(new URL(link).pathname).toMatch(new RegExp(`^${BARDES}/invitation/`));
-  const pending = dialog.getByRole("list", { name: "Liens pas encore utilisés" }).getByRole("listitem").filter({ hasText: name });
-  await expect(pending.getByRole("textbox")).toHaveValue(link);
-  await expectLayoutHolds(page);
-
-  // The bard opens it, signs in with Discord, and may send songs.
-  const bard = await (await browser.newContext()).newPage();
-  const discord = discordAccount("Lisette");
-  await bard.goto(link);
-  await expect(bard).toHaveTitle("Les bardes de Libreciel");
-  await expect(bard.getByText("Tu es invité à envoyer tes musiques.")).toBeVisible();
-  for (let width = 320; width <= 1600; width += 80) {
-    await bard.setViewportSize({ width, height: 900 });
-    expect(await bard.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px`).toBe(true);
-    expect(await touchingBlocks(bard), `${width} px`).toEqual([]);
-  }
-  // The link asks Discord for nothing but who they are: no roles to read.
-  await bard.getByRole("link", { name: "Se connecter avec Discord" }).click();
-  await expect(bard.getByText("Demande : identify", { exact: true })).toBeVisible();
-  await joinAsBard(bard, discord, link);
-  await expect(bard.getByRole("button", { name: "Envoyer une musique" })).toBeVisible();
-
-  // Spent: the link says so, and leaves the super admin's list.
-  const late = await (await browser.newContext()).newPage();
-  await late.goto(link);
-  await expect(late.locator(ALERT)).toHaveText(
-    "Cette invitation n'est plus valable : elle a déjà servi, ou le lien est incomplet.",
-  );
-  await expect(late.getByRole("link", { name: "Se connecter avec Discord" })).toHaveCount(0);
-  await page.reload();
-  await page.getByRole("button", { name: "Inviter un barde" }).click();
-  await expect(page.getByRole("dialog").getByText(name)).toHaveCount(0);
-});
-
-test("sans invitation, Discord ne fait pas d'un visiteur un barde, ni ne laisse un membre inviter", async ({ page, browser }) => {
+test("sans le rôle, Discord ne fait pas d'un visiteur un barde", async ({ page }) => {
   await page.goto(BARDES);
   await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
   await approveOnDiscord(page, discordAccount("Nazeem"));
-  await expect(page).toHaveURL(new RegExp(`${BARDES}\\?discord=invitation$`));
-  await expect(page.locator(ALERT)).toHaveText("Il faut une invitation pour envoyer des musiques.");
+  await expect(page).toHaveURL(new RegExp(`${BARDES}\\?discord=role$`));
+  await expect(page.locator(ALERT)).toHaveText(BARD_ROLE_ONLY);
   await expect(page.getByTestId("bard-name")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Envoyer une musique" })).toHaveCount(0);
-
-  // A member of a shop who is no super admin makes no link.
-  const { page: employe } = await newEmployeePage(browser, "Nazeem");
-  await employe.goto(BARDES);
-  await expect(employe.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
-  await expect(employe.getByRole("button", { name: "Inviter un barde" })).toHaveCount(0);
 });
 
-test("le rôle « Barde de libreciel » sur Discord fait un barde qui envoie, sans invitation", async ({ page }) => {
+test("plus d'invitation de barde : ni bouton pour le super admin, et un ancien lien mène aux bardes", async ({ page }) => {
+  await loginAsGerant(page);
+  await page.goto(BARDES);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(BARDES_HEADING);
+  await expect(page.getByRole("button", { name: "Inviter un barde" })).toHaveCount(0);
+
+  await page.goto(`${BARDES}/invitation/${uniqueName("ancien-lien")}`);
+  await expect(page).toHaveURL(new RegExp(`${BARDES}$`));
+  await expect(page.getByRole("link", { name: "Se connecter avec Discord" })).toBeVisible();
+});
+
+test("le rôle « Barde de libreciel » sur Discord fait un barde qui envoie", async ({ page }) => {
   const discord = discordAccount("Viarmo");
   await page.goto(BARDES);
   await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
@@ -174,7 +137,7 @@ test("le rôle « Barde de libreciel » sur Discord fait un barde qui envoie, sa
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
   await approveOnDiscord(page, discordAccount("Pantea"), ["111"]);
-  await expect(page.locator(ALERT)).toHaveText("Il faut une invitation pour envoyer des musiques.");
+  await expect(page.locator(ALERT)).toHaveText(BARD_ROLE_ONLY);
   await expect(page.getByTestId("bard-name")).toHaveCount(0);
 });
 
@@ -194,7 +157,7 @@ test("un barde connecté qui n'a plus le droit d'envoyer ne voit plus l'envoi", 
   await page.getByRole("button", { name: "Se déconnecter" }).click();
   await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
   await approveOnDiscord(page, discord);
-  await expect(page.locator(ALERT)).toHaveText("Il faut une invitation pour envoyer des musiques.");
+  await expect(page.locator(ALERT)).toHaveText(BARD_ROLE_ONLY);
 });
 
 test("une connexion de barde annulée sur Discord le dit sur la page des bardes", async ({ page }) => {

@@ -63,8 +63,3 @@ export function canResetOrDeactivate(me: { id: number }, target: { id: number; s
 export function canOpenShop(account: { superAdmin: boolean }) {
   return account.superAdmin;
 }
-
-/** Making the links that let someone send songs to the bards' page: the super admin only. */
-export function canInviteBards(account: { superAdmin: boolean }) {
-  return account.superAdmin;
-}
