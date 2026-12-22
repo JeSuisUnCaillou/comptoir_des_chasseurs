@@ -1323,9 +1323,9 @@ Ne comptent pas :
   le temps écoulé, la musique en cours (« Choisis une musique » avant), sa
   durée, une barre pour avancer, le volume et « Couper le son »,
   précédente / lecture / suivante, la répétition et « Lecture aléatoire ».
-  La répétition passe, à chaque toucher, de rien à la musique (« Répéter
-  la musique »), puis à l'album (« Répéter l'album », allumé d'abord), puis
-  de nouveau à rien (« Ne plus répéter ») ; répéter la musique éteint
+  La répétition passe, à chaque toucher, de rien à l'album (« Répéter
+  l'album », allumé d'abord), puis à la musique (« Répéter la musique »),
+  puis de nouveau à rien (« Ne plus répéter ») ; répéter la musique éteint
   l'aléatoire, et l'aléatoire allumé pendant qu'elle se répète répète
   l'album à la place, comme aux deux minutes du peuple. Toucher une musique
   de la liste la joue et la marque. Une musique finie reprend du début

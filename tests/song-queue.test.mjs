@@ -41,16 +41,16 @@ test("en aléatoire, « Précédente » revient à celle jouée avant", () => {
   assert.equal(nextSong(queue({ shuffle: true, step: -1, currentId: 3, history: [3] })), null);
 });
 
-test("répéter : aucune, la musique, l'album, et de nouveau aucune", () => {
-  const off = { repeat: "off", shuffle: false };
-  assert.deepEqual(tapMode(off, "repeat"), { repeat: "one", shuffle: false });
-  assert.deepEqual(tapMode({ repeat: "one", shuffle: false }, "repeat"), { repeat: "all", shuffle: false });
-  assert.deepEqual(tapMode({ repeat: "all", shuffle: true }, "repeat"), { repeat: "off", shuffle: true });
+test("répéter : aucune, l'album, la musique, et de nouveau aucune", () => {
+  const off = { repeat: "off", shuffle: true };
+  assert.deepEqual(tapMode(off, "repeat"), { repeat: "all", shuffle: true });
+  assert.deepEqual(tapMode({ repeat: "all", shuffle: false }, "repeat"), { repeat: "one", shuffle: false });
+  assert.deepEqual(tapMode({ repeat: "one", shuffle: false }, "repeat"), { repeat: "off", shuffle: false });
 });
 
 test("répéter la musique et l'aléatoire s'excluent", () => {
   // Repeating the song turns shuffling off…
-  assert.deepEqual(tapMode({ repeat: "off", shuffle: true }, "repeat"), { repeat: "one", shuffle: false });
+  assert.deepEqual(tapMode({ repeat: "all", shuffle: true }, "repeat"), { repeat: "one", shuffle: false });
   // …and shuffling while the song repeats repeats the album instead.
   assert.deepEqual(tapMode({ repeat: "one", shuffle: false }, "shuffle"), { repeat: "all", shuffle: true });
   assert.deepEqual(tapMode({ repeat: "off", shuffle: false }, "shuffle"), { repeat: "off", shuffle: true });
