@@ -1348,15 +1348,18 @@ Ne comptent pas :
   suivante joue quand même. Sur Android, un son qu'on n'entend pas tourne en boucle sous
   les musiques, de la première lecture à la pause ou à la fin de l'album :
   sans lui, écran verrouillé, Android coupe le son de la suivante.
-- **Lien vers une musique** : la musique jouée met son ancre dans
+- **Lien vers une musique** : la musique jouée met son nom dans
   l'adresse, son artiste puis son titre, sans accents ni majuscules, joints
-  par des tirets (`/les-bardes-de-libreciel#lydia-le-serment`), sans ajouter
-  de pas à l'historique. Deux musiques au même artiste et au même titre : la
+  par des tirets (`/les-bardes-de-libreciel?musique=lydia-le-serment`), sans ajouter
+  de pas à l'historique. Collé sur Discord, ce lien montre en aperçu le
+  titre et l'artiste (« Le Serment · Lydia »). Deux musiques au même artiste et au même titre : la
   plus ancienne garde l'ancre, la suivante prend `-2`, puis `-3`… Le lien
   suit les noms : corriger l'artiste ou le titre le change, et supprimer
   l'aînée de deux jumelles rend son ancre à la cadette. Un nom sans
-  lettre ni chiffre garde `#musique-12`. Les anciens liens
-  (`#musique-12`) jouent toujours leur musique, et l'adresse prend son nom. Ce lien, copié et ouvert ailleurs (ou collé dans le même
+  lettre ni chiffre garde `musique-12`. Les anciens liens, par une ancre
+  (`#lydia-le-serment`, `#musique-12`), jouent toujours leur musique, et
+  l'adresse prend la nouvelle forme ; leur aperçu reste celui de la page,
+  Discord ne voyant pas l'ancre. Ce lien, copié et ouvert ailleurs (ou collé dans le même
   onglet), va à cette musique et la joue ; un navigateur qui refuse de jouer
   avant un premier toucher la montre prête dans le lecteur, et « Lecture »
   la lance.

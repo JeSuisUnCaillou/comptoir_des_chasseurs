@@ -32,6 +32,11 @@ export const BARDES_PREVIEW: LinkPreview = {
   image: "/apercu-bardes.png",
 };
 
+/** A link to one of the bards' songs: its title and artist, on the page's preview. */
+export function songPreview(song: { title: string; artist: string }): LinkPreview {
+  return { ...BARDES_PREVIEW, title: `${song.title} · ${song.artist}` };
+}
+
 export type PagePreview = { page: string; description: string };
 
 /**

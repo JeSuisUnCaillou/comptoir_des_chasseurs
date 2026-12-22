@@ -1,7 +1,7 @@
 // The anchors of the bards' songs in the page's address (lib/song-anchors.mjs).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { songAnchors, songOfAnchor } from "../lib/song-anchors.mjs";
+import { songAnchors, songOfAnchor, songOfLink } from "../lib/song-anchors.mjs";
 
 test("l'artiste puis le titre, sans accents ni majuscules, joints par des tirets", () => {
   const anchors = songAnchors([{ id: 7, title: "Le Chant de l'Été !", artist: "Lydia Cœur-Brisé" }]);
@@ -38,4 +38,17 @@ test("un lien trouve sa musique, par son nom ou par l'ancien musique-<id>", () =
   assert.equal(songOfAnchor("#musique-8", anchors), undefined);
   assert.equal(songOfAnchor("#autre", anchors), undefined);
   assert.equal(songOfAnchor("", anchors), undefined);
+});
+
+test("un lien nomme sa musique par ?musique=, et les anciens par leur ancre", () => {
+  const anchors = songAnchors([
+    { id: 3, title: "Le Serment", artist: "Lydia" },
+    { id: 8, title: "Givre", artist: "Sven" },
+  ]);
+  assert.equal(songOfLink("?musique=lydia-le-serment", "", anchors), 3);
+  assert.equal(songOfLink("discord=erreur&musique=sven-givre", "", anchors), 8);
+  assert.equal(songOfLink("", "#sven-givre", anchors), 8);
+  assert.equal(songOfLink("", "#musique-3", anchors), 3);
+  assert.equal(songOfLink("?musique=personne", "#sven-givre", anchors), 8);
+  assert.equal(songOfLink("?musique=personne", "", anchors), undefined);
 });
