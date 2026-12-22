@@ -54,7 +54,7 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
     () => [ALL_ARTISTS, ...[...new Set(songs.map((song) => song.artist))].sort((a, b) => a.localeCompare(b, "fr")).map((name) => ({ id: name, name }))],
     [songs],
   );
-  // The anchor naming each song in the page's address, and its row's id: « lydia-le-serment ».
+  // The name of each song in the page's address, and its row's id: « lydia-le-serment ».
   const anchors = useMemo(() => songAnchors(songs), [songs]);
   // The songs shown, as searched and filtered: the player goes through these.
   const shown = useMemo(() => songs.filter((song) => songMatches(song, { search, artist })), [songs, search, artist]);

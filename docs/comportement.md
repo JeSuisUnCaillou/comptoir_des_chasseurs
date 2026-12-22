@@ -1353,9 +1353,9 @@ Ne comptent pas :
   par des tirets (`/les-bardes-de-libreciel?musique=lydia-le-serment`), sans ajouter
   de pas à l'historique. Collé sur Discord, ce lien montre en aperçu le
   titre et l'artiste (« Le Serment · Lydia »). Deux musiques au même artiste et au même titre : la
-  plus ancienne garde l'ancre, la suivante prend `-2`, puis `-3`… Le lien
+  plus ancienne garde le nom, la suivante prend `-2`, puis `-3`… Le lien
   suit les noms : corriger l'artiste ou le titre le change, et supprimer
-  l'aînée de deux jumelles rend son ancre à la cadette. Un nom sans
+  l'aînée de deux jumelles rend son nom à la cadette. Un nom sans
   lettre ni chiffre garde `musique-12`. Les anciens liens, par une ancre
   (`#lydia-le-serment`, `#musique-12`), jouent toujours leur musique, et
   l'adresse prend la nouvelle forme ; leur aperçu reste celui de la page,
