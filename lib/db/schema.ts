@@ -797,8 +797,8 @@ export const bards = pgTable(
     // The name shown on Discord, refreshed at each sign-in.
     name: text("name").notNull(),
     // May send songs: held the bards' role on Discord, taken an invitation
-    // link before they were removed (bardInvitations), or sent songs before
-    // sending needed either.
+    // link before they were removed (#668), or sent songs before sending
+    // needed either.
     canSend: boolean("can_send").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -806,27 +806,6 @@ export const bards = pgTable(
 ).enableRLS();
 
 export type Bard = typeof bards.$inferSelect;
-
-/**
- * The links the super admin gave someone to become a bard who sends songs,
- * before they were removed (#668): no longer read nor written, the table
- * goes in a later PR (#670), once the code that used it has left production.
- */
-export const bardInvitations = pgTable(
-  "bard_invitations",
-  {
-    id: serial("id").primaryKey(),
-    token: text("token").notNull(),
-    name: text("name"),
-    createdBy: integer("created_by")
-      .notNull()
-      .references(() => members.id),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    usedAt: timestamp("used_at", { withTimezone: true }),
-    usedBy: integer("used_by").references(() => bards.id),
-  },
-  (t) => [uniqueIndex("bard_invitations_token_idx").on(t.token)],
-).enableRLS();
 
 /**
  * A song a bard sent to the bards' page. Its file is in Supabase Storage
