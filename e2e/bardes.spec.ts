@@ -320,8 +320,7 @@ test("une musique écoutée compte une écoute ; une musique passée aussitôt, 
     })
     .toContain("1 écoute");
 
-  // Repeating the song: each time round is one more listen.
-  await listener.getByRole("button", { name: "Répéter l'album" }).click();
+  // Repeating the song (the reload repeats the album again): each time round is one more listen.
   await listener.getByRole("button", { name: "Répéter la musique" }).click();
   const again = listener.getByRole("list", { name: "Musiques" }).getByRole("button", { name: song.title });
   await again.click();
