@@ -243,12 +243,15 @@ test("une musique jouée met son artiste et son titre dans l'adresse, et ce lien
   await listener.goto(BARDES);
   await listener.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button").click();
   await expect(listener.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
-  await expect(listener).toHaveURL(new RegExp(`${BARDES}#lydia-${tag}-le-serment-de-l-ete-${tag}$`));
+  await expect(listener).toHaveURL(new RegExp(`${BARDES}\\?musique=lydia-${tag}-le-serment-de-l-ete-${tag}$`));
   const link = listener.url();
 
   // That link, given to someone else, opens on that song, and the next one changes the address.
   const friend = await (await browser.newContext()).newPage();
   await friend.goto(link);
+  // Pasted on Discord, the link shows the song's title and artist, read without any session.
+  await expect(friend.locator('meta[property="og:title"]')).toHaveAttribute("content", `${songs[0].title} · ${songs[0].artist}`);
+  await expect(friend.locator('meta[property="og:url"]')).toHaveAttribute("content", link);
   await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
   await expect(friend.getByRole("listitem").filter({ hasText: songs[0].title }).getByRole("button")).toHaveAttribute("aria-current", "true");
   await friend.getByRole("listitem").filter({ hasText: songs[1].title }).getByRole("button").click();
@@ -257,13 +260,19 @@ test("une musique jouée met son artiste et son titre dans l'adresse, et ce lien
   await friend.goto(link);
   await expect(friend.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
 
+  // An old link, by its anchor, still plays its song, and the address takes the new form.
+  const anchored = await (await browser.newContext()).newPage();
+  await anchored.goto(`${BARDES}#lydia-${tag}-le-serment-de-l-ete-${tag}`);
+  await expect(anchored.getByTestId("now-playing")).toHaveText(`${songs[0].title} ${songs[0].artist}`);
+  await expect(anchored).toHaveURL(new RegExp(`${BARDES}\\?musique=lydia-${tag}-le-serment-de-l-ete-${tag}$`));
+
   // An old link, by the song's number, still plays it, and the address takes its name.
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   const [{ id }] = await sql`select id from songs where title = ${songs[1].title}`.finally(() => sql.end());
   const old = await (await browser.newContext()).newPage();
   await old.goto(`${BARDES}#musique-${id}`);
   await expect(old.getByTestId("now-playing")).toHaveText(`${songs[1].title} ${songs[1].artist}`);
-  await expect(old).toHaveURL(new RegExp(`${BARDES}#${songs[1].artist.toLowerCase()}-${songs[1].title.toLowerCase().replaceAll(" ", "-")}$`));
+  await expect(old).toHaveURL(new RegExp(`${BARDES}\\?musique=${songs[1].artist.toLowerCase()}-${songs[1].title.toLowerCase().replaceAll(" ", "-")}$`));
 });
 
 test("deux musiques au même artiste et au même titre ont chacune leur lien", async ({ page, browser }) => {
@@ -280,9 +289,9 @@ test("deux musiques au même artiste et au même titre ont chacune leur lien", a
   for (const twin of [twins.first(), twins.last()]) {
     await twin.getByRole("button").first().click();
     await expect(twin.getByRole("button").first()).toHaveAttribute("aria-current", "true");
-    links.push(new URL(listener.url()).hash);
+    links.push(new URL(listener.url()).searchParams.get("musique")!);
   }
-  expect(links.sort()).toEqual([`#echo-${tag}-double-${tag}`, `#echo-${tag}-double-${tag}-2`]);
+  expect(links.sort()).toEqual([`echo-${tag}-double-${tag}`, `echo-${tag}-double-${tag}-2`]);
 });
 
 test("une musique écoutée compte une écoute ; une musique passée aussitôt, non", async ({ page, browser }) => {
@@ -504,7 +513,7 @@ test("en faisant défiler l'album, seules les musiques défilent : le titre et l
 
   // A song reached by its link, opened in a new tab, stops below the filters, not behind them.
   const last = songs.getByRole("listitem").filter({ hasText: `Refrain 25 ${artist}` });
-  const link = `${BARDES}#${await last.getAttribute("id")}`;
+  const link = `${BARDES}?musique=${await last.getAttribute("id")}`;
   // A phone held sideways too, where the block scrolls away: the song shows above the player.
   for (const [width, height] of [[390, 700], [1280, 700], [844, 390]]) {
     const listener = await (await browser.newContext({ viewport: { width, height } })).newPage();

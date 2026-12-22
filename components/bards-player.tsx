@@ -8,7 +8,7 @@ import { Combobox, type Choice } from "@/components/combobox";
 import { needsSilentLoop, silentLoop } from "@/components/silent-loop";
 import { SongEditForm } from "@/components/song-edit-form";
 import { BARDES_PREVIEW } from "@/lib/page-previews";
-import { songAnchors, songOfAnchor } from "@/lib/song-anchors.mjs";
+import { SONG_PARAM, songAnchors, songOfLink } from "@/lib/song-anchors.mjs";
 import { nextSong, songMatches, tapMode, type RepeatMode } from "@/lib/song-queue.mjs";
 import { listenCounts } from "@/lib/song-rules.mjs";
 
@@ -54,7 +54,7 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
     () => [ALL_ARTISTS, ...[...new Set(songs.map((song) => song.artist))].sort((a, b) => a.localeCompare(b, "fr")).map((name) => ({ id: name, name }))],
     [songs],
   );
-  // The anchor naming each song in the page's address, and its row's id: « lydia-le-serment ».
+  // The name of each song in the page's address, and its row's id: « lydia-le-serment ».
   const anchors = useMemo(() => songAnchors(songs), [songs]);
   // The songs shown, as searched and filtered: the player goes through these.
   const shown = useMemo(() => songs.filter((song) => songMatches(song, { search, artist })), [songs, search, artist]);
@@ -239,7 +239,10 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
     // On the rows only (globals.css): a padding on the page would scroll it at each key typed in the filters.
     const measure = () => root.style.setProperty("--bardes-top", `${block.offsetHeight}px`);
     measure();
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    // Its parameter, unlike an anchor, doesn't scroll on its own: the row is reached here.
+    const { anchors } = latestSongs.current;
+    const linked = songOfLink(window.location.search, window.location.hash, anchors);
+    if (linked !== undefined) document.getElementById(anchors.get(linked)!)?.scrollIntoView();
     const observer = new ResizeObserver(measure);
     observer.observe(block);
     return () => {
@@ -248,18 +251,16 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
     };
   }, []);
 
-  // The address names the song playing (#lydia-le-serment): copied, the link plays it again.
+  // The address names the song playing (?musique=lydia-le-serment): copied, the link plays it
+  // again, and the server reads it for the link's preview (an anchor never reaches it).
   useEffect(() => {
     const name = currentId === null ? undefined : anchors.get(currentId);
-    if (!name) return;
-    const hash = `#${name}`;
-    // replaceState: no step in the browser's history per song, and no hashchange.
-    if (window.location.hash !== hash) window.history.replaceState(window.history.state, "", hash);
+    if (name) nameInAddress(name);
   }, [currentId, anchors]);
 
   // A link to a song, opened or pasted in this tab: that song, played (or ready,
   // when the browser refuses to play before a tap). The row's id scrolls to it.
-  // An old link (#musique-12) still finds its song, and the address takes its name.
+  // An old link (#lydia-le-serment, #musique-12) still finds its song, and the address takes its name.
   const latestSongs = useRef({ songs, anchors });
   useEffect(() => {
     latestSongs.current = { songs, anchors };
@@ -267,14 +268,11 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
   useEffect(() => {
     function playLinked() {
       const { songs, anchors } = latestSongs.current;
-      const id = songOfAnchor(window.location.hash, anchors);
+      const id = songOfLink(window.location.search, window.location.hash, anchors);
       const song = songs.find((candidate) => candidate.id === id && candidate.src);
       if (!song) return;
-      const hash = `#${anchors.get(song.id)}`;
-      if (window.location.hash !== hash) {
-        window.history.replaceState(window.history.state, "", hash);
-        document.getElementById(hash.slice(1))?.scrollIntoView();
-      }
+      const name = anchors.get(song.id)!;
+      if (nameInAddress(name)) document.getElementById(name)?.scrollIntoView();
       direction.current = 1;
       play(song);
     }
@@ -582,4 +580,18 @@ export function BardsPlayer({ songs, bardId, top }: { songs: PlayerSong[]; bardI
       </section>
     </>
   );
+}
+
+/**
+ * Names the song in the page's address (?musique=lydia-le-serment), the
+ * other parameters kept and an old link's anchor dropped, without a step in
+ * the browser's history nor a hashchange. True when the address changed.
+ */
+function nameInAddress(name: string): boolean {
+  const url = new URL(window.location.href);
+  url.searchParams.set(SONG_PARAM, name);
+  url.hash = "";
+  if (url.href === window.location.href) return false;
+  window.history.replaceState(window.history.state, "", url);
+  return true;
 }
