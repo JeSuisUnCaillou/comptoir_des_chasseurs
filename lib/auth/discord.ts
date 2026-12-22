@@ -30,14 +30,13 @@ export const BARD_ROLE_ID = "1570363900137046096";
 /**
  * Where the flow goes back to: sign in, link Discord to the signed-in member,
  * take an invitation link with Discord (creating the account if need be), or
- * sign in as a bard of Libreciel, apart from the shops (taking their
- * invitation link, `token`, the first time).
+ * sign in as a bard of Libreciel, apart from the shops.
  */
 export type DiscordFlow =
   | { mode: "login"; returnPath: string }
   | { mode: "link"; memberId: number; returnPath: string }
   | { mode: "invite"; token: string }
-  | { mode: "bard"; token?: string };
+  | { mode: "bard" };
 
 export const CALLBACK_PATH = "/auth/discord/callback";
 
@@ -81,9 +80,9 @@ async function setCookie(name: string, value: string) {
   });
 }
 
-/** A bard signing in without an invitation link: the bards' role may let them in, so it is read. */
+/** A bard signing in: the bards' role may let them in, so it is read. */
 export function readsBardRole(flow: DiscordFlow) {
-  return flow.mode === "bard" && !flow.token;
+  return flow.mode === "bard";
 }
 
 /**
@@ -115,9 +114,7 @@ export async function finishDiscordFlow(state: string | null): Promise<DiscordFl
     return { mode: "link", memberId: payload.memberId, returnPath: safeReturnPath(payload.returnPath) };
   }
   if (payload.mode === "invite" && typeof payload.token === "string") return { mode: "invite", token: payload.token };
-  if (payload.mode === "bard") {
-    return typeof payload.token === "string" ? { mode: "bard", token: payload.token } : { mode: "bard" };
-  }
+  if (payload.mode === "bard") return { mode: "bard" };
   if (payload.mode === "login") return { mode: "login", returnPath: safeReturnPath(payload.returnPath) };
   return null;
 }

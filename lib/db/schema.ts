@@ -796,8 +796,9 @@ export const bards = pgTable(
     discordId: text("discord_id").notNull(),
     // The name shown on Discord, refreshed at each sign-in.
     name: text("name").notNull(),
-    // May send songs: taken an invitation link (bardInvitations), or sent
-    // songs before sending needed one.
+    // May send songs: held the bards' role on Discord, taken an invitation
+    // link before they were removed (bardInvitations), or sent songs before
+    // sending needed either.
     canSend: boolean("can_send").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -807,8 +808,9 @@ export const bards = pgTable(
 export type Bard = typeof bards.$inferSelect;
 
 /**
- * A link the super admin gives someone to become a bard who sends songs,
- * named beforehand or not. It works once.
+ * The links the super admin gave someone to become a bard who sends songs,
+ * before they were removed (#668): no longer read nor written, the table
+ * goes in a later PR (#670), once the code that used it has left production.
  */
 export const bardInvitations = pgTable(
   "bard_invitations",

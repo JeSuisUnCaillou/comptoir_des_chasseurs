@@ -4,11 +4,11 @@ import { discordUser, finishDiscordFlow, readsBardRole, rememberPendingDiscord }
 import { loginUrl } from "@/lib/auth/return-path";
 import { startBardSession } from "@/lib/auth/bard-session";
 import { currentAccount, startSession } from "@/lib/auth/session";
-import { signInBard, takeBardInvitation } from "@/lib/bards";
+import { signInBard } from "@/lib/bards";
 import { attempt } from "@/lib/errors";
 import { takeInvitationWithDiscord } from "@/lib/invitations";
 import { accountByDiscordId, canSignIn, linkDiscord } from "@/lib/members";
-import { BARDES_PATH, bardInvitationPath, invitationPath, shopPath } from "@/lib/paths";
+import { BARDES_PATH, invitationPath, shopPath } from "@/lib/paths";
 
 /** Where Discord sends the visitor back, with a code that says who they are. */
 export async function GET(request: NextRequest) {
@@ -18,20 +18,11 @@ export async function GET(request: NextRequest) {
   const code = params.get("code");
   const user = code ? await discordUser(request.nextUrl.origin, code, { bardRole: readsBardRole(flow) }) : null;
 
-  if (flow.mode === "bard" && flow.token) {
-    const here = bardInvitationPath(flow.token);
-    if (!user) redirect(`${here}?discord=erreur`);
-    const taken = await attempt(() => takeBardInvitation(flow.token!, user));
-    if (!taken.ok) redirect(here);
-    await startBardSession(taken.value);
-    redirect(BARDES_PATH);
-  }
-
   if (flow.mode === "bard") {
     if (!user) redirect(`${BARDES_PATH}?discord=erreur`);
-    // Only a bard who took an invitation, or holds the bards' role on Discord.
+    // Only a bard who holds the bards' role on Discord, or kept the right.
     const bard = await signInBard(user);
-    if (!bard) redirect(`${BARDES_PATH}?discord=invitation`);
+    if (!bard) redirect(`${BARDES_PATH}?discord=role`);
     await startBardSession(bard);
     redirect(BARDES_PATH);
   }
