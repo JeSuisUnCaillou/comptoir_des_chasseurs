@@ -50,7 +50,7 @@ export default async function ModifierMembre({ params }: { params: Promise<{ id:
           <p data-testid="discord-state">
             {member.discordId ? (
               <>
-                Lié à <strong>{member.discordName ?? member.discordUsername ?? "un compte Discord"}</strong>
+                Lié à <strong>{member.discordName ?? "un compte Discord"}</strong>
                 {member.discordUsername && member.discordName ? ` (@${member.discordUsername})` : ""}
                 <span className="muted"> · identifiant {member.discordId}</span>
               </>

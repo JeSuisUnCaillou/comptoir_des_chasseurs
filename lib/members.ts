@@ -1,6 +1,6 @@
 import "server-only";
 import { and, asc, count, eq, exists, like, ne, or, sql } from "drizzle-orm";
-import { NO_PASSWORD } from "@/lib/auth/password";
+import { NO_PASSWORD, hasPassword } from "@/lib/auth/password";
 import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { Member, MemberRole } from "@/lib/db/schema";
@@ -136,7 +136,7 @@ export async function setAccountDiscord(
   let next: Pick<Member, "discordId" | "discordName" | "discordUsername">;
   if (discord === null) {
     if (!member.discordId && !member.discordUsername) return undefined;
-    if (member.passwordHash === NO_PASSWORD) {
+    if (!hasPassword(member)) {
       throw new UserError("Ce compte n'a pas de mot de passe : sans Discord, plus rien ne l'ouvrirait.");
     }
     next = { discordId: null, discordName: null, discordUsername: null };
