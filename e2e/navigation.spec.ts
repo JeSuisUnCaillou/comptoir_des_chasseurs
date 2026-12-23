@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 import { COMPTOIR, loginAsGerant } from "./helpers";
 
 /**
@@ -22,22 +22,40 @@ function menuLink(page: Page, name: string) {
   return page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name });
 }
 
-/** Resolves once a prefetch of `path` has fully arrived. */
-function prefetched(page: Page, path: string) {
-  return page.waitForResponse(
-    async (response) =>
-      new URL(response.url()).pathname === path &&
-      Boolean(response.request().headers()["next-router-prefetch"]) &&
-      (await response.finished()) === null,
-  );
+/**
+ * Puts the pointer on `link`, as just before a click, until a prefetch of
+ * `path` has left and every one of them has ended (arrived or cut short).
+ */
+async function hoverUntilPrefetched(page: Page, link: Locator, path: string) {
+  const inFlight = new Set<Request>();
+  let seen = 0;
+  const started = (request: Request) => {
+    if (new URL(request.url()).pathname !== path || !request.headers()["next-router-prefetch"]) return;
+    inFlight.add(request);
+    seen++;
+  };
+  const ended = (request: Request) => inFlight.delete(request);
+  page.on("request", started);
+  page.on("requestfinished", ended);
+  page.on("requestfailed", ended);
+  await expect
+    .poll(async () => {
+      if (seen === 0) {
+        await page.mouse.move(0, 0);
+        await link.hover();
+      }
+      return seen > 0 && inFlight.size === 0;
+    })
+    .toBe(true);
+  page.off("request", started);
+  page.off("requestfinished", ended);
+  page.off("requestfailed", ended);
 }
 
 test("un lien survolé montre tout de suite le chargement", async ({ page }) => {
   await loginAsGerant(page);
   // The pointer on a link prefetches its page, as it does just before a click.
-  const ready = prefetched(page, `${COMPTOIR}/inventaire`);
-  await menuLink(page, "Marchandises").hover();
-  await ready;
+  await hoverUntilPrefetched(page, menuLink(page, "Marchandises"), `${COMPTOIR}/inventaire`);
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
   await menuLink(page, "Marchandises").click();
@@ -147,9 +165,7 @@ test("la page de chargement garde la place de la barre de défilement", async ({
   const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 1000 } });
   await loginAsGerant(page);
-  const ready = prefetched(page, `${COMPTOIR}/inventaire`);
-  await menuLink(page, "Marchandises").hover();
-  await ready;
+  await hoverUntilPrefetched(page, menuLink(page, "Marchandises"), `${COMPTOIR}/inventaire`);
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
   await menuLink(page, "Marchandises").click();
