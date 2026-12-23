@@ -111,10 +111,19 @@ test("les liens à l'écran ne préchargent pas leur page", async ({ page }) => 
 });
 
 test("un lien touché du doigt précharge sa page", async ({ page }) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetches.push(new URL(request.url()).pathname);
+  });
   await loginAsGerant(page);
-  const ready = prefetched(page, `${COMPTOIR}/contrats`);
-  await menuLink(page, "Contrats").dispatchEvent("touchstart");
-  await ready;
+  const link = menuLink(page, "Contrats");
+  // Touched again until the prefetch leaves: the page may still be wiring its links.
+  await expect
+    .poll(async () => {
+      await link.dispatchEvent("touchstart");
+      return prefetches;
+    })
+    .toContain(`${COMPTOIR}/contrats`);
 });
 
 test("aucune page ne nomme le serveur ni le jeu", async ({ page }) => {
