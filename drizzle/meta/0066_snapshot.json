@@ -1,5 +1,5 @@
 {
-  "id": "97af78d0-dfff-4ae5-a3c9-1aead48c0461",
+  "id": "13851fca-b431-467d-b4aa-f6c5f1b7468f",
   "prevId": "49e90bae-cc9d-4cb6-8b0e-17775d52a6e7",
   "version": "7",
   "dialect": "postgresql",
@@ -1362,8 +1362,8 @@
           "method": "btree",
           "with": {}
         },
-        "members_discord_username_idx": {
-          "name": "members_discord_username_idx",
+        "members_discord_username_waiting_idx": {
+          "name": "members_discord_username_waiting_idx",
           "columns": [
             {
               "expression": "discord_username",
@@ -1373,6 +1373,7 @@
             }
           ],
           "isUnique": true,
+          "where": "\"members\".\"discord_id\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}

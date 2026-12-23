@@ -8,6 +8,7 @@ import { UserError, attempt } from "@/lib/errors";
 import { titleOf } from "@/lib/member-titles";
 import { canChangeRole, canSetDiscord, effectiveRole } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
+import type { DiscordInput } from "@/lib/forms";
 
 /** Accounts and their role in each shop. Passwords arrive here already hashed. */
 
@@ -46,20 +47,6 @@ export async function accountByDiscordId(discordId: string): Promise<Member | un
   return member;
 }
 
-/**
- * The account waiting for this Discord username: the super admin gave it
- * (setAccountDiscord) and no Discord is linked to it yet.
- */
-export async function accountAwaitingDiscord(username: string): Promise<Member | undefined> {
-  const m = schema.members;
-  const [member] = await getDb()
-    .select()
-    .from(m)
-    .where(and(eq(m.discordUsername, username.toLowerCase()), sql`${m.discordId} is null`))
-    .limit(1);
-  return member;
-}
-
 type DiscordAccount = { id: string; name: string; username: string };
 
 const DISCORD_TAKEN = "Ce compte Discord est déjà lié à un autre membre.";
@@ -89,24 +76,31 @@ export async function linkDiscord(memberId: number, discord: DiscordAccount): Pr
 }
 
 /**
- * On a Discord sign-in, keeps the account's Discord name and username as
- * Discord now gives them (the super admin may have given only the id). A
- * username another account awaits is left as it was.
+ * The account a Discord sign-in opens: the one linked to it, its Discord
+ * name and username kept as Discord now gives them, or else the one the
+ * super admin made await its username (setAccountDiscord), linked now.
  */
-export async function refreshDiscordNames(member: Member, discord: DiscordAccount): Promise<void> {
+export async function accountForDiscordSignIn(discord: DiscordAccount): Promise<Member | undefined> {
+  const m = schema.members;
   const username = discord.username.toLowerCase();
-  if (member.discordName === discord.name && member.discordUsername === username) return;
-  await attempt(async () => {
-    try {
-      await getDb()
-        .update(schema.members)
-        .set({ discordName: discord.name, discordUsername: username })
-        .where(eq(schema.members.id, member.id));
-    } catch (error) {
-      if (isUniqueViolation(error)) throw new UserError(DISCORD_TAKEN);
-      throw error;
-    }
-  });
+  const linked = await accountByDiscordId(discord.id);
+  if (linked) {
+    if (linked.discordName === discord.name && linked.discordUsername === username) return linked;
+    const [member] = await getDb()
+      .update(m)
+      .set({ discordName: discord.name, discordUsername: username })
+      .where(eq(m.id, linked.id))
+      .returning();
+    return member;
+  }
+  const [awaiting] = await getDb()
+    .select({ id: m.id })
+    .from(m)
+    .where(and(eq(m.discordUsername, username), sql`${m.discordId} is null`))
+    .limit(1);
+  if (!awaiting) return undefined;
+  const result = await attempt(() => linkDiscord(awaiting.id, discord));
+  return result.ok ? result.value : undefined;
 }
 
 /**
@@ -124,51 +118,48 @@ export async function unlinkDiscord(memberId: number): Promise<Member> {
 }
 
 /**
- * What the super admin typed for an account's Discord: nothing (unlink), its
- * numeric id (« Copier l'identifiant de l'utilisateur » on Discord), or its
- * username, with or without its @.
- */
-export function readDiscordInput(raw: string): { id: string } | { username: string } | null | undefined {
-  const value = raw.trim().replace(/^@/, "").toLowerCase();
-  if (!value) return null;
-  if (/^\d{15,21}$/.test(value)) return { id: value };
-  if (/^[a-z0-9_.]{2,32}$/.test(value)) return { username: value };
-  return undefined;
-}
-
-/**
  * The super admin sets the Discord of an account of the shop: an id links it
  * at once, a username links the first Discord sign-in with that username,
  * null unlinks it (refused for an account with no password). A change closes
- * the account's sessions, as linking from Mon compte does.
+ * the account's sessions, as linking from Mon compte does. Returns the
+ * account as it now is, or undefined when nothing changed.
  */
 export async function setAccountDiscord(
   me: Pick<ShopMember, "id" | "shopId" | "superAdmin">,
   id: number,
-  discord: { id: string } | { username: string } | null,
-) {
+  discord: DiscordInput,
+): Promise<Member | undefined> {
   if (!canSetDiscord(me)) throw new UserError("Seul le super admin renseigne le Discord d'un compte.");
   const m = schema.members;
   const [member] = await getDb().select().from(m).where(editableBy(me, id)).limit(1);
   if (!member) throw new UserError("Membre inconnu.");
   let next: Pick<Member, "discordId" | "discordName" | "discordUsername">;
   if (discord === null) {
-    if (member.passwordHash === NO_PASSWORD && member.discordId) {
+    if (!member.discordId && !member.discordUsername) return undefined;
+    if (member.passwordHash === NO_PASSWORD) {
       throw new UserError("Ce compte n'a pas de mot de passe : sans Discord, plus rien ne l'ouvrirait.");
     }
     next = { discordId: null, discordName: null, discordUsername: null };
   } else if ("id" in discord) {
-    if (discord.id === member.discordId) return;
+    if (discord.id === member.discordId) return undefined;
     next = { discordId: discord.id, discordName: null, discordUsername: null };
   } else {
-    if (discord.username === member.discordUsername) return;
+    if (discord.username === member.discordUsername) return undefined;
+    const [taken] = await getDb()
+      .select({ id: m.id })
+      .from(m)
+      .where(and(eq(m.discordUsername, discord.username), ne(m.id, member.id)))
+      .limit(1);
+    if (taken) throw new UserError(DISCORD_TAKEN);
     next = { discordId: null, discordName: null, discordUsername: discord.username };
   }
   try {
-    await getDb()
+    const [updated] = await getDb()
       .update(m)
       .set({ ...next, sessionEpoch: sql`${m.sessionEpoch} + 1` })
-      .where(eq(m.id, member.id));
+      .where(eq(m.id, member.id))
+      .returning();
+    return updated;
   } catch (error) {
     if (isUniqueViolation(error)) throw new UserError(DISCORD_TAKEN);
     throw error;

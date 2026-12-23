@@ -114,9 +114,9 @@ export const members = pgTable(
     discordId: text("discord_id"),
     // Its Discord name when it was linked, shown on their account page.
     discordName: text("discord_name"),
-    // Its unique Discord username, lower case: kept when Discord is linked, or
-    // set alone by the super admin, in which case the first Discord sign-in
-    // with this username links that Discord to the account.
+    // Its Discord username, lower case: kept when Discord is linked, or set
+    // alone by the super admin, in which case the first Discord sign-in with
+    // this username links that Discord to the account.
     discordUsername: text("discord_username"),
     // Bumped each time Discord is linked or unlinked: it is part of the
     // session stamp, so every session opened before the change closes, even
@@ -128,7 +128,8 @@ export const members = pgTable(
     uniqueIndex("members_username_idx").on(t.username),
     // A Discord account opens one member's account only.
     uniqueIndex("members_discord_id_idx").on(t.discordId),
-    uniqueIndex("members_discord_username_idx").on(t.discordUsername),
+    // One account at most awaits a Discord username.
+    uniqueIndex("members_discord_username_waiting_idx").on(t.discordUsername).where(sql`${t.discordId} is null`),
   ],
 ).enableRLS();
 

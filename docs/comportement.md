@@ -192,7 +192,8 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
 - Qui ouvre le lien le prend avec son compte (connecté, ou après « J'ai déjà
   un compte »), avec un compte qu'il crée là (identifiant et mot de passe),
   ou avec « Entrer avec Discord » quand Discord est configuré : un Discord
-  déjà lié entre avec son compte ; sinon un compte est créé sans mot de
+  déjà lié entre avec son compte, comme un nom d'utilisateur Discord qu'un
+  compte attend (voir [Rôles et comptes](#rôles-et-comptes)) ; sinon un compte est créé sans mot de
   passe, avec l'identifiant Discord (suivi de `-2`, `-3`… s'il est pris) et
   le nom donné au lien, ou à défaut le nom affiché sur Discord.
 - En créant un lien d'employé, le gérant peut lui donner un nom (facultatif) :
@@ -1511,9 +1512,10 @@ Ne comptent pas :
   d'utilisateur Discord (avec ou sans @) : la première connexion avec
   Discord de ce nom d'utilisateur entre alors dans ce compte et le lie
   (« Lié à la première connexion de @nom » d'ici là). Le champ vidé délie
-  Discord, refusé pour un compte sans mot de passe qui ne s'ouvre qu'avec
-  lui. Un Discord déjà lié à un autre membre est refusé. Changer le Discord
-  d'un compte ferme ses sessions, comme le lier depuis Mon compte. Chaque
+  Discord, refusé pour un compte sans mot de passe. Un Discord déjà lié ou
+  attendu par un autre membre est refusé. Changer le Discord d'un compte
+  ferme ses sessions, comme le lier depuis Mon compte (le
+  super admin qui change le sien reste connecté sur cet appareil). Chaque
   connexion avec Discord met à jour le nom et le nom d'utilisateur Discord
   gardés.
 - Désactiver se fait par le bouton « Désactiver » de la ligne, et
@@ -1559,7 +1561,9 @@ l'app Discord est configurée (voir le README).
 - Un compte Discord lié entre directement, puis revient sur la page demandée,
   comme avec le mot de passe. Un compte sans boutique où il est actif est refusé (« Ce
   compte n'a plus accès à aucune boutique. »).
-- Un compte Discord lié à personne ne fait entrer personne. La page de
+- Un compte Discord lié à personne ne fait entrer personne, sauf si le
+  super admin a donné son nom d'utilisateur à un compte (page « Modifier ») :
+  il entre dans ce compte et le lie. Sinon, la page de
   connexion le dit (« Ton compte Discord X n'est encore lié à aucun
   membre… ») et propose d'entrer une fois avec l'identifiant et le mot de
   passe : ce compte-là est alors lié à ce Discord, pendant dix minutes. Sans
