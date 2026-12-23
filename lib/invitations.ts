@@ -143,6 +143,7 @@ export async function signUpWithDiscord(
       passwordHash: NO_PASSWORD,
       discordId: discord.id,
       discordName: discord.name,
+      discordUsername: discord.username.toLowerCase(),
     });
     return { member, shop: await join(tx, claimed, member.id) };
   });

@@ -7,7 +7,7 @@ import { currentAccount, startSession } from "@/lib/auth/session";
 import { signInBard } from "@/lib/bards";
 import { attempt } from "@/lib/errors";
 import { takeInvitationWithDiscord } from "@/lib/invitations";
-import { accountByDiscordId, canSignIn, linkDiscord } from "@/lib/members";
+import { accountAwaitingDiscord, accountByDiscordId, canSignIn, linkDiscord, refreshDiscordNames } from "@/lib/members";
 import { BARDES_PATH, invitationPath, shopPath } from "@/lib/paths";
 
 /** Where Discord sends the visitor back, with a code that says who they are. */
@@ -51,7 +51,16 @@ export async function GET(request: NextRequest) {
   const login = loginUrl(flow.returnPath);
   const back = (query: string) => `${login}${login.includes("?") ? "&" : "?"}${query}`;
   if (!user) redirect(back("discord=erreur"));
-  const member = await accountByDiscordId(user.id);
+  let member = await accountByDiscordId(user.id);
+  if (member) await refreshDiscordNames(member, user);
+  else {
+    // The super admin may have given this Discord username to an account.
+    const awaiting = await accountAwaitingDiscord(user.username);
+    if (awaiting) {
+      const linked = await attempt(() => linkDiscord(awaiting.id, user));
+      if (linked.ok) member = linked.value;
+    }
+  }
   if (!member) {
     // Nobody linked it yet: signing in once with a password will.
     await rememberPendingDiscord(user);

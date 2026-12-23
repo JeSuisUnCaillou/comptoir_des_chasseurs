@@ -1422,8 +1422,9 @@ Ne comptent pas :
   le super admin.
 - Seul le super admin ouvre une boutique : pour lui, ou pour quelqu'un
   d'autre par un lien d'invitation (voir [Mes boutiques](#mes-boutiques)).
-- Un compte peut être lié à un compte Discord, par son propriétaire seulement
-  (voir [Connexion](#connexion)). Un compte Discord n'est lié qu'à un seul
+- Un compte peut être lié à un compte Discord, par son propriétaire (voir
+  [Connexion](#connexion)) ou par le super admin (page « Modifier » du
+  compte). Un compte Discord n'est lié qu'à un seul
   compte. Discord ne crée un compte que par un lien d'invitation (un compte
   de barde, sur la [page des bardes](#les-bardes-de-libreciel), est à part).
 
@@ -1503,6 +1504,18 @@ Ne comptent pas :
   ni sur celle du gérant connecté, qui n'y change que son nom et son titre, sans « Mot de
   passe ». Seul le super admin ouvre la page de son compte : les autres
   gérants n'ont pas « Modifier » sur sa ligne.
+- Pour le super admin seulement, la page « Modifier » a aussi un bloc
+  « Discord » (#682) : le compte Discord lié (« Lié à Nom (@nom) ·
+  identifiant 1234… »), ou « Aucun Discord lié ». Il y renseigne
+  l'identifiant numérique Discord, qui lie le compte tout de suite, ou le nom
+  d'utilisateur Discord (avec ou sans @) : la première connexion avec
+  Discord de ce nom d'utilisateur entre alors dans ce compte et le lie
+  (« Lié à la première connexion de @nom » d'ici là). Le champ vidé délie
+  Discord, refusé pour un compte sans mot de passe qui ne s'ouvre qu'avec
+  lui. Un Discord déjà lié à un autre membre est refusé. Changer le Discord
+  d'un compte ferme ses sessions, comme le lier depuis Mon compte. Chaque
+  connexion avec Discord met à jour le nom et le nom d'utilisateur Discord
+  gardés.
 - Désactiver se fait par le bouton « Désactiver » de la ligne, et
   « Réactiver » rend le compte employé de la boutique. Ces boutons ne sont ni
   sur la ligne du gérant connecté ni sur celle du super admin, et le serveur

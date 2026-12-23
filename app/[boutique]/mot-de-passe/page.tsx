@@ -41,7 +41,7 @@ export default async function MotDePasse({
           {member.discordId ? (
             <>
               <p>
-                Lié au compte Discord <strong>{member.discordName}</strong> : tu peux te connecter
+                Lié au compte Discord <strong>{member.discordName ?? member.discordUsername ?? member.discordId}</strong> : tu peux te connecter
                 avec Discord{hasPassword(member) ? " ou avec ton mot de passe" : ""}.
               </p>
               {hasPassword(member) ? (

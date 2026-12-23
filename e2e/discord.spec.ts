@@ -1,5 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ALERT, COMPTOIR, createMember, loginAs, newEmployeePage, setRole, uniqueName } from "./helpers";
+import {
+  ALERT,
+  COMPTOIR,
+  createMember,
+  loginAs,
+  loginAsGerant,
+  newEmployeePage,
+  openAccount,
+  setRole,
+  uniqueName,
+} from "./helpers";
 
 // Discord is played by e2e/fake-discord.mjs, started by playwright.config.ts.
 
@@ -21,6 +31,21 @@ async function signInWithDiscord(page: Page, account: { id: string; name: string
   await page.goto(path);
   await page.getByRole("link", { name: "Se connecter avec Discord" }).click();
   await approveOnDiscord(page, account);
+}
+
+/** A Discord account whose username, its name in lower case, is a valid Discord username. */
+function discordAccountWithUsername(prefix: string) {
+  const name = `${prefix}_${Math.random().toString(36).slice(2, 7)}`;
+  return { id: String(10 ** 17 + Math.floor(Math.random() * 1e15)), name, username: name.toLowerCase() };
+}
+
+/** The super admin, signed in, types an account's Discord on its page « Modifier ». */
+async function setDiscordAsSuperAdmin(page: Page, username: string, value: string) {
+  await openAccount(page, username);
+  const section = page.getByRole("region", { name: "Discord" });
+  await section.getByLabel("Identifiant ou nom d'utilisateur Discord").fill(value);
+  await section.getByRole("button", { name: "Enregistrer le Discord" }).click();
+  return section;
 }
 
 async function logout(page: Page) {
@@ -182,4 +207,81 @@ test("un retour de Discord sans le bon état ne connecte personne", async ({ pag
   await page.goto("/auth/discord/callback?code=forge&state=forge");
   await expect(page).toHaveURL(/\/connexion\?discord=erreur$/);
   await expect(page.locator(ALERT)).toHaveText("La connexion avec Discord n'a pas abouti. Réessaie.");
+});
+
+test("le super admin lie un compte à un identifiant Discord, qui l'ouvre ensuite", async ({ browser }) => {
+  const username = uniqueName("discord-par-id").toLowerCase();
+  await createMember(username, "mot-de-passe", "employe");
+  const discord = discordAccountWithUsername("Brynjolf");
+
+  const admin = await (await browser.newContext()).newPage();
+  await loginAsGerant(admin);
+  const section = await setDiscordAsSuperAdmin(admin, username, discord.id);
+  await expect(section.getByRole("status")).toHaveText("Discord enregistré.");
+  await expect(section.getByTestId("discord-state")).toHaveText(`Lié à un compte Discord · identifiant ${discord.id}`);
+
+  const member = await (await browser.newContext()).newPage();
+  await signInWithDiscord(member, discord);
+  await expect(member.getByRole("heading", { name: "Grand livre" })).toBeVisible();
+  await member.goto(`${COMPTOIR}/mot-de-passe`);
+  await expect(member.getByText(`Lié au compte Discord ${discord.name}`)).toBeVisible();
+
+  // The first sign-in brought Discord's name and username.
+  await admin.reload();
+  await expect(section.getByTestId("discord-state")).toHaveText(
+    `Lié à ${discord.name} (@${discord.username}) · identifiant ${discord.id}`,
+  );
+
+  // Emptied, the field unlinks: Discord opens the account no more.
+  await section.getByLabel("Identifiant ou nom d'utilisateur Discord").fill("");
+  await section.getByRole("button", { name: "Enregistrer le Discord" }).click();
+  await expect(section.getByRole("status")).toHaveText("Discord délié.");
+  await expect(section.getByTestId("discord-state")).toHaveText("Aucun Discord lié");
+  await member.reload();
+  await expect(member).toHaveURL(/\/connexion/);
+  await signInWithDiscord(member, discord);
+  await expect(member.getByRole("status")).toContainText("n'est encore lié à aucun membre");
+});
+
+test("le super admin donne un nom d'utilisateur Discord, lié à sa première connexion", async ({ browser }) => {
+  const username = uniqueName("discord-par-nom").toLowerCase();
+  await createMember(username, "mot-de-passe", "employe");
+  const discord = discordAccountWithUsername("Vilkas");
+
+  const admin = await (await browser.newContext()).newPage();
+  await loginAsGerant(admin);
+  const section = await setDiscordAsSuperAdmin(admin, username, `@${discord.name}`);
+  await expect(section.getByRole("status")).toHaveText("Discord enregistré.");
+  await expect(section.getByTestId("discord-state")).toHaveText(`Lié à la première connexion de @${discord.username}`);
+
+  const member = await (await browser.newContext()).newPage();
+  await signInWithDiscord(member, discord);
+  await expect(member.getByRole("heading", { name: "Grand livre" })).toBeVisible();
+
+  await admin.reload();
+  await expect(section.getByTestId("discord-state")).toHaveText(
+    `Lié à ${discord.name} (@${discord.username}) · identifiant ${discord.id}`,
+  );
+
+  // Another account cannot be given the same Discord.
+  const other = uniqueName("discord-double").toLowerCase();
+  await createMember(other, "mot-de-passe", "employe");
+  const second = await setDiscordAsSuperAdmin(admin, other, discord.id);
+  await expect(second.locator(ALERT)).toHaveText("Ce compte Discord est déjà lié à un autre membre.");
+  await second.getByLabel("Identifiant ou nom d'utilisateur Discord").fill("pas un nom !");
+  await second.getByRole("button", { name: "Enregistrer le Discord" }).click();
+  await expect(second.locator(ALERT)).toHaveText("Ni un identifiant ni un nom d'utilisateur Discord.");
+});
+
+test("un gérant qui n'est pas super admin ne voit pas le Discord d'un compte", async ({ browser }) => {
+  const gerant = uniqueName("discord-gerant").toLowerCase();
+  await createMember(gerant, "mot-de-passe", "gerant");
+  const employe = uniqueName("discord-employe").toLowerCase();
+  await createMember(employe, "mot-de-passe", "employe");
+
+  const page = await (await browser.newContext()).newPage();
+  await loginAs(page, gerant, "mot-de-passe");
+  await openAccount(page, employe);
+  await expect(page.getByRole("heading", { name: "Nom, titre et rôle" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Discord" })).toHaveCount(0);
 });

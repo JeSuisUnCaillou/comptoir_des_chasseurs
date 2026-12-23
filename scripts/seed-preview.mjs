@@ -53,6 +53,10 @@ import { randomBytes } from "node:crypto";
 //   for Faendal (again while the comptoir has none). Added on a copy of
 //   production too, marked « (preview) », Aela's alone.
 //
+// - Aela's account awaits the Discord username « aela_preview », shown on her
+//   page « Modifier » to the super admin, while she has no Discord (again once
+//   unlinked). Added on a copy of production too.
+//
 // - Thirty songs on the bards' page by five artists, sent by « Barde
 //   d'exemple (preview) », so the album scrolls and filters (again once
 //   removed). Their files are a short sample put in the preview's storage by
@@ -418,6 +422,15 @@ async function addTitleSample(tx, copy) {
   console.log("Titres d'exemple ajoutés au comptoir.");
 }
 
+/** Aela awaits a Discord username, for the super admin's Discord block on « Modifier ». */
+async function addDiscordSample(tx) {
+  const set = await tx`
+    update members set discord_username = 'aela_preview'
+    where username = ${SECOND_GERANT.username} and discord_id is null and discord_username is null
+      and not exists (select 1 from members where discord_username = 'aela_preview')`;
+  if (set.count > 0) console.log("Discord en attente d'exemple donné à Aela.");
+}
+
 const { url, ssl } = connectionOptions(migrationUrl());
 const sql = postgres(url, { ssl, max: 1, prepare: false, onnotice: () => {} });
 try {
@@ -437,6 +450,7 @@ try {
       await addTitleSample(tx, true);
       await addAliasSample(tx, true);
       await addSongsSample(tx);
+      await addDiscordSample(tx);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -693,6 +707,7 @@ try {
     await addTitleSample(tx, false);
     await addAliasSample(tx, false);
     await addSongsSample(tx);
+    await addDiscordSample(tx);
 
     // Last, so that the stock above starts from a database where none ever moved.
     await addShareSample(tx);

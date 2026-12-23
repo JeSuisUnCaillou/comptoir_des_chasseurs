@@ -59,6 +59,11 @@ export function canResetOrDeactivate(me: { id: number }, target: { id: number; s
   return target.id !== me.id && !target.superAdmin;
 }
 
+/** Seeing and setting the Discord of someone's account: the super admin only. */
+export function canSetDiscord(account: { superAdmin: boolean }) {
+  return account.superAdmin;
+}
+
 /** Opening a shop, for oneself or for someone by an invitation: the super admin only. */
 export function canOpenShop(account: { superAdmin: boolean }) {
   return account.superAdmin;
