@@ -160,7 +160,7 @@ test("un gérant nomme un employé gérant, qui gère alors les comptes", async 
   await openAccount(page, username);
   await page.getByLabel("Nom affiché").fill(`${username} Merilis`);
   await page.getByLabel("Rôle", { exact: true }).selectOption("gerant");
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Compte enregistré.");
   const row = await memberRow(page, username);
   await expect(row.locator(".badge")).toHaveText("Gérant");
@@ -257,7 +257,7 @@ test("un gérant ne peut pas se retirer son propre rôle de gérant", async ({ b
   await expect(page.getByLabel("Rôle", { exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Nouveau mot de passe")).toHaveCount(0);
   await page.getByLabel("Nom affiché").fill(`${username} Grisecrinière`);
-  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByTestId("member-name")).toHaveText(`${username} Grisecrinière`);
   await expect((await memberRow(page, username)).locator(".badge")).toHaveText("Gérant");
 });
@@ -289,11 +289,11 @@ test("personne d'autre que le super admin ne touche à son compte", async ({ pag
   await openAccount(owner, boss);
   await expect(owner.getByLabel("Rôle", { exact: true })).toHaveCount(0);
   await owner.getByLabel("Nom affiché").fill(`Aa ${boss} le Patron`);
-  await owner.getByRole("button", { name: "Enregistrer" }).click();
+  await owner.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(owner.getByTestId("member-name")).toHaveText(`Aa ${boss} le Patron`);
   await openAccount(owner, other);
   await owner.getByLabel("Rôle", { exact: true }).selectOption("employe");
-  await owner.getByRole("button", { name: "Enregistrer" }).click();
+  await owner.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(owner.getByRole("status")).toHaveText("Compte enregistré.");
   await expect((await memberRow(owner, other)).locator(".badge")).toHaveText("Employé");
 });

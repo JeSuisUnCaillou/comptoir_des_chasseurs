@@ -6,7 +6,7 @@ import type { Member, MemberRole, Shop } from "@/lib/db/schema";
 import type { ShopMember } from "@/lib/auth/session";
 import { NO_PASSWORD } from "@/lib/auth/password";
 import { UserError } from "@/lib/errors";
-import { accountByDiscordId, freeUsername, insertAccount } from "@/lib/members";
+import { accountForDiscordSignIn, discordColumns, freeUsername, insertAccount } from "@/lib/members";
 import { canOpenShop, isGerant } from "@/lib/policies";
 import { insertShop } from "@/lib/shops";
 
@@ -141,8 +141,7 @@ export async function signUpWithDiscord(
       username,
       name: (claimed.name ?? discord.name).slice(0, 60),
       passwordHash: NO_PASSWORD,
-      discordId: discord.id,
-      discordName: discord.name,
+      ...discordColumns(discord),
     });
     return { member, shop: await join(tx, claimed, member.id) };
   });
@@ -156,7 +155,7 @@ export async function takeInvitationWithDiscord(
   token: string,
   discord: { id: string; name: string; username: string },
 ): Promise<{ member: Member; shop: Shop }> {
-  const known = await accountByDiscordId(discord.id);
+  const known = await accountForDiscordSignIn(discord);
   if (known) return { member: known, shop: await acceptInvitation(token, known) };
   return signUpWithDiscord(token, discord);
 }

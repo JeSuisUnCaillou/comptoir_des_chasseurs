@@ -2,12 +2,12 @@
 
 import { hashPassword, newPasswordError, normalizeUsername, usernameError } from "@/lib/auth/password";
 import { revalidateShop } from "../revalidate";
-import { requireMember } from "@/lib/auth/session";
+import { requireMember, startSession } from "@/lib/auth/session";
 import { attempt } from "@/lib/errors";
 import { createEmployeeInvitation } from "@/lib/invitations";
 import { invitationPath } from "@/lib/paths";
-import { optionalId, optionalText, readRole, text } from "@/lib/forms";
-import { createAccount, resetAccountPassword, setAccountActive, updateAccount } from "@/lib/members";
+import { discordInput, optionalId, optionalText, readRole, text } from "@/lib/forms";
+import { createAccount, resetAccountPassword, setAccountActive, setAccountDiscord, updateAccount } from "@/lib/members";
 import { TITLE_NAME_MAX, addTitle, deleteTitle, renameTitle, setTitleColor, setTitleOrder } from "@/lib/member-titles";
 import { TITLE_COLORS, readTitleColor } from "@/lib/title-colors";
 
@@ -66,6 +66,21 @@ export async function resetPassword(_prev: MemberFormState, formData: FormData):
   const result = await attempt(() => resetAccountPassword(me, id, passwordHash));
   if (!result.ok) return result;
   return { ok: true, message: "Mot de passe changé." };
+}
+
+/** The super admin links an account of the shop to a Discord id or username, or unlinks it (empty). */
+export async function setMemberDiscord(_prev: MemberFormState, formData: FormData): Promise<MemberFormState> {
+  const me = await requireMember(["gerant"]);
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id)) return { ok: false, message: "Membre inconnu." };
+  const discord = discordInput(formData, "discord");
+  if (discord === undefined) return { ok: false, message: "Ni un identifiant ni un nom d'utilisateur Discord." };
+  const result = await attempt(() => setAccountDiscord(me, id, discord));
+  if (!result.ok) return result;
+  // Their own account: the change closed their sessions, this one opens again.
+  if (result.value && result.value.id === me.id) await startSession(result.value);
+  revalidateShop();
+  return { ok: true, message: discord ? "Discord enregistré." : "Discord délié." };
 }
 
 /** A gérant creates a link that makes whoever opens it an employé of the shop, named beforehand or not. */

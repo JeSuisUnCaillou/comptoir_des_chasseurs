@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/page-head";
-import { AccountForm, ResetPasswordForm } from "@/components/member-forms";
+import { AccountForm, DiscordForm, ResetPasswordForm } from "@/components/member-forms";
 import { requireMember } from "@/lib/auth/session";
 import { shopMemberOf } from "@/lib/members";
 import { shopTitles } from "@/lib/member-titles";
 import { shopPath } from "@/lib/paths";
-import { canChangeRole, canEditAccount, canResetOrDeactivate, effectiveRole } from "@/lib/policies";
+import { canChangeRole, canEditAccount, canResetOrDeactivate, canSetDiscord, effectiveRole } from "@/lib/policies";
 
 /**
  * A gérant changes an account of the shop: its name, title and role, and its
@@ -42,6 +42,25 @@ export default async function ModifierMembre({ params }: { params: Promise<{ id:
         <section className="panel" style={{ maxWidth: 520 }} aria-labelledby="mot-de-passe">
           <h2 id="mot-de-passe">Mot de passe</h2>
           <ResetPasswordForm id={member.id} />
+        </section>
+      )}
+      {canSetDiscord(me) && (
+        <section className="panel" style={{ maxWidth: 520 }} aria-labelledby="discord">
+          <h2 id="discord">Discord</h2>
+          <p data-testid="discord-state">
+            {member.discordId ? (
+              <>
+                Lié à <strong>{member.discordName ?? "un compte Discord"}</strong>
+                {member.discordUsername && member.discordName ? ` (@${member.discordUsername})` : ""}
+                <span className="muted"> · identifiant {member.discordId}</span>
+              </>
+            ) : member.discordUsername ? (
+              <>Lié à la première connexion de <strong>@{member.discordUsername}</strong></>
+            ) : (
+              <span className="muted">Aucun Discord lié</span>
+            )}
+          </p>
+          <DiscordForm id={member.id} value={member.discordId ?? member.discordUsername ?? ""} />
         </section>
       )}
     </>

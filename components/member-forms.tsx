@@ -7,6 +7,7 @@ import {
   createMember,
   resetPassword,
   setMemberActive,
+  setMemberDiscord,
   type MemberFormState,
 } from "@/app/[boutique]/membres/actions";
 import { Combobox, type Choice } from "@/components/combobox";
@@ -127,6 +128,27 @@ export function ResetPasswordForm({ id }: { id: number }) {
       </div>
       <button className="btn btn-primary" type="submit" disabled={pending}>
         Changer le mot de passe
+      </button>
+      <Status state={state} />
+    </form>
+  );
+}
+
+/**
+ * The super admin gives an account its Discord, by id or username, to sign in
+ * with it; emptied, the account is unlinked.
+ */
+export function DiscordForm({ id, value }: { id: number; value: string }) {
+  const [state, action, pending] = useActionState(setMemberDiscord, null);
+  return (
+    <form onSubmit={keepValues(action)}>
+      <input type="hidden" name="id" value={id} />
+      <div className="field">
+        <label htmlFor="account-discord">Identifiant ou nom d&apos;utilisateur Discord</label>
+        <input id="account-discord" name="discord" defaultValue={value} maxLength={60} autoComplete="off" />
+      </div>
+      <button className="btn btn-primary" type="submit" disabled={pending}>
+        Enregistrer le Discord
       </button>
       <Status state={state} />
     </form>

@@ -1,13 +1,14 @@
 import "server-only";
 import { and, asc, count, eq, exists, like, ne, or, sql } from "drizzle-orm";
-import { NO_PASSWORD } from "@/lib/auth/password";
+import { NO_PASSWORD, hasPassword } from "@/lib/auth/password";
 import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { Member, MemberRole } from "@/lib/db/schema";
-import { UserError } from "@/lib/errors";
+import { UserError, attempt } from "@/lib/errors";
 import { titleOf } from "@/lib/member-titles";
-import { canChangeRole, effectiveRole } from "@/lib/policies";
+import { canChangeRole, canSetDiscord, effectiveRole } from "@/lib/policies";
 import { PAGE_SIZE, offsetOf } from "@/lib/pagination";
+import type { DiscordInput } from "@/lib/forms";
 
 /** Accounts and their role in each shop. Passwords arrive here already hashed. */
 
@@ -37,7 +38,7 @@ export async function superAdminAccount(): Promise<Member | undefined> {
   return member;
 }
 
-export async function accountByDiscordId(discordId: string): Promise<Member | undefined> {
+async function accountByDiscordId(discordId: string): Promise<Member | undefined> {
   const [member] = await getDb()
     .select()
     .from(schema.members)
@@ -46,22 +47,60 @@ export async function accountByDiscordId(discordId: string): Promise<Member | un
   return member;
 }
 
+type DiscordAccount = { id: string; name: string; username: string };
+
+/** The columns of an account linked to this Discord account. */
+export function discordColumns(discord: DiscordAccount) {
+  return { discordId: discord.id, discordName: discord.name, discordUsername: discord.username.toLowerCase() };
+}
+
+const DISCORD_TAKEN = "Ce compte Discord est déjà lié à un autre membre.";
+
 /**
- * A member links their own account to a Discord account, replacing the one
- * linked before. Returns the account as it now is, to restart its session.
+ * Links an account to a Discord account, replacing the one linked before:
+ * the member themself, or the first Discord sign-in the super admin awaited.
+ * Returns the account as it now is, to restart its session.
  */
-export async function linkDiscord(memberId: number, discord: { id: string; name: string }): Promise<Member> {
+export async function linkDiscord(memberId: number, discord: DiscordAccount): Promise<Member> {
   try {
     const [member] = await getDb()
       .update(schema.members)
-      .set({ discordId: discord.id, discordName: discord.name, sessionEpoch: sql`${schema.members.sessionEpoch} + 1` })
+      .set({ ...discordColumns(discord), sessionEpoch: sql`${schema.members.sessionEpoch} + 1` })
       .where(eq(schema.members.id, memberId))
       .returning();
     return member;
   } catch (error) {
-    if (isUniqueViolation(error)) throw new UserError("Ce compte Discord est déjà lié à un autre membre.");
+    if (isUniqueViolation(error)) throw new UserError(DISCORD_TAKEN);
     throw error;
   }
+}
+
+/**
+ * The account a Discord sign-in opens: the one linked to it, its Discord
+ * name and username kept as Discord now gives them, or else the one the
+ * super admin made await its username (setAccountDiscord), linked now.
+ */
+export async function accountForDiscordSignIn(discord: DiscordAccount): Promise<Member | undefined> {
+  const m = schema.members;
+  const linked = await accountByDiscordId(discord.id);
+  if (linked) {
+    const { discordName, discordUsername } = discordColumns(discord);
+    if (linked.discordName === discordName && linked.discordUsername === discordUsername) return linked;
+    const [member] = await getDb()
+      .update(m)
+      .set({ discordName, discordUsername })
+      .where(eq(m.id, linked.id))
+      .returning();
+    return member;
+  }
+  const [awaiting] = await getDb()
+    .select({ id: m.id })
+    .from(m)
+    .where(and(eq(m.discordUsername, discordColumns(discord).discordUsername), sql`${m.discordId} is null`))
+    .limit(1);
+  if (!awaiting) return undefined;
+  const result = await attempt(() => linkDiscord(awaiting.id, discord));
+  return result.ok ? result.value : undefined;
 }
 
 /**
@@ -71,11 +110,60 @@ export async function linkDiscord(memberId: number, discord: { id: string; name:
 export async function unlinkDiscord(memberId: number): Promise<Member> {
   const [member] = await getDb()
     .update(schema.members)
-    .set({ discordId: null, discordName: null, sessionEpoch: sql`${schema.members.sessionEpoch} + 1` })
+    .set({ discordId: null, discordName: null, discordUsername: null, sessionEpoch: sql`${schema.members.sessionEpoch} + 1` })
     .where(and(eq(schema.members.id, memberId), ne(schema.members.passwordHash, NO_PASSWORD)))
     .returning();
   if (!member) throw new UserError("Choisis d'abord un mot de passe : sans lui, plus rien n'ouvrirait ton compte.");
   return member;
+}
+
+/**
+ * The super admin sets the Discord of an account of the shop: an id links it
+ * at once, a username links the first Discord sign-in with that username,
+ * null unlinks it (refused for an account with no password). A change closes
+ * the account's sessions, as linking from Mon compte does. Returns the
+ * account as it now is, or undefined when nothing changed.
+ */
+export async function setAccountDiscord(
+  me: Pick<ShopMember, "id" | "shopId" | "superAdmin">,
+  id: number,
+  discord: DiscordInput,
+): Promise<Member | undefined> {
+  if (!canSetDiscord(me)) throw new UserError("Seul le super admin renseigne le Discord d'un compte.");
+  const m = schema.members;
+  const [member] = await getDb().select().from(m).where(editableBy(me, id)).limit(1);
+  if (!member) throw new UserError("Membre inconnu.");
+  let next: Pick<Member, "discordId" | "discordName" | "discordUsername">;
+  if (discord === null) {
+    if (!member.discordId && !member.discordUsername) return undefined;
+    if (!hasPassword(member)) {
+      throw new UserError("Ce compte n'a pas de mot de passe : sans Discord, plus rien ne l'ouvrirait.");
+    }
+    next = { discordId: null, discordName: null, discordUsername: null };
+  } else if ("id" in discord) {
+    if (discord.id === member.discordId) return undefined;
+    next = { discordId: discord.id, discordName: null, discordUsername: null };
+  } else {
+    if (discord.username === member.discordUsername) return undefined;
+    const [taken] = await getDb()
+      .select({ id: m.id })
+      .from(m)
+      .where(and(eq(m.discordUsername, discord.username), ne(m.id, member.id)))
+      .limit(1);
+    if (taken) throw new UserError(DISCORD_TAKEN);
+    next = { discordId: null, discordName: null, discordUsername: discord.username };
+  }
+  try {
+    const [updated] = await getDb()
+      .update(m)
+      .set({ ...next, sessionEpoch: sql`${m.sessionEpoch} + 1` })
+      .where(eq(m.id, member.id))
+      .returning();
+    return updated;
+  } catch (error) {
+    if (isUniqueViolation(error)) throw new UserError(DISCORD_TAKEN);
+    throw error;
+  }
 }
 
 /**
@@ -121,6 +209,7 @@ type NewAccount = {
   passwordHash: string;
   discordId?: string;
   discordName?: string;
+  discordUsername?: string;
 };
 
 /**
@@ -317,6 +406,9 @@ export async function shopMemberOf(shopId: number, id: number) {
       name: schema.members.name,
       username: schema.members.username,
       superAdmin: schema.members.superAdmin,
+      discordId: schema.members.discordId,
+      discordName: schema.members.discordName,
+      discordUsername: schema.members.discordUsername,
       role: schema.shopMembers.role,
       titleId: schema.shopMembers.titleId,
     })

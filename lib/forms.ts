@@ -163,3 +163,18 @@ export function readAliases(formData: FormData) {
 /** The name of a merchandise's price field for a privileged group: "privileged-3". */
 export const PRIVILEGED_PREFIX = "privileged-";
 const PRIVILEGED_FIELD = /^privileged-[1-9][0-9]{0,8}$/;
+
+export type DiscordInput = { id: string } | { username: string } | null;
+
+/**
+ * An account's Discord as the super admin typed it: nothing (unlink), its
+ * numeric id (« Copier l'identifiant de l'utilisateur » on Discord), or its
+ * username, with or without its @. Undefined when it is neither.
+ */
+export function discordInput(formData: FormData, key: string): DiscordInput | undefined {
+  const value = text(formData, key, 60).replace(/^@/, "").toLowerCase();
+  if (!value) return null;
+  if (/^\d{15,21}$/.test(value)) return { id: value };
+  if (/^[a-z0-9_.]{2,32}$/.test(value)) return { username: value };
+  return undefined;
+}

@@ -110,11 +110,16 @@ export const members = pgTable(
     // The comptoir's owner: always a gérant, and nobody else can change their
     // account (name, role, password).
     superAdmin: boolean("super_admin").notNull().default(false),
-    // The Discord account the member linked themself, to sign in with it.
+    // The Discord account linked by the member or the super admin, to sign in with it.
     discordId: text("discord_id"),
-    // Its Discord name when it was linked, shown on their account page.
+    // Its Discord name, as of the last link or Discord sign-in; null when the
+    // super admin gave the id alone and nobody signed in with it since.
     discordName: text("discord_name"),
-    // Bumped each time Discord is linked or unlinked: it is part of the
+    // Its Discord username, lower case: kept when Discord is linked, or set
+    // alone by the super admin, in which case the first Discord sign-in with
+    // this username links that Discord to the account.
+    discordUsername: text("discord_username"),
+    // Bumped each time the account's Discord changes: it is part of the
     // session stamp, so every session opened before the change closes, even
     // when the account comes back to an earlier Discord state.
     sessionEpoch: integer("session_epoch").notNull().default(0),
@@ -124,6 +129,8 @@ export const members = pgTable(
     uniqueIndex("members_username_idx").on(t.username),
     // A Discord account opens one member's account only.
     uniqueIndex("members_discord_id_idx").on(t.discordId),
+    // One account at most awaits a Discord username.
+    uniqueIndex("members_discord_username_waiting_idx").on(t.discordUsername).where(sql`${t.discordId} is null`),
   ],
 ).enableRLS();
 

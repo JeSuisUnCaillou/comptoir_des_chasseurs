@@ -463,6 +463,13 @@
       "when": 1797951276251,
       "tag": "0065_supprimer-invitations-bardes",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1798021142250,
+      "tag": "0066_discord-username",
+      "breakpoints": true
     }
   ]
 }
