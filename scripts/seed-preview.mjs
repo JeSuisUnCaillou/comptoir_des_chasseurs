@@ -53,9 +53,10 @@ import { randomBytes } from "node:crypto";
 //   for Faendal (again while the comptoir has none). Added on a copy of
 //   production too, marked « (preview) », Aela's alone.
 //
-// - Aela's account awaits the Discord username « aela_preview », shown on her
-//   page « Modifier » to the super admin, while she has no Discord (again once
-//   unlinked). Added on a copy of production too.
+// - Aela's account awaits the Discord username « aela..preview » (one Discord
+//   refuses, so nobody signs in with it), shown on her page « Modifier » to
+//   the super admin, while she has no Discord (again once unlinked). Added
+//   on a copy of production too.
 //
 // - Thirty songs on the bards' page by five artists, sent by « Barde
 //   d'exemple (preview) », so the album scrolls and filters (again once
@@ -425,9 +426,9 @@ async function addTitleSample(tx, copy) {
 /** Aela awaits a Discord username, for the super admin's Discord block on « Modifier ». */
 async function addDiscordSample(tx) {
   const set = await tx`
-    update members set discord_username = 'aela_preview'
+    update members set discord_username = 'aela..preview'
     where username = ${SECOND_GERANT.username} and discord_id is null and discord_username is null
-      and not exists (select 1 from members where discord_username = 'aela_preview')`;
+      and not exists (select 1 from members where discord_username = 'aela..preview')`;
   if (set.count > 0) console.log("Discord en attente d'exemple donné à Aela.");
 }
 

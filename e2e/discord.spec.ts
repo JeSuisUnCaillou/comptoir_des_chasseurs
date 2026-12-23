@@ -280,6 +280,9 @@ test("le super admin donne un nom d'utilisateur Discord, lié à sa première co
   await createMember(other, "mot-de-passe", "employe");
   const second = await setDiscordAsSuperAdmin(admin, other, discord.id);
   await expect(second.locator(ALERT)).toHaveText("Ce compte Discord est déjà lié à un autre membre.");
+  await second.getByLabel("Identifiant ou nom d'utilisateur Discord").fill(discord.name);
+  await second.getByRole("button", { name: "Enregistrer le Discord" }).click();
+  await expect(second.locator(ALERT)).toHaveText("Ce compte Discord est déjà lié à un autre membre.");
   await second.getByLabel("Identifiant ou nom d'utilisateur Discord").fill("pas un nom !");
   await second.getByRole("button", { name: "Enregistrer le Discord" }).click();
   await expect(second.locator(ALERT)).toHaveText("Ni un identifiant ni un nom d'utilisateur Discord.");

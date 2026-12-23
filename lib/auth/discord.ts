@@ -12,7 +12,8 @@ import { linkDiscord } from "@/lib/members";
  * Signing in with Discord (OAuth2, scope "identify", and "guilds.members.read"
  * for a bard, to read their roles on the bards' server). Discord only tells who
  * the visitor is; a shop's account still comes from the comptoir, where a
- * member links their Discord account themself. A bard's account comes from
+ * member links their Discord account, or the super admin links it for them.
+ * A bard's account comes from
  * Discord alone (lib/bards.ts).
  */
 

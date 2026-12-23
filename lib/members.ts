@@ -38,7 +38,7 @@ export async function superAdminAccount(): Promise<Member | undefined> {
   return member;
 }
 
-export async function accountByDiscordId(discordId: string): Promise<Member | undefined> {
+async function accountByDiscordId(discordId: string): Promise<Member | undefined> {
   const [member] = await getDb()
     .select()
     .from(schema.members)
@@ -48,6 +48,11 @@ export async function accountByDiscordId(discordId: string): Promise<Member | un
 }
 
 type DiscordAccount = { id: string; name: string; username: string };
+
+/** The columns of an account linked to this Discord account. */
+export function discordColumns(discord: DiscordAccount) {
+  return { discordId: discord.id, discordName: discord.name, discordUsername: discord.username.toLowerCase() };
+}
 
 const DISCORD_TAKEN = "Ce compte Discord est déjà lié à un autre membre.";
 
@@ -60,12 +65,7 @@ export async function linkDiscord(memberId: number, discord: DiscordAccount): Pr
   try {
     const [member] = await getDb()
       .update(schema.members)
-      .set({
-        discordId: discord.id,
-        discordName: discord.name,
-        discordUsername: discord.username.toLowerCase(),
-        sessionEpoch: sql`${schema.members.sessionEpoch} + 1`,
-      })
+      .set({ ...discordColumns(discord), sessionEpoch: sql`${schema.members.sessionEpoch} + 1` })
       .where(eq(schema.members.id, memberId))
       .returning();
     return member;
@@ -82,13 +82,13 @@ export async function linkDiscord(memberId: number, discord: DiscordAccount): Pr
  */
 export async function accountForDiscordSignIn(discord: DiscordAccount): Promise<Member | undefined> {
   const m = schema.members;
-  const username = discord.username.toLowerCase();
   const linked = await accountByDiscordId(discord.id);
   if (linked) {
-    if (linked.discordName === discord.name && linked.discordUsername === username) return linked;
+    const { discordName, discordUsername } = discordColumns(discord);
+    if (linked.discordName === discordName && linked.discordUsername === discordUsername) return linked;
     const [member] = await getDb()
       .update(m)
-      .set({ discordName: discord.name, discordUsername: username })
+      .set({ discordName, discordUsername })
       .where(eq(m.id, linked.id))
       .returning();
     return member;
@@ -96,7 +96,7 @@ export async function accountForDiscordSignIn(discord: DiscordAccount): Promise<
   const [awaiting] = await getDb()
     .select({ id: m.id })
     .from(m)
-    .where(and(eq(m.discordUsername, username), sql`${m.discordId} is null`))
+    .where(and(eq(m.discordUsername, discordColumns(discord).discordUsername), sql`${m.discordId} is null`))
     .limit(1);
   if (!awaiting) return undefined;
   const result = await attempt(() => linkDiscord(awaiting.id, discord));
