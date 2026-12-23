@@ -11,7 +11,7 @@ export { useLinkStatus } from "next/link";
  * finger touches it, never because it shows on screen. Every page of a shop
  * is dynamic, so a prefetch renders the shop's layout on the server: done for
  * each link in view, that was most of the server's CPU on Vercel (#684).
- * Prefetched on intent, the loading screen still shows as soon as it is clicked.
+ * Once that prefetch has arrived, a click shows the loading screen at once.
  */
 export default function Link({ onMouseEnter, onTouchStart, ...props }: ComponentProps<typeof NextLink>) {
   const router = useRouter();

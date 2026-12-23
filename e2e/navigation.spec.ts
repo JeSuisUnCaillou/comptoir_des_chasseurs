@@ -22,11 +22,22 @@ function menuLink(page: Page, name: string) {
   return page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name });
 }
 
+/** Resolves once a prefetch of `path` has fully arrived. */
+function prefetched(page: Page, path: string) {
+  return page.waitForResponse(
+    async (response) =>
+      new URL(response.url()).pathname === path &&
+      Boolean(response.request().headers()["next-router-prefetch"]) &&
+      (await response.finished()) === null,
+  );
+}
+
 test("un lien survolé montre tout de suite le chargement", async ({ page }) => {
   await loginAsGerant(page);
   // The pointer on a link prefetches its page, as it does just before a click.
+  const ready = prefetched(page, `${COMPTOIR}/inventaire`);
   await menuLink(page, "Marchandises").hover();
-  await page.waitForLoadState("networkidle");
+  await ready;
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
   await menuLink(page, "Marchandises").click();
@@ -99,6 +110,13 @@ test("les liens à l'écran ne préchargent pas leur page", async ({ page }) => 
   expect(new Set(prefetches)).toEqual(new Set([`${COMPTOIR}/membres`]));
 });
 
+test("un lien touché du doigt précharge sa page", async ({ page }) => {
+  await loginAsGerant(page);
+  const ready = prefetched(page, `${COMPTOIR}/contrats`);
+  await menuLink(page, "Contrats").dispatchEvent("touchstart");
+  await ready;
+});
+
 test("aucune page ne nomme le serveur ni le jeu", async ({ page }) => {
   const names = /Keizaal|Skyrim|Bordeciel/i;
   await page.goto("/connexion");
@@ -120,8 +138,9 @@ test("la page de chargement garde la place de la barre de défilement", async ({
   const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 1000 } });
   await loginAsGerant(page);
+  const ready = prefetched(page, `${COMPTOIR}/inventaire`);
   await menuLink(page, "Marchandises").hover();
-  await page.waitForLoadState("networkidle");
+  await ready;
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
   await menuLink(page, "Marchandises").click();
