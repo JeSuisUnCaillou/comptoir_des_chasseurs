@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { CancelButton } from "@/components/cancel-button";
 import type { TransactionKind } from "@/lib/db/schema";
 import { shopPath } from "@/lib/paths";

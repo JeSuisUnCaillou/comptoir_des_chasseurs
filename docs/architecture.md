@@ -32,6 +32,12 @@ adresse se construit avec `shopPath(slug, "/inventaire")` (`lib/paths.ts`),
 dans un composant client avec `useShopPath()` ; jamais à la main. Après une
 écriture, l'action appelle `revalidateShop()` (`app/[boutique]/revalidate.ts`).
 
+Un lien s'écrit avec `Link` de `@/components/link`, jamais de `next/link`
+(`npm run lint` le refuse) : il ne précharge sa page qu'au survol ou au
+toucher, jamais parce qu'il est à l'écran. Les pages sont dynamiques, et
+précharger tout le menu coûtait l'essentiel du temps CPU du serveur sur
+Vercel, que l'offre Hobby limite (#684).
+
 Les pages hors boutique (`/`, `/boutiques`, `/invitation/<jeton>`,
 `/connexion`) sont directement sous `app/` ; leur premier segment est dans
 `RESERVED_SLUGS` (`lib/paths.ts`), qu'une nouvelle page hors boutique doit

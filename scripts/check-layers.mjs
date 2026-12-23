@@ -28,6 +28,14 @@ for (const file of [...files("app"), ...files("components")]) {
   }
 }
 
+// Links go through components/link.tsx, which turns prefetching off (#684).
+for (const file of [...files("app"), ...files("components")]) {
+  if (file === join("components", "link.tsx")) continue;
+  for (const { from } of imports(readFileSync(file, "utf8"))) {
+    if (from === "next/link") problems.push(`${file} importe next/link : passe par @/components/link, sans préchargement.`);
+  }
+}
+
 // lib/ knows nothing of the pages and components; what touches the database stays on the server.
 for (const file of files("lib")) {
   if (file.startsWith(join("lib", "db"))) continue;

@@ -1,5 +1,5 @@
 import { Archive, ArrowLeftRight, ImageDown, ScanText } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { LiveSearch } from "@/components/live-search";
 import { ManageProductsLink } from "@/components/manage-products-link";
 import { MemberDateFilters } from "@/components/member-date-filters";

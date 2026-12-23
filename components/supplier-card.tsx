@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { CONTACT_KIND_LABELS, contactKind } from "@/lib/contact-kind";
 import type { OfferSide } from "@/lib/db/schema";
 import type { SupplierOfferRow, SupplierWithOffers } from "@/lib/suppliers";

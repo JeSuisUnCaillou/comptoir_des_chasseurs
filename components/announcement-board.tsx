@@ -1,5 +1,5 @@
 import { Pencil, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { takeDownAnnouncement } from "@/app/[boutique]/annonces/actions";
 import { MasonryList } from "@/components/masonry-list";
 import { ParchmentBody } from "@/components/parchment-body";

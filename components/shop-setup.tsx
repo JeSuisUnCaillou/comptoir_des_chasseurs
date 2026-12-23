@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ScanLine, Wallet } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useActionState } from "react";
 import { setOpeningTill, skipShopSetup, type ShopSetupState } from "@/app/[boutique]/actions";
 import { useShopPath } from "@/components/use-shop-path";

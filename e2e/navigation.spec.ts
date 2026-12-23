@@ -22,9 +22,10 @@ function menuLink(page: Page, name: string) {
   return page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name });
 }
 
-test("une page déjà préchargée montre tout de suite le chargement", async ({ page }) => {
+test("un lien survolé montre tout de suite le chargement", async ({ page }) => {
   await loginAsGerant(page);
-  // Let the menu links prefetch, as they do while a member reads the page.
+  // The pointer on a link prefetches its page, as it does just before a click.
+  await menuLink(page, "Marchandises").hover();
   await page.waitForLoadState("networkidle");
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 
@@ -84,6 +85,20 @@ test("l'onglet porte le nom de la boutique, ou Codex enchanté hors boutique", a
   await expect(page.getByText(/Registre des marchands/)).toHaveCount(0);
 });
 
+test("les liens à l'écran ne préchargent pas leur page", async ({ page }) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetches.push(new URL(request.url()).pathname);
+  });
+  await loginAsGerant(page);
+  await page.waitForLoadState("networkidle");
+  expect(prefetches).toEqual([]);
+
+  await menuLink(page, "Membres").hover();
+  await expect.poll(() => prefetches).toContain(`${COMPTOIR}/membres`);
+  expect(new Set(prefetches)).toEqual(new Set([`${COMPTOIR}/membres`]));
+});
+
 test("aucune page ne nomme le serveur ni le jeu", async ({ page }) => {
   const names = /Keizaal|Skyrim|Bordeciel/i;
   await page.goto("/connexion");
@@ -105,6 +120,7 @@ test("la page de chargement garde la place de la barre de défilement", async ({
   const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
   const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 1000 } });
   await loginAsGerant(page);
+  await menuLink(page, "Marchandises").hover();
   await page.waitForLoadState("networkidle");
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
 

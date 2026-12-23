@@ -1,5 +1,5 @@
 import { DoorOpen, LogOut, Music, Settings, Store, Users } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BrandMark } from "@/components/brand";
 import { InvitationLink, InviteGerantForm, OpenShopForm } from "@/components/shop-forms";
 import { logout } from "@/app/connexion/actions";

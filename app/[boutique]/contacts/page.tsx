@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { PageHead } from "@/components/page-head";
 import { LiveSearch } from "@/components/live-search";
 import { Pagination } from "@/components/pagination";

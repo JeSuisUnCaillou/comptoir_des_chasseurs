@@ -1,5 +1,5 @@
 import { CalendarDays, Hammer, Plus, User } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { PageHead } from "@/components/page-head";
 import { CancelFabricationButton, FinishFabricationForm, StartFabricationForm } from "@/components/recipe-forms";
 import { requireMember } from "@/lib/auth/session";

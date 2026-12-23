@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { CancelButton } from "@/components/cancel-button";
 import { wholeStockEffect } from "@/components/entry-buttons";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, History, Minus, PackagePlus, Pencil, Plus } from "lucide-react";
 import { useActionState, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { recordMovement, type MoveState } from "@/app/[boutique]/inventaire/actions";

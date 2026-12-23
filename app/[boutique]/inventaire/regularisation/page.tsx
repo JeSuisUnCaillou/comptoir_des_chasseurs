@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { GameCountForm } from "@/components/game-count-form";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";

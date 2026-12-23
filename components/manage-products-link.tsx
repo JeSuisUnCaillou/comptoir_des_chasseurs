@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { Settings2 } from "lucide-react";
 import { shopPath } from "@/lib/paths";
 

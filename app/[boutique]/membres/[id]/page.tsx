@@ -1,5 +1,5 @@
 import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { MemberDateFilters } from "@/components/member-date-filters";
