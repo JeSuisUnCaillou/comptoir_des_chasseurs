@@ -1,5 +1,5 @@
 import { Coins, ShoppingBasket, Wallet } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { MemberDateFilters } from "@/components/member-date-filters";
 import { WeekPicker } from "@/components/week-picker";
 import { PageHead } from "@/components/page-head";

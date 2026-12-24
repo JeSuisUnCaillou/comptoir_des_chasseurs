@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { PageHead } from "@/components/page-head";
 import { RecipeForm } from "@/components/recipe-forms";
 import { requireMember } from "@/lib/auth/session";

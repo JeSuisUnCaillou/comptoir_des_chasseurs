@@ -1,5 +1,5 @@
 import { Hourglass } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { septims } from "@/lib/pricing";
 import { toSettle, type Till } from "@/lib/register";
 

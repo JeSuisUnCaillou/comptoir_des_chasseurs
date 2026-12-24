@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { CalendarDays, Coins, Copy, PenLine, User } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ContractStepButton } from "@/components/contract-forms";
 import { contractProgress, contractStatus, lineProgress } from "@/lib/contract-progress";
 import type { ContractLine, ContractWithLines } from "@/lib/contracts";

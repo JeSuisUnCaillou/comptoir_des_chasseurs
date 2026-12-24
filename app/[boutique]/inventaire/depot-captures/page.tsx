@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowLeftRight } from "lucide-react";
 import { STOCK_IN } from "@/components/header-actions";
-import Link from "next/link";
+import Link from "@/components/link";
 import { GamePickForm } from "@/components/game-pick-form";
 import { PageHead } from "@/components/page-head";
 import { requireMember } from "@/lib/auth/session";

@@ -22,21 +22,7 @@ function menuLink(page: Page, name: string) {
   return page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name });
 }
 
-test("une page déjà préchargée montre tout de suite le chargement", async ({ page }) => {
-  await loginAsGerant(page);
-  // Let the menu links prefetch, as they do while a member reads the page.
-  await page.waitForLoadState("networkidle");
-  const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
-
-  await menuLink(page, "Marchandises").click();
-  await expect(page.getByRole("status")).toContainText("Chargement…");
-
-  release();
-  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
-  await expect(page.getByRole("status")).toHaveCount(0);
-});
-
-test("un lien cliqué avant son préchargement montre qu'il travaille", async ({ page }) => {
+test("un lien cliqué montre qu'il travaille", async ({ page }) => {
   const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
   await loginAsGerant(page);
 
@@ -84,6 +70,25 @@ test("l'onglet porte le nom de la boutique, ou Codex enchanté hors boutique", a
   await expect(page.getByText(/Registre des marchands/)).toHaveCount(0);
 });
 
+test("les liens ne préchargent pas leur page, ni à l'écran, ni survolés, ni touchés", async ({ page }) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetches.push(new URL(request.url()).pathname);
+  });
+  await loginAsGerant(page);
+  await page.waitForLoadState("networkidle");
+  expect(prefetches).toEqual([]);
+
+  // Nor when the pointer passes over the menu, or a finger touches a link.
+  for (const name of ["Membres", "Contrats", "Marchandises"]) await menuLink(page, name).hover();
+  await menuLink(page, "Annonces").dispatchEvent("touchstart");
+  await page.waitForLoadState("networkidle");
+  expect(prefetches).toEqual([]);
+
+  await menuLink(page, "Membres").click();
+  await expect(page.getByRole("heading", { name: "Membres", exact: true })).toBeVisible();
+});
+
 test("aucune page ne nomme le serveur ni le jeu", async ({ page }) => {
   const names = /Keizaal|Skyrim|Bordeciel/i;
   await page.goto("/connexion");
@@ -100,26 +105,20 @@ test("aucune page ne nomme le serveur ni le jeu", async ({ page }) => {
   await expect(page.locator('meta[name="description"]')).not.toHaveAttribute("content", names);
 });
 
-test("la page de chargement garde la place de la barre de défilement", async ({ playwright, baseURL }) => {
+test("une page courte garde la place de la barre de défilement", async ({ playwright, baseURL }) => {
   // Headless Chromium hides scrollbars by default; show them, as on a desktop.
   const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
-  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 1000 } });
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 2000 } });
   await loginAsGerant(page);
-  await page.waitForLoadState("networkidle");
-  const release = await holdRequests(page, `${COMPTOIR}/inventaire`);
-
-  await menuLink(page, "Marchandises").click();
-  await expect(page.getByRole("status")).toContainText("Chargement…");
-  // The loading screen is too short to scroll, yet keeps the scrollbar's room:
-  // otherwise the whole layout widens, then narrows again once the page arrives.
-  const loading = await page.evaluate(() => ({
+  await page.goto(`${COMPTOIR}/mot-de-passe`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Too short to scroll, yet keeps the scrollbar's room: otherwise the whole
+  // layout widens, then narrows again on the next page that scrolls.
+  const short = await page.evaluate(() => ({
     scrolls: document.documentElement.scrollHeight > window.innerHeight,
     width: document.body.getBoundingClientRect().width,
   }));
-  expect(loading.scrolls).toBe(false);
-  expect(loading.width).toBeLessThan(1280);
-
-  release();
-  await expect(page.getByRole("heading", { name: "Marchandises", exact: true })).toBeVisible();
+  expect(short.scrolls).toBe(false);
+  expect(short.width).toBeLessThan(1280);
   await browser.close();
 });

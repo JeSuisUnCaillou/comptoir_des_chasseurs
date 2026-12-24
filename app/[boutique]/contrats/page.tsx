@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { ContractCard } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";

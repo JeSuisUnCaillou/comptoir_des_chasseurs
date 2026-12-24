@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { DepositButton } from "@/components/deposit-button";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";

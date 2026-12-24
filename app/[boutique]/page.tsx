@@ -1,5 +1,5 @@
 import { Megaphone, ScrollText } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { AnnouncementBoard } from "@/components/announcement-board";
 import { ContractCard } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";

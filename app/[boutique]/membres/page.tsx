@@ -1,5 +1,5 @@
 import { Award, ChevronRight, Pencil, ScrollText, UserPlus } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { PageHead } from "@/components/page-head";
 import { Pagination } from "@/components/pagination";
 import { pageParam } from "@/lib/pagination";

@@ -16,7 +16,7 @@ import {
   Store,
   Users,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { BrandMark } from "@/components/brand";
 import { HeaderActions } from "@/components/header-actions";
 import { NavLink } from "@/components/nav-link";

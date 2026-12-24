@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { PageHead } from "@/components/page-head";
 import { InviteEmployeeForm, NewMemberForm } from "@/components/member-forms";
 import { InvitationLink } from "@/components/shop-forms";

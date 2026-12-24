@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, ArrowLeftRight, Pencil, Plus, Trash2, TriangleAlert } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState } from "react";
 import { flushSync } from "react-dom";

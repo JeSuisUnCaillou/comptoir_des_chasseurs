@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/link";
 import { septims } from "@/lib/pricing";
 import { hasPending, toSettle, type Till } from "@/lib/register";
 

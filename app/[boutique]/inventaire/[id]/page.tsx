@@ -1,5 +1,5 @@
 import { Pencil } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { notFound } from "next/navigation";
 import { MovementTable } from "@/components/movement-table";
 import { PageHead } from "@/components/page-head";

@@ -1,5 +1,5 @@
 import { ArrowLeft, ImageDown } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/link";
 import { STOCK_IN } from "@/components/header-actions";
 import { PageHead } from "@/components/page-head";
 import { StockMovementForm } from "@/components/stock-movement-form";
