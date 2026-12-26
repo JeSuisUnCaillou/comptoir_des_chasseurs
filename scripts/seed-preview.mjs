@@ -65,7 +65,7 @@ import { randomBytes } from "node:crypto";
 //   « (preview) ».
 //
 // - The État des stocks of the Grand livre: Smilodon or Smilodon des neiges
-//   and Cuir to buy more of, the merchandise with the most stock to buy no
+//   and Cuir short of what is wanted, the merchandise with the most stock to buy no
 //   more of, while the comptoir follows nothing (again once all removed).
 //   Added on a copy of production too.
 //
@@ -375,7 +375,7 @@ async function addAliasSample(tx, copy) {
 /**
  * The État des stocks of the Grand livre, while the comptoir follows nothing:
  * Smilodon and Smilodon des neiges together and Cuir short of what is wanted
- * (« En racheter »), and the merchandise with the most stock past it (« Ne
+ * (their figures only), and the merchandise with the most stock past it (« Ne
  * plus en racheter »). Wanted stocks are worked out from the stock now, so
  * the copy of production shows both too. Again once all are removed.
  */
