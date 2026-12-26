@@ -5,6 +5,42 @@
 
 export type ContractLineStock = { quantity: number; stock: number };
 
+/** A merchandise a contract line (or a line of the État des stocks) takes, with its stock now. */
+export type ContractLineChoice = {
+  productId: number;
+  name: string;
+  unit: string;
+  stock: number;
+};
+
+export type ContractLine = {
+  id: number;
+  /** Its own merchandise, the first of `choices`. */
+  productId: number;
+  quantity: number;
+  /** The names of all it takes, « Smilodon ou Smilodon des Neiges ». */
+  productName: string;
+  unit: string;
+  /** The stock of all it takes, added up. */
+  stock: number;
+  /** Every merchandise it takes, in the order they are taken. */
+  choices: ContractLineChoice[];
+};
+
+/** A line taking `choices` (its own first): their names joined by « ou », their stock added up, its own unit. */
+export function lineOf(id: number, quantity: number, [own, ...others]: [ContractLineChoice, ...ContractLineChoice[]]): ContractLine {
+  const choices = [own, ...others].map(({ productId, name, unit, stock }) => ({ productId, name, unit, stock }));
+  return {
+    id,
+    productId: own.productId,
+    quantity,
+    productName: choices.map((c) => c.name).join(" ou "),
+    unit: own.unit,
+    stock: choices.reduce((sum, c) => sum + c.stock, 0),
+    choices,
+  };
+}
+
 /** One line: how much of it the stock already holds (`ready`), what is missing, and its share from 0 to 1. */
 export function lineProgress({ quantity, stock }: ContractLineStock) {
   const ready = Math.min(Math.max(stock, 0), quantity);

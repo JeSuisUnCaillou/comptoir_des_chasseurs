@@ -5,6 +5,7 @@ import { byName, getDb, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
 import { CONTRACT_LINE_CHOICES_MAX } from "@/lib/forms";
+import { lineOf, type ContractLine } from "@/lib/contract-progress";
 import { canActOn, canDeliver } from "@/lib/policies";
 import { splitPrice, unitPrice } from "@/lib/pricing";
 import { activeIn } from "@/lib/products";
@@ -60,47 +61,13 @@ async function linesOf(contractIds: number[]) {
   ]);
   const byContract = new Map<number, ContractLine[]>();
   for (const { contractId, id, productId, quantity, name, unit, stock } of rows) {
-    const choices = [{ productId, name, unit, stock }, ...alternatives.filter((alt) => alt.lineId === id)];
-    const line: ContractLine = {
-      id,
-      productId,
-      quantity,
-      productName: choices.map((c) => c.name).join(" ou "),
-      unit,
-      stock: choices.reduce((sum, c) => sum + c.stock, 0),
-      choices: choices.map(({ productId, name, unit, stock }) => ({
-        productId,
-        name,
-        unit,
-        stock,
-      })),
-    };
+    const line = lineOf(id, quantity, [{ productId, name, unit, stock }, ...alternatives.filter((alt) => alt.lineId === id)]);
     byContract.set(contractId, [...(byContract.get(contractId) ?? []), line]);
   }
   return byContract;
 }
 
-/** A merchandise a contract line takes, with its stock now. */
-export type ContractLineChoice = {
-  productId: number;
-  name: string;
-  unit: string;
-  stock: number;
-};
-
-export type ContractLine = {
-  id: number;
-  /** Its own merchandise, the first of `choices`. */
-  productId: number;
-  quantity: number;
-  /** The names of all it takes, « Smilodon ou Smilodon des Neiges ». */
-  productName: string;
-  unit: string;
-  /** The stock of all it takes, added up. */
-  stock: number;
-  /** Every merchandise it takes, in the order they are taken. */
-  choices: ContractLineChoice[];
-};
+export type { ContractLine, ContractLineChoice } from "@/lib/contract-progress";
 
 /** The sale that delivered a contract, if any. */
 const delivery = alias(schema.transactions, "delivery");

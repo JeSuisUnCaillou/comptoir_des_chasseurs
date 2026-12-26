@@ -24,49 +24,21 @@ import { attempt } from "@/lib/errors";
 import {
   CONTRACT_CLIENT_MAX,
   CONTRACT_LINES_MAX,
-  CONTRACT_LINE_CHOICES_MAX,
   CONTRACT_NAME_MAX,
   PRICE_ERROR,
   QUANTITY_ERROR,
   isAmount,
   isQuantity,
+  lineProducts,
+  lineProductsError,
   optionalId,
   optionalInt,
+  readAskedLines,
   text,
 } from "@/lib/forms";
 
 // `at` changes on every success, so a form can clear itself by key.
 export type ContractFormState = { ok: boolean; message: string; at?: number } | null;
-
-/**
- * The merchandises asked on line `index` of a form: its `productId-<index>`
- * fields, in order (the first is its own, the others are also taken).
- */
-function lineProducts(formData: FormData, index: number) {
-  return formData.getAll(`productId-${index}`).map((v) => Number(v));
-}
-
-/** Wrong merchandises on a line, or undefined. */
-function productsError(products: number[]) {
-  if (products.length === 0 || products.some((p) => !Number.isInteger(p) || p < 1)) return "Choisis une marchandise sur chaque ligne.";
-  if (products.length > CONTRACT_LINE_CHOICES_MAX) return `Une ligne accepte au plus ${CONTRACT_LINE_CHOICES_MAX} marchandises.`;
-}
-
-/**
- * The lines a new contract asks for: one quantity field per line, in order,
- * and its merchandises (`lineProducts`); or the message saying what is wrong with them.
- */
-function readLines(formData: FormData) {
-  const quantities = formData.getAll("quantity").map((v) => Number(v));
-  if (quantities.length > CONTRACT_LINES_MAX) return { error: `Un contrat demande au plus ${CONTRACT_LINES_MAX} marchandises.` };
-  const lines = quantities.map((quantity, i) => ({ productIds: lineProducts(formData, i), quantity }));
-  for (const line of lines) {
-    const error = productsError(line.productIds);
-    if (error) return { error };
-  }
-  if (!quantities.every(isQuantity)) return { error: QUANTITY_ERROR };
-  return { lines };
-}
 
 /** Writes a new contract with its merchandises, or changes the one the form carries the id of. */
 export async function saveContract(_prev: ContractFormState, formData: FormData): Promise<ContractFormState> {
@@ -95,7 +67,7 @@ export async function saveContract(_prev: ContractFormState, formData: FormData)
     revalidateShop();
     return { ok: true, message: "Contrat enregistré." };
   }
-  const { lines, error } = readLines(formData);
+  const { lines, error } = readAskedLines(formData, CONTRACT_LINES_MAX, `Un contrat demande au plus ${CONTRACT_LINES_MAX} marchandises.`);
   if (!lines) return { ok: false, message: error };
   const result = await attempt(() => create(member, values, lines));
   if (!result.ok) return result;
@@ -111,7 +83,7 @@ export async function saveContractLine(_prev: ContractFormState, formData: FormD
   const productIds = lineProducts(formData, 0);
   const quantity = Number(formData.get("quantity"));
   if (!contractId) return { ok: false, message: "Contrat inconnu." };
-  const error = productsError(productIds);
+  const error = lineProductsError(productIds);
   if (error) return { ok: false, message: error };
   if (!isQuantity(quantity)) return { ok: false, message: QUANTITY_ERROR };
   const result = await attempt(() => ask(member, contractId, { productIds, quantity }));

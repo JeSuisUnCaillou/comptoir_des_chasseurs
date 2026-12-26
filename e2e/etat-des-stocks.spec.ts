@@ -83,4 +83,27 @@ test("les gérants choisissent ce que suit l'état des stocks du Grand livre : c
   await expect(seen.getByRole("link", { name: "Gérer" })).toHaveCount(0);
   await other.goto(`${shop}/etat-des-stocks`);
   await expect(other.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
+
+  // A merchandise archived since stays followed, and offered on its line: saving keeps it.
+  const db = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await db`update products set archived = true where name = ${snow}`;
+  } finally {
+    await db.end();
+  }
+  await card.getByRole("link", { name: "Gérer" }).click();
+  await expect(newLine(page, 1).getByRole("combobox", { name: "Ou", exact: true })).toHaveValue(`${snow} (peau)`);
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
+  await expect(card.getByRole("listitem", { name: `${plain} ou ${snow}` })).toContainText("En racheter 569");
+
+  // Following nothing: the gérant still sees it, empty; the employee no more.
+  await card.getByRole("link", { name: "Gérer" }).click();
+  await page.getByRole("button", { name: "Retirer la marchandise 1" }).click();
+  await page.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
+  await expect(card).toContainText("Aucune marchandise suivie.");
+  await other.reload();
+  await expect(other.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
+  await expect(other.getByRole("article", { name: "État des stocks" })).toHaveCount(0);
 });
