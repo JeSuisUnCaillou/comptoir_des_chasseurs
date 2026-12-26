@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  createStockTargets,
   ALERT,
   COMPTOIR,
   createContract,
@@ -555,6 +556,11 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   const archived = uniqueName("Corne de mammouth laineux des toundras de Blancherive, archivée");
   await createProduct(archived, { unit: "corne", category: "Autres ressources", archived: true });
   const archivedRecipeId = await createRecipe([[archived, 4]], [[product, 1]]);
+  // The État des stocks: a line of two merchandises to buy more of, one with enough; its card and its page.
+  await createStockTargets([
+    [[product, spare], 9_999_999],
+    [["Cuir"], 1],
+  ]);
   const pages = [
     COMPTOIR,
     `${COMPTOIR}/carte/${mapId}`,
@@ -583,6 +589,7 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/contrats/${paidId}`,
     `${COMPTOIR}/contrats/nouveau?depuis=${paidId}`,
     `${COMPTOIR}/semaines`,
+    `${COMPTOIR}/etat-des-stocks`,
     `${COMPTOIR}/recettes`,
     `${COMPTOIR}/recettes/nouvelle`,
     `${COMPTOIR}/recettes/${recipeId}`,

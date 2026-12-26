@@ -277,6 +277,8 @@ test("un gérant supprime sa boutique, avec tout ce qu'elle contient", async ({ 
     const [supplier] = await sql`insert into suppliers (shop_id, name) values (${shopId}, 'Brasseur') returning id`;
     await sql`insert into supplier_offers (supplier_id, product_id, price) values (${supplier.id}, ${productId}, 2)`;
     await sql`insert into announcements (shop_id, title, body, member_id) values (${shopId}, 'Fermeture', 'Bientôt', ${memberId})`;
+    const [target] = await sql`insert into stock_targets (shop_id, quantity) values (${shopId}, 10) returning id`;
+    await sql`insert into stock_target_products (target_id, product_id, position) values (${target.id}, ${productId}, 0)`;
     await sql`insert into shop_invitations (token, shop_id, created_by) values (${uniqueName("jeton")}, ${shopId}, ${memberId})`;
     const [map] = await sql`insert into shop_maps (shop_id, content_type, data, width, height) values (${shopId}, 'image/jpeg', ${Buffer.from([0xff, 0xd8, 0xff])}, 1, 1) returning id`;
     await sql`insert into map_points (shop_id, map_id, name, x, y, member_id) values (${shopId}, ${map.id}, 'Repaire', 0.5, 0.5, ${memberId})`;

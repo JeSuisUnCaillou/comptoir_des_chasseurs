@@ -105,7 +105,15 @@ function SaleValueHint({ value, unpriced }: ReturnType<typeof saleValue>) {
 }
 
 /** A line of a contract being written: its merchandises, its own first; the quantity is kept as typed. */
-type NewLine = { key: number; productIds: (number | null)[]; quantity: string };
+export type NewLine = { key: number; productIds: (number | null)[]; quantity: string };
+
+/** What the lines of a new contract say; the État des stocks says its own. */
+const CONTRACT_WORDS = {
+  heading: "Marchandises demandées",
+  empty: "Aucune marchandise : tu pourras en ajouter depuis sa fiche.",
+  quantity: "Quantité demandée",
+  max: CONTRACT_LINES_MAX,
+};
 
 /**
  * The merchandises of a contract line being written: its own, then each other
@@ -120,6 +128,7 @@ function LineChoices({
   productIds,
   quantity,
   onChange,
+  stockOnly,
 }: {
   id: string;
   index: number;
@@ -127,6 +136,8 @@ function LineChoices({
   productIds: (number | null)[];
   quantity: number;
   onChange: (productIds: (number | null)[]) => void;
+  /** Its stock only, never its sale price. */
+  stockOnly?: boolean;
 }) {
   const choices = withUnits(products);
   const set = (i: number, productId: number | null) => onChange(productIds.map((p, j) => (j === i ? productId : p)));
@@ -167,7 +178,7 @@ function LineChoices({
             {product && (
               <div className="contract-choice-foot">
                 <div className="contract-choice-figures">
-                  <ProductFigures product={product} quantity={quantity} stockOnly={productIds.length > 1} />
+                  <ProductFigures product={product} quantity={quantity} stockOnly={stockOnly || productIds.length > 1} />
                 </div>
                 {i === productIds.length - 1 && productIds.length < CONTRACT_LINE_CHOICES_MAX && (
                   <button type="button" className="btn btn-small btn-ghost" onClick={add}>
@@ -188,14 +199,19 @@ function LineChoices({
  * shop's merchandises, with the quantity asked. Sent as productId and quantity
  * fields, in order.
  */
-function NewContractLines({
+export function NewContractLines({
   products,
   lines,
   setLines,
+  words = CONTRACT_WORDS,
+  stockOnly,
 }: {
   products: ContractProduct[];
   lines: NewLine[];
   setLines: Dispatch<SetStateAction<NewLine[]>>;
+  words?: typeof CONTRACT_WORDS;
+  /** Its merchandises show their stock only, never their sale price. */
+  stockOnly?: boolean;
 }) {
   const nextKey = useRef(lines.length);
   const update = (key: number, change: Partial<NewLine>) =>
@@ -208,8 +224,8 @@ function NewContractLines({
   };
   return (
     <div className="contract-new-lines">
-      <h3>Marchandises demandées</h3>
-      {lines.length === 0 && <p className="small muted">Aucune marchandise : tu pourras en ajouter depuis sa fiche.</p>}
+      <h3>{words.heading}</h3>
+      {lines.length === 0 && <p className="small muted">{words.empty}</p>}
       {lines.map((line, index) => {
         const id = `n-${line.key}`;
         return (
@@ -222,9 +238,10 @@ function NewContractLines({
                 productIds={line.productIds}
                 quantity={wholeQuantity(line.quantity)}
                 onChange={(productIds) => update(line.key, { productIds })}
+                stockOnly={stockOnly}
               />
               <div className="field">
-                <label htmlFor={`${id}-quantity`}>Quantité demandée</label>
+                <label htmlFor={`${id}-quantity`}>{words.quantity}</label>
                 <input
                   id={`${id}-quantity`}
                   name="quantity"
@@ -253,8 +270,8 @@ function NewContractLines({
       <button
         type="button"
         className="btn btn-small contract-add-line"
-        disabled={lines.length >= CONTRACT_LINES_MAX}
-        title={lines.length >= CONTRACT_LINES_MAX ? `${CONTRACT_LINES_MAX} marchandises au plus` : undefined}
+        disabled={lines.length >= words.max}
+        title={lines.length >= words.max ? `${words.max} marchandises au plus` : undefined}
         onClick={add}
       >
         <Plus size={14} /> Ajouter une marchandise

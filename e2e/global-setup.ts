@@ -17,6 +17,8 @@ export default async function globalSetup() {
     await sql`truncate members restart identity cascade`;
     await sql`delete from member_titles`;
     await sql`update products set stock = 0`;
+    // The État des stocks of every shop: the tests write their own lines.
+    await sql`delete from stock_targets`;
     // The bards and their songs, whose files the fake storage forgot when it stopped.
     await sql`truncate bards restart identity cascade`;
     // Shops other than the first are made by the tests: they go with what they sell.

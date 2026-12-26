@@ -4119,6 +4119,15 @@ button.count-read[aria-expanded="true"] .count-chevron {
   overflow-wrap: anywhere;
 }
 
+/* The État des stocks names itself beside its button. */
+.contract-card-head h3 {
+  margin: 0;
+}
+
+.stock-target-hint {
+  margin: 4px 0 0;
+}
+
 .contract-meta {
   display: flex;
   flex-wrap: wrap;

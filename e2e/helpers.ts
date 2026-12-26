@@ -368,6 +368,26 @@ export async function createContract(
 }
 
 /**
+ * Adds lines to the comptoir's État des stocks straight in the database:
+ * [names of the products it counts together, stock wanted].
+ */
+export async function createStockTargets(lines: [string[], number][]) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    for (const [products, quantity] of lines) {
+      const [{ id }] = await sql`insert into stock_targets (shop_id, quantity) values (1, ${quantity}) returning id`;
+      for (const [position, product] of products.entries()) {
+        await sql`
+          insert into stock_target_products (target_id, product_id, position)
+          select ${id}, id, ${position} from products where shop_id = 1 and name = ${product}`;
+      }
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
+/**
  * Writes a recipe straight in the database, [product name, quantity] taken and
  * made (it goes by its first product); with `startedBy`, also a fabrication of
  * it under way by that member (without its stock movements). Returns the recipe's id.

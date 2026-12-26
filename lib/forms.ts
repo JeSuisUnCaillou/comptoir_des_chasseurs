@@ -64,6 +64,8 @@ export const PRICE_ERROR = "Le prix doit être un nombre entier entre 0 et 100 0
 /** The longest name and client a contract keeps. */
 export const CONTRACT_NAME_MAX = 100;
 export const CONTRACT_CLIENT_MAX = 100;
+/** The most lines the État des stocks of a shop follows. */
+export const STOCK_TARGETS_MAX = 50;
 /** The most merchandises a contract is written with at once. */
 export const CONTRACT_LINES_MAX = 25;
 /** The most merchandises one contract line takes (« Smilodon ou Smilodon des Neiges »). */
@@ -177,4 +179,38 @@ export function discordInput(formData: FormData, key: string): DiscordInput | un
   if (/^\d{15,21}$/.test(value)) return { id: value };
   if (/^[a-z0-9_.]{2,32}$/.test(value)) return { username: value };
   return undefined;
+}
+
+/**
+ * The lines of a form of `NewContractLines` (a new contract, the État des
+ * stocks): one quantity field per line, in order, and its merchandises as
+ * `productId-<index>` fields, its own first. At most `max` lines (`tooMany`
+ * says so) and CONTRACT_LINE_CHOICES_MAX merchandises each; or the message
+ * saying what is wrong with them.
+ */
+export function readAskedLines(
+  formData: FormData,
+  max: number,
+  tooMany: string,
+): { lines: { productIds: number[]; quantity: number }[]; error?: undefined } | { lines?: undefined; error: string } {
+  const quantities = formData.getAll("quantity").map((v) => Number(v));
+  if (quantities.length > max) return { error: tooMany };
+  const lines = quantities.map((quantity, i) => ({ productIds: lineProducts(formData, i), quantity }));
+  for (const line of lines) {
+    const error = lineProductsError(line.productIds);
+    if (error) return { error };
+  }
+  if (!quantities.every(isQuantity)) return { error: QUANTITY_ERROR };
+  return { lines };
+}
+
+/** The merchandises asked on line `index` of such a form, in order. */
+export function lineProducts(formData: FormData, index: number) {
+  return formData.getAll(`productId-${index}`).map((v) => Number(v));
+}
+
+/** Wrong merchandises on a line, or undefined. */
+export function lineProductsError(products: number[]) {
+  if (products.length === 0 || products.some((p) => !Number.isInteger(p) || p < 1)) return "Choisis une marchandise sur chaque ligne.";
+  if (products.length > CONTRACT_LINE_CHOICES_MAX) return `Une ligne accepte au plus ${CONTRACT_LINE_CHOICES_MAX} marchandises.`;
 }

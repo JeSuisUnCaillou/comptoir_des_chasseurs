@@ -49,6 +49,7 @@ test("une page d'une boutique collée dans Discord : l'aperçu nomme la page et 
 
   expect((await preview(request, shop)).title).toBe(`Grand livre · ${name}`);
   expect((await preview(request, `${shop}/achat-vente/vente`)).title).toBe(`Nouvelle vente · ${name}`);
+  expect((await preview(request, `${shop}/etat-des-stocks`)).title).toBe(`État des stocks · ${name}`);
 
   // Once the shop has a logo, it comes with the preview.
   await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Réglages" }).click();

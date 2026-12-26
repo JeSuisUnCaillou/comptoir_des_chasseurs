@@ -470,6 +470,13 @@
       "when": 1798021142250,
       "tag": "0066_discord-username",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1798307160131,
+      "tag": "0067_etat-des-stocks",
+      "breakpoints": true
     }
   ]
 }
