@@ -4124,6 +4124,10 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin: 0;
 }
 
+.stock-target-hint {
+  margin: 4px 0 0;
+}
+
 .contract-meta {
   display: flex;
   flex-wrap: wrap;

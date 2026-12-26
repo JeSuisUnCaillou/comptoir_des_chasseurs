@@ -20,6 +20,7 @@ export function StockTargetCard({ targets, manageHref }: { targets: StockTarget[
           </Link>
         )}
       </div>
+      <p className="small muted stock-target-hint">Un objectif à viser à peu près, pour garder des stocks sains.</p>
       {targets.length === 0 ? (
         <p className="small muted">Aucune marchandise suivie.</p>
       ) : (

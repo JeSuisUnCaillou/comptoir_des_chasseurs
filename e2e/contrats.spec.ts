@@ -247,7 +247,7 @@ test("le Grand livre montre les contrats en cours au-dessus du tableau d'annonce
   const { page } = await newEmployeePage(browser, "employe-grand-livre-contrats");
 
   await expect(page.getByRole("heading", { name: "Grand livre" })).toBeVisible();
-  const open = page.getByRole("region", { name: "Contrats", exact: true });
+  const open = page.getByRole("region", { name: "Stocks et contrats", exact: true });
   await expect(line(page, contract, hide)).toContainText("3 / 12 peaux");
   await expect(open.getByRole("article", { name: contract, exact: true })).toContainText("Manque 9 peaux");
   // Under the till, above the board.

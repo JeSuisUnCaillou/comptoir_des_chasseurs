@@ -244,29 +244,33 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
   range quand même les écritures du bon côté. Déclarée deux fois pour la
   même semaine, la dernière déclaration l'emporte. La caisse, les totaux
   et le registre ne changent pas.
-- Sous la caisse, la carte « État des stocks » dit d'un coup d'œil ce qu'il
-  faut racheter : pour chaque ligne suivie, le stock d'aujourd'hui face au
-  stock voulu (« 1 000 / 1 569 peaux »), une barre, et « En racheter 569 »
-  tant qu'il manque, « Ne plus en racheter » une fois le stock voulu atteint
-  ou dépassé. Une ligne peut compter plusieurs marchandises ensemble
-  (« Smilodon ou Smilodon des Neiges ») : leur stock s'additionne, et chacune
-  dit le sien dessous, comme dans un contrat. Tous les membres la voient ;
-  sans ligne suivie, seuls les gérants la voient, vide.
-  Son bouton « Gérer », pour les gérants, ouvre la page
-  `/<boutique>/etat-des-stocks` (les autres y sont renvoyés au Grand livre) :
-  une ligne par marchandise suivie, avec son stock voulu, « Accepter aussi »
-  pour lui ajouter une marchandise, la corbeille pour la retirer, « Ajouter
-  une marchandise » ; une marchandise n'est que sur une ligne, 50 lignes au
-  plus. « Enregistrer » garde le tout et ramène au Grand livre. Une
-  marchandise archivée depuis reste suivie et proposée.
-- Sous l'état des stocks, « Contrats » : ceux en cours, en cartes comme sur la page
-  [Contrats](#contrats), avec « Tous les contrats → ». S'il y en a moins de
-  trois, les derniers livrés (payés ou non) de la semaine qui court, écrits
-  ou livrés depuis son début, complètent jusqu'à trois cartes, le dernier
-  livré d'abord, avec leurs boutons de la page Contrats ; ces livrés-là
-  ne se montrent que sur un écran d'ordinateur (plus de 860 px), pas au
-  téléphone. Rien quand il n'y a ni contrat en cours ni contrat livré cette
-  semaine, ni au téléphone quand aucun n'est en cours.
+- Sous la caisse, « Stocks et contrats », avec « Tous les contrats → » :
+  d'abord la carte « État des stocks », puis les contrats.
+  - La carte « État des stocks » dit d'un coup d'œil ce qu'il faut
+    racheter ; sous son titre, « Un objectif à viser à peu près, pour
+    garder des stocks sains. ». Pour chaque ligne suivie, le stock
+    d'aujourd'hui face au stock voulu (« 1 000 / 1 569 peaux »), une barre,
+    et « En racheter 569 » tant qu'il manque, « Ne plus en racheter » une
+    fois le stock voulu atteint ou dépassé. Une ligne peut compter plusieurs
+    marchandises ensemble (« Smilodon ou Smilodon des Neiges ») : leur stock
+    s'additionne, et chacune dit le sien dessous, comme dans un contrat. Tous
+    les membres la voient ; sans ligne suivie, seuls les gérants la voient,
+    vide. Son bouton « Gérer », pour les gérants, ouvre la page
+    `/<boutique>/etat-des-stocks` (les autres y sont renvoyés au Grand
+    livre) : une ligne par marchandise suivie, avec son stock voulu,
+    « Accepter aussi » pour lui ajouter une marchandise, la corbeille pour la
+    retirer, « Ajouter une marchandise » ; une marchandise n'est que sur une
+    ligne, 50 lignes au plus. « Enregistrer » garde le tout et ramène au
+    Grand livre. Une marchandise archivée depuis reste suivie et proposée.
+  - Les contrats en cours, en cartes comme sur la page
+    [Contrats](#contrats). S'il y en a moins de trois, les derniers livrés
+    (payés ou non) de la semaine qui court, écrits ou livrés depuis son
+    début, complètent jusqu'à trois cartes, le dernier livré d'abord, avec
+    leurs boutons de la page Contrats ; ces livrés-là ne se montrent que sur
+    un écran d'ordinateur (plus de 860 px), pas au téléphone.
+  - Rien quand il n'y a ni carte d'état des stocks, ni contrat en cours, ni
+    contrat livré cette semaine ; au téléphone, rien sans carte ni contrat
+    en cours.
 - Tout le tableau des annonces, sans pagination (choix du propriétaire).
 - Les 25 dernières écritures.
 

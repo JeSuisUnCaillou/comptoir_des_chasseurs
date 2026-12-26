@@ -33,6 +33,8 @@ export default async function GrandLivre() {
     stockTargets(member.shopId),
   ]);
   const today = parisToday();
+  // Followed merchandises for all; a gérant sees it empty too, to choose them.
+  const showStock = targets.length > 0 || isGerant(member);
 
   return (
     <>
@@ -58,24 +60,22 @@ export default async function GrandLivre() {
           {isGerant(member) && <WeekEndButton />}
         </div>
       </section>
-      {(targets.length > 0 || isGerant(member)) && (
-        // Followed merchandises for all; a gérant sees it empty too, to choose them.
-        <section className="section-gap contract-grid" aria-label="État des stocks">
-          <StockTargetCard targets={targets} manageHref={isGerant(member) ? at("/etat-des-stocks") : undefined} />
-        </section>
-      )}
-      {contracts.length > 0 && (
-        // Only delivered ones: shown on a computer only, as they are.
-        <section className={`section-gap${contracts.some((c) => !c.delivered) ? "" : " desktop-only"}`} aria-label="Contrats">
+      {(showStock || contracts.length > 0) && (
+        // Only delivered contracts and no État des stocks: shown on a computer only, as they are.
+        <section
+          className={`section-gap${showStock || contracts.some((c) => !c.delivered) ? "" : " desktop-only"}`}
+          aria-label="Stocks et contrats"
+        >
           <div className="panel-head">
             <h2>
-              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Contrats
+              <ScrollText size={18} style={{ verticalAlign: "-2px" }} /> Stocks et contrats
             </h2>
             <Link className="small" href={at("/contrats")}>
               Tous les contrats →
             </Link>
           </div>
           <div className="contract-grid">
+            {showStock && <StockTargetCard targets={targets} manageHref={isGerant(member) ? at("/etat-des-stocks") : undefined} />}
             {contracts.map((c) => (
               <ContractCard
                 key={c.id}

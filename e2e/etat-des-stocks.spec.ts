@@ -33,8 +33,10 @@ test("les gérants choisissent ce que suit l'état des stocks du Grand livre : c
   }
 
   // Empty, a gérant sees it to choose what it follows.
-  const card = page.getByRole("article", { name: "État des stocks" });
+  // First in « Stocks et contrats », even without a contract.
+  const card = page.getByRole("region", { name: "Stocks et contrats" }).getByRole("article", { name: "État des stocks" });
   await expect(card).toContainText("Aucune marchandise suivie.");
+  await expect(card).toContainText("Un objectif à viser à peu près, pour garder des stocks sains.");
   await card.getByRole("link", { name: "Gérer" }).click();
   await expect(page.getByRole("heading", { name: "État des stocks", level: 1 })).toBeVisible();
 

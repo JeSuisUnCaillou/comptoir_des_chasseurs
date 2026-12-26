@@ -31,11 +31,14 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
   }
 
   await page.goto(shop);
-  const contracts = page.getByRole("region", { name: "Contrats" });
-  await expect(contracts.getByRole("heading", { name: "Contrats", level: 2 })).toBeVisible();
+  const contracts = page.getByRole("region", { name: "Stocks et contrats" });
+  await expect(contracts.getByRole("heading", { name: "Stocks et contrats", level: 2 })).toBeVisible();
+  // The contracts' cards, after the État des stocks the gérant sees first.
+  await expect(contracts.getByRole("article").first()).toHaveAttribute("aria-label", "État des stocks");
+  const cards = contracts.locator("article:not([aria-label='État des stocks'])");
   // The open one first, then the last two delivered this week.
-  await expect(contracts.getByRole("article")).toHaveCount(3);
-  const names = await contracts.getByRole("article").evaluateAll((cards) => cards.map((c) => c.getAttribute("aria-label")));
+  await expect(cards).toHaveCount(3);
+  const names = await cards.evaluateAll((cards) => cards.map((c) => c.getAttribute("aria-label")));
   expect(names).toEqual([open, last, second]);
   await expect(contracts.getByRole("article", { name: open, exact: true })).toContainText("En cours");
   const paid = contracts.getByRole("article", { name: last, exact: true });
@@ -48,9 +51,9 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(contracts.getByRole("article", { name: open, exact: true })).toBeVisible();
-  await expect(contracts.getByRole("article")).toHaveCount(1);
+  await expect(cards.filter({ visible: true })).toHaveCount(1);
   await page.setViewportSize(size);
-  await expect(contracts.getByRole("article")).toHaveCount(3);
+  await expect(cards).toHaveCount(3);
 
   // Four open: only them.
   const more = [uniqueName("Deuxième en cours"), uniqueName("Troisième en cours"), uniqueName("Quatrième en cours")];
@@ -63,7 +66,7 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
     await db.end();
   }
   await page.reload();
-  await expect(contracts.getByRole("article")).toHaveCount(4);
+  await expect(cards).toHaveCount(4);
   await expect(contracts.getByText("Payé", { exact: true })).toHaveCount(0);
 
   // None open: the section on a computer only.
@@ -74,9 +77,10 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
     await db2.end();
   }
   await page.reload();
-  await expect(contracts.getByRole("article")).toHaveCount(3);
+  await expect(cards).toHaveCount(3);
   await expect(contracts.getByText("En cours", { exact: true })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(contracts).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Contrats", level: 2 })).toBeHidden();
+  // The gérant's État des stocks keeps the section, without a contract.
+  await expect(contracts.getByRole("article", { name: "État des stocks" })).toBeVisible();
+  await expect(cards.filter({ visible: true })).toHaveCount(0);
 });
