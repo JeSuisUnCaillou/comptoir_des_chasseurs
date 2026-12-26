@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { openShop, parisInstant, parisMonday, uniqueName } from "./helpers";
+import { hashPassword } from "../lib/auth/password";
+import { loginAs, openShop, parisInstant, parisMonday, uniqueName } from "./helpers";
 
-test("sur ordinateur, le Grand livre complète ses contrats en cours par les derniers livrés de la semaine, jusqu'à trois", async ({ page }) => {
+test("sur ordinateur, le Grand livre complète ses contrats en cours par les derniers livrés de la semaine, jusqu'à trois", async ({ page, browser }) => {
   // A shop of its own: no other test writes contracts to it.
   const shop = await openShop(page, uniqueName("Comptoir des contrats"));
   const open = uniqueName("Commande en cours");
@@ -83,4 +84,27 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
   // The gérant's État des stocks keeps the section, without a contract.
   await expect(contracts.getByRole("article", { name: "État des stocks" })).toBeVisible();
   await expect(cards.filter({ visible: true })).toHaveCount(0);
+
+  // An employee, without a line followed: nothing on a phone, the delivered ones on a computer.
+  const employee = uniqueName("ysolda").toLowerCase();
+  const db3 = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await db3`
+      with member as (
+        insert into members (username, name, password_hash) values (${employee}, ${employee}, ${await hashPassword("mot-de-passe")})
+        returning id
+      )
+      insert into shop_members (shop_id, member_id, role) select ${shopId}, id, 'employe' from member`;
+  } finally {
+    await db3.end();
+  }
+  const other = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await loginAs(other, employee, "mot-de-passe");
+  await other.goto(shop);
+  const seen = other.getByRole("region", { name: "Stocks et contrats" });
+  await expect(other.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
+  await expect(seen).toBeHidden();
+  await other.setViewportSize({ width: 1280, height: 900 });
+  await expect(seen.getByRole("article")).toHaveCount(3);
+  await expect(seen.getByRole("article", { name: "État des stocks" })).toHaveCount(0);
 });
