@@ -31,8 +31,9 @@ export function StockTargetsForm({ targets, products }: { targets: StockTarget[]
       <button className="btn btn-primary" type="submit" disabled={pending}>
         Enregistrer
       </button>
+      {/* Saved, it goes back to the Grand livre: only a refusal shows here. */}
       {state && (
-        <p className={`small ${state.ok ? "plus" : "minus"}`} role={state.ok ? "status" : "alert"} style={{ margin: "6px 0 0" }}>
+        <p className="small minus" role="alert" style={{ margin: "6px 0 0" }}>
           {state.message}
         </p>
       )}
