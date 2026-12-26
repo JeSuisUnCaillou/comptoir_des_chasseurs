@@ -102,6 +102,7 @@ export function ChoicesStock({ line }: { line: ContractLine }) {
  * `canReceive` (a gérant) puts the septims of a delivered one in the till,
  * and undoes its delivery. `duplicateHref`, on a paid one, opens a new
  * contract filled in like it. `className` is added to the card's own.
+ * A paid one is greyed out (`contract-card-done`): it is over.
  */
 export function ContractCard({
   contract,
@@ -125,7 +126,10 @@ export function ContractCard({
   const progress = contractProgress(lines);
   const { allReady, late, taken, out } = contractStatus(contract, today);
   return (
-    <article className={`contract-card${allReady || taken ? " contract-card-ready" : ""}${className ? ` ${className}` : ""}`} aria-label={contract.name}>
+    <article
+      className={`contract-card${allReady || taken ? " contract-card-ready" : ""}${contract.paid ? " contract-card-done" : ""}${className ? ` ${className}` : ""}`}
+      aria-label={contract.name}
+    >
       <div className="contract-card-head">
         <div className="badges">
           {contract.paid ? (
