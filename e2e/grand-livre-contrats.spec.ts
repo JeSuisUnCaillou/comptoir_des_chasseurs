@@ -45,6 +45,17 @@ test("sur ordinateur, le Grand livre complète ses contrats en cours par les der
   const paid = contracts.getByRole("article", { name: last, exact: true });
   await expect(paid).toContainText("Payé");
   await expect(paid.getByRole("link", { name: /Dupliquer/ })).toBeVisible();
+  // Over, a paid one is greyed out; back in colour when one of its buttons has the focus.
+  await expect(paid).toHaveCSS("opacity", "0.55");
+  await expect(paid).toHaveCSS("filter", "grayscale(1)");
+  await expect(contracts.getByRole("article", { name: open, exact: true })).toHaveCSS("opacity", "1");
+  await paid.getByRole("link", { name: /Dupliquer/ }).focus();
+  await expect(paid).toHaveCSS("opacity", "1");
+  await paid.getByRole("link", { name: /Dupliquer/ }).blur();
+  await expect(paid).toHaveCSS("opacity", "0.55");
+  await paid.hover();
+  await expect(paid).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
   await expect(contracts.getByRole("article", { name: first, exact: true })).toHaveCount(0);
   await expect(contracts.getByRole("article", { name: lastWeek, exact: true })).toHaveCount(0);
 

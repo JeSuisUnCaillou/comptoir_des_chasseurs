@@ -1232,6 +1232,9 @@ Recettes et Contacts dans le menu.
     prix, sur sa carte sous « Livrés, argent attendu ») met les septims de
     cette vente en caisse, comme « Mettre en caisse » au registre : le
     contrat passe sous « Contrats payés » (étiquette « Payé », 12 par page).
+    Terminé, sa carte est grisée et à demi transparente, ici comme au Grand
+    livre ; elle reprend ses couleurs sous le pointeur ou quand un de ses
+    boutons a le focus.
   - « Annuler la livraison » (après confirmation), payé ou non, sur sa
     carte (« Livrés, argent attendu » et « Contrats payés ») et sur sa
     fiche, annule sa vente au registre (les marchandises reviennent dans le

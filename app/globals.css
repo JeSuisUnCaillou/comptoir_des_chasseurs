@@ -4104,6 +4104,20 @@ button.count-read[aria-expanded="true"] .count-chevron {
   border-left: 4px solid var(--green);
 }
 
+/* A paid contract is over: greyed out, back in colour under the pointer or
+   when one of its buttons has the focus, so they don't look disabled. */
+.contract-card-done {
+  opacity: 0.55;
+  filter: grayscale(1);
+  transition: opacity 0.15s, filter 0.15s;
+}
+
+.contract-card-done:hover,
+.contract-card-done:focus-within {
+  opacity: 1;
+  filter: none;
+}
+
 .contract-card-head {
   display: flex;
   justify-content: space-between;
