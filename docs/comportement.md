@@ -250,8 +250,8 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
     racheter ; sous son titre, « Un objectif à viser à peu près, pour
     garder des stocks sains. ». Pour chaque ligne suivie, le stock
     d'aujourd'hui face au stock voulu (« 1 000 / 1 569 peaux »), une barre,
-    et « En racheter 569 » tant qu'il manque, « Ne plus en racheter » une
-    fois le stock voulu atteint ou dépassé. Une ligne peut compter plusieurs
+    et « Ne plus en racheter » une fois le stock voulu atteint ou dépassé
+    (rien tant qu'il manque). Une ligne peut compter plusieurs
     marchandises ensemble (« Smilodon ou Smilodon des Neiges ») : leur stock
     s'additionne, et chacune dit le sien dessous, comme dans un contrat. Tous
     les membres la voient ; sans ligne suivie, seuls les gérants la voient,
