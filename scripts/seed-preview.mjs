@@ -64,8 +64,13 @@ import { randomBytes } from "node:crypto";
 //   scripts/bardes-bucket.mjs. Added on a copy of production too, marked
 //   « (preview) ».
 //
+// - The État des stocks of the Grand livre: Smilodon or Smilodon des neiges
+//   and Cuir to buy more of, the merchandise with the most stock to buy no
+//   more of, while the comptoir follows nothing (again once all removed).
+//   Added on a copy of production too.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, État des stocks and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -368,6 +373,42 @@ async function addAliasSample(tx, copy) {
 }
 
 /**
+ * The État des stocks of the Grand livre, while the comptoir follows nothing:
+ * Smilodon and Smilodon des neiges together and Cuir short of what is wanted
+ * (« En racheter »), and the merchandise with the most stock past it (« Ne
+ * plus en racheter »). Wanted stocks are worked out from the stock now, so
+ * the copy of production shows both too. Again once all are removed.
+ */
+async function addStockTargetsSample(tx) {
+  const [{ followed }] = await tx`select count(*)::int as followed from stock_targets where shop_id = 1`;
+  if (followed > 0) return;
+  const named = async (names) =>
+    tx`select id, stock from products where shop_id = 1 and not archived and name in ${tx(names)} order by array_position(${names}::text[], name)`;
+  const [most] = await tx`
+    select id, stock from products
+    where shop_id = 1 and not archived and stock > 0 and name not in ('Smilodon', 'Smilodon des neiges', 'Cuir')
+    order by stock desc, id limit 1`;
+  const lines = [
+    [await named(["Smilodon", "Smilodon des neiges"]), 569],
+    [await named(["Cuir"]), 1200],
+    [most ? [most] : [], null],
+  ];
+  let added = 0;
+  for (const [products, missing] of lines) {
+    if (products.length === 0) continue;
+    const stock = products.reduce((sum, p) => sum + p.stock, 0);
+    // Past it: half the stock; short of it: that many more than the stock.
+    const quantity = missing == null ? Math.max(1, Math.floor(stock / 2)) : Math.max(0, stock) + missing;
+    const [line] = await tx`insert into stock_targets (shop_id, quantity) values (1, ${quantity}) returning id`;
+    for (const [position, p] of products.entries()) {
+      await tx`insert into stock_target_products (target_id, product_id, position) values (${line.id}, ${p.id}, ${position})`;
+    }
+    added++;
+  }
+  if (added > 0) console.log("État des stocks d'exemple ajouté.");
+}
+
+/**
  * The regularization sample: a stock regularization by Lomone this week (a
  * badge in the history, its own line in Membres), and a movement of hers not
  * marked yet, to mark by « Modifier », again once marked.
@@ -452,6 +493,7 @@ try {
       await addAliasSample(tx, true);
       await addSongsSample(tx);
       await addDiscordSample(tx);
+      await addStockTargetsSample(tx);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -715,6 +757,7 @@ try {
     await addContractShareSample(tx);
     await addDeliveredContractsSample(tx);
     await addRegularizationSample(tx);
+    await addStockTargetsSample(tx);
   });
 } finally {
   await sql.end();

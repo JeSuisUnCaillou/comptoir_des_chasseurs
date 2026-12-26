@@ -598,6 +598,41 @@ export const contractLineAlternatives = pgTable(
 ).enableRLS();
 
 /**
+ * A line of the shop's « État des stocks » (Grand livre): the stock its
+ * gérants want of some merchandises, added up (`stockTargetProducts`). Under
+ * it, buy more; reached, buy no more.
+ */
+export const stockTargets = pgTable(
+  "stock_targets",
+  {
+    id: serial("id").primaryKey(),
+    shopId: shopColumn(),
+    quantity: integer("quantity").notNull(),
+  },
+  (t) => [index("stock_targets_shop_idx").on(t.shopId), check("stock_targets_quantity_positive", sql`${t.quantity} > 0`)],
+).enableRLS();
+
+/**
+ * A merchandise a line of the État des stocks counts, in order (`position`,
+ * its first names the line). A merchandise is on one line of its shop at most
+ * (`lib/stock-targets.ts` checks it).
+ */
+export const stockTargetProducts = pgTable(
+  "stock_target_products",
+  {
+    id: serial("id").primaryKey(),
+    targetId: integer("target_id")
+      .notNull()
+      .references(() => stockTargets.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    position: integer("position").notNull(),
+  },
+  (t) => [uniqueIndex("stock_target_products_target_product_idx").on(t.targetId, t.productId)],
+).enableRLS();
+
+/**
  * A map of a shop (§ Carte): a named image its members put points on. Its
  * image is either uploaded by a member (`data`, kept apart from the points so
  * listing them doesn't load it) or one the app ships (`builtin`, a key of

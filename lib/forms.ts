@@ -64,6 +64,8 @@ export const PRICE_ERROR = "Le prix doit être un nombre entier entre 0 et 100 0
 /** The longest name and client a contract keeps. */
 export const CONTRACT_NAME_MAX = 100;
 export const CONTRACT_CLIENT_MAX = 100;
+/** The most lines the État des stocks of a shop follows. */
+export const STOCK_TARGETS_MAX = 50;
 /** The most merchandises a contract is written with at once. */
 export const CONTRACT_LINES_MAX = 25;
 /** The most merchandises one contract line takes (« Smilodon ou Smilodon des Neiges »). */

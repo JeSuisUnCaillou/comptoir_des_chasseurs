@@ -5,6 +5,7 @@ import { ContractCard } from "@/components/contract-card";
 import { PageHead } from "@/components/page-head";
 import { RegisterTable } from "@/components/register-table";
 import { ShopSetup } from "@/components/shop-setup";
+import { StockTargetCard } from "@/components/stock-target-card";
 import { TillOverview } from "@/components/till-overview";
 import { WeekEndButton } from "@/components/week-end-button";
 import { requireMember } from "@/lib/auth/session";
@@ -15,12 +16,13 @@ import { shelfContracts } from "@/lib/contracts";
 import { formatParisMinute, parisToday } from "@/lib/dates";
 import { pendingTotals, registerEntries, tillSummary } from "@/lib/register";
 import { shopSetup } from "@/lib/shop-setup";
+import { stockTargets } from "@/lib/stock-targets";
 
 export default async function GrandLivre() {
   const member = await requireMember();
   const at = (path: string) => shopPath(member.shop.slug, path);
   const tillAndWeek = tillSummary(member.shop);
-  const [till, waiting, recent, announcements, contracts, setup] = await Promise.all([
+  const [till, waiting, recent, announcements, contracts, setup, targets] = await Promise.all([
     tillAndWeek,
     pendingTotals(member.shopId),
     registerEntries(member.shopId, {}, { limit: 25 }),
@@ -28,6 +30,7 @@ export default async function GrandLivre() {
     shelfContracts(member.shopId, tillAndWeek.then((t) => t.current.from)),
     // A new shop with nothing in stock is offered to its gérants to set up.
     isGerant(member) ? shopSetup(member.shop) : null,
+    stockTargets(member.shopId),
   ]);
   const today = parisToday();
 
@@ -55,6 +58,12 @@ export default async function GrandLivre() {
           {isGerant(member) && <WeekEndButton />}
         </div>
       </section>
+      {(targets.length > 0 || isGerant(member)) && (
+        // Followed merchandises for all; a gérant sees it empty too, to choose them.
+        <section className="section-gap contract-grid" aria-label="État des stocks">
+          <StockTargetCard targets={targets} manageHref={isGerant(member) ? at("/etat-des-stocks") : undefined} />
+        </section>
+      )}
       {contracts.length > 0 && (
         // Only delivered ones: shown on a computer only, as they are.
         <section className={`section-gap${contracts.some((c) => !c.delivered) ? "" : " desktop-only"}`} aria-label="Contrats">

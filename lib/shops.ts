@@ -149,7 +149,8 @@ export async function deleteShop(gerant: Pick<Member, "id" | "superAdmin">, shop
   await getDb().transaction(async (tx) => {
     const of = <T extends { shopId: AnyColumn }>(table: T) => eq(table.shopId, shop.id);
     // Supplier offers go with their supplier; every other table names the shop.
-    // Contract lines go with their contract (on delete cascade).
+    // Contract lines go with their contract, the État des stocks' merchandises with their line (on delete cascade).
+    await tx.delete(schema.stockTargets).where(of(schema.stockTargets));
     await tx.delete(schema.contracts).where(of(schema.contracts));
     await tx.delete(schema.suppliers).where(of(schema.suppliers));
     // Recipe lines go with their recipe, a fabrication's products with it
