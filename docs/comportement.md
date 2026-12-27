@@ -259,7 +259,9 @@ contacts, ses réglages et ses membres, et ne voit rien des autres.
     `/<boutique>/etat-des-stocks` (les autres y sont renvoyés au Grand
     livre) : une ligne par marchandise suivie, avec son stock voulu,
     « Accepter aussi » pour lui ajouter une marchandise, la corbeille pour la
-    retirer, « Ajouter une marchandise » ; une marchandise n'est que sur une
+    retirer, la poignée pour la déplacer (à la souris, au doigt ou aux
+    flèches du clavier), « Ajouter une marchandise » ; la carte montre les
+    lignes dans cet ordre. Une marchandise n'est que sur une
     ligne, 50 lignes au plus. « Enregistrer » garde le tout et ramène au
     Grand livre. Une marchandise archivée depuis reste suivie et proposée.
   - Les contrats en cours, en cartes comme sur la page

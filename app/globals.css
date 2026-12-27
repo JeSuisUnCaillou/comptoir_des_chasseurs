@@ -4244,8 +4244,20 @@ button.count-read[aria-expanded="true"] .count-chevron {
   align-items: start;
 }
 
-.contract-new-line .tx-remove {
+/* Level with the inputs, below their labels: the bin, and the handle of a line put in order. */
+.contract-line-tools {
+  display: flex;
+  gap: 4px;
   margin-top: 34px;
+}
+
+.sortable-line.dragging .tx-line {
+  background: var(--panel-2);
+  outline: 1px solid var(--border-gold);
+}
+
+.sortable-line.dragging .drag-handle {
+  cursor: grabbing;
 }
 
 @media (max-width: 600px) {

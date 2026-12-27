@@ -13,7 +13,7 @@ import { activeIn } from "@/lib/products";
  */
 export type StockTarget = ContractLine;
 
-/** The shop's État des stocks, by name of each line's first merchandise. */
+/** The shop's État des stocks, in the order its gérants put it (the order of `saveStockTargets`). */
 export async function stockTargets(shopId: number): Promise<StockTarget[]> {
   const t = schema.stockTargets;
   const tp = schema.stockTargetProducts;
@@ -39,12 +39,11 @@ export async function stockTargets(shopId: number): Promise<StockTarget[]> {
     choices.set(id, line);
   }
   const lines = [...choices].map(([id, l]) => lineOf(id, l.quantity, l.choices as [ContractLineChoice, ...ContractLineChoice[]]));
-  const collator = new Intl.Collator("fr", { sensitivity: "base" });
-  return lines.sort((a, b) => collator.compare(a.choices[0].name, b.choices[0].name));
+  return lines;
 }
 
 /**
- * Replaces the shop's État des stocks with `lines`: each the merchandises it
+ * Replaces the shop's État des stocks with `lines`, in that order: each the merchandises it
  * counts, in order, and the stock wanted of them. A merchandise is on one
  * line at most; each is an active merchandise of the shop, or one already
  * followed and archived since. The form's limits are read with it (`readAskedLines`).
