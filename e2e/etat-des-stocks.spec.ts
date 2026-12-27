@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { hashPassword } from "../lib/auth/password";
-import { loginAs, openShop, pickProduct, uniqueName } from "./helpers";
+import { dragAbove, loginAs, openShop, pickProduct, uniqueName } from "./helpers";
 
 function newLine(page: Page, n: number) {
   return page.getByRole("group", { name: `Marchandise ${n}`, exact: true });
@@ -75,8 +75,14 @@ test("les gérants choisissent ce que suit l'état des stocks du Grand livre : c
   await expect(page.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
   await expect.poll(order).toEqual([wolf, `${plain} ou ${snow}`]);
 
-  // A line taken off is no more followed, a merchandise on two lines is refused.
+  // Dragged with the mouse too: back as it was, until saved.
   await card.getByRole("link", { name: "Gérer" }).click();
+  await expect(newLine(page, 1).getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${wolf} (peau)`);
+  await dragAbove(page, page.getByRole("button", { name: "Déplacer la marchandise 2" }), newLine(page, 1));
+  await expect(newLine(page, 2).getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${wolf} (peau)`);
+  await dragAbove(page, page.getByRole("button", { name: "Déplacer la marchandise 2" }), newLine(page, 1));
+
+  // A line taken off is no more followed, a merchandise on two lines is refused.
   await expect(newLine(page, 1).getByRole("combobox", { name: "Marchandise", exact: true })).toHaveValue(`${wolf} (peau)`);
   await expect(newLine(page, 2).getByLabel("Stock voulu")).toHaveValue("1569");
   await page.getByRole("button", { name: "Ajouter une marchandise" }).click();

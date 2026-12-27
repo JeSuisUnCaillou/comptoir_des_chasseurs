@@ -4244,6 +4244,10 @@ button.count-read[aria-expanded="true"] .count-chevron {
   align-items: start;
 }
 
+.contract-new-line > .tx-remove {
+  margin-top: 34px;
+}
+
 /* Level with the inputs, below their labels: the bin, and the handle of a line put in order. */
 .contract-line-tools {
   display: flex;
@@ -4251,12 +4255,12 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-top: 34px;
 }
 
-.sortable-line.dragging .tx-line {
+.dragging > .tx-line {
   background: var(--panel-2);
   outline: 1px solid var(--border-gold);
 }
 
-.sortable-line.dragging .drag-handle {
+.dragging > .tx-line .drag-handle {
   cursor: grabbing;
 }
 
