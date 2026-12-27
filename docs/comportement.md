@@ -546,7 +546,10 @@ Rien à régler : chaque partie le dit.
   texte montre la suite (« Enrouler » le referme). Ils se rangent en mosaïque
   selon leur hauteur : sous un parchemin court, le suivant de la colonne se
   cale juste dessous, à côté d'un long. Chacun fait au moins 280 px de large
-  (deux par ligne sur un écran de 1280 px, quatre sur 1920 px).
+  (deux par ligne sur un écran de 1280 px, quatre sur 1920 px). Quand moins
+  de colonnes ne rendent pas le tableau plus haut (deux parchemins courts à
+  côté d'un long), il en prend moins, aux parchemins plus larges, et les
+  courts s'empilent l'un sous l'autre, dans l'ordre du tableau.
 - Chacun en accroche avec « Afficher un parchemin » et choisit ce qui le
   fixe : couteau, hache nordique ou morceau de viande.
 - L'auteur d'une annonce ou un gérant peut la décrocher, ou la modifier

@@ -7,6 +7,7 @@ import {
   loginAs,
   loginAsGerant,
   newEmployeePage,
+  openShop,
   setRole,
   uniqueName,
 } from "./helpers";
@@ -354,18 +355,50 @@ test("un long parchemin s'enroule et se déroule, et les courts se rangent sous 
 });
 
 test("les parchemins sont larges : deux par ligne à 1280 px, quatre à 1920 px", async ({ page }) => {
+  // A shop of its own: the comptoir's board holds the other tests' parchments too.
+  const shop = await openShop(page, uniqueName("Large"));
   const title = uniqueName("Large");
-  await createAnnouncements(GERANT.username, 6, title, "Venaison");
-  await loginAsGerant(page);
+  await createAnnouncements(GERANT.username, 8, title, "Venaison", shop);
   for (const [width, perRow] of [
     [1280, 2],
     [1920, 4],
   ]) {
     await page.setViewportSize({ width, height: 900 });
-    await boardPageWith(page, `${title} 1`);
-    const boxes = await parchmentBoxes(page);
-    expect(new Set(boxes.map((b) => b.left)).size, `${width} px`).toBe(perRow);
+    await page.goto(`${shop}/annonces`);
+    await expect(parchment(page, `${title} 8`)).toBeVisible();
+    await expect.poll(async () => new Set((await parchmentBoxes(page)).map((b) => b.left)).size, `${width} px`).toBe(perRow);
     for (const note of await page.locator("article.parchment").all())
       expect(await note.evaluate((n) => (n as HTMLElement).offsetWidth), `${width} px`).toBeGreaterThanOrEqual(280);
   }
+});
+
+test("deux parchemins courts s'empilent à côté d'un long, et le tableau prend moins de colonnes", async ({ page }) => {
+  const shop = await openShop(page, uniqueName("Paroles"));
+  // Created oldest first: the board shows them newest first, in this order.
+  const notes = [
+    [uniqueName("La Marmite Sucrée"), `${LONG_TEXT}\n${LONG_TEXT}`],
+    [uniqueName("Besoins des alchimistes"), "Oeil de smilodon\nPeau de ragnard carbonisée\nPieds de lutin\nLys bleus\nLys jaunes"],
+    [uniqueName("Vente Amanite jaune"), "Armand Valcroix cherche autant que possible."],
+    [uniqueName("Flèche à disposition"), `Chasseurs, Chasseuses,\n\n${LONG_TEXT.slice(0, 300)}\n\nEinar`],
+  ];
+  for (const [title, body] of notes) await createAnnouncements(GERANT.username, 1, title, body, shop);
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto(`${shop}/annonces`);
+  const [long, needs, sale, arrows] = notes.map(([title]) => parchment(page, `${title} 1`));
+  await expect(long.getByRole("button", { name: /Dérouler/ })).toBeVisible();
+
+  // Three columns, not four: the two short ones share the middle one, the sale above the needs.
+  const box = async (note: typeof long) =>
+    note.evaluate((n) => {
+      const li = n.parentElement!.getBoundingClientRect();
+      return { left: Math.round(li.left), top: li.top, bottom: n.getBoundingClientRect().bottom };
+    });
+  await expect.poll(async () => new Set((await parchmentBoxes(page)).map((b) => b.left)).size).toBe(3);
+  const [l, n, s, a] = [await box(long), await box(needs), await box(sale), await box(arrows)];
+  expect(n.left).toBe(s.left);
+  expect(s.bottom).toBeLessThan(n.top);
+  expect(a.left).toBeLessThan(s.left);
+  expect(s.left).toBeLessThan(l.left);
+  // The pile is no taller than the long one beside it.
+  expect(n.bottom).toBeLessThanOrEqual(l.bottom + 1);
 });
