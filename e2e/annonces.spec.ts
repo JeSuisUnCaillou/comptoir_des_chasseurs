@@ -388,10 +388,11 @@ test("deux parchemins courts s'empilent à côté d'un long, et le tableau prend
   await expect(long.getByRole("button", { name: /Dérouler/ })).toBeVisible();
 
   // Three columns, not four: the two short ones share the middle one, the sale above the needs.
+  // In the page, not the window: unrolling scrolls it.
   const box = async (note: typeof long) =>
     note.evaluate((n) => {
       const li = n.parentElement!.getBoundingClientRect();
-      return { left: Math.round(li.left), top: li.top, bottom: n.getBoundingClientRect().bottom };
+      return { left: Math.round(li.left), top: li.top + scrollY, bottom: n.getBoundingClientRect().bottom + scrollY };
     });
   await expect.poll(async () => new Set((await parchmentBoxes(page)).map((b) => b.left)).size).toBe(3);
   const [l, n, s, a] = [await box(long), await box(needs), await box(sale), await box(arrows)];
@@ -401,4 +402,27 @@ test("deux parchemins courts s'empilent à côté d'un long, et le tableau prend
   expect(s.left).toBeLessThan(l.left);
   // The pile is no taller than the long one beside it.
   expect(n.bottom).toBeLessThanOrEqual(l.bottom + 1);
+
+  // Unrolling the long one leaves every parchment where it was.
+  await long.getByRole("button", { name: /Dérouler/ }).click();
+  await expect(long.getByRole("button", { name: /Enrouler/ })).toBeVisible();
+  await expect.poll(async () => (await box(long)).bottom).toBeGreaterThan(l.bottom + 100);
+  for (const [note, before] of [
+    [long, l],
+    [needs, n],
+    [sale, s],
+    [arrows, a],
+  ] as const)
+    expect((await box(note)).left).toBe(before.left);
+});
+
+test("un parchemin seul garde la largeur d'une colonne", async ({ page }) => {
+  const shop = await openShop(page, uniqueName("Seul"));
+  const title = uniqueName("Seul");
+  await createAnnouncements(GERANT.username, 1, title, "Venaison", shop);
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto(`${shop}/annonces`);
+  const note = parchment(page, `${title} 1`);
+  await expect(page.locator(".board-notes[data-masonry=on]")).toBeVisible();
+  expect(await note.evaluate((n) => (n as HTMLElement).offsetWidth)).toBeLessThan(500);
 });

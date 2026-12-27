@@ -29,13 +29,23 @@ export function MasonryList({ className, children }: { className: string; childr
         return rows;
       });
     };
+    // The columns chosen for a board this wide: unrolling an item stacks it taller
+    // where it is, without reshuffling the board under the reader.
+    let decidedWidth = -1;
     const layout = () => {
+      if (ul.clientWidth === decidedWidth) {
+        span();
+        return;
+      }
+      decidedWidth = ul.clientWidth;
       // The mosaic as the stylesheet's columns make it.
       ul.style.gridTemplateColumns = "";
       for (const li of items) li.style.gridColumn = "";
       const rows = span();
       ul.dataset.masonry = "on";
-      const columns = getComputedStyle(ul).gridTemplateColumns.split(" ").filter(Boolean).length;
+      // Only the columns items fill: a lone item keeps its usual width.
+      const tracks = getComputedStyle(ul).gridTemplateColumns.split(" ").filter(Boolean).length;
+      const columns = Math.min(tracks, items.length);
       const height = Math.round(ul.clientHeight / ROW);
       // Heights measured in the narrower columns: wider ones only make items shorter.
       for (let count = 1; count < columns; count++) {
@@ -67,7 +77,6 @@ export function MasonryList({ className, children }: { className: string; childr
  */
 function stack(rows: number[], count: number, limit: number): number[] | null {
   const n = rows.length;
-  if (n < count) return null;
   const prefix = [0];
   for (const r of rows) prefix.push(prefix[prefix.length - 1] + r);
   // cost[j][i]: the best split of the first i items into j columns; from[j][i]: where the last column starts.
