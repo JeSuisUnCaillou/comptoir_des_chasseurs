@@ -128,9 +128,9 @@ export function SortableRows<T extends Sortable>({
       accessibility={{
         screenReaderInstructions: { draggable: "Glisse avec la souris ou le doigt, ou utilise les flèches haut et bas." },
         announcements: {
-          onDragStart: ({ active }) => `${name(active.id)} est saisi.`,
+          onDragStart: ({ active }) => `Saisi : ${name(active.id)}.`,
           onDragOver: ({ active, over }) => (over ? `${name(active.id)} passe sur ${name(over.id)}.` : undefined),
-          onDragEnd: ({ active }) => `${name(active.id)} est posé.`,
+          onDragEnd: ({ active }) => `Posé : ${name(active.id)}.`,
           onDragCancel: ({ active }) => `${name(active.id)} revient à sa place.`,
         },
       }}
