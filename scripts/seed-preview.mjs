@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 // - Two privileged groups, Citoyens d'Estemarche and Compagnons, with a price
 //   on the leather (again once removed).
 // - « Oeil de smilodon » in the Composants alchimiques (again once emptied).
-// - Three announcements, and the old app's suppliers, while the comptoir has
+// - Four announcements (a long one beside short ones), and the old app's suppliers, while the comptoir has
 //   none of them; the customer Roy (again once deleted); Ulfgar, a contact
 //   created by a sale, with its tag (again once deleted).
 // - Purchases and sales of several lines (Jarl de Vendeaume, Markir, Do'Dran,
