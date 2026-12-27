@@ -230,7 +230,8 @@ export function NewContractLines({
     const id = `n-${line.key}`;
     return (
       <fieldset key={line.key} className="tx-line" aria-label={`Marchandise ${index + 1}`}>
-        <div className="contract-new-line">
+        <div className={handle ? "contract-new-line has-handle" : "contract-new-line"}>
+          {handle && <div className="contract-line-handle">{handle}</div>}
           <LineChoices
             id={id}
             index={index}
@@ -254,18 +255,15 @@ export function NewContractLines({
               onChange={(ev) => update(line.key, { quantity: ev.target.value })}
             />
           </div>
-          <div className="contract-line-tools">
-            <button
-              type="button"
-              className="icon-btn tx-remove"
-              title="Retirer cette marchandise"
-              aria-label={`Retirer la marchandise ${index + 1}`}
-              onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
-            >
-              <Trash2 size={16} />
-            </button>
-            {handle}
-          </div>
+          <button
+            type="button"
+            className="icon-btn tx-remove"
+            title="Retirer cette marchandise"
+            aria-label={`Retirer la marchandise ${index + 1}`}
+            onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
+          >
+            <Trash2 size={16} />
+          </button>
         </div>
       </fieldset>
     );
