@@ -54,7 +54,8 @@ test("les gérants choisissent ce que suit l'état des stocks du Grand livre : c
   await expect(page.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
   const smilodons = card.getByRole("listitem", { name: `${plain} ou ${snow}` });
   await expect(smilodons).toContainText("1 000 / 1 569 peaux");
-  await expect(smilodons).toContainText("En racheter 569");
+  // Short of it, nothing more than the figures.
+  await expect(smilodons).not.toContainText("racheter");
   await expect(smilodons).toContainText(`${plain} 600 · ${snow} 400`);
   const wolves = card.getByRole("listitem", { name: wolf });
   await expect(wolves).toContainText("80 / 60 peaux");
@@ -81,7 +82,7 @@ test("les gérants choisissent ce que suit l'état des stocks du Grand livre : c
   await loginAs(other, employee, "mot-de-passe");
   await other.goto(shop);
   const seen = other.getByRole("article", { name: "État des stocks" });
-  await expect(seen.getByRole("listitem", { name: `${plain} ou ${snow}` })).toContainText("En racheter 569");
+  await expect(seen.getByRole("listitem", { name: `${plain} ou ${snow}` })).toContainText("1 000 / 1 569 peaux");
   await expect(seen.getByRole("link", { name: "Gérer" })).toHaveCount(0);
   await other.goto(`${shop}/etat-des-stocks`);
   await expect(other.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
@@ -97,7 +98,7 @@ test("les gérants choisissent ce que suit l'état des stocks du Grand livre : c
   await expect(newLine(page, 1).getByRole("combobox", { name: "Ou", exact: true })).toHaveValue(`${snow} (peau)`);
   await page.getByRole("button", { name: "Enregistrer" }).click();
   await expect(page.getByRole("heading", { name: "Grand livre", level: 1 })).toBeVisible();
-  await expect(card.getByRole("listitem", { name: `${plain} ou ${snow}` })).toContainText("En racheter 569");
+  await expect(card.getByRole("listitem", { name: `${plain} ou ${snow}` })).toContainText("1 000 / 1 569 peaux");
 
   // Following nothing: the gérant still sees it, empty; the employee no more.
   await card.getByRole("link", { name: "Gérer" }).click();
