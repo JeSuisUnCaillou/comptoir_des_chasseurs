@@ -17,6 +17,8 @@ export type RegisterFilter = {
   tillPending?: boolean;
   /** Only the lines not cancelled. */
   live?: boolean;
+  /** Without the lines of merchandises outside the members' activity (`products.outsideActivity`). */
+  activity?: boolean;
 };
 
 const canceller = alias(schema.members, "canceller");
@@ -104,6 +106,15 @@ export function entryStateColumns() {
   };
 }
 
+/**
+ * A register line or a stock movement of this merchandise counts in the
+ * members' activity: no merchandise (a cash movement), or one not set outside it.
+ */
+export function countsInActivity(productId: AnyColumn) {
+  const p = schema.products;
+  return sql`not exists (select 1 from ${p} where ${p.id} = ${productId} and ${p.outsideActivity})`;
+}
+
 /** The shop's lines matching the filter. */
 function conditions(shopId: number, filter: RegisterFilter) {
   const t = schema.transactions;
@@ -114,6 +125,7 @@ function conditions(shopId: number, filter: RegisterFilter) {
   if (filter.memberId) where.push(eq(t.memberId, filter.memberId));
   if (filter.tillPending) where.push(eq(t.tillPending, true));
   if (filter.live) where.push(isNull(t.cancelledAt));
+  if (filter.activity) where.push(countsInActivity(t.productId));
   return where;
 }
 

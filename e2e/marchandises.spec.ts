@@ -110,7 +110,8 @@ test("une marchandise archivée quitte la page Marchandises et les ventes, puis 
 
   // Archived from its line's pencil: gone from the page, listed in Gérer les marchandises.
   await openProductForm(page, name);
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  // Archiving is a button, not a box.
+  await expect(page.getByRole("checkbox", { name: /archiv/i })).toHaveCount(0);
   await page.getByRole("button", { name: "Archiver", exact: true }).click();
   await expect(page).toHaveURL(/\/inventaire$/);
   await page.getByLabel("Rechercher une marchandise").fill(name);

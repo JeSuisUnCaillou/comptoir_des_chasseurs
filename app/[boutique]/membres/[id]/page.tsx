@@ -49,7 +49,7 @@ export default async function ActiviteMembre({
   const page = pageParam(search.page);
   const path = at(`/membres/${member.id}`);
   const filters = { semaine: picked ? String(picked.number) : undefined, du: asked.du, au: asked.au };
-  const filter = { memberId: member.id, from, to };
+  const filter = { memberId: member.id, from, to, activity: true };
   // This very page, to come back to after editing a line's septims.
   const back = withQuery(path, { ...filters, page: page > 1 ? String(page) : undefined });
 

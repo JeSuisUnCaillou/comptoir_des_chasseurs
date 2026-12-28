@@ -1,0 +1,1 @@
+ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "outside_activity" boolean DEFAULT false NOT NULL;

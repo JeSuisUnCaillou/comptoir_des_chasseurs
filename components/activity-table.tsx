@@ -78,7 +78,10 @@ export function ActivityTable({
               >
                 <DateCell at={l.createdAt} place={place} />
                 <KindCell kind={kind} place={place} />
-                <td className="cell-label">{l.label}</td>
+                <td className="cell-label">
+                  {l.label}
+                  {l.outsideActivity && <> <span className="badge">Hors activité</span></>}
+                </td>
                 <td className={`num cell-qty${kind !== "stock" && isCashKind(kind) ? " cell-none" : ""} ${kind === "stock" ? (l.quantity > 0 ? "plus" : "minus") : ""}`}>{quantity}</td>
                 <AmountCell money={money} cancelled={cancelled} waiting={waiting} />
                 <PartyCell

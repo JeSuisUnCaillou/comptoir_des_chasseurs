@@ -22,7 +22,7 @@ export async function saveProduct(_prev: ProductFormState, formData: FormData): 
   // The Archiver or Restaurer button saves with the other state; Enregistrer keeps it.
   const archive = formData.get("archive");
   const archived = archive === "1" || (archive !== "0" && checked(formData, "archived"));
-  const values = { name, categoryId, unit, ...prices, archived };
+  const values = { name, categoryId, unit, ...prices, archived, outsideActivity: checked(formData, "outsideActivity") };
 
   if (Number.isNaN(id)) return { error: "Marchandise inconnue." };
   if (identityError) return { error: identityError };
