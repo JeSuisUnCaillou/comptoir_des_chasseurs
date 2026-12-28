@@ -1314,7 +1314,8 @@ et mouvements de stock (mettre en caisse, modifier, annuler, rétablir : voir
 stock](#annuler-ou-modifier-un-mouvement-de-stock)).
 
 En tête, le **bilan en caisse**, en grand : ventes − achats ± mouvements de
-caisse, ce que la caisse a gagné ou perdu par ce membre sur la période. À
+caisse, sans les marchandises hors activité, ce que la caisse a gagné ou
+perdu par ce membre sur la période ; sa ligne d'explication le dit. À
 côté, en plus petit, les trois totaux qui le font, et à part l'inventaire,
 puis juste en dessous la fabrication, qui ne sont pas de l'argent de la
 caisse :

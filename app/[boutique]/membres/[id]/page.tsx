@@ -94,7 +94,7 @@ export default async function ActiviteMembre({
             <div className="stat-label">Bilan en caisse</div>
             <div className={`stat-value ${till >= 0 ? "plus" : "minus"}`}>{septims(till, { signed: true })}</div>
             <div className="small muted">
-              Ventes − achats ± mouvements de caisse : ce que la caisse a gagné ou perdu sur la période.
+              Ventes − achats ± mouvements de caisse, sans les marchandises hors activité : ce que la caisse a gagné ou perdu sur la période.
             </div>
           </div>
           <div className="bilan-details">

@@ -234,7 +234,7 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
       ${editor.name}, ${m.productId}, 0, 0, ${moves.entryActiveItems}, ${moves.entryCancelledItems},
       ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization},
       -- A fabrication's movements count in its gain, whatever their merchandise.
-      ${p.outsideActivity} and ${m.fabricationId} is null
+      not ${countsInActivity(m.productId)} and ${m.fabricationId} is null
     from ${m}
     join ${p} on ${p.id} = ${m.productId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}
