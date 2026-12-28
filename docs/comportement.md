@@ -776,7 +776,8 @@ une ligne dorée par groupe (« Rachat · Citoyens d'Estemarche »).
   mouvements de stock s'inscrivent comme les autres, stock et caisse
   compris, mais ne comptent dans la participation de personne, ni dans
   l'[activité d'un membre](#activité-dun-membre), ni dans les barres de
-  Membres (Caillou, 2026-12-28, #704).
+  Membres (Caillou, 2026-12-28, #704). Une fabrication qui en prend ou en
+  pose compte toujours dans son bénéfice.
 
 ### Glisser pour ordonner
 
@@ -1331,8 +1332,8 @@ Ne comptent pas :
 
 - les lignes annulées ;
 - les ventes, achats et mouvements de stock d'une marchandise « Hors
-  activité des membres » (§ Gérer les marchandises) : ils restent dans la
-  liste, un badge « Hors activité » après leur article ;
+  activité des membres » (§ Gérer les marchandises), hors fabrications :
+  ils restent dans la liste, un badge « Hors activité » après leur article ;
 - les lignes *Pas encore en caisse*, qui portent ce statut dans la liste,
   ainsi que le bouton de leur écriture ;
 - dans la valeur de l'inventaire, une marchandise sans prix de rachat ; la

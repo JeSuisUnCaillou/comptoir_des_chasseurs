@@ -56,7 +56,7 @@ function buyCost(p: JoinedPrices, quantity: number) {
 /**
  * The shop's movements by hand between two instants, as `memberHandStock` and
  * `memberShares` count them, stock regularizations included: they count for
- * no member.
+ * no member. Without the merchandises outside the members' activity.
  */
 function handStock(shopId: number, from: Date, to: Date) {
   const m = schema.stockMovements;
@@ -67,6 +67,8 @@ function handStock(shopId: number, from: Date, to: Date) {
     isNull(m.contractId),
     // A fabrication's movements are counted by `memberFabrications`.
     isNull(m.fabricationId),
+    // Merchandises outside the members' activity count nowhere.
+    countsInActivity(m.productId),
     isNull(m.cancelledAt),
     gte(m.createdAt, from),
     lt(m.createdAt, to),
@@ -78,8 +80,8 @@ function handStock(shopId: number, from: Date, to: Date) {
  * instants (hunts, transformations, losses…), without the movements of sales
  * and buybacks, of contracts and fabrications, nor the cancelled ones, nor
  * the stock regularizations, which count for no member, nor the merchandises
- * outside the members' activity, and what it is worth at today's buyback prices: what the shop would have paid
- * the member for it.
+ * outside the members' activity, and what it is worth at today's buyback
+ * prices: what the shop would have paid the member for it.
  */
 export async function memberHandStock(shopId: number, memberId: number, from: Date, to: Date): Promise<HandStock> {
   const m = schema.stockMovements;
@@ -87,7 +89,7 @@ export async function memberHandStock(shopId: number, memberId: number, from: Da
     .select({ delta: m.delta, ...priceColumns })
     .from(m)
     .innerJoin(schema.products, eq(schema.products.id, m.productId))
-    .where(and(handStock(shopId, from, to), eq(m.memberId, memberId), eq(m.regularization, false), eq(schema.products.outsideActivity, false)));
+    .where(and(handStock(shopId, from, to), eq(m.memberId, memberId), eq(m.regularization, false)));
   const result: HandStock = { unitsIn: 0, unitsOut: 0, value: 0, unpriced: 0 };
   for (const move of moves) {
     if (move.delta > 0) result.unitsIn += move.delta;
@@ -194,7 +196,7 @@ export type ActivityLine = {
   locked: boolean;
   /** A stock movement marked as a stock regularization. */
   regularization: boolean;
-  /** Its merchandise is outside the members' activity: not in its totals. */
+  /** Its merchandise is outside the members' activity, and it is not a fabrication's: not in its totals. */
   outsideActivity: boolean;
 };
 
@@ -221,7 +223,7 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
       ${editor.name} as edited_by, ${t.productId} as product_id, ${stock.stockMoved} as stock_moved, ${stock.stockMoves} as stock_moves,
       ${state.entryActiveItems} as entry_active_items, ${state.entryCancelledItems} as entry_cancelled_items,
       false as locked, false as regularization,
-      coalesce((select ${p.outsideActivity} from ${p} where ${p.id} = ${t.productId}), false) as outside_activity
+      not ${countsInActivity(t.productId)} as outside_activity
     from ${t}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${t.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${t.editedBy}
@@ -230,7 +232,9 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
     select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
       0, 0, '', ${movementEntryKey()}, null,
       ${editor.name}, ${m.productId}, 0, 0, ${moves.entryActiveItems}, ${moves.entryCancelledItems},
-      ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization}, ${p.outsideActivity}
+      ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization},
+      -- A fabrication's movements count in its gain, whatever their merchandise.
+      ${p.outsideActivity} and ${m.fabricationId} is null
     from ${m}
     join ${p} on ${p.id} = ${m.productId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}
@@ -338,7 +342,7 @@ export async function memberShares(
     getDb()
       .select({ memberId: m.memberId, regularization: m.regularization, units: sql<number>`sum(${m.delta})::float8` })
       .from(m)
-      .where(and(handStock(shopId, from, to), sql`${m.delta} > 0`, countsInActivity(m.productId)))
+      .where(and(handStock(shopId, from, to), sql`${m.delta} > 0`))
       .groupBy(m.memberId, m.regularization),
   ]);
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);

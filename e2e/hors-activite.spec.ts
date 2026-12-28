@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
-import { openShop, uniqueName } from "./helpers";
+import { COMPTOIR, createProduct, createRecipe, loginAsGerant, memberRow, newEmployeePage, openShop, uniqueName } from "./helpers";
 
 test("une marchandise hors activité ne compte ni dans l'activité d'un membre ni dans ses barres", async ({ page }) => {
   // A shop of its own, so that no other test changes its totals.
@@ -80,4 +80,36 @@ test("une marchandise hors activité ne compte ni dans l'activité d'un membre n
   await expect(marked).toHaveCount(4);
   await expect(marked.filter({ hasText: "Mes flèches de la semaine" })).toHaveCount(1);
   await expect(page.getByRole("row").filter({ hasText: "Peau de loup" }).filter({ hasText: "Hors activité" })).toHaveCount(0);
+});
+
+test("une fabrication de marchandises hors activité compte toujours dans son bénéfice", async ({ page, browser }) => {
+  // Steel bought 5 septims a unit, the arrows sold 2 apiece; the arrows are outside the activity.
+  const steel = uniqueName("Acier des flèches");
+  const arrows = uniqueName("Flèches fabriquées");
+  await createProduct(steel, { buyPrice: 5, sellPrice: 8, stock: 2, unit: "lingot", category: "Autres ressources" });
+  await createProduct(arrows, { buyPrice: 1, sellPrice: 2, unit: "flèche", category: "Autres ressources" });
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`update products set outside_activity = true where shop_id = 1 and name = ${arrows}`;
+  } finally {
+    await sql.end();
+  }
+  await createRecipe([[steel, 1]], [[arrows, 10]]);
+  const { page: employee, username } = await newEmployeePage(browser, "aa-flechier");
+  await employee.goto(`${COMPTOIR}/recettes`);
+  const recipe = employee.getByRole("article", { name: arrows, exact: true });
+  await recipe.getByRole("button", { name: "Prendre les ressources" }).click();
+  const made = employee.getByRole("article", { name: `Fabrication ${arrows}`, exact: true });
+  await made.getByRole("button", { name: "Poser dans l'inventaire" }).click();
+  await expect(made).toHaveCount(0);
+  await employee.context().close();
+
+  await loginAsGerant(page);
+  await (await memberRow(page, username)).getByRole("link", { name: "Activité" }).click();
+  // 10 arrows at 2, minus a steel at 5.
+  await expect(page.getByTestId("total-fabrication").locator(".stat-value")).toHaveText("+15 septims");
+  // Its movements are not marked: they count in the fabrication.
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.filter({ hasText: "Hors activité" })).toHaveCount(0);
 });
