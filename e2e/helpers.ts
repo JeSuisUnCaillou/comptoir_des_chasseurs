@@ -341,6 +341,9 @@ export async function dragAbove(page: Page, handle: Locator, target: Locator) {
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, to.y + 2, { steps: 12 });
   await page.mouse.up();
+  // dnd-kit swallows every click for 50 ms after a drop (its timer is set on
+  // the mouse up): a timer queued now runs after its own, once clicks count again.
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
 }
 
 /** Writes a contract and its lines straight in the database: [product name, quantity]. */

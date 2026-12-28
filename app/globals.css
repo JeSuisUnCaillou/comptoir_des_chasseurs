@@ -4254,7 +4254,11 @@ button.count-read[aria-expanded="true"] .count-chevron {
 }
 
 .contract-line-handle {
-  margin-top: 34px;
+  margin: 34px -6px 0 -8px;
+}
+
+.contract-line-handle .drag-handle {
+  padding: 4px 2px;
 }
 
 .dragging > .tx-line {
