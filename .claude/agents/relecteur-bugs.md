@@ -33,9 +33,8 @@ autres tests remplissent la même base en même temps. Vérifie enfin qu'un
 écran ou un état nouveau a son exemple dans `scripts/seed-preview.mjs`, y
 compris quand la base des previews est une copie de la prod (`CLAUDE.md`
 § Donner un lien pour essayer) : sans lui, le propriétaire ne voit rien sur
-la preview. Les données de la copie de la prod ne sont pas un exemple (« si
-la copie l'a », #676), et l'exemple doit suffire à montrer l'effet : assez
-de lignes pour qu'une liste défile ou qu'une page se remplisse (#667).
+la preview ; un exemple qui n'existe que dans la copie, ou trop maigre pour
+montrer l'effet, ne compte pas (même paragraphe).
 
 Rends chaque trouvaille ainsi : fichier:ligne, ce qui ne va pas, un cas
 concret où ça arrive, et s'il s'agit d'un bug de code, d'un test manquant ou

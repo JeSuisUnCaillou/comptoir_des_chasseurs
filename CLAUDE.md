@@ -121,8 +121,9 @@ que le changement, dans le spec de la page concernée, ou un nouveau. Lance
 toute la suite en local avant de pousser, pas seulement dans la CI (#467),
 et ne pousse pas avec la suite rouge. Un test ajouté ou changé passe aussi
 seul dix fois (`npm run test:e2e -- e2e/<spec> -g "<titre>"
---repeat-each=10`) : trois tests neufs, verts dans la suite locale, ont
-rougi la CI de leur PR sur leur minutage (#673, #685, #693).
+--repeat-each=10`, plus `--no-deps --workers=1` pour un `*.apres.spec.ts`) :
+des tests neufs, verts dans la suite locale, ont rougi sur leur minutage la
+CI de leur PR (#673, #685) ou la suite après le push (#693).
 
 Comment les tests sont écrits :
 
@@ -216,9 +217,10 @@ Donne **toujours le lien de la page précise à essayer**
 données que le seed n'apporte pas, étends `scripts/seed-preview.mjs` dans la
 même PR, sans rien écraser, avec une condition qui remet l'exemple une fois
 consommé. La base des previews porte souvent une copie de la prod (voir
-README), où le seed n'ajoute pas ses exemples : si la copie ne montre pas la
-fonctionnalité (des chiffres de la semaine, un état rare), ajoute son exemple
-aussi sur la copie, marqué « (preview) », comme celui des barres de Membres
+README), où le seed n'ajoute pas ses exemples : les données de la copie ne
+comptent pas comme exemple (« si la copie l'a », #676), donc ajoute aussi le
+tien sur la copie, marqué « (preview) », assez fourni pour montrer l'effet
+(assez de lignes pour défiler, #667), comme celui des barres de Membres
 (« J'ai l'impression que tu penses pas souvent à faire les bonnes seeds »,
 2026-12-16, #565 sans exemple). Dis quelles données regarder (« l'achat de Faendal, trois
 lignes ») ; « met moi de la data pour tester ta feature », 2026-11-11.
