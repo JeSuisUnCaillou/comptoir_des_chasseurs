@@ -52,6 +52,23 @@ async function amount(page: Page, id: string) {
   return Number(((await page.getByTestId(id).locator(".stat-value").textContent()) ?? "").replace(/[^\d−-]/g, "").replace("−", "-"));
 }
 
+/**
+ * The comptoir's sales counted in its till between two instants: lines of
+ * other tests, dated yesterday at this hour, fall between Sunday 22:00 and
+ * midnight when the suite runs on a Monday evening.
+ */
+async function salesBetween(from: Date, to: Date) {
+  let total = 0;
+  await withDb(async (sql) => {
+    const [row] = await sql<{ total: number }[]>`
+      select coalesce(sum(amount), 0)::int as total from transactions
+      where shop_id = 1 and kind = 'vente' and cancelled_at is null and not till_pending
+        and created_at >= ${from} and created_at < ${to}`;
+    total = row.total;
+  });
+  return total;
+}
+
 /** « Ventes depuis 3 jours », counting from `day` to today in Paris. */
 function since(title: string, day: string) {
   const days = Math.round((Date.parse(`${parisDate()}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
@@ -137,13 +154,16 @@ test("un gérant déclare à quelle heure la semaine a fini le dimanche soir", a
   await expect(page.getByTestId("fin-de-semaine")).toHaveText(weekTitle(monday));
 
   // Sunday at 22:00: this week starts there, and holds the sale of 23:00.
+  // Its sale of 23:00, and any other between 22:00 and midnight.
+  const evening = await salesBetween(parisInstant(sunday, "22:00"), parisInstant(monday, "00:00"));
+  expect(evening).toBeGreaterThanOrEqual(500);
   await declareAt(page, `${sunday}T22:00`);
   await expect(page.getByRole("status").filter({ hasText: "fin de semaine est déclarée" })).toBeVisible();
   await expect(window).toBeHidden();
   await expect(page.getByTestId("fin-de-semaine")).toHaveText(
     new RegExp(`^Semaine \\d+ · ${weekSpan(monday)}Depuis la fin déclarée par ${GERANT.name} le ${fullDay(sunday)} à 22:00$`),
   );
-  await expect.poll(() => amount(page, "total-ventes")).toBe(before + 500);
+  await expect.poll(() => amount(page, "total-ventes")).toBe(before + evening);
   await expect(page.getByTestId("total-ventes").locator(".stat-label")).toHaveText(since("Ventes", sunday));
 
   // Declared again, the latest wins: at midnight, the sale is last week's again.
