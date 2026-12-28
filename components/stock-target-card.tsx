@@ -6,8 +6,7 @@ import type { StockTarget } from "@/lib/stock-targets";
 
 /**
  * The État des stocks of the Grand livre: each line's stock against the stock
- * wanted, and whether to buy more of it (« En racheter 569 ») or not
- * (« Ne plus en racheter »). `manageHref`, for a gérant, opens its page.
+ * wanted, and « Ne plus en racheter » once it is reached. `manageHref`, for a gérant, opens its page.
  */
 export function StockTargetCard({ targets, manageHref }: { targets: StockTarget[]; manageHref?: string }) {
   return (
@@ -39,9 +38,7 @@ export function StockTargetCard({ targets, manageHref }: { targets: StockTarget[
                   </span>
                 </div>
                 <ProgressBar percent={p.percent} label={line.productName} done={p.done} />
-                <span className={`small ${p.done ? "plus" : "minus"}`}>
-                  {p.done ? "Ne plus en racheter" : `En racheter ${formatNumber(p.missing)}`}
-                </span>
+                {p.done && <span className="small plus">Ne plus en racheter</span>}
                 <ChoicesStock line={line} />
               </li>
             );

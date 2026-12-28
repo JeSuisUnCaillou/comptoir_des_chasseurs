@@ -281,14 +281,17 @@ export async function createStockMovement(username: string, lines: [product: str
 
 /**
  * Pins `n` parchments by a member straight in the database, dated yesterday so
- * they never push other tests' fresh ones off the first page.
+ * they never push other tests' fresh ones off the first page. They go on the
+ * comptoir's board, or on the board of the shop at `shopPath` (`openShop`).
  */
-export async function createAnnouncements(username: string, n: number, title = "Annonce de test", body?: string) {
+export async function createAnnouncements(username: string, n: number, title = "Annonce de test", body?: string, shopPath?: string) {
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
+    const slug = shopPath?.split("/")[1] ?? null;
     await sql`
       insert into announcements (shop_id, title, body, member_id, created_at)
-      select 1, ${title} || ' ' || i, coalesce(${body ?? null}, 'Texte ' || i), m.id, now() - interval '1 day' - i * interval '1 minute'
+      select coalesce((select id from shops where slug = ${slug}), 1), ${title} || ' ' || i, coalesce(${body ?? null}, 'Texte ' || i), m.id,
+        now() - interval '1 day' - i * interval '1 minute'
       from generate_series(1, ${n}::int) as i, members m
       where m.username = ${username.toLowerCase()}`;
   } finally {
