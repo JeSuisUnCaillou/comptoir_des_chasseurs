@@ -13,7 +13,7 @@ import { randomBytes } from "node:crypto";
 // - Two privileged groups, Citoyens d'Estemarche and Compagnons, with a price
 //   on the leather (again once removed).
 // - « Oeil de smilodon » in the Composants alchimiques (again once emptied).
-// - Three announcements, and the old app's suppliers, while the comptoir has
+// - Four announcements (a long one beside short ones), and the old app's suppliers, while the comptoir has
 //   none of them; the customer Roy (again once deleted); Ulfgar, a contact
 //   created by a sale, with its tag (again once deleted).
 // - Purchases and sales of several lines (Jarl de Vendeaume, Markir, Do'Dran,
@@ -105,8 +105,24 @@ const PRIVILEGED = [
   ["Compagnons", 6],
 ];
 
-// A few parchments for the board, oldest first.
+// A few parchments for the board, oldest first: a long one, and short ones
+// that stack beside it on a wide screen.
 const ANNOUNCEMENTS = [
+  {
+    title: "Prix de la marmite",
+    body: [
+      "Soupe de venaison",
+      "+20 faim, +10 % de régénération d'endurance pendant 2 heures.",
+      "Guilde : 7 septims\nCommande de 40 et plus : 7 septims\nAutres : 8 septims",
+      "Soupe aux légumes",
+      "+20 faim, +10 % de régénération de santé pendant 2 heures.",
+      "Guilde : 5 septims\nCommande de 40 et plus : 5 septims\nAutres : 6 septims",
+      "Pâté au poulet",
+      "+20 faim, +20 de portage pendant 2 heures.",
+      "Guilde : 9 septims\nCommande de 40 et plus : 9 septims\nAutres : 10 septims",
+    ].join("\n\n"),
+    pin: "viande",
+  },
   {
     title: "Contrat de la taverne",
     body: "À livrer chaque semaine si possible :\n\n100 venaison\n100 pattes de vasard\n50 viandes de chèvre",
