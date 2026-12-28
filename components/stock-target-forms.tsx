@@ -16,7 +16,8 @@ const WORDS = {
 
 /**
  * The lines of the État des stocks, all saved at once: each its merchandises
- * (« Accepter aussi » adds one, their stock added up) and the stock wanted.
+ * (« Accepter aussi » adds one, their stock added up) and the stock wanted,
+ * in the order the card shows them (each line's handle moves it).
  */
 export function StockTargetsForm({ targets, products }: { targets: StockTarget[]; products: ContractProduct[] }) {
   const [state, action, pending] = useActionState<StockTargetsState, FormData>(saveStockTargets, null);
@@ -27,7 +28,7 @@ export function StockTargetsForm({ targets, products }: { targets: StockTarget[]
   );
   return (
     <form onSubmit={keepValues(action)} aria-label="État des stocks">
-      <NewContractLines products={products} lines={lines} setLines={setLines} words={WORDS} stockOnly />
+      <NewContractLines products={products} lines={lines} setLines={setLines} words={WORDS} stockOnly sortable />
       <button className="btn btn-primary" type="submit" disabled={pending}>
         Enregistrer
       </button>

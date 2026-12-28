@@ -15,6 +15,7 @@ import {
 import { keepValues } from "@/components/keep-values";
 import type { ContractDraft, ContractLine } from "@/lib/contracts";
 import { focusCombobox } from "@/components/combobox";
+import { SortableLines } from "@/components/sortable-lines";
 import { ProductCombobox } from "@/components/product-combobox";
 import { appliedRate, formatNumber, plural, rate, saleValue, septims } from "@/lib/pricing";
 import type { CategorizedProduct } from "@/lib/products";
@@ -205,6 +206,7 @@ export function NewContractLines({
   setLines,
   words = CONTRACT_WORDS,
   stockOnly,
+  sortable,
 }: {
   products: ContractProduct[];
   lines: NewLine[];
@@ -212,6 +214,8 @@ export function NewContractLines({
   words?: typeof CONTRACT_WORDS;
   /** Its merchandises show their stock only, never their sale price. */
   stockOnly?: boolean;
+  /** Its lines are put in order by a handle, sent in that order. */
+  sortable?: boolean;
 }) {
   const nextKey = useRef(lines.length);
   const update = (key: number, change: Partial<NewLine>) =>
@@ -222,51 +226,59 @@ export function NewContractLines({
     // Once the new line is drawn, the cursor waits in its merchandise.
     setTimeout(() => focusCombobox(`n-${key}-product`));
   };
+  const fieldset = (line: NewLine, index: number, handle?: ReactNode) => {
+    const id = `n-${line.key}`;
+    return (
+      <fieldset key={line.key} className="tx-line" aria-label={`Marchandise ${index + 1}`}>
+        <div className={handle ? "contract-new-line has-handle" : "contract-new-line"}>
+          {handle && <div className="contract-line-handle">{handle}</div>}
+          <LineChoices
+            id={id}
+            index={index}
+            products={products}
+            productIds={line.productIds}
+            quantity={wholeQuantity(line.quantity)}
+            onChange={(productIds) => update(line.key, { productIds })}
+            stockOnly={stockOnly}
+          />
+          <div className="field">
+            <label htmlFor={`${id}-quantity`}>{words.quantity}</label>
+            <input
+              id={`${id}-quantity`}
+              name="quantity"
+              type="number"
+              min={1}
+              max={MAX_QUANTITY}
+              step={1}
+              required
+              value={line.quantity}
+              onChange={(ev) => update(line.key, { quantity: ev.target.value })}
+            />
+          </div>
+          <button
+            type="button"
+            className="icon-btn tx-remove"
+            title="Retirer cette marchandise"
+            aria-label={`Retirer la marchandise ${index + 1}`}
+            onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
+          >
+            <Trash2 size={16} />
+          </button>
+        </div>
+      </fieldset>
+    );
+  };
   return (
     <div className="contract-new-lines">
       <h3>{words.heading}</h3>
       {lines.length === 0 && <p className="small muted">{words.empty}</p>}
-      {lines.map((line, index) => {
-        const id = `n-${line.key}`;
-        return (
-          <fieldset key={line.key} className="tx-line" aria-label={`Marchandise ${index + 1}`}>
-            <div className="contract-new-line">
-              <LineChoices
-                id={id}
-                index={index}
-                products={products}
-                productIds={line.productIds}
-                quantity={wholeQuantity(line.quantity)}
-                onChange={(productIds) => update(line.key, { productIds })}
-                stockOnly={stockOnly}
-              />
-              <div className="field">
-                <label htmlFor={`${id}-quantity`}>{words.quantity}</label>
-                <input
-                  id={`${id}-quantity`}
-                  name="quantity"
-                  type="number"
-                  min={1}
-                  max={MAX_QUANTITY}
-                  step={1}
-                  required
-                  value={line.quantity}
-                  onChange={(ev) => update(line.key, { quantity: ev.target.value })}
-                />
-              </div>
-              <button
-                type="button"
-                className="icon-btn tx-remove"
-                title="Retirer cette marchandise"
-                aria-label={`Retirer la marchandise ${index + 1}`}
-                onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          </fieldset>
-        );
-      })}
+      {sortable ? (
+        <SortableLines lines={lines} setLines={setLines}>
+          {(line, index, handle) => fieldset(line, index, handle)}
+        </SortableLines>
+      ) : (
+        lines.map((line, index) => fieldset(line, index))
+      )}
       <button
         type="button"
         className="btn btn-small contract-add-line"

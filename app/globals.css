@@ -4244,8 +4244,30 @@ button.count-read[aria-expanded="true"] .count-chevron {
   align-items: start;
 }
 
-.contract-new-line .tx-remove {
+.contract-new-line > .tx-remove {
   margin-top: 34px;
+}
+
+/* A line put in order: its handle on the left, level with the merchandise's input. */
+.contract-new-line.has-handle {
+  grid-template-columns: auto minmax(0, 1fr) 150px auto;
+}
+
+.contract-line-handle {
+  margin: 34px -6px 0 -8px;
+}
+
+.contract-line-handle .drag-handle {
+  padding: 4px 2px;
+}
+
+.dragging > .tx-line {
+  background: var(--panel-2);
+  outline: 1px solid var(--border-gold);
+}
+
+.dragging > .tx-line .drag-handle {
+  cursor: grabbing;
 }
 
 @media (max-width: 600px) {
@@ -4254,6 +4276,15 @@ button.count-read[aria-expanded="true"] .count-chevron {
   }
   .contract-new-line > .field:first-child {
     grid-column: 1 / -1;
+  }
+  .contract-new-line.has-handle {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .contract-new-line.has-handle > .field:nth-child(2) {
+    grid-column: 2 / -1;
+  }
+  .contract-new-line.has-handle > .field:nth-child(3) {
+    grid-column: 2;
   }
 }
 
