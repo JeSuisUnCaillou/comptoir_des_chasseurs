@@ -5046,6 +5046,23 @@ button.count-read[aria-expanded="true"] .count-chevron {
   border-radius: 4px;
   padding: 20px;
   min-width: 0;
+  position: relative;
+}
+
+.week-card:hover {
+  border-color: var(--gold);
+}
+
+/* The title's link covers the card: the whole week opens its lines in the register. */
+.week-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.week-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .week-card h2 {
