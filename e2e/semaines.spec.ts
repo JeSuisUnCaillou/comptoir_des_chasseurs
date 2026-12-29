@@ -16,7 +16,7 @@ test("une semaine s'ouvre sur ses écritures dans le registre", async ({ page })
       insert into transactions (shop_id, kind, label, quantity, amount, member_id, created_at)
       values (${shopId}, 'vente', ${label}, 1, 200, ${memberId}, ${at})`;
     await sale(lastWeek, parisInstant(addDays(parisMonday(1), 2)));
-    await sale(thisWeek, new Date(Date.now() - 60_000));
+    await sale(thisWeek, new Date());
   } finally {
     await sql.end();
   }
