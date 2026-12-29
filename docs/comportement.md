@@ -303,6 +303,10 @@ puis :
   caisse n'y comptent pas, et la caisse à la fin de la dernière est la
   trésorerie du Grand livre.
 
+Un clic sur une carte ouvre le [registre](#le-registre) filtré sur sa
+semaine : ses ventes, ses rachats et ses mouvements de caisse, ligne par
+ligne.
+
 ### Initialiser une nouvelle boutique
 
 Une boutique ouverte depuis Mes boutiques (par le super admin, ou par un

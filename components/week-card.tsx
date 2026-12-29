@@ -1,9 +1,14 @@
+import Link from "@/components/link";
 import { formatParisMinute } from "@/lib/dates";
 import { septims } from "@/lib/pricing";
 import type { WeekTill } from "@/lib/register";
 
-/** A week of the shop and its figures: sales, buybacks, their margin, cash movements, the till at its start and end. */
-export function WeekCard({ week }: { week: WeekTill }) {
+/**
+ * A week of the shop and its figures: sales, buybacks, their margin, cash
+ * movements, the till at its start and end. The whole card leads to `href`,
+ * the register filtered on the week.
+ */
+export function WeekCard({ week, href }: { week: WeekTill; href: string }) {
   const { till } = week;
   const cash = till.inflows - till.outflows;
   const facts: [string, string, string?][] = [
@@ -16,7 +21,11 @@ export function WeekCard({ week }: { week: WeekTill }) {
   ];
   return (
     <article className="week-card" aria-label={week.label}>
-      <h2>{week.label}</h2>
+      <h2>
+        <Link href={href} className="week-card-link">
+          {week.label}
+        </Link>
+      </h2>
       <p className="small muted">
         {!week.to
           ? "En cours"
