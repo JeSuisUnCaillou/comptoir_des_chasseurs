@@ -49,6 +49,21 @@ export function ProductForm({
 
       <ProductPriceFields id="f" hides={hides} product={product} groups={groups} />
 
+      <div className="check-with-hint" style={{ marginTop: 14 }}>
+        <label className="check">
+          <input
+            type="checkbox"
+            name="outsideActivity"
+            defaultChecked={product?.outsideActivity}
+            aria-describedby="f-outside-activity-hint"
+          />{" "}
+          Hors activité des membres
+        </label>
+        <p id="f-outside-activity-hint" className="small muted">
+          Ses ventes, achats et mouvements ne comptent dans la participation de personne.
+        </p>
+      </div>
+
       {product?.archived && <input type="hidden" name="archived" value="on" />}
 
       {state?.error && (

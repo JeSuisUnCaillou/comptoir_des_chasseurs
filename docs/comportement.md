@@ -770,6 +770,14 @@ une ligne dorée par groupe (« Rachat · Citoyens d'Estemarche »).
   pluriel). Ils s'enregistrent avec la marchandise ; un nom qu'une autre
   marchandise porte déjà est refusé en la nommant (Caillou, 2026-12-17,
   #610).
+- Le formulaire d'une marchandise a la case « Hors activité des membres »,
+  pour ce où chacun se sert, comme les flèches des chasseurs (360 par
+  semaine, et d'autres à 15 septims les 80) : ses ventes, achats et
+  mouvements de stock s'inscrivent comme les autres, stock et caisse
+  compris, mais ne comptent dans la participation de personne, ni dans
+  l'[activité d'un membre](#activité-dun-membre), ni dans les barres de
+  Membres (Caillou, 2026-12-28, #704). Une fabrication qui en prend ou en
+  pose compte toujours dans son bénéfice.
 
 ### Glisser pour ordonner
 
@@ -1306,7 +1314,8 @@ et mouvements de stock (mettre en caisse, modifier, annuler, rétablir : voir
 stock](#annuler-ou-modifier-un-mouvement-de-stock)).
 
 En tête, le **bilan en caisse**, en grand : ventes − achats ± mouvements de
-caisse, ce que la caisse a gagné ou perdu par ce membre sur la période. À
+caisse, sans les marchandises hors activité, ce que la caisse a gagné ou
+perdu par ce membre sur la période ; sa ligne d'explication le dit. À
 côté, en plus petit, les trois totaux qui le font, et à part l'inventaire,
 puis juste en dessous la fabrication, qui ne sont pas de l'argent de la
 caisse :
@@ -1323,6 +1332,9 @@ caisse :
 Ne comptent pas :
 
 - les lignes annulées ;
+- les ventes, achats et mouvements de stock d'une marchandise « Hors
+  activité des membres » (§ Gérer les marchandises), hors fabrications :
+  ils restent dans la liste, un badge « Hors activité » après leur article ;
 - les lignes *Pas encore en caisse*, qui portent ce statut dans la liste,
   ainsi que le bouton de leur écriture ;
 - dans la valeur de l'inventaire, une marchandise sans prix de rachat ; la
@@ -1503,7 +1515,8 @@ Ne comptent pas :
   de ceux de ses achats (lignes annulées exclues, celles pas encore en caisse
   comptées), et des unités mises dans le stock à la main (comme « Ses
   totaux » de son activité : ni achats, ni contrats, ni fabrications, ni
-  régularisations). Par
+  régularisations). Les marchandises « Hors activité des membres » ne
+  comptent dans aucune des trois barres. Par
   défaut, la période est celle de l'activité d'un membre : la semaine en
   cours. Une ligne de filtres la dit et la change : « Semaine » (on la
   cherche en tapant, comme sur la page Semaines, la plus récente en tête)

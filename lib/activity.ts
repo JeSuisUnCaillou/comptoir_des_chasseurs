@@ -6,6 +6,7 @@ import type { Product, TransactionKind } from "@/lib/db/schema";
 import { buyTotal, sellTotal } from "@/lib/pricing";
 import { movementEntryKey, movementStateColumns } from "@/lib/stock";
 import {
+  countsInActivity,
   entryKeyColumn,
   entryStateColumns,
   entrySumColumn,
@@ -55,7 +56,7 @@ function buyCost(p: JoinedPrices, quantity: number) {
 /**
  * The shop's movements by hand between two instants, as `memberHandStock` and
  * `memberShares` count them, stock regularizations included: they count for
- * no member.
+ * no member. Without the merchandises outside the members' activity.
  */
 function handStock(shopId: number, from: Date, to: Date) {
   const m = schema.stockMovements;
@@ -66,6 +67,8 @@ function handStock(shopId: number, from: Date, to: Date) {
     isNull(m.contractId),
     // A fabrication's movements are counted by `memberFabrications`.
     isNull(m.fabricationId),
+    // Merchandises outside the members' activity count nowhere.
+    countsInActivity(m.productId),
     isNull(m.cancelledAt),
     gte(m.createdAt, from),
     lt(m.createdAt, to),
@@ -76,9 +79,9 @@ function handStock(shopId: number, from: Date, to: Date) {
  * The stock a member moved by hand on the shop's Inventaire between two
  * instants (hunts, transformations, losses…), without the movements of sales
  * and buybacks, of contracts and fabrications, nor the cancelled ones, nor
- * the stock regularizations, which count for no member, and
- * what it is worth at today's buyback prices: what the shop would have paid
- * the member for it.
+ * the stock regularizations, which count for no member, nor the merchandises
+ * outside the members' activity, and what it is worth at today's buyback
+ * prices: what the shop would have paid the member for it.
  */
 export async function memberHandStock(shopId: number, memberId: number, from: Date, to: Date): Promise<HandStock> {
   const m = schema.stockMovements;
@@ -193,6 +196,8 @@ export type ActivityLine = {
   locked: boolean;
   /** A stock movement marked as a stock regularization. */
   regularization: boolean;
+  /** Its merchandise is outside the members' activity, and it is not a fabrication's: not in its totals. */
+  outsideActivity: boolean;
 };
 
 const canceller = alias(schema.members, "canceller");
@@ -217,7 +222,8 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
       ${entryKeyColumn()} as entry_key, ${entrySumColumn()} as entry_sum,
       ${editor.name} as edited_by, ${t.productId} as product_id, ${stock.stockMoved} as stock_moved, ${stock.stockMoves} as stock_moves,
       ${state.entryActiveItems} as entry_active_items, ${state.entryCancelledItems} as entry_cancelled_items,
-      false as locked, false as regularization
+      false as locked, false as regularization,
+      not ${countsInActivity(t.productId)} as outside_activity
     from ${t}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${t.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${t.editedBy}
@@ -226,7 +232,9 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
     select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
       0, 0, '', ${movementEntryKey()}, null,
       ${editor.name}, ${m.productId}, 0, 0, ${moves.entryActiveItems}, ${moves.entryCancelledItems},
-      ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization}
+      ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization},
+      -- A fabrication's movements count in its gain, whatever their merchandise.
+      not ${countsInActivity(m.productId)} and ${m.fabricationId} is null
     from ${m}
     join ${p} on ${p.id} = ${m.productId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}
@@ -279,6 +287,7 @@ export async function memberActivity(
     entryCancelledItems: String(r.entry_cancelled_items ?? ""),
     locked: r.locked === true,
     regularization: r.regularization === true,
+    outsideActivity: r.outside_activity === true,
   }));
 }
 
@@ -305,7 +314,8 @@ export const NO_SHARE: MemberShare = { sales: 0, contracts: 0, buybacks: 0, stoc
  * sales and of its buybacks (cancelled lines left out, those still waiting
  * for the till counted), and of the units put in the stock by hand, as
  * `memberHandStock` counts them: a member's part of the members' stock-ins,
- * the stock regularizations left out. A member with none of it is left out.
+ * the stock regularizations left out. The merchandises outside the members'
+ * activity count nowhere. A member with none of it is left out.
  * `regularization` is the regularizations' part of all the stock-ins,
  * theirs included, and whether anything came in at all.
  */
@@ -325,7 +335,9 @@ export async function memberShares(
         buybacks: sql<number>`coalesce(sum(${t.amount}) filter (where ${t.kind} = 'rachat'), 0)::float8`,
       })
       .from(t)
-      .where(and(eq(t.shopId, shopId), isNull(t.cancelledAt), gte(t.createdAt, from), lt(t.createdAt, to)))
+      .where(
+        and(eq(t.shopId, shopId), isNull(t.cancelledAt), gte(t.createdAt, from), lt(t.createdAt, to), countsInActivity(t.productId)),
+      )
       .groupBy(t.memberId),
     getDb()
       .select({ memberId: m.memberId, regularization: m.regularization, units: sql<number>`sum(${m.delta})::float8` })

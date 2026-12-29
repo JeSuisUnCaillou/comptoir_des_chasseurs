@@ -234,6 +234,10 @@ export const products = pgTable(
     hidesPerBatch: integer("hides_per_batch"),
     leatherPerBatch: integer("leather_per_batch"),
     archived: boolean("archived").notNull().default(false),
+    // Goods members help themselves to, such as the hunters' arrows: their
+    // sales, buybacks and movements are written as any other, but count in
+    // no member's activity nor in their shares on Membres.
+    outsideActivity: boolean("outside_activity").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

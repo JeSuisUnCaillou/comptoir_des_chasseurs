@@ -69,8 +69,14 @@ import { randomBytes } from "node:crypto";
 //   more of, while the comptoir follows nothing (again once all removed).
 //   Added on a copy of production too.
 //
+// - « Flèches (preview) », a merchandise outside the members' activity, and,
+//   since this week's Monday, Aela's arrows: 500 put in, her 360 of the week
+//   taken out, and 80 sold for 15 septims, listed in her activity but counted
+//   neither there nor in Membres (again once a new week starts). Added on a
+//   copy of production too.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, État des stocks and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, État des stocks and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -450,6 +456,51 @@ async function addRegularizationSample(tx) {
   }
 }
 
+const ARROWS = "Flèches (preview)";
+const ARROWS_NOTE = "Flèches des chasseurs (preview)";
+/**
+ * A merchandise outside the members' activity, made so if it is missing, and
+ * Aela's arrows of the week: in her activity, counted nowhere.
+ */
+async function addArrowsSample(tx) {
+  const since = tx.unsafe(THIS_MONDAY);
+  await tx`
+    insert into products (shop_id, name, category_id, unit, buy_price, buy_qty, sell_price, sell_qty, outside_activity)
+    select 1, ${ARROWS}, id, 'flèche', 15, 80, 15, 80, true from product_categories
+    where shop_id = 1 order by (name = 'Autres ressources') desc, id limit 1
+    on conflict (shop_id, name) do nothing`;
+  const [product] = await tx`select id from products where shop_id = 1 and name = ${ARROWS} and not archived`;
+  const [member] = await tx`select id from members where username = ${SECOND_GERANT.username}`;
+  if (!product || !member) return;
+  const [{ present }] = await tx`
+    select count(*)::int as present from transactions
+    where shop_id = 1 and notes = ${ARROWS_NOTE} and cancelled_at is null and created_at >= ${since}`;
+  if (present > 0) return;
+  for (const [delta, reason] of [[500, "Flèches fabriquées (preview)"], [-360, "Mes 360 flèches de la semaine (preview)"]]) {
+    const [moved] = await tx`
+      update products set stock = stock + ${delta} where id = ${product.id} and stock + ${delta} >= 0 returning stock`;
+    if (!moved) continue;
+    await tx`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, created_at)
+      values (1, ${product.id}, ${delta}, ${moved.stock}, ${member.id}, ${reason},
+        -- One entry per movement: apart from each other and the samples above.
+        clock_timestamp() - ${delta > 0 ? "3 minutes" : "2 minutes"}::interval)`;
+  }
+  const [sold] = await tx`update products set stock = stock - 80 where id = ${product.id} and stock >= 80 returning stock`;
+  if (sold) {
+    const [line] = await tx`
+      insert into transactions (shop_id, kind, product_id, label, quantity, amount, counterparty, notes, member_id, created_at)
+      values (1, 'vente', ${product.id}, ${ARROWS}, 80, 15, 'Un chasseur', ${ARROWS_NOTE}, ${member.id},
+        -- A sale of its own, not one entry with the share sample's.
+        clock_timestamp() - '1 minute'::interval)
+      returning id, created_at`;
+    await tx`
+      insert into stock_movements (shop_id, product_id, delta, stock_after, member_id, reason, transaction_id, created_at)
+      values (1, ${product.id}, -80, ${sold.stock}, ${member.id}, 'Vente · Un chasseur', ${line.id}, ${line.created_at})`;
+  }
+  console.log("Exemple ajouté : les flèches d'Aela, hors activité.");
+}
+
 /**
  * The titles sample, while the comptoir has none: on a copy of production,
  * marked « (preview) » and given to Aela alone, the real members kept as they are.
@@ -505,6 +556,7 @@ try {
       await addContractShareSample(tx);
       await addDeliveredContractsSample(tx);
       await addRegularizationSample(tx);
+      await addArrowsSample(tx);
       await addTitleSample(tx, true);
       await addAliasSample(tx, true);
       await addSongsSample(tx);
@@ -773,6 +825,7 @@ try {
     await addContractShareSample(tx);
     await addDeliveredContractsSample(tx);
     await addRegularizationSample(tx);
+    await addArrowsSample(tx);
     await addStockTargetsSample(tx);
   });
 } finally {

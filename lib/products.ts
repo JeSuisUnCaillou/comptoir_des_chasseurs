@@ -93,8 +93,8 @@ type ProductValues = Omit<
   "id" | "shopId" | "stock" | "createdAt" | "category" | "leather"
 > & { categoryId: number };
 
-/** A merchandise's prices, without its name, category, unit or archiving. */
-export type ProductPrices = Omit<ProductValues, "name" | "categoryId" | "unit" | "archived">;
+/** A merchandise's prices, without its name, category, unit, archiving or being outside the activity. */
+export type ProductPrices = Omit<ProductValues, "name" | "categoryId" | "unit" | "archived" | "outsideActivity">;
 
 /** The prices as saved: only a merchandise of the hides' category turns into leather by batches. */
 export function batchFor<P extends ProductPrices>(category: { hides: boolean }, prices: P): P {
