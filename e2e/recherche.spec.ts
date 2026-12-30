@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickMember, pickProduct, uniqueName } from "./helpers";
 
 /** Writes a buyback through its form, with its seller and notes. */
 async function buyback(page: Page, product: string, seller: string, notes: string) {
@@ -132,6 +132,41 @@ test("la recherche nomme les marchandises et les contacts trouvés, chacun menan
   await page.goBack();
   await page.getByRole("region", { name: "Marchandises" }).getByRole("link", { name: product }).click();
   await expect(page.getByRole("heading", { level: 1, name: product })).toBeVisible();
+});
+
+test("la recherche se filtre par opération et par employé, en gardant son texte", async ({ page, browser }) => {
+  const word = uniqueName("Farkas");
+  const product = uniqueName("Peau de loup");
+  await createProduct(product, { buyPrice: 2, sellPrice: 3 });
+  const { page: employee, username } = await newEmployeePage(browser, "employe-filtre");
+  await buyback(employee, product, `${word} le Jeune`, "");
+  await createStockMovement(username, [[product, 2]], `Chasse de ${word}`);
+  await createStockMovement("lomone", [[product, 3]], `Tannage pour ${word}`);
+
+  await loginAsGerant(page);
+  await search(page, word);
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(3);
+  const filters = page.getByRole("form", { name: "Filtrer la recherche" });
+  await filters.getByLabel("Opération").selectOption("Mouvements de stock");
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(lines).toHaveCount(2);
+  await expect(lines.filter({ hasText: `${word} le Jeune` })).toHaveCount(0);
+
+  await pickMember(filters, username);
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`Chasse de ${word}`);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
+
+  // Typing another text keeps the filters.
+  await page.getByLabel("Chercher un texte").fill(`Tannage pour ${word}`);
+  await expect(page).toHaveURL(/q=Tannage/);
+  await expect(page).toHaveURL(/employe=\d+/);
+  // Lomone's tanning, left out by the employee filter.
+  await expect(lines).toHaveCount(0);
+  await filters.getByRole("link", { name: "Tout afficher" }).click();
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue("");
 });
 
 test("rien ne contient le texte : la recherche le dit", async ({ page }) => {

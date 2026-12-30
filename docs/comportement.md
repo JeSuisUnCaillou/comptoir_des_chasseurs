@@ -119,11 +119,11 @@ sur une page du registre.
 
 ### Les filtres de semaine et de dates
 
-Les filtres de dates (registre, historique du stock, activité d'un membre)
-sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
+Les filtres de dates (registre, historique du stock, recherche, activité d'un membre)
+sont à l'heure de Paris. Le filtre Employé (registre, historique du stock, recherche)
 se cherche en tapant le nom ; « Tous » le retire.
 
-Le registre et l'historique du stock ont, comme Membres, un filtre
+Le registre, l'historique du stock et la recherche ont, comme Membres, un filtre
 « Semaine » : on cherche une semaine de la boutique en tapant, la plus
 récente en tête, et la liste la montre aussitôt, en gardant les autres
 filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer »,
@@ -1372,6 +1372,10 @@ quel qu'en soit l'auteur.
 
 - Un champ, « Chercher un texte », qui filtre pendant qu'on tape, sans tenir
   compte des majuscules. Vide, la page montre tout.
+- Des filtres, comme le registre : opération (ventes, achats, mouvements
+  de caisse, mouvements de stock, pas encore en caisse), employé, semaine,
+  dates (§ Les filtres de semaine et de dates). Ils se gardent quand on tape
+  un autre texte ; « Tout afficher » retire tout, texte compris.
 - Il fouille d'un coup les achats, les ventes et les mouvements de caisse
   (article, client ou vendeur, notes, motif), et les mouvements de stock
   (marchandise, motif) : faits à la main, de fabrication, ou pris pour un
