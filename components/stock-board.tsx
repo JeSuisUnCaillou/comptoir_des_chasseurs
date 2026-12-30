@@ -105,7 +105,7 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
             {item.sell ?? "—"}
             {item.bulk && (
               <span className="stock-bulk">
-                {item.bulk.price} en gros
+                {item.bulk.price} en&nbsp;gros
               </span>
             )}
           </span>
