@@ -153,35 +153,22 @@ export async function moveStock(
     if (!locked) return { ok: false, error: "Marchandise inconnue." };
     delta = -Math.min(-delta, locked.stock);
   }
-  const [updated] = await tx
-    .update(schema.products)
-    .set({ stock: sql`${schema.products.stock} + ${delta}` })
-    .where(
-      and(
-        eq(schema.products.id, productId),
-        eq(schema.products.shopId, shopId),
-        sql`${schema.products.stock} + ${delta} >= 0`,
-      ),
-    )
-    .returning({ stock: schema.products.stock });
-  if (!updated) return { ok: false, error: "Stock insuffisant pour cette sortie." };
-  const [movement] = await tx
-    .insert(schema.stockMovements)
-    .values({
-      shopId, productId, delta, stockAfter: updated.stock, memberId, reason, transactionId, fabricationId, contractId, regularization,
-    })
-    .returning({ id: schema.stockMovements.id });
-  return { ok: true, stock: updated.stock, id: movement.id };
+  const moved = await moveStocks(tx, shopId, [{ productId, delta }], memberId, reason, {
+    transactionId, fabricationId, contractId, regularization,
+  });
+  if (!moved.ok) return { ok: false, error: moved.error };
+  return { ok: true, stock: moved.stocks[0], id: moved.ids[0] };
 }
 
-type MovesResult = { ok: true; ids: number[] } | { ok: false; productId: number; error: string };
+type MovesResult = { ok: true; ids: number[]; stocks: number[] } | { ok: false; productId: number; error: string };
 
 /**
  * moveStock for several products of the shop at once, in two queries
  * whatever their number: one update of their stocks, one insert of their
- * movements. Each product appears once. Refuses, writing nothing, when one
- * would go below zero or is not the shop's: the caller throws to roll back.
- * Returns the movements' ids in the order of `moves`.
+ * movements. Each product appears once. Refuses when one would go below zero
+ * or is not the shop's, writing no movement; the other stocks are already
+ * updated, so the caller must throw to roll back. Returns the movements' ids
+ * and the stocks after, in the order of `moves`.
  */
 export async function moveStocks(
   tx: Tx,
@@ -189,9 +176,14 @@ export async function moveStocks(
   moves: { productId: number; delta: number }[],
   memberId: number,
   reason: string,
-  { regularization = false }: { regularization?: boolean } = {},
+  {
+    transactionId = null,
+    fabricationId = null,
+    contractId = null,
+    regularization = false,
+  }: { transactionId?: number | null; fabricationId?: number | null; contractId?: number | null; regularization?: boolean } = {},
 ): Promise<MovesResult> {
-  if (moves.length === 0) return { ok: true, ids: [] };
+  if (moves.length === 0) return { ok: true, ids: [], stocks: [] };
   if (new Set(moves.map((m) => m.productId)).size !== moves.length) throw new Error("moveStocks: a product appears twice");
   const p = schema.products;
   const values = sql.join(
@@ -210,12 +202,12 @@ export async function moveStocks(
     .insert(schema.stockMovements)
     .values(
       moves.map(({ productId, delta }) => ({
-        shopId, productId, delta, stockAfter: stockAfter.get(productId)!, memberId, reason, regularization,
+        shopId, productId, delta, stockAfter: stockAfter.get(productId)!, memberId, reason, transactionId, fabricationId, contractId, regularization,
       })),
     )
     .returning({ id: schema.stockMovements.id, productId: schema.stockMovements.productId });
   const ids = new Map(written.map((w) => [w.productId, w.id]));
-  return { ok: true, ids: moves.map((m) => ids.get(m.productId)!) };
+  return { ok: true, ids: moves.map((m) => ids.get(m.productId)!), stocks: moves.map((m) => stockAfter.get(m.productId)!) };
 }
 
 type Actor = Pick<ShopMember, "id" | "shopId">;

@@ -30,12 +30,8 @@ export type ProductIdentity = { name: string; categoryId: number; unit?: string 
  * into DUPLICATE_MAYBE_ARCHIVED once the transaction is rolled back.
  */
 export async function insertProduct(tx: Tx, shopId: number, identity: ProductIdentity) {
-  await categoryOf(tx, shopId, identity.categoryId);
-  const [product] = await tx
-    .insert(schema.products)
-    .values({ ...identity, shopId })
-    .returning({ id: schema.products.id });
-  return product.id;
+  const [id] = await insertProducts(tx, shopId, [identity]);
+  return id;
 }
 
 /**
