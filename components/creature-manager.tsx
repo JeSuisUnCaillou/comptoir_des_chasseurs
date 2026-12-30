@@ -8,7 +8,7 @@ import { Disclosure } from "@/components/disclosure";
 import { Status } from "@/components/map-forms";
 import { CREATURE_EMOJI_MAX, CREATURE_GROUPS, CREATURE_NAME_MAX, type Creature } from "@/lib/creatures";
 
-type ListedCreature = Creature & { points: number };
+type ListedCreature = Creature & { points: number; places: number };
 
 /**
  * The shop's list of creatures by group, which every member manages: add
@@ -73,6 +73,7 @@ function CreatureRow({ creature }: { creature: ListedCreature }) {
             </ChoiceMark>{" "}
             {creature.name}
             {creature.points > 0 && <span className="small muted"> · {creature.points} point{creature.points > 1 ? "s" : ""}</span>}
+            {creature.places > 0 && <span className="small muted"> · {creature.places} lieu{creature.places > 1 ? "x" : ""}</span>}
           </span>
           <button className="icon-btn" type="button" onClick={() => setEditing(true)} aria-label={`Modifier ${creature.name}`} title="Modifier">
             <Pencil size={16} />
@@ -90,7 +91,13 @@ function CreatureRow({ creature }: { creature: ListedCreature }) {
                   : creature.points === 1
                     ? " Son point passe en « Autre »."
                     : ` Ses ${creature.points} points passent en « Autre ».`;
-              if (!window.confirm(`Retirer « ${creature.name} » de la liste ?${points}`)) return;
+              const places =
+                creature.places === 0
+                  ? ""
+                  : creature.places === 1
+                    ? " Elle quitte le lieu qui la liste."
+                    : ` Elle quitte les ${creature.places} lieux qui la listent.`;
+              if (!window.confirm(`Retirer « ${creature.name} » de la liste ?${points}${places}`)) return;
               const formData = new FormData();
               formData.set("id", String(creature.id));
               startTransition(() => remove(formData));

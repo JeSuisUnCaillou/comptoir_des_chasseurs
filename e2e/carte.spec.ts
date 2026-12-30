@@ -3,6 +3,7 @@ import postgres from "postgres";
 import {
   COMPTOIR,
   createMap,
+  createMapDwellers,
   createMapPoints,
   GERANT,
   loginAsGerant,
@@ -812,7 +813,8 @@ test("une grotte liste ses créatures avec leur nombre ; le filtre d'une créatu
   await unlock(page);
 
   // A cave: its creatures are added in its card, each found by typing, with its count.
-  await clickMap(page, 0.3, 0.5);
+  // At the middle of the frame, on the image however many maps' tabs make the bar above it taller.
+  await clickMap(page, 0.5, 0.5);
   const card = page.getByRole("dialog", { name: "Nouveau point" });
   const cave = uniqueName("Grotte des Os");
   await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
@@ -886,6 +888,50 @@ test("une grotte liste ses créatures avec leur nombre ; le filtre d'une créatu
   await editing.getByRole("spinbutton", { name: "Squelette", exact: true }).fill("5");
   await editing.getByRole("button", { name: "Enregistrer" }).click();
   await expect(pin(page, `${cave} : 5 × Squelette`).locator(".map-place-count")).toHaveText("5");
+
+  // Made a creature, it loses them: a cave again, it lists none.
+  await pin(page, `${cave} : 5 × Squelette`).click();
+  await pickCreature(editing, "loup", "Loup");
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, `${cave} · Loup`)).toBeVisible();
+  await pin(page, `${cave} · Loup`).click();
+  await editing.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await editing.getByRole("option", { name: "Grotte", exact: true }).click();
+  await expect(editing.getByRole("button", { name: /^Retirer / })).toHaveCount(0);
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, cave)).toBeVisible();
+  await expect(pin(page, cave).locator(".map-place-count")).toHaveCount(0);
+});
+
+test("une créature retirée de la liste quitte les lieux qui la listent, après l'avoir dit", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte du bestiaire des grottes"));
+  const cave = uniqueName("Grotte du Spectre");
+  await createMapPoints(GERANT.username, mapId, [[cave, null, 0.4, 0.5, "grotte"]]);
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
+  const beast = uniqueName("Feu follet");
+  await page.getByLabel("Emoji de la nouvelle créature").fill("🔥");
+  await page.getByLabel("Nom de la nouvelle créature").fill(beast);
+  await page.getByRole("button", { name: "Ajouter la créature" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${beast} » est dans la liste.`);
+  await createMapDwellers(cave, [[beast, 4]]);
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await expect(pin(page, `${cave} : 4 × ${beast}`).locator(".map-place-count")).toHaveText("4");
+
+  // The list says which places it is in, and so does its removal.
+  await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
+  await expect(page.getByRole("region", { name: "Animaux" }).getByText(`${beast} · 1 lieu`)).toBeVisible();
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toBe(`Retirer « ${beast} » de la liste ? Elle quitte le lieu qui la liste.`);
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: `Supprimer ${beast}` }).click();
+  await expect(page.getByRole("button", { name: `Modifier ${beast}` })).toHaveCount(0);
+  await expect(pin(page, cave)).toBeVisible();
+  await expect(pin(page, cave).locator(".map-place-count")).toHaveCount(0);
 });
 
 test("le filtre montre les points des créatures et des lieux cochés, plusieurs à la fois", async ({ page }) => {

@@ -726,7 +726,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   comme 🐆 pour le smilodon des vallées qui avait 🐅. Le panneau
   **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
   groupe de chacune, ou en retire une après confirmation : ses points restent,
-  en « Autre », et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
+  en « Autre », et ceux qu'elle nommait prennent son nom ; elle quitte les
+  lieux qui la listent, ce que sa ligne (« · 2 lieux ») et la confirmation
+  disent. Une boutique commence avec la liste de `lib/creatures.ts` :
   animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
   glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
   neiges, smilodon des vallées, horqueur, mammouth, ragnard, ragnard

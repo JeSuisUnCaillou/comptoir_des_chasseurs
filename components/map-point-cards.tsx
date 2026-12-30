@@ -284,8 +284,10 @@ function DwellerFields({ id, creatures, initial }: { id: string; creatures: Crea
       {dwellers.length > 0 && <span className="map-dwellers-title">Créatures</span>}
       {dwellers.length > 0 && (
         <ul className="map-dweller-fields">
-          {dwellers.map((d) => {
-            const creature = creatures.find((c) => c.id === d.creatureId)!;
+          {dwellers.flatMap((d) => {
+            // A creature another member removed from the list meanwhile leaves the card.
+            const creature = creatures.find((c) => c.id === d.creatureId);
+            if (!creature) return [];
             return (
               <li key={d.creatureId}>
                 <input type="hidden" name="dweller" value={d.creatureId} />
@@ -468,12 +470,8 @@ function PointFields({
           autoComplete="off"
         />
       </div>
-      {/* A place lists its creatures; anything else sends an empty list, so a place made a creature loses them. */}
-      {subject && placeOfValue(subject) ? (
-        <DwellerFields id={id} creatures={creatures} initial={dwellers} />
-      ) : (
-        <input type="hidden" name="dwellers" value="1" />
-      )}
+      {/* Only a place lists creatures (the service drops them from anything else). */}
+      {subject && placeOfValue(subject) && <DwellerFields id={id} creatures={creatures} initial={dwellers} />}
     </>
   );
 }

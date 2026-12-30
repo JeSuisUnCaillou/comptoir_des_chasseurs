@@ -80,12 +80,17 @@ export type Dweller = { creatureId: number; quantity: number | null };
  * ("3 × Smilodon"), or both ("Grotte · 3 × Smilodon"); with neither, the
  * kind of place it marks ("Tertre").
  */
+/** A creature with how many of them, when counted: "3 × Smilodon", or "Smilodon". */
+export function countedName(creature: Pick<Creature, "name">, quantity: number | null) {
+  return quantity ? `${quantity} × ${creature.name}` : creature.name;
+}
+
 export function pointTitle(
   point: { name: string; quantity: number | null },
   creature: Pick<Creature, "name"> | undefined,
   place?: { name: string },
 ): string {
-  const what = creature ? (point.quantity ? `${point.quantity} × ${creature.name}` : creature.name) : "";
+  const what = creature ? countedName(creature, point.quantity) : "";
   if (point.name && what) return `${point.name} · ${what}`;
   return point.name || what || place?.name || NO_CREATURE.name;
 }

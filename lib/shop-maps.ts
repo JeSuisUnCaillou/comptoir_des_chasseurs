@@ -194,7 +194,8 @@ export type MapPointValues = {
  */
 async function checked(shopId: number, values: MapPointValues): Promise<MapPointValues> {
   const name = values.name.trim();
-  const dwellers = values.place === null ? (values.dwellers && []) : values.dwellers;
+  // Only a place lists creatures: anything else loses them.
+  const dwellers = values.place === null ? [] : values.dwellers;
   if (values.creatureId !== null) {
     if (!Number.isInteger(values.creatureId)) throw new UserError("Choisis une créature de la liste.");
     const c = schema.mapCreatures;
@@ -213,9 +214,7 @@ async function checked(shopId: number, values: MapPointValues): Promise<MapPoint
   }
   if (name.length > POINT_NAME_MAX) throw new UserError(`Le nom dépasse ${POINT_NAME_MAX} caractères.`);
   const quantity = values.creatureId === null ? null : values.quantity;
-  if (quantity !== null && !(Number.isInteger(quantity) && quantity >= 1 && quantity <= POINT_QUANTITY_MAX)) {
-    throw new UserError(`Le nombre de créatures va de 1 à ${POINT_QUANTITY_MAX}.`);
-  }
+  checkQuantity(quantity);
   const inside = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
   if (!inside(values.x) || !inside(values.y)) throw new UserError("Clique sur la carte pour placer le point.");
   if (dwellers?.length) await checkDwellers(shopId, dwellers);
@@ -232,10 +231,13 @@ async function checkDwellers(shopId: number, dwellers: Dweller[]) {
     .from(c)
     .where(and(eq(c.shopId, shopId), inArray(c.id, ids.filter(Number.isInteger))));
   if (known.length !== ids.length) throw new UserError("Choisis les créatures du lieu dans la liste.");
-  for (const { quantity } of dwellers) {
-    if (quantity !== null && !(Number.isInteger(quantity) && quantity >= 1 && quantity <= POINT_QUANTITY_MAX)) {
-      throw new UserError(`Le nombre de créatures va de 1 à ${POINT_QUANTITY_MAX}.`);
-    }
+  for (const { quantity } of dwellers) checkQuantity(quantity);
+}
+
+/** How many creatures a point or a place counts, if counted: from 1 to POINT_QUANTITY_MAX. */
+function checkQuantity(quantity: number | null) {
+  if (quantity !== null && !(Number.isInteger(quantity) && quantity >= 1 && quantity <= POINT_QUANTITY_MAX)) {
+    throw new UserError(`Le nombre de créatures va de 1 à ${POINT_QUANTITY_MAX}.`);
   }
 }
 
@@ -297,10 +299,21 @@ export async function removeMapPoint(member: Actor, id: number) {
     .where(and(eq(p.id, id), eq(p.shopId, member.shopId)));
 }
 
-/** The shop's creatures by group (in CREATURE_GROUPS' order), then by name, with how many points each classes. */
-export async function creatureList(shopId: number): Promise<(Creature & { points: number })[]> {
+/**
+ * The shop's creatures by group (in CREATURE_GROUPS' order), then by name,
+ * with how many points each classes and how many places list it.
+ */
+export async function creatureList(shopId: number): Promise<(Creature & { points: number; places: number })[]> {
   const c = schema.mapCreatures;
   const p = schema.mapPoints;
+  const d = schema.mapPointCreatures;
+  const listed = getDb()
+    .select({ creatureId: d.creatureId, places: count().as("places") })
+    .from(d)
+    .innerJoin(p, eq(p.id, d.pointId))
+    .where(eq(p.shopId, shopId))
+    .groupBy(d.creatureId)
+    .as("listed");
   const counts = getDb()
     .select({ creatureId: p.creatureId, points: count().as("points") })
     .from(p)
@@ -308,9 +321,17 @@ export async function creatureList(shopId: number): Promise<(Creature & { points
     .groupBy(p.creatureId)
     .as("counts");
   const rows = await getDb()
-    .select({ id: c.id, name: c.name, emoji: c.emoji, group: c.group, points: sql<number>`coalesce(${counts.points}, 0)::int` })
+    .select({
+      id: c.id,
+      name: c.name,
+      emoji: c.emoji,
+      group: c.group,
+      points: sql<number>`coalesce(${counts.points}, 0)::int`,
+      places: sql<number>`coalesce(${listed.places}, 0)::int`,
+    })
     .from(c)
     .leftJoin(counts, eq(counts.creatureId, c.id))
+    .leftJoin(listed, eq(listed.creatureId, c.id))
     .where(eq(c.shopId, shopId))
     .orderBy(byName(c.name), asc(c.id));
   const order = (group: string) => CREATURE_GROUPS.indexOf(group as CreatureGroup);

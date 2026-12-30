@@ -10,7 +10,7 @@ import { drawnMarkOf } from "@/lib/creature-marks";
 import { MapFilter } from "@/components/map-filter";
 import { EditPointCard, NewPointCard, PointInfoCard, type MapPointView, type Spot } from "@/components/map-point-cards";
 import { AUTO_LOCK_MINUTES, useAutoLock } from "@/components/use-auto-lock";
-import { NO_CREATURE, pointTitle, type Creature } from "@/lib/creatures";
+import { countedName, NO_CREATURE, pointTitle, type Creature } from "@/lib/creatures";
 import { PLACES, placeOf, placeValue, type Place } from "@/lib/places";
 
 
@@ -107,7 +107,7 @@ export function ShopMap({
           title: titleOf(p),
           mark: creatureOf(p),
           placeMark: placeOf(p.place),
-          dwellerLines: dwellers.map(({ creature, quantity }) => (quantity ? `${quantity} × ${creature.name}` : creature.name)),
+          dwellerLines: dwellers.map(({ creature, quantity }) => countedName(creature, quantity)),
           dwellerTotal: dwellers.reduce((n, d) => n + (d.quantity ?? 0), 0),
           // Under a filter by creature, a place shows those of its creatures that the filter asks for.
           dwellerMarks: dwellers.filter(({ creature }) => filter.includes(String(creature.id))),
@@ -494,7 +494,7 @@ function pinIcon(L: typeof Leaflet, emoji: string, className: string, quantity?:
   const count = quantity ? `<span class="map-pin-count">${Math.trunc(Number(quantity))}</span>` : "";
   return L.divIcon({
     className,
-    html: `<span class="map-pin-mark"><span>${drawnMarkOf(emoji)?.svg ?? escapeHtml(emoji)}</span></span>${count}`,
+    html: `<span class="map-pin-mark"><span>${markHtml(emoji)}</span></span>${count}`,
     iconSize: [34, 34],
     iconAnchor: [17, 34],
   });
@@ -506,6 +506,11 @@ function textElement(text: string, className?: string) {
   el.textContent = text;
   if (className) el.className = className;
   return el;
+}
+
+/** A creature's mark as HTML: the app's drawing its emoji field names (our SVG), or the emoji a member typed, escaped. */
+function markHtml(emoji: string) {
+  return drawnMarkOf(emoji)?.svg ?? escapeHtml(emoji);
 }
 
 /** A text as HTML that shows it as is. */
@@ -520,10 +525,9 @@ function escapeHtml(text: string) {
  * lib/places.ts; a creature's emoji is typed by a member, so it is escaped.
  */
 function placeIcon(L: typeof Leaflet, point: DrawnPoint, className: string) {
-  const markOf = (emoji: string) => drawnMarkOf(emoji)?.svg ?? escapeHtml(emoji);
   const marks = point.dwellerMarks.map(
     ({ creature, quantity }) =>
-      `<span class="map-place-dweller">${markOf(creature.emoji)}${quantity ? `<b>${Math.trunc(Number(quantity))}</b>` : ""}</span>`,
+      `<span class="map-place-dweller">${markHtml(creature.emoji)}${quantity ? `<b>${Math.trunc(Number(quantity))}</b>` : ""}</span>`,
   );
   const extra =
     marks.length > 0
