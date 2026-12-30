@@ -571,10 +571,12 @@ try {
     const memberId = await ensurePreviewAccounts(tx);
 
 
+    // On a fresh base as on a copy of production.
+    await addBulkSample(tx);
+
     // A copy of production (scripts/preview/copy-prod.mjs) is tried as it is:
     // no sample on top of the real data but the accounts above and the share
     // sample, which the real data rarely shows.
-    await addBulkSample(tx);
     if (await holdsProdCopy(tx)) {
       await addWeekEndSample(tx);
       await addShareSample(tx);

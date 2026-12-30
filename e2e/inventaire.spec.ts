@@ -367,6 +367,9 @@ test("le prix de gros se lit sur la ligne, sous la vente, sans déplier", async 
   // The sheet does not repeat it.
   await venaison.click();
   await expect(page.locator(".stock-facts dt", { hasText: "Gros" })).toHaveCount(0);
+  // Its own page keeps it.
+  await page.getByTestId("stock-Venaison").getByRole("link", { name: "Voir l'historique" }).click();
+  await expect(page.locator(".stock-facts")).toContainText(/Gros\s*Dès\s+200\s+:\s+2\s+septims/);
 });
 
 test("un prix de gros par lot tient dans sa colonne", async ({ page }) => {

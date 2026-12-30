@@ -194,10 +194,9 @@ export async function createProduct(
     leather?: boolean;
     /** The buy price is for this many units. */
     buyQty?: number;
-    /** Wholesale: from bulkMin units, sold at bulkPrice each. */
+    /** Wholesale: from bulkMin units, sold at bulkPrice per bulkQty units. */
     bulkMin?: number | null;
     bulkPrice?: number | null;
-    /** The wholesale price is for this many units. */
     bulkQty?: number;
     /** No longer used: out of the choices, kept where it already is. */
     archived?: boolean;
