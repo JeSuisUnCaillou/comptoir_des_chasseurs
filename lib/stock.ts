@@ -174,6 +174,50 @@ export async function moveStock(
   return { ok: true, stock: updated.stock, id: movement.id };
 }
 
+type MovesResult = { ok: true; ids: number[] } | { ok: false; productId: number; error: string };
+
+/**
+ * moveStock for several products of the shop at once, in two queries
+ * whatever their number: one update of their stocks, one insert of their
+ * movements. Each product appears once. Refuses, writing nothing, when one
+ * would go below zero or is not the shop's: the caller throws to roll back.
+ * Returns the movements' ids in the order of `moves`.
+ */
+export async function moveStocks(
+  tx: Tx,
+  shopId: number,
+  moves: { productId: number; delta: number }[],
+  memberId: number,
+  reason: string,
+  { regularization = false }: { regularization?: boolean } = {},
+): Promise<MovesResult> {
+  if (moves.length === 0) return { ok: true, ids: [] };
+  if (new Set(moves.map((m) => m.productId)).size !== moves.length) throw new Error("moveStocks: a product appears twice");
+  const p = schema.products;
+  const values = sql.join(
+    moves.map(({ productId, delta }) => sql`(${productId}::integer, ${delta}::integer)`),
+    sql`, `,
+  );
+  const updated = await tx.execute<{ id: number; stock: number }>(sql`
+    update ${p} set stock = ${p.stock} + v.delta
+    from (values ${values}) as v(id, delta)
+    where ${p.id} = v.id and ${p.shopId} = ${shopId} and ${p.stock} + v.delta >= 0
+    returning ${p.id} as id, ${p.stock} as stock`);
+  const stockAfter = new Map(updated.map((r) => [Number(r.id), Number(r.stock)]));
+  const refused = moves.find((m) => !stockAfter.has(m.productId));
+  if (refused) return { ok: false, productId: refused.productId, error: "Stock insuffisant pour cette sortie." };
+  const written = await tx
+    .insert(schema.stockMovements)
+    .values(
+      moves.map(({ productId, delta }) => ({
+        shopId, productId, delta, stockAfter: stockAfter.get(productId)!, memberId, reason, regularization,
+      })),
+    )
+    .returning({ id: schema.stockMovements.id, productId: schema.stockMovements.productId });
+  const ids = new Map(written.map((w) => [w.productId, w.id]));
+  return { ok: true, ids: moves.map((m) => ids.get(m.productId)!) };
+}
+
 type Actor = Pick<ShopMember, "id" | "shopId">;
 
 /** A stock movement entered by hand on the Inventaire (a hunt, a loss…). */
