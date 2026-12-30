@@ -272,7 +272,11 @@ function DwellerFields({ id, creatures, initial }: { id: string; creatures: Crea
   const [focusOn, setFocusOn] = useState<number | null>(null);
   useEffect(() => {
     if (focusOn === null) return;
-    const frame = requestAnimationFrame(() => document.getElementById(`${id}-dweller-${focusOn}`)?.focus());
+    // Only if the focus is still nowhere: a member who already went on typing elsewhere keeps their field.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      document.getElementById(`${id}-dweller-${focusOn}`)?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, [id, focusOn, added]);
   const choices = creatures
