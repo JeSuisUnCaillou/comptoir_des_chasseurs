@@ -24,6 +24,10 @@ import { randomBytes } from "node:crypto";
 //   débutant (again while none is left).
 // - On the map of Bordeciel: points with creatures, one with a count, and two
 //   places, a grotte and a tertre (again once all are removed).
+// - On the map of Bordeciel, two caves around Vendeaume listing their creatures
+//   with their count, and a smilodon's pin beside them, so that the smilodons'
+//   filter shows a cave (again once removed or emptied). Added on a copy of
+//   production too, marked « preview ».
 // - A second shop, « La Taverne du Port » (/taverne-du-port), Aela gérante,
 //   with its categories, three merchandises and an announcement.
 //
@@ -531,6 +535,48 @@ async function addTitleSample(tx, copy) {
   console.log("Titres d'exemple ajoutés au comptoir.");
 }
 
+/**
+ * Two caves on the comptoir's Bordeciel listing their creatures, and a
+ * smilodon beside them: put back when removed, filled again when emptied.
+ */
+async function addDwellersSample(tx, copy, memberId) {
+  const mark = copy ? " (preview)" : "";
+  const [bordeciel] = await tx`select id from shop_maps where shop_id = 1 and builtin = 'bordeciel'`;
+  if (!bordeciel) return;
+  const caves = [
+    [`Grotte des Crocs${mark}`, 0.655, 0.37, [["Smilodon", 3], ["Squelette", 8], ["Loup", 5], ["Ragnard", 5], ["Draugr", 1]]],
+    [`Grotte du Givre${mark}`, 0.6, 0.42, [["Smilodon des neiges", 2], ["Troll des glaces", 1], ["Spectre de glace", 4]]],
+  ];
+  const pins = [[`Col aux smilodons${mark}`, "Smilodon", 0.63, 0.33, 2]];
+  let added = false;
+  for (const [name, x, y, dwellers] of caves) {
+    let [cave] = await tx`select id from map_points where map_id = ${bordeciel.id} and name = ${name} and place = 'grotte'`;
+    if (!cave) {
+      [cave] = await tx`
+        insert into map_points (shop_id, map_id, name, place, x, y, member_id)
+        values (1, ${bordeciel.id}, ${name}, 'grotte', ${x}, ${y}, ${memberId}) returning id`;
+    }
+    const [{ held }] = await tx`select count(*)::int as held from map_point_creatures where point_id = ${cave.id}`;
+    if (held > 0) continue;
+    for (const [creature, quantity] of dwellers) {
+      await tx`
+        insert into map_point_creatures (point_id, creature_id, quantity)
+        select ${cave.id}, id, ${quantity} from map_creatures where shop_id = 1 and name = ${creature}
+        on conflict do nothing`;
+    }
+    added = true;
+  }
+  for (const [name, creature, x, y, quantity] of pins) {
+    const [pin] = await tx`select id from map_points where map_id = ${bordeciel.id} and name = ${name}`;
+    if (pin) continue;
+    await tx`
+      insert into map_points (shop_id, map_id, name, creature_id, quantity, x, y, member_id)
+      values (1, ${bordeciel.id}, ${name}, (select id from map_creatures where shop_id = 1 and name = ${creature}),
+        ${quantity}, ${x}, ${y}, ${memberId})`;
+  }
+  if (added) console.log("Grottes d'exemple et leurs créatures posées sur la carte de Bordeciel.");
+}
+
 /** Aela awaits a Discord username, for the super admin's Discord block on « Modifier ». */
 async function addDiscordSample(tx) {
   const set = await tx`
@@ -558,6 +604,7 @@ try {
       await addRegularizationSample(tx);
       await addArrowsSample(tx);
       await addTitleSample(tx, true);
+      await addDwellersSample(tx, true, memberId);
       await addAliasSample(tx, true);
       await addSongsSample(tx);
       await addDiscordSample(tx);
@@ -813,6 +860,7 @@ try {
       }
       console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }
+    await addDwellersSample(tx, false, memberId);
 
     await addWeekEndSample(tx);
     await addTitleSample(tx, false);

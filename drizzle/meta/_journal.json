@@ -484,6 +484,13 @@
       "when": 1798495305532,
       "tag": "0068_marchandises-hors-activite",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798641855365,
+      "tag": "0069_creatures-des-lieux",
+      "breakpoints": true
     }
   ]
 }

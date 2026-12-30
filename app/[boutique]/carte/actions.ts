@@ -32,7 +32,22 @@ function readPoint(formData: FormData) {
     place: optionalText(formData, "place", 40),
     x: Number(formData.get("x") || NaN),
     y: Number(formData.get("y") || NaN),
+    dwellers: readDwellers(formData),
   };
+}
+
+/**
+ * A place's creatures, one `dweller` (its creature's id) and one
+ * `dweller-quantity` per line; undefined when the form has no such list (a
+ * point moved by dragging keeps its creatures).
+ */
+function readDwellers(formData: FormData) {
+  if (!formData.has("dwellers")) return undefined;
+  const quantities = formData.getAll("dweller-quantity");
+  return formData.getAll("dweller").map((id, i) => {
+    const quantity = String(quantities[i] ?? "").trim();
+    return { creatureId: Number(id), quantity: quantity === "" ? null : Number(quantity) };
+  });
 }
 
 /** The image the page shrank, with the size it says, or null when none was sent. */

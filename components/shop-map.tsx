@@ -70,14 +70,15 @@ export function ShopMap({
   const byId = useMemo(() => new Map(creatures.map((c) => [c.id, c])), [creatures]);
   const creatureOf = (point: MapPointView) => (point.creatureId === null ? undefined : byId.get(point.creatureId));
   const titleOf = (point: MapPointView) => pointTitle(point, creatureOf(point), placeOf(point.place));
-  // The filter's key for a point: its creature's id, its place's value, or NONE.
-  const keyOf = (point: MapPointView) => {
+  // The filter's keys for a point: its creature's id, or its place's value and the ids of the creatures it holds, or NONE.
+  const keysOf = (point: MapPointView) => {
     const place = placeOf(point.place);
-    return place ? placeValue(place) : String(creatureOf(point)?.id ?? NONE);
+    if (!place) return [String(creatureOf(point)?.id ?? NONE)];
+    return [placeValue(place), ...point.dwellers.filter((d) => byId.has(d.creatureId)).map((d) => String(d.creatureId))];
   };
-  // The creatures and places the map holds, with how many points each.
+  // The creatures and places the map holds, with how many points each (a place counts for each of its creatures).
   const counts = new Map<string, number>();
-  for (const p of points) counts.set(keyOf(p), (counts.get(keyOf(p)) ?? 0) + 1);
+  for (const p of points) for (const key of keysOf(p)) counts.set(key, (counts.get(key) ?? 0) + 1);
   const filterOptions = [
     ...creatures.map(creatureChoice),
     ...PLACES.map((p) => ({ id: placeValue(p), name: p.name, mark: <PlaceSymbol place={p} /> })),
@@ -89,14 +90,29 @@ export function ShopMap({
   const filter = chosenFilter.filter((key) => counts.has(key));
   if (filter.length !== chosenFilter.length) setFilter(filter);
   const filterKey = filter.join(" ");
-  const visible = filter.length === 0 ? points : points.filter((p) => filter.includes(keyOf(p)));
+  const visible = filter.length === 0 ? points : points.filter((p) => keysOf(p).some((key) => filter.includes(key)));
   const edited = editor?.kind === "edit" ? points.find((p) => p.id === editor.id) : undefined;
   const described = editor?.kind === "info" ? points.find((p) => p.id === editor.id) : undefined;
   // The point being edited stays on the map whatever the filter.
   const shown = useMemo(
     () => {
       const list = edited && !visible.includes(edited) ? [...visible, edited] : visible;
-      return list.map((p) => ({ ...p, title: titleOf(p), mark: creatureOf(p), placeMark: placeOf(p.place) }));
+      return list.map((p) => {
+        const dwellers = p.dwellers.flatMap((d) => {
+          const creature = byId.get(d.creatureId);
+          return creature ? [{ creature, quantity: d.quantity }] : [];
+        });
+        return {
+          ...p,
+          title: titleOf(p),
+          mark: creatureOf(p),
+          placeMark: placeOf(p.place),
+          dwellerLines: dwellers.map(({ creature, quantity }) => (quantity ? `${quantity} × ${creature.name}` : creature.name)),
+          dwellerTotal: dwellers.reduce((n, d) => n + (d.quantity ?? 0), 0),
+          // Under a filter by creature, a place shows those of its creatures that the filter asks for.
+          dwellerMarks: dwellers.filter(({ creature }) => filter.includes(String(creature.id))),
+        };
+      });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [points, filterKey, edited, byId],
@@ -265,6 +281,7 @@ export function ShopMap({
             key={described.id}
             point={described}
             title={titleOf(described)}
+            creatures={creatures}
             // Unlocks the map, as « Modifier la carte » does, with this point's card open to change it.
             onEdit={() => {
               setLock(true);
@@ -296,8 +313,19 @@ export function ShopMap({
   );
 }
 
-/** A point as drawn: with what it is called and its creature, if any. */
-type DrawnPoint = MapPointView & { title: string; mark: Creature | undefined; placeMark: Place | undefined };
+/**
+ * A point as drawn: with what it is called and its creature, if any; a
+ * place, with its creatures (a line each, how many in all, and those the
+ * filter asks for).
+ */
+type DrawnPoint = MapPointView & {
+  title: string;
+  mark: Creature | undefined;
+  placeMark: Place | undefined;
+  dwellerLines: string[];
+  dwellerTotal: number;
+  dwellerMarks: { creature: Creature; quantity: number | null }[];
+};
 
 type MapLayers = {
   points: DrawnPoint[];
@@ -394,7 +422,7 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
       const moving = editor?.kind === "edit" && editor.id === point.id;
       const marker = L.marker(convert.current.toLatLng(moving ? editor.spot : point), {
         icon: point.placeMark
-          ? placeIcon(L, point.placeMark, moving ? "map-place map-place-moving" : "map-place")
+          ? placeIcon(L, point, moving ? "map-place map-place-moving" : "map-place")
           : pinIcon(L, point.mark?.emoji ?? NO_CREATURE.emoji, moving ? "map-pin map-pin-moving" : "map-pin", point.quantity),
         draggable: unlocked,
         keyboard: true,
@@ -402,17 +430,33 @@ function useMap(frame: React.RefObject<HTMLDivElement | null>, image: MapImage, 
         zIndexOffset: moving ? 1000 : 0,
       });
       const title = point.title;
+      const label = textElement(title);
       // A place shows its name beside its symbol, as those drawn on the map do; a pin, on hover.
+      // On hover, a place lists its creatures under its name.
+      if (point.dwellerLines.length > 0) {
+        marker.on("mouseover", () => {
+          label.replaceChildren(textElement(title), ...point.dwellerLines.map((line) => textElement(line, "map-place-dweller-line")));
+          marker.getTooltip()?.getElement()?.classList.add("map-place-label-open");
+          marker.getTooltip()?.update();
+        });
+        marker.on("mouseout", () => {
+          label.replaceChildren(document.createTextNode(title));
+          marker.getTooltip()?.getElement()?.classList.remove("map-place-label-open");
+          marker.getTooltip()?.update();
+        });
+      }
       marker.bindTooltip(
-        textElement(title),
+        label,
         point.placeMark
-          ? { permanent: true, direction: "right", offset: [12, 0], className: "map-place-label" }
+          ? // Clear of the count on the symbol's shoulder, when it has one.
+            { permanent: true, direction: "right", offset: [point.dwellerTotal > 0 ? 24 : 12, 0], className: "map-place-label" }
           : { direction: "top", offset: [0, -30] },
       );
       // Locked, a click opens a card saying who made it; unlocked, the card that changes it.
       marker.on("click", () => latest.current.onPointClick(point));
       marker.on("dragend", () => latest.current.onDrag(point, convert.current.toSpot(marker.getLatLng())));
-      marker.on("add", () => marker.getElement()?.setAttribute("aria-label", title));
+      const named = point.dwellerLines.length > 0 ? `${title} : ${point.dwellerLines.join(", ")}` : title;
+      marker.on("add", () => marker.getElement()?.setAttribute("aria-label", named));
       markers.addLayer(marker);
     }
     if (editor?.kind === "new") {
@@ -457,9 +501,10 @@ function pinIcon(L: typeof Leaflet, emoji: string, className: string, quantity?:
 }
 
 /** A text a member typed, as an element, so Leaflet never reads it as HTML. */
-function textElement(text: string) {
+function textElement(text: string, className?: string) {
   const el = document.createElement("span");
   el.textContent = text;
+  if (className) el.className = className;
   return el;
 }
 
@@ -469,13 +514,26 @@ function escapeHtml(text: string) {
 }
 
 /**
- * A place's symbol on the map (a place counts no creatures). The symbols are
- * drawn in lib/places.ts, never typed by a member.
+ * A place's symbol on the map, with how many creatures it holds in all on
+ * its shoulder, or, under a filter by creature, those the filter asks for
+ * below it, each with its mark and its count. The symbols are drawn in
+ * lib/places.ts; a creature's emoji is typed by a member, so it is escaped.
  */
-function placeIcon(L: typeof Leaflet, place: Place, className: string) {
+function placeIcon(L: typeof Leaflet, point: DrawnPoint, className: string) {
+  const markOf = (emoji: string) => drawnMarkOf(emoji)?.svg ?? escapeHtml(emoji);
+  const marks = point.dwellerMarks.map(
+    ({ creature, quantity }) =>
+      `<span class="map-place-dweller">${markOf(creature.emoji)}${quantity ? `<b>${Math.trunc(Number(quantity))}</b>` : ""}</span>`,
+  );
+  const extra =
+    marks.length > 0
+      ? `<span class="map-place-dwellers">${marks.join("")}</span>`
+      : point.dwellerTotal > 0
+        ? `<span class="map-pin-count map-place-count">${Math.trunc(point.dwellerTotal)}</span>`
+        : "";
   return L.divIcon({
     className,
-    html: `<span class="map-place-mark">${place.svg}</span>`,
+    html: `<span class="map-place-mark">${point.placeMark!.svg}</span>${extra}`,
     iconSize: [26, 26],
     iconAnchor: [13, 13],
   });

@@ -5,6 +5,7 @@ import {
   COMPTOIR,
   createContract,
   createAnnouncements,
+  createMapDwellers,
   createMapPoints,
   createMember,
   createProduct,
@@ -540,11 +541,17 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
   await expect(page.getByRole("button", { name: /^Reposer les marchandises/ })).toBeVisible();
   // A second map, its tabs above it, with points on it.
   const mapId = await createMap(uniqueName("Carte des environs de Bruma"));
+  const ravenCave = uniqueName("Grotte de la Gorge du Corbeau");
   await createMapPoints(GERANT.username, mapId, [
     [uniqueName("Tanière des smilodons des neiges au-dessus du col de Vendeaume"), "Smilodon des neiges", 0.4, 0.3],
     [uniqueName("Camp"), null, 0.6, 0.6],
-    [uniqueName("Grotte de la Gorge du Corbeau"), null, 0.5, 0.45, "grotte"],
+    [ravenCave, null, 0.5, 0.45, "grotte"],
     ["", null, 0.52, 0.5, "tertre"],
+  ]);
+  // The cave lists its creatures: their total on its symbol.
+  await createMapDwellers(ravenCave, [
+    ["Squelette", 8],
+    ["Draugr", 120],
   ]);
   // A recipe with long names, and a fabrication of it under way: its card on Recettes and on À régler.
   const recipeId = await createRecipe(

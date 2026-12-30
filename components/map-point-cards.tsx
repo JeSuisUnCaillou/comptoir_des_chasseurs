@@ -3,9 +3,9 @@
 import { MapPin, Pencil, Trash2, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useMemo, useState, type FormEvent } from "react";
 import { addPoint, deletePoint, editPoint, type MapState } from "@/app/[boutique]/carte/actions";
-import { creatureChoice, PlaceSymbol } from "@/components/choice-mark";
+import { CreatureMark, creatureChoice, PlaceSymbol } from "@/components/choice-mark";
 import { Combobox, focusCombobox, type Choice } from "@/components/combobox";
-import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature } from "@/lib/creatures";
+import { NO_CREATURE, POINT_NAME_MAX, POINT_QUANTITY_MAX, pointTitle, type Creature, type Dweller } from "@/lib/creatures";
 import { normalizeName } from "@/lib/game-count";
 import { PLACES, placeOf, placeOfValue, placeValue } from "@/lib/places";
 
@@ -22,6 +22,8 @@ export type MapPointView = {
   author: string;
   /** The latest members who changed or moved it since its author, latest first. */
   contributors: string[];
+  /** The creatures of a place, with how many of them. */
+  dwellers: Dweller[];
 };
 
 /** A place on the image, as fractions of its width and height from its top left corner. */
@@ -180,6 +182,7 @@ export function EditPointCard({
           creature={creatures.some((c) => c.id === point.creatureId) ? String(point.creatureId) : ""}
           quantity={point.quantity}
           place={placeOf(point.place)?.key ?? ""}
+          dwellers={point.dwellers}
         />
         <PointAuthors point={point} />
         <div className="map-card-actions">
@@ -210,17 +213,20 @@ export function EditPointCard({
 export function PointInfoCard({
   point,
   title,
+  creatures,
   onEdit,
   onClose,
 }: {
   point: MapPointView;
   title: string;
+  creatures: Creature[];
   /** Unlocks the map and opens the card that changes the point. */
   onEdit: () => void;
   onClose: () => void;
 }) {
   return (
     <PointCard title={title} onClose={onClose}>
+      <DwellerList dwellers={point.dwellers} creatures={creatures} />
       <PointAuthors point={point} />
       <div className="map-card-actions">
         <button className="btn btn-small" type="button" onClick={onEdit}>
@@ -228,6 +234,110 @@ export function PointInfoCard({
         </button>
       </div>
     </PointCard>
+  );
+}
+
+/** A place's creatures, one a line: its mark, how many of them, its name. */
+function DwellerList({ dwellers, creatures }: { dwellers: Dweller[]; creatures: Creature[] }) {
+  const listed = dwellers.flatMap((d) => {
+    const creature = creatures.find((c) => c.id === d.creatureId);
+    return creature ? [{ ...d, creature }] : [];
+  });
+  if (listed.length === 0) return null;
+  return (
+    <ul className="map-dwellers" aria-label="Créatures du lieu">
+      {listed.map(({ creature, quantity }) => (
+        <li key={creature.id}>
+          <span className="choice-mark">
+            <CreatureMark emoji={creature.emoji} />
+          </span>
+          {quantity ? <strong className="map-dweller-count">{quantity}</strong> : null}
+          <span>{creature.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The creatures of a place, in its card: a line each, with how many of them
+ * and a cross to remove it, then a field that adds one, found by typing. The
+ * form sends them as `dweller` and `dweller-quantity`, line by line, and
+ * `dwellers` even when the list is empty.
+ */
+function DwellerFields({ id, creatures, initial }: { id: string; creatures: Creature[]; initial: Dweller[] }) {
+  const [dwellers, setDwellers] = useState(() => initial.filter((d) => creatures.some((c) => c.id === d.creatureId)));
+  // Bumped by each pick, to empty the field that adds a creature.
+  const [added, setAdded] = useState(0);
+  const [focusOn, setFocusOn] = useState<number | null>(null);
+  useEffect(() => {
+    if (focusOn === null) return;
+    const frame = requestAnimationFrame(() => document.getElementById(`${id}-dweller-${focusOn}`)?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [id, focusOn, added]);
+  const choices = creatures
+    .filter((c) => !dwellers.some((d) => d.creatureId === c.id))
+    .map((c) => ({ ...creatureChoice(c), group: c.group, aliases: [normalizeName(c.name)] }));
+  return (
+    <div className="field">
+      <input type="hidden" name="dwellers" value="1" />
+      {dwellers.length > 0 && <span className="map-dwellers-title">Créatures</span>}
+      {dwellers.length > 0 && (
+        <ul className="map-dweller-fields">
+          {dwellers.map((d) => {
+            const creature = creatures.find((c) => c.id === d.creatureId)!;
+            return (
+              <li key={d.creatureId}>
+                <input type="hidden" name="dweller" value={d.creatureId} />
+                <label htmlFor={`${id}-dweller-${d.creatureId}`}>
+                  <span className="choice-mark" aria-hidden="true">
+                    <CreatureMark emoji={creature.emoji} />
+                  </span>
+                  {creature.name}
+                </label>
+                <input
+                  id={`${id}-dweller-${d.creatureId}`}
+                  name="dweller-quantity"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={POINT_QUANTITY_MAX}
+                  step={1}
+                  defaultValue={d.quantity ?? undefined}
+                />
+                <button
+                  className="icon-btn minus"
+                  type="button"
+                  aria-label={`Retirer ${creature.name}`}
+                  title="Retirer"
+                  onClick={() => setDwellers((list) => list.filter((other) => other.creatureId !== d.creatureId))}
+                >
+                  <X size={16} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <label htmlFor={`${id}-dweller`} className="sr-only">
+        Ajouter une créature
+      </label>
+      <Combobox
+        key={added}
+        id={`${id}-dweller`}
+        choices={choices}
+        listLabel="Créatures"
+        emptyText="Aucune créature ne correspond."
+        placeholder="Ajouter une créature"
+        value={null}
+        onChange={(key) => {
+          const creatureId = Number(key);
+          setDwellers((list) => [...list, { creatureId, quantity: null }]);
+          setAdded((n) => n + 1);
+          setFocusOn(creatureId);
+        }}
+      />
+    </div>
   );
 }
 
@@ -279,6 +389,7 @@ function PointFields({
   creature,
   quantity,
   place = "",
+  dwellers = [],
   focusSubject = false,
 }: {
   id: string;
@@ -287,6 +398,7 @@ function PointFields({
   creature: string;
   quantity?: number | null;
   place?: string;
+  dwellers?: Dweller[];
   focusSubject?: boolean;
 }) {
   const known = placeOf(place);
@@ -356,6 +468,12 @@ function PointFields({
           autoComplete="off"
         />
       </div>
+      {/* A place lists its creatures; anything else sends an empty list, so a place made a creature loses them. */}
+      {subject && placeOfValue(subject) ? (
+        <DwellerFields id={id} creatures={creatures} initial={dwellers} />
+      ) : (
+        <input type="hidden" name="dwellers" value="1" />
+      )}
     </>
   );
 }

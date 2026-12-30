@@ -690,6 +690,18 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   Dans la liste du champ comme dans « Points montrés », chaque lieu a son
   symbole devant son nom, aligné avec les emojis des créatures (Caillou,
   2026-12-03).
+- **Un lieu liste ses créatures** (Caillou, 2026-12-30, #710 : les points
+  posés autour d'une grotte s'empilaient) : sa fiche a, sous son nom,
+  « Ajouter une créature », qui se cherche en tapant et ajoute une ligne
+  (son emoji, son nom, son nombre, facultatif, de 1 à 999, et une croix qui
+  la retire) ; le curseur passe à son nombre. Une créature n'y est qu'une
+  fois. Sur la carte, le symbole du lieu porte en pastille le total de ses
+  créatures comptées ; au survol, elles s'écrivent sous son nom, une ligne
+  chacune (« 3 × Smilodon ») ; carte verrouillée, un clic sur le lieu les
+  donne dans sa fiche, une ligne chacune avec son emoji (le téléphone n'a
+  pas de survol). Le glisser les garde ; un lieu qui devient une créature
+  ou « Autre » les perd, et une créature retirée de la liste quitte les
+  lieux où elle était.
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). À la place de
@@ -727,8 +739,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - **« Points montrés »** ne garde sur la carte que les points des créatures
   et des lieux cochés, autant qu'on veut à la fois (Caillou, 2026-11-29 :
   « tous les loups et les loups des glaces » pour un parcours de chasse) ;
-  aucun coché, il les montre tous. Il ne propose que ceux qui ont des
-  points, avec leur nombre. Ce qu'on tape dans le champ réduit sa liste ; un
+  aucun coché, il les montre tous. Une créature cochée montre aussi les
+  lieux qui la listent, avec, sous leur symbole à la place du total, son
+  emoji et son nombre (Caillou, 2026-12-30). Il ne propose que ceux qui ont des
+  points, avec leur nombre (un lieu compte pour chacune de ses créatures). Ce qu'on tape dans le champ réduit sa liste ; un
   clic ou Entrée coche ou décoche, la liste restant ouverte, et « Tout
   montrer » décoche tout. Il revient sur « Tous » quand
   un point s'ajoute ; une créature ou un lieu qui n'a plus de point en sort.

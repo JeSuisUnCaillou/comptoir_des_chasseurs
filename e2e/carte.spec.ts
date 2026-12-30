@@ -802,6 +802,92 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await expect(card.getByLabel("Nom du point")).toBeFocused();
 });
 
+test("une grotte liste ses créatures avec leur nombre ; le filtre d'une créature montre les grottes qui en ont", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des grottes"));
+  const den = uniqueName("Col des smilodons");
+  await createMapPoints(GERANT.username, mapId, [[den, "Smilodon", 0.75, 0.6]]);
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+
+  // A cave: its creatures are added in its card, each found by typing, with its count.
+  await clickMap(page, 0.3, 0.5);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  const cave = uniqueName("Grotte des Os");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  await card.getByLabel("Nom (facultatif)").fill(cave);
+  await card.getByLabel("Ajouter une créature").fill("smilo");
+  await card.getByRole("option", { name: "🐅 Smilodon", exact: true }).click();
+  await expect(card.getByRole("spinbutton", { name: "Smilodon", exact: true })).toBeFocused();
+  await card.getByRole("spinbutton", { name: "Smilodon", exact: true }).fill("3");
+  await card.getByLabel("Ajouter une créature").fill("squel");
+  await card.getByLabel("Ajouter une créature").press("Enter");
+  await card.getByRole("spinbutton", { name: "Squelette", exact: true }).fill("8");
+  await card.getByLabel("Ajouter une créature").fill("loup");
+  await card.getByRole("option", { name: "Loup", exact: true }).click();
+  // A creature added by mistake leaves by its cross.
+  await card.getByRole("button", { name: "Retirer Loup" }).click();
+  await expect(card.getByRole("spinbutton", { name: "Loup", exact: true })).toHaveCount(0);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est sur la carte.`);
+
+  // On the map, the cave counts them all on its symbol; its hover lists them under its name.
+  const marker = pin(page, `${cave} : 3 × Smilodon, 8 × Squelette`);
+  await expect(marker.locator(".map-place-count")).toHaveText("11");
+  const label = page.getByTestId("carte").locator(".map-place-label").filter({ hasText: cave });
+  await expect(label).toHaveText(cave);
+  await marker.hover();
+  await expect(label).toHaveText(`${cave}3 × Smilodon8 × Squelette`);
+
+  // Locked, a click on it (no hover on a phone) lists them in its card.
+  await page.getByRole("button", { name: "Verrouiller la carte" }).click();
+  await marker.click();
+  const info = page.getByRole("dialog", { name: cave });
+  await expect(info.getByRole("list", { name: "Créatures du lieu" }).getByRole("listitem")).toHaveText(["🐅3Smilodon", "💀8Squelette"]);
+  await info.getByRole("button", { name: "Fermer" }).click();
+
+  // The smilodons' filter counts the cave, and shows it with its smilodons beside it, without its skeletons.
+  const filter = page.getByRole("combobox", { name: "Points montrés" });
+  await filter.click();
+  const list = page.getByRole("listbox", { name: "Points montrés" });
+  await list.getByRole("option", { name: "🐅 Smilodon (2)" }).click();
+  await page.keyboard.press("Escape");
+  await expect(pin(page, `${den} · Smilodon`)).toBeVisible();
+  await expect(marker.locator(".map-place-dweller")).toHaveText(["🐅3"]);
+  await expect(marker.locator(".map-place-count")).toHaveCount(0);
+  await filter.click();
+  await list.getByRole("option", { name: "🐅 Smilodon (2)" }).click();
+  await list.getByRole("option", { name: "💀 Squelette (1)" }).click();
+  await page.keyboard.press("Escape");
+  await expect(pin(page, `${den} · Smilodon`)).toHaveCount(0);
+  await expect(marker.locator(".map-place-dweller")).toHaveText(["💀8"]);
+  await filter.click();
+  await page.getByRole("option", { name: "Tout montrer" }).click();
+  await page.keyboard.press("Escape");
+
+  // Dragged elsewhere, it keeps its creatures; its card changes them.
+  await unlock(page);
+  await marker.scrollIntoViewIfNeeded();
+  const before = (await marker.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 80, before.y - 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est déplacé.`);
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await marker.click();
+  const editing = page.getByRole("dialog", { name: cave });
+  await expect(editing.getByRole("spinbutton", { name: "Smilodon", exact: true })).toHaveValue("3");
+  await editing.getByRole("button", { name: "Retirer Smilodon" }).click();
+  await editing.getByRole("spinbutton", { name: "Squelette", exact: true }).fill("5");
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, `${cave} : 5 × Squelette`).locator(".map-place-count")).toHaveText("5");
+});
+
 test("le filtre montre les points des créatures et des lieux cochés, plusieurs à la fois", async ({ page }) => {
   const mapId = await createMap(uniqueName("Carte filtrée"));
   const horker = uniqueName("Plage aux horqueurs");
