@@ -9,6 +9,11 @@ function shortPrice(price: number | null, qty: number) {
   return qty === 1 ? septims(price) : rate(price, qty);
 }
 
+/** Keeps each number with its word, so a narrow column breaks only around « / ». */
+function unbroken(text: string) {
+  return text.replace(/(\d) /g, "$1\u00a0");
+}
+
 /** A merchandise's line and sheet: its stock and its prices, written once here for the browser. */
 export function stockItem(p: CategorizedProduct, blacksmith: number, shop: string, edit: boolean): StockItem {
   const gross = productMargin(p, blacksmith);
@@ -25,7 +30,10 @@ export function stockItem(p: CategorizedProduct, blacksmith: number, shop: strin
     buyUnit: unitPrice(p.buyPrice, p.buyQty),
     sellUnit: unitPrice(p.sellPrice, p.sellQty),
     privileged: p.privileged.map((g) => ({ groupId: g.groupId, name: g.name, price: shortPrice(g.price, p.buyQty)! })),
-    bulk: p.bulkMin != null && p.bulkPrice != null ? `Dès ${formatNumber(p.bulkMin)} : ${rate(p.bulkPrice, p.bulkQty)}` : null,
+    bulk:
+      p.bulkMin != null && p.bulkPrice != null
+        ? { min: formatNumber(p.bulkMin), price: unbroken(shortPrice(p.bulkPrice, p.bulkQty)!) }
+        : null,
     transformation:
       p.hides && p.hidesPerBatch && p.leatherPerBatch
         ? `${p.hidesPerBatch} ${plural("peau", p.hidesPerBatch)} → ${p.leatherPerBatch} ${plural("cuir", p.leatherPerBatch)}`

@@ -1105,7 +1105,7 @@ th.num {
 .stock-head,
 .stock-line {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 16px;
   gap: 12px;
   align-items: center;
 }
@@ -1173,6 +1173,13 @@ th.num {
 .stock-qty,
 .stock-price {
   text-align: right;
+}
+
+/* The wholesale price, under the sale price on the line. */
+.stock-bulk {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .stock-qty strong {
@@ -1257,6 +1264,12 @@ th.num {
   .stock-price {
     order: 2;
     white-space: nowrap;
+  }
+
+  /* A sale with a wholesale price: the two one under the other, at the left. */
+  .stock-price:has(.stock-bulk) {
+    white-space: normal;
+    text-align: left;
   }
 
   .stock-price::before {

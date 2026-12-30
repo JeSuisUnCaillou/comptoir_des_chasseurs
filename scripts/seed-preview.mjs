@@ -79,8 +79,12 @@ import { randomBytes } from "node:crypto";
 //   neither there nor in Membres (again once a new week starts). Added on a
 //   copy of production too.
 //
+// - Two meats with a wholesale price, « Viande de gros (preview) » per unit
+//   and « Gigot en lot (preview) » per lot, so the Marchandises lines show it
+//   (again once removed or unpriced). Added on a copy of production too.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, État des stocks and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, wholesale, État des stocks and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -505,6 +509,26 @@ async function addArrowsSample(tx) {
   console.log("Exemple ajouté : les flèches d'Aela, hors activité.");
 }
 
+const BULK_SAMPLES = [
+  // name, unit, buy, sell, bulk from, bulk price, bulk per
+  ["Viande de gros (preview)", "pièce", 1, 3, 200, 2, 1],
+  ["Gigot en lot (preview)", "pièce", 1, 2, 400, 15, 80],
+];
+/** Two meats with a wholesale price, made or repriced if it was taken off. */
+async function addBulkSample(tx) {
+  for (const [name, unit, buy, sell, min, price, qty] of BULK_SAMPLES) {
+    await tx`
+      insert into products (shop_id, name, category_id, unit, buy_price, sell_price, bulk_min, bulk_price, bulk_qty)
+      select 1, ${name}, id, ${unit}, ${buy}, ${sell}, ${min}, ${price}, ${qty} from product_categories
+      where shop_id = 1 order by meat desc, id limit 1
+      on conflict (shop_id, name) do nothing`;
+    await tx`
+      update products set bulk_min = ${min}, bulk_price = ${price}, bulk_qty = ${qty}, archived = false
+      where shop_id = 1 and name = ${name} and (bulk_min is null or bulk_price is null or archived)`;
+  }
+  console.log("Exemple ajouté : deux viandes au prix de gros.");
+}
+
 /**
  * The titles sample, while the comptoir has none: on a copy of production,
  * marked « (preview) » and given to Aela alone, the real members kept as they are.
@@ -592,6 +616,9 @@ try {
   await sql.begin(async (tx) => {
     const memberId = await ensurePreviewAccounts(tx);
 
+
+    // On a fresh base as on a copy of production.
+    await addBulkSample(tx);
 
     // A copy of production (scripts/preview/copy-prod.mjs) is tried as it is:
     // no sample on top of the real data but the accounts above and the share
