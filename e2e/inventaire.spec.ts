@@ -351,11 +351,22 @@ test("chaque ligne montre stock, rachat et vente ; sa fiche, la transformation e
   await expect(page.getByTestId("stock-Ours")).toContainText("+12 septims par lot");
   await expect(peaux).toContainText("rachat du cuir par le forgeron : 6 septims");
 
-  // Other goods: their margin on whole lots, and their wholesale price.
+  // Other goods: their margin on whole lots.
   await line(list(page, "Autres ressources"), /^Flèches d'acier/).click();
   await expect(page.getByTestId("stock-Flèches d'acier")).toContainText("+85 septims pour 880 unités");
-  await line(list(page, "Viandes et venaison"), /^Venaison/).click();
-  await expect(page.getByTestId("stock-Venaison")).toContainText("Dès 200 : 2 septims / unité");
+});
+
+test("le prix de gros se lit sur la ligne, sous la vente, sans déplier", async ({ page }) => {
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  const venaison = line(list(page, "Viandes et venaison"), /^Venaison/);
+  await expect(venaison).toHaveAttribute("aria-expanded", "false");
+  await expect(venaison).toContainText(/3 septims\s*Gros dès 200 : 2 septims$/);
+  await expect(venaison.getByText("Gros dès 200 : 2 septims")).toBeVisible();
+  await expect(line(list(page, "Peaux"), /^Biche/)).not.toContainText("Gros");
+  // The sheet does not repeat it.
+  await venaison.click();
+  await expect(page.locator(".stock-facts dt", { hasText: "Gros" })).toHaveCount(0);
 });
 
 test("la recherche ne montre que les catégories où elle trouve", async ({ page }) => {

@@ -26,6 +26,10 @@ export function stockItem(p: CategorizedProduct, blacksmith: number, shop: strin
     sellUnit: unitPrice(p.sellPrice, p.sellQty),
     privileged: p.privileged.map((g) => ({ groupId: g.groupId, name: g.name, price: shortPrice(g.price, p.buyQty)! })),
     bulk: p.bulkMin != null && p.bulkPrice != null ? `Dès ${formatNumber(p.bulkMin)} : ${rate(p.bulkPrice, p.bulkQty)}` : null,
+    bulkShort:
+      p.bulkMin != null && p.bulkPrice != null
+        ? { from: `Gros dès ${formatNumber(p.bulkMin)} :`, price: shortPrice(p.bulkPrice, p.bulkQty)! }
+        : null,
     transformation:
       p.hides && p.hidesPerBatch && p.leatherPerBatch
         ? `${p.hidesPerBatch} ${plural("peau", p.hidesPerBatch)} → ${p.leatherPerBatch} ${plural("cuir", p.leatherPerBatch)}`
