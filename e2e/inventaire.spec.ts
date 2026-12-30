@@ -361,12 +361,29 @@ test("le prix de gros se lit sur la ligne, sous la vente, sans déplier", async 
   await page.goto("/inventaire");
   const venaison = line(list(page, "Viandes et venaison"), /^Venaison/);
   await expect(venaison).toHaveAttribute("aria-expanded", "false");
-  await expect(venaison).toContainText(/3 septims\s*Gros dès 200 : 2 septims$/);
+  await expect(venaison).toContainText(/3\s+septims\s*Gros\s+dès\s+200\s+:\s+2\s+septims$/);
   await expect(venaison.getByText("Gros dès 200 : 2 septims")).toBeVisible();
   await expect(line(list(page, "Peaux"), /^Biche/)).not.toContainText("Gros");
   // The sheet does not repeat it.
   await venaison.click();
   await expect(page.locator(".stock-facts dt", { hasText: "Gros" })).toHaveCount(0);
+});
+
+test("un prix de gros par lot tient dans sa colonne", async ({ page }) => {
+  const name = uniqueName("Gigot en lot");
+  await createProduct(name, { category: "Viandes et venaison", unit: "pièce", bulkMin: 400, bulkPrice: 15, bulkQty: 80 });
+  await loginAsGerant(page);
+  for (const width of [641, 700, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/inventaire");
+    await page.getByLabel("Rechercher une marchandise").fill(name);
+    const sale = page.getByTestId(`stock-${name}`).locator(".stock-price.plus");
+    const bulk = sale.getByText("Gros dès 400 : 15 septims / 80 unités");
+    await expect(bulk).toBeVisible();
+    // Its text, wider than its column, would run out of it.
+    const overflow = await bulk.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, `à ${width} px`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("la recherche ne montre que les catégories où elle trouve", async ({ page }) => {

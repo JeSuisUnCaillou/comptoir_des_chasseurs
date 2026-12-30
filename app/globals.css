@@ -1182,11 +1182,6 @@ th.num {
   color: var(--muted);
 }
 
-/* Its price never breaks; the words before it may go above. */
-.stock-bulk span {
-  white-space: nowrap;
-}
-
 .stock-qty strong {
   font-family: var(--serif);
   font-size: 18px;

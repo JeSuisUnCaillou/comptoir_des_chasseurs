@@ -28,11 +28,10 @@ export type StockItem = {
   /** The same prices brought to one unit, to sort lots of different sizes. */
   buyUnit: number | null;
   sellUnit: number | null;
-  /** In the sheet: the privileged groups' buybacks, wholesale, the hides' transformation, the margin. */
+  /** In the sheet: the privileged groups' buybacks, the hides' transformation, the margin. */
   privileged: { groupId: number; name: string; price: string }[];
-  bulk: string | null;
-  /** The wholesale price as the line shows it, under the sale price. */
-  bulkShort: { from: string; price: string } | null;
+  /** The wholesale price, from `min` units: on the line, and in the merchandise's page facts. */
+  bulk: { min: string; price: string } | null;
   transformation: string | null;
   margin: string | null;
   /** Its own page: its history. */
@@ -90,6 +89,7 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
   const sheetId = useId();
   const [moving, setMoving] = useState<"in" | "out" | null>(null);
   const close = useMemo(() => () => setMoving(null), []);
+  const facts = { ...item, bulk: null };
   return (
     <article className={open ? "stock-item open" : "stock-item"} data-testid={`stock-${item.name}`}>
       <div className="stock-row">
@@ -104,9 +104,9 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
           </span>
           <span className="stock-price plus" data-label="Vente">
             {item.sell ?? "—"}
-            {item.bulkShort && (
+            {item.bulk && (
               <span className="stock-bulk">
-                {item.bulkShort.from} <span>{item.bulkShort.price}</span>
+                Gros dès {item.bulk.min}&nbsp;: {item.bulk.price}
               </span>
             )}
           </span>
@@ -121,7 +121,7 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
       {open && (
         <div className="stock-sheet" id={sheetId}>
           {/* The wholesale price is already on the line. */}
-          {hasFacts({ ...item, bulk: null }) && <StockFacts item={{ ...item, bulk: null }} />}
+          {hasFacts(facts) && <StockFacts item={facts} />}
           {moving ? (
             <MoveForm item={item} direction={moving} onDone={close} />
           ) : (
