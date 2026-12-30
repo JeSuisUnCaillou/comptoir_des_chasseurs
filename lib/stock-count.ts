@@ -1,12 +1,12 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import type { ShopMember } from "@/lib/auth/session";
 import { UserError } from "@/lib/errors";
 import { normalizeName, sumByProduct } from "@/lib/game-count";
 import { isGerant } from "@/lib/policies";
-import { activeIn, DUPLICATE_MAYBE_ARCHIVED, insertProduct } from "@/lib/products";
-import { moveStock } from "@/lib/stock";
+import { activeIn, DUPLICATE_MAYBE_ARCHIVED, insertProducts, type ProductIdentity } from "@/lib/products";
+import { moveStocks } from "@/lib/stock";
 
 /**
  * Counting a chest from the game, and depositing items picked from screenshots
@@ -87,13 +87,8 @@ export async function recordDeposit(
       const products = await lockCounted(tx, member.shopId, [...quantities.keys()]);
       await rememberAliases(tx, member.shopId, lines, products);
       await rememberSkips(tx, member, skipped, [...quantities.keys()]);
-      const written: number[] = [];
-      for (const product of products) {
-        const moved = await moveStock(tx, member.shopId, product.id, quantities.get(product.id)!, member.id, reason);
-        if (!moved.ok) throw new UserError(`${product.name} : ${moved.error}`);
-        written.push(moved.id);
-      }
-      return written;
+      const moves = products.map((product) => ({ productId: product.id, delta: quantities.get(product.id)! }));
+      return writeMoves(tx, member, products, moves, reason, false);
     });
   } catch (error) {
     if (isUniqueViolation(error)) throw new UserError(DUPLICATE_MAYBE_ARCHIVED);
@@ -138,19 +133,18 @@ async function rememberSkips(tx: Tx, member: Pick<ShopMember, "id" | "shopId">, 
 
 /** Creates the new merchandises, one per normalized new name, and ties every line to a merchandise. */
 async function createMissing(tx: Tx, shopId: number, given: CountLine[]) {
-  const created = new Map<string, number>();
-  const lines: TiedLine[] = [];
+  // The first line of each normalized new name gives its name and category.
+  const toCreate = new Map<string, ProductIdentity>();
   for (const line of given) {
-    if ("productId" in line) {
-      lines.push(line);
-      continue;
-    }
+    if ("productId" in line) continue;
     const key = normalizeName(line.newName);
-    if (!created.has(key)) {
-      created.set(key, await insertProduct(tx, shopId, { name: line.newName, categoryId: line.categoryId }));
-    }
-    lines.push({ productId: created.get(key)!, counted: line.counted, readName: line.readName });
+    if (!toCreate.has(key)) toCreate.set(key, { name: line.newName, categoryId: line.categoryId });
   }
+  const ids = await insertProducts(tx, shopId, [...toCreate.values()]);
+  const created = new Map([...toCreate.keys()].map((key, i) => [key, ids[i]]));
+  const lines: TiedLine[] = given.map((line) =>
+    "productId" in line ? line : { productId: created.get(normalizeName(line.newName))!, counted: line.counted, readName: line.readName },
+  );
   return { lines, created: created.size };
 }
 
@@ -170,15 +164,22 @@ async function lockCounted(tx: Tx, shopId: number, ids: number[]): Promise<Count
 
 /** Remembers each game name tied to a merchandise other than its own, for the next count. */
 async function rememberAliases(tx: Tx, shopId: number, lines: Pick<TiedLine, "productId" | "readName">[], products: CountedProduct[]) {
+  // One row per name, the last line tying it winning, as one insert can't touch a row twice.
+  const tied = new Map<string, number>();
   for (const { productId, readName } of lines) {
     const name = normalizeName(readName);
     const product = products.find((p) => p.id === productId)!;
     if (!name || name === normalizeName(product.name)) continue;
-    await tx
-      .insert(schema.productAliases)
-      .values({ shopId, name, productId })
-      .onConflictDoUpdate({ target: [schema.productAliases.shopId, schema.productAliases.name], set: { productId } });
+    tied.set(name, productId);
   }
+  if (tied.size === 0) return;
+  await tx
+    .insert(schema.productAliases)
+    .values([...tied].map(([name, productId]) => ({ shopId, name, productId })))
+    .onConflictDoUpdate({
+      target: [schema.productAliases.shopId, schema.productAliases.name],
+      set: { productId: sql`excluded.product_id` },
+    });
 }
 
 /** Moves each merchandise's stock to its count; returns the movements' ids. */
@@ -189,13 +190,23 @@ async function settleStock(
   counted: Map<number, number>,
   reason: string,
 ) {
-  const written: number[] = [];
-  for (const product of products) {
-    const delta = counted.get(product.id)! - product.stock;
-    if (delta === 0) continue;
-    const moved = await moveStock(tx, member.shopId, product.id, delta, member.id, reason, null, { regularization: true });
-    if (!moved.ok) throw new UserError(`${product.name} : ${moved.error}`);
-    written.push(moved.id);
-  }
-  return written;
+  const moves = products
+    .map((product) => ({ productId: product.id, delta: counted.get(product.id)! - product.stock }))
+    .filter(({ delta }) => delta !== 0);
+  return writeMoves(tx, member, products, moves, reason, true);
+}
+
+/** Writes the movements together; a refused one names its merchandise and rolls back the rest. Returns their ids. */
+async function writeMoves(
+  tx: Tx,
+  member: Pick<ShopMember, "id" | "shopId">,
+  products: CountedProduct[],
+  moves: { productId: number; delta: number }[],
+  reason: string,
+  regularization: boolean,
+) {
+  const moved = await moveStocks(tx, member.shopId, moves, member.id, reason, { regularization });
+  if (moved.ok) return moved.ids;
+  const product = products.find((p) => p.id === moved.productId)!;
+  throw new UserError(`${product.name} : ${moved.error}`);
 }

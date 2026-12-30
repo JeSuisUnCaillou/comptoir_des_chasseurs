@@ -113,7 +113,7 @@ test("on passe du Mouvement de stock au dépôt par captures, et retour", async 
   await expect(page.getByRole("radio", { name: "Déposer du stock" })).toBeChecked();
 });
 
-test("un objet que la boutique ne connaît pas devient une nouvelle marchandise au dépôt", async ({ browser }) => {
+test("des objets que la boutique ne connaît pas deviennent de nouvelles marchandises au dépôt", async ({ browser }) => {
   test.setTimeout(240_000);
   const { page, username } = await newEmployeePage(browser, "farkas");
   const shop = await shopWithStock({ Biche: 1 }, {}, username);
@@ -139,7 +139,13 @@ test("un objet que la boutique ne connaît pas devient une nouvelle marchandise 
   const name = `Renard ${Date.now()}`;
   await renard.getByLabel("Nom", { exact: true }).fill(name);
   await renard.getByLabel("Quantité").fill("30");
-  await form.getByRole("button", { name: "Déposer 1 objet" }).click();
+  // A second new merchandise in the same deposit: both are created together.
+  const chevre = form.getByRole("group", { name: "Peau de chèvre", exact: true });
+  await pickProduct(chevre, "Nouvelle marchandise");
+  const goat = `Chèvre ${Date.now()}`;
+  await chevre.getByLabel("Nom", { exact: true }).fill(goat);
+  await chevre.getByLabel("Quantité").fill("4");
+  await form.getByRole("button", { name: "Déposer 2 objets" }).click();
   await expect(page).toHaveURL(new RegExp(`${shop}/inventaire\\?inscrit=`));
-  await expect(page.getByText(/^Mouvement de stock inscrit/)).toHaveText(`Mouvement de stock inscrit : +30 ${name}.`);
+  await expect(page.getByText(/^Mouvement de stock inscrit/)).toHaveText(`Mouvement de stock inscrit : +4 ${goat}, +30 ${name}.`);
 });
