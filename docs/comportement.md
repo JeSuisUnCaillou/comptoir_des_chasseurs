@@ -1377,7 +1377,11 @@ quel qu'en soit l'auteur.
   (marchandise, motif) : faits à la main, de fabrication, ou pris pour un
   contrat. Ceux d'un achat ou d'une vente sont leur ligne, comme dans
   l'activité d'un membre.
-- Ce qu'il trouve tient dans une seule liste paginée, du plus récent au plus
+- Au-dessus des mouvements, les marchandises (nom ou nom du jeu) et les
+  contacts (ce que trouve la recherche de Contacts) qu'il trouve, chacun un
+  lien : vers la page de la marchandise, vers Contacts cherché sur son nom ;
+  24 de chaque au plus, par nom.
+- Les mouvements trouvés tiennent dans une seule liste paginée, du plus récent au plus
   ancien, celle de l'[activité d'un membre](#activité-dun-membre) avec
   en plus la colonne « Employé », et son nombre d'opérations.
 - L'auteur d'une ligne et les gérants y ont ses boutons (mettre en caisse,

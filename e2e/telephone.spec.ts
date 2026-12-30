@@ -604,6 +604,8 @@ test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne cou
     `${COMPTOIR}/recettes/${archivedRecipeId}`,
     "/membres",
     `${COMPTOIR}/recherche`,
+    // Merchandises and contacts found, above the movements.
+    `${COMPTOIR}/recherche?q=e`,
     "/membres/inviter",
     "/membres/titres",
     account,

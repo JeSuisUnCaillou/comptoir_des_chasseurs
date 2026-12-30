@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
 import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
 
 /** Writes a buyback through its form, with its seller and notes. */
@@ -110,8 +111,33 @@ test("la recherche se pagine par 25 en gardant son texte", async ({ page }) => {
   await expect(lines).toContainText(`Fourrures de ${word}`);
 });
 
+test("la recherche nomme les marchandises et les contacts trouvés, chacun menant à sa page", async ({ page }) => {
+  const word = uniqueName("Vilkas");
+  const product = `Griffe de ${word}`;
+  await createProduct(product, { buyPrice: 2, sellPrice: 3 });
+  const contact = `${word} de Blancherive`;
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`insert into suppliers (shop_id, name, place) values (1, ${contact}, '')`;
+  } finally {
+    await sql.end();
+  }
+  await loginAsGerant(page);
+  await search(page, word);
+  await expect(page.getByRole("region", { name: "Marchandises" }).getByRole("link")).toHaveText([product]);
+  await expect(page.getByRole("region", { name: "Contacts" }).getByRole("link")).toHaveText([contact]);
+
+  await page.getByRole("region", { name: "Contacts" }).getByRole("link", { name: contact }).click();
+  await expect(page.getByRole("article", { name: contact, exact: true })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("region", { name: "Marchandises" }).getByRole("link", { name: product }).click();
+  await expect(page.getByRole("heading", { level: 1, name: product })).toBeVisible();
+});
+
 test("rien ne contient le texte : la recherche le dit", async ({ page }) => {
   await loginAsGerant(page);
   await search(page, uniqueName("Introuvable"));
   await expect(page.getByText("Rien ne contient ce texte.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Marchandises" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Contacts" })).toHaveCount(0);
 });

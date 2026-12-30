@@ -5300,3 +5300,19 @@ button.count-read[aria-expanded="true"] .count-chevron {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Recherche: the merchandises and contacts found, above the movements. */
+.found-list {
+  margin-bottom: 16px;
+}
+
+.found-list h2 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.badge.found {
+  font-size: 13px;
+  padding: 4px 10px;
+  white-space: normal;
+}
