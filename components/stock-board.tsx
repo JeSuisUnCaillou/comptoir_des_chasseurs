@@ -30,7 +30,7 @@ export type StockItem = {
   sellUnit: number | null;
   /** In the sheet: the privileged groups' buybacks, the hides' transformation, the margin. */
   privileged: { groupId: number; name: string; price: string }[];
-  /** The wholesale price, from `min` units: on the line, and in the merchandise's page facts. */
+  /** The wholesale price, from `min` units: its price on the line, both in the sheet. */
   bulk: { min: string; price: string } | null;
   transformation: string | null;
   margin: string | null;
@@ -89,7 +89,6 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
   const sheetId = useId();
   const [moving, setMoving] = useState<"in" | "out" | null>(null);
   const close = useMemo(() => () => setMoving(null), []);
-  const facts = { ...item, bulk: null };
   return (
     <article className={open ? "stock-item open" : "stock-item"} data-testid={`stock-${item.name}`}>
       <div className="stock-row">
@@ -106,7 +105,7 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
             {item.sell ?? "—"}
             {item.bulk && (
               <span className="stock-bulk">
-                Gros dès {item.bulk.min}&nbsp;: {item.bulk.price}
+                {item.bulk.price} en gros
               </span>
             )}
           </span>
@@ -120,8 +119,7 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
       </div>
       {open && (
         <div className="stock-sheet" id={sheetId}>
-          {/* The wholesale price is already on the line. */}
-          {hasFacts(facts) && <StockFacts item={facts} />}
+          {hasFacts(item) && <StockFacts item={item} />}
           {moving ? (
             <MoveForm item={item} direction={moving} onDone={close} />
           ) : (

@@ -361,12 +361,12 @@ test("le prix de gros se lit sur la ligne, sous la vente, sans déplier", async 
   await page.goto("/inventaire");
   const venaison = line(list(page, "Viandes et venaison"), /^Venaison/);
   await expect(venaison).toHaveAttribute("aria-expanded", "false");
-  await expect(venaison).toContainText(/3\s+septims\s*Gros\s+dès\s+200\s+:\s+2\s+septims$/);
-  await expect(venaison.getByText("Gros dès 200 : 2 septims")).toBeVisible();
+  await expect(venaison).toContainText(/3\s+septims\s*2\s+septims\s+en\s+gros$/);
+  await expect(venaison.getByText("2 septims en gros")).toBeVisible();
   await expect(line(list(page, "Peaux"), /^Biche/)).not.toContainText("Gros");
-  // The sheet does not repeat it.
+  // The sheet tells from how many units.
   await venaison.click();
-  await expect(page.locator(".stock-facts dt", { hasText: "Gros" })).toHaveCount(0);
+  await expect(page.getByTestId("stock-Venaison").locator(".stock-facts")).toContainText(/Gros\s*Dès\s+200\s+:\s+2\s+septims/);
   // Its own page keeps it.
   await page.getByTestId("stock-Venaison").getByRole("link", { name: "Voir l'historique" }).click();
   await expect(page.locator(".stock-facts")).toContainText(/Gros\s*Dès\s+200\s+:\s+2\s+septims/);
@@ -381,7 +381,7 @@ test("un prix de gros par lot tient dans sa colonne", async ({ page }) => {
     await page.goto("/inventaire");
     await page.getByLabel("Rechercher une marchandise").fill(name);
     const sale = page.getByTestId(`stock-${name}`).locator(".stock-price.plus");
-    const bulk = sale.getByText("Gros dès 400 : 15 septims / 80 unités");
+    const bulk = sale.getByText("15 septims / 80 unités en gros");
     await expect(bulk).toBeVisible();
     // Its text, wider than its column, would run out of it.
     const overflow = await bulk.evaluate((el) => el.scrollWidth - el.clientWidth);
