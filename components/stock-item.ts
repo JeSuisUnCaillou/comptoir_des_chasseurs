@@ -32,9 +32,7 @@ export function stockItem(p: CategorizedProduct, blacksmith: number, shop: strin
     margin:
       gross == null
         ? null
-        : gross.units == null
-          ? `${septims(gross.value, { signed: true })} par lot`
-          : `${septims(gross.value / gross.units, { signed: true })} / unité`,
+        : `${septims(gross.value, { signed: true })} ${gross.batch ? "par lot" : "/ unité"}`,
     page: shopPath(shop, `/inventaire/${p.id}`),
     edit: edit ? shopPath(shop, `/marchandises/${p.id}?depuis=inventaire`) : null,
   };

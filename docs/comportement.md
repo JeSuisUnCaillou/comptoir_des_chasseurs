@@ -836,15 +836,15 @@ listées, avec ou sans prix.
   téléphone, les deux prix sous le nom, chacun nommé). Un prix fixé pour un
   lot se montre pour une unité, à virgule : 15 septims pour 80 se lit
   « 0,19 septim » (deux décimales, ou deux chiffres significatifs sous le
-  centième, pour qu'un prix ne se lise jamais 0). Ainsi dans toute l'app :
+  dixième, pour qu'un prix ne se lise jamais 0). Ainsi dans toute l'app :
   prix par défaut d'un achat ou d'une vente, prix de vente d'un contrat,
   prix des contacts (« 0,17 septim / pièce »). La saisie d'un tarif garde
   son prix pour un lot, en septims entiers comme dans le jeu.
 - Toucher la ligne ouvre sa fiche dessous, un second toucher la ferme. La
   fiche donne les prix de rachat des clients privilégiés, le prix de gros
   (« Dès 200 : 2 septims / unité »), pour une peau sa transformation
-  (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour une unité
-  (« +0,097 septim / unité »), pour une peau par lot transformé et
+  (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour une unité,
+  aux prix de la ligne (« +0,097 septim / unité »), pour une peau par lot transformé et
   vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
   les boutons « Déposer du stock » et « Sortir du stock », qui ouvrent leur petit formulaire (quantité,
   motif) à leur place, et « Voir l'historique », qui ouvre la page de la

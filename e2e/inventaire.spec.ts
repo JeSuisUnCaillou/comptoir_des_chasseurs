@@ -360,6 +360,8 @@ test("chaque ligne montre stock, rachat et vente ; sa fiche, la transformation e
   await expect(page.getByTestId("stock-Flèches d'acier")).toContainText("+0,097 septim / unité");
   await line(list(page, "Viandes et venaison"), /^Venaison/).click();
   await expect(page.getByTestId("stock-Venaison")).toContainText("Dès 200 : 2 septims / unité");
+  // Its margin is the one of the prices its line shows (1 then 3), not wholesale.
+  await expect(page.getByTestId("stock-Venaison")).toContainText("+2 septims / unité");
 });
 
 test("la recherche ne montre que les catégories où elle trouve", async ({ page }) => {
