@@ -363,7 +363,7 @@ test("le prix de gros se lit sur la ligne, sous la vente, sans déplier", async 
   await expect(venaison).toHaveAttribute("aria-expanded", "false");
   await expect(venaison).toContainText(/3\s+septims\s*2\s+septims\s+en\s+gros$/);
   await expect(venaison.getByText("2 septims en gros")).toBeVisible();
-  await expect(line(list(page, "Peaux"), /^Biche/)).not.toContainText("Gros");
+  await expect(line(list(page, "Peaux"), /^Biche/)).not.toContainText(/en\s+gros/);
   // The sheet tells from how many units.
   await venaison.click();
   await expect(page.getByTestId("stock-Venaison").locator(".stock-facts")).toContainText(/Gros\s*Dès\s+200\s+:\s+2\s+septims/);
