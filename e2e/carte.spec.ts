@@ -481,6 +481,8 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   const mapId = await createMap(uniqueName("Carte des daedra"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  // A click before Leaflet has drawn the map lands on an empty frame and places nothing.
+  await expectMapDrawn(page, 1600);
   await unlock(page);
 
   await clickMap(page, 0.6, 0.3);
@@ -901,6 +903,44 @@ test("une grotte liste ses créatures avec leur nombre ; le filtre d'une créatu
   await editing.getByRole("button", { name: "Enregistrer" }).click();
   await expect(pin(page, cave)).toBeVisible();
   await expect(pin(page, cave).locator(".map-place-count")).toHaveCount(0);
+});
+
+test("une créature ajoutée à un lieu prend le curseur, sauf si le membre tape déjà ailleurs", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des tanières"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await clickMap(page, 0.5, 0.5);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  const adder = card.getByLabel("Ajouter une créature");
+
+  // Picked by Enter, the cursor goes to its count.
+  await adder.fill("squel");
+  await adder.press("Enter");
+  await expect(card.getByRole("spinbutton", { name: "Squelette", exact: true })).toBeFocused();
+  // And by Tab.
+  await adder.fill("ours");
+  await adder.press("Tab");
+  await expect(card.getByRole("spinbutton", { name: "Ours", exact: true })).toBeFocused();
+
+  // Picked by Enter, then the next one typed before the next frame: the cursor stays in the field.
+  await adder.fill("smilo");
+  await adder.evaluate(async (input) => {
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    // React draws the pick in a microtask; the frame that moves the cursor comes after.
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    document.getElementById(input.id)?.focus();
+    document.execCommand("insertText", false, "lo");
+  });
+  await expect(card.getByRole("spinbutton", { name: "Smilodon", exact: true })).toBeVisible();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(adder).toBeFocused();
+  await expect(adder).toHaveValue("lo");
+  await adder.fill("loup");
+  await expect(card.getByRole("option", { name: "Loup", exact: true })).toBeVisible();
 });
 
 test("une créature retirée de la liste quitte les lieux qui la listent, après l'avoir dit", async ({ browser }) => {
