@@ -1,12 +1,11 @@
 import type { StockItem } from "@/components/stock-board";
 import { shopPath } from "@/lib/paths";
-import { formatNumber, plural, productMargin, rate, septims, unitPrice } from "@/lib/pricing";
+import { formatNumber, perUnit, plural, productMargin, rate, septims, unitPrice } from "@/lib/pricing";
 import type { CategorizedProduct } from "@/lib/products";
 
-/** A price as a line shows it: per unit when it is for one. */
+/** A price as a line shows it: the price of one unit. */
 function shortPrice(price: number | null, qty: number) {
-  if (price == null) return null;
-  return qty === 1 ? septims(price) : rate(price, qty);
+  return price == null ? null : perUnit(price, qty);
 }
 
 /** A merchandise's line and sheet: its stock and its prices, written once here for the browser. */
@@ -35,7 +34,7 @@ export function stockItem(p: CategorizedProduct, blacksmith: number, shop: strin
         ? null
         : gross.units == null
           ? `${septims(gross.value, { signed: true })} par lot`
-          : `${septims(gross.value, { signed: true })} pour ${formatNumber(gross.units)} unité${gross.units > 1 ? "s" : ""}`,
+          : `${septims(gross.value / gross.units, { signed: true })} / unité`,
     page: shopPath(shop, `/inventaire/${p.id}`),
     edit: edit ? shopPath(shop, `/marchandises/${p.id}?depuis=inventaire`) : null,
   };

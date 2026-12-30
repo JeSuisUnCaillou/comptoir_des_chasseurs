@@ -11,16 +11,29 @@ export function formatNumber(n: number) {
   return number.format(n);
 }
 
-/** "1 septim", "12 septims", "+4 septims". */
+// Two decimals, or two significant digits for a price under a hundredth of a
+// septim, so that a price for a big lot never reads as 0.
+const money = new Intl.NumberFormat("fr-FR", {
+  maximumFractionDigits: 2,
+  maximumSignificantDigits: 2,
+  roundingPriority: "morePrecision",
+} as Intl.NumberFormatOptions);
+
+/** "1 septim", "12 septims", "+4 septims", "0,19 septim". */
 export function septims(n: number, { signed = false } = {}) {
   const sign = signed && n > 0 ? "+" : n < 0 ? "−" : "";
   const abs = Math.abs(n);
-  return `${sign}${formatNumber(abs)} septim${abs >= 2 ? "s" : ""}`;
+  return `${sign}${money.format(abs)} septim${abs >= 2 ? "s" : ""}`;
 }
 
-/** "2 septims / unité", "1 septim / 4 unités". */
+/** A price for `qty` units as the price of one: 15 septims for 80 is "0,19 septim". */
+export function perUnit(price: number, qty: number) {
+  return septims(price / qty);
+}
+
+/** "2 septims / unité", "0,19 septim / unité" for 15 septims for 80. */
 export function rate(price: number, qty: number) {
-  return `${septims(price)} / ${qty === 1 ? "unité" : `${formatNumber(qty)} unités`}`;
+  return `${perUnit(price, qty)} / unité`;
 }
 
 function gcd(a: number, b: number): number {

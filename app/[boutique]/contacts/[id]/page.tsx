@@ -6,7 +6,7 @@ import { DeleteSupplierButton, OfferForm, SupplierForm } from "@/components/supp
 import { requireMember } from "@/lib/auth/session";
 import { shopPath } from "@/lib/paths";
 import { activeProducts } from "@/lib/products";
-import { formatNumber, plural, septims } from "@/lib/pricing";
+import { perUnit } from "@/lib/pricing";
 import { offersOf, supplierOf } from "@/lib/suppliers";
 import { removeOffer } from "../actions";
 
@@ -64,7 +64,7 @@ export default async function EditSupplier({ params }: { params: Promise<{ id: s
                       <tr key={o.id}>
                         <td>{o.productName}</td>
                         <td>
-                          {septims(o.price)} pour {formatNumber(o.qty)} {plural(o.unit, o.qty)}
+                          {perUnit(o.price, o.qty)} / {o.unit}
                         </td>
                         <td>
                           <form action={removeOffer}>

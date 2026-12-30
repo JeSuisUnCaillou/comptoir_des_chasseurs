@@ -351,9 +351,13 @@ test("chaque ligne montre stock, rachat et vente ; sa fiche, la transformation e
   await expect(page.getByTestId("stock-Ours")).toContainText("+12 septims par lot");
   await expect(peaux).toContainText("rachat du cuir par le forgeron : 6 septims");
 
-  // Other goods: their margin on whole lots, and their wholesale price.
-  await line(list(page, "Autres ressources"), /^Flèches d'acier/).click();
-  await expect(page.getByTestId("stock-Flèches d'acier")).toContainText("+85 septims pour 880 unités");
+  // Other goods: their margin and their wholesale price, for one unit.
+  // A price for a lot reads as the price of one unit: 1 septim for 11, 15 septims for 80.
+  const arrows = line(list(page, "Autres ressources"), /^Flèches d'acier/);
+  await expect(arrows).toContainText(/0,091 septim.*0,19 septim/);
+  await expect(arrows).not.toContainText("unités");
+  await arrows.click();
+  await expect(page.getByTestId("stock-Flèches d'acier")).toContainText("+0,097 septim / unité");
   await line(list(page, "Viandes et venaison"), /^Venaison/).click();
   await expect(page.getByTestId("stock-Venaison")).toContainText("Dès 200 : 2 septims / unité");
 });
