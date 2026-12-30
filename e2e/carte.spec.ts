@@ -921,18 +921,24 @@ test("une créature ajoutée à un lieu prend le curseur, sauf si le membre tape
   await adder.fill("squel");
   await adder.press("Enter");
   await expect(card.getByRole("spinbutton", { name: "Squelette", exact: true })).toBeFocused();
+  // And by Tab.
+  await adder.fill("ours");
+  await adder.press("Tab");
+  await expect(card.getByRole("spinbutton", { name: "Ours", exact: true })).toBeFocused();
 
-  // Picked by Enter, then straight back to the field before the next frame: the cursor stays there.
+  // Picked by Enter, then the next one typed before the next frame: the cursor stays in the field.
   await adder.fill("smilo");
   await adder.evaluate(async (input) => {
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     // React draws the pick in a microtask; the frame that moves the cursor comes after.
     for (let i = 0; i < 5; i++) await Promise.resolve();
     document.getElementById(input.id)?.focus();
+    document.execCommand("insertText", false, "lo");
   });
   await expect(card.getByRole("spinbutton", { name: "Smilodon", exact: true })).toBeVisible();
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(adder).toBeFocused();
+  await expect(adder).toHaveValue("lo");
   await adder.fill("loup");
   await expect(card.getByRole("option", { name: "Loup", exact: true })).toBeVisible();
 });

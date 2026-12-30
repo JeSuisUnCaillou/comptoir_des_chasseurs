@@ -272,12 +272,15 @@ function DwellerFields({ id, creatures, initial }: { id: string; creatures: Crea
   const [focusOn, setFocusOn] = useState<number | null>(null);
   useEffect(() => {
     if (focusOn === null) return;
-    // Only if the focus is still nowhere: a member who already went on typing elsewhere keeps their field.
-    const frame = requestAnimationFrame(() => {
-      if (document.activeElement && document.activeElement !== document.body) return;
-      document.getElementById(`${id}-dweller-${focusOn}`)?.focus();
-    });
-    return () => cancelAnimationFrame(frame);
+    const frame = requestAnimationFrame(() => document.getElementById(`${id}-dweller-${focusOn}`)?.focus());
+    // A member who already went on typing or clicking before that frame keeps their field.
+    const keep = () => cancelAnimationFrame(frame);
+    const gestures = ["input", "keydown", "pointerdown"] as const;
+    for (const gesture of gestures) document.addEventListener(gesture, keep, { capture: true, once: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const gesture of gestures) document.removeEventListener(gesture, keep, { capture: true });
+    };
   }, [id, focusOn, added]);
   const choices = creatures
     .filter((c) => !dwellers.some((d) => d.creatureId === c.id))
