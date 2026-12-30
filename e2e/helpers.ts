@@ -463,6 +463,21 @@ export async function createMapPoints(username: string, mapId: number, points: [
   }
 }
 
+/** Lists creatures in a place of the comptoir's maps, named `place`, straight in the database: [the creature named so, how many]. */
+export async function createMapDwellers(place: string, dwellers: [string, number | null][]) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    for (const [creature, quantity] of dwellers) {
+      await sql`
+        insert into map_point_creatures (point_id, creature_id, quantity)
+        select p.id, c.id, ${quantity} from map_points p, map_creatures c
+        where p.shop_id = 1 and p.name = ${place} and c.shop_id = 1 and c.name = ${creature}`;
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
 /**
  * Delivers a contract from its card or its page (`scope`): a contract ready to
  * deliver has its merchandises taken first (« Prendre »), the only button it
