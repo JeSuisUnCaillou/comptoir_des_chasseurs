@@ -11,6 +11,7 @@ import {
   Map as MapIcon,
   Megaphone,
   ScrollText,
+  Search,
   Settings,
   Shield,
   Store,
@@ -95,6 +96,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
           </NavLink>
           <NavLink href={at("/membres")}>
             <Users size={18} /> Membres
+          </NavLink>
+          <NavLink href={at("/recherche")}>
+            <Search size={18} /> Recherche
           </NavLink>
           {gerant && (
             <NavLink href={at("/reglages")}>

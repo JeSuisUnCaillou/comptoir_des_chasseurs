@@ -20,6 +20,7 @@ fichier à jour dans le même commit.
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
+- [Recherche](#recherche) : un texte écrit dans les ventes, les achats, la caisse et le stock
 - [Les bardes de Libreciel](#les-bardes-de-libreciel) : une page à part, ouverte à tous
 - [Rôles et comptes](#rôles-et-comptes)
 
@@ -85,14 +86,14 @@ fenêtre :
 
 | Liste | Devient |
 | --- | --- |
-| Registre, activité d'un membre, historique du stock | une carte par écriture : article, quantité et septims sur une ligne, boutons dessous |
+| Registre, activité d'un membre, recherche, historique du stock | une carte par écriture : article, quantité et septims sur une ligne, boutons dessous |
 | Marchandises archivées (Gérer les marchandises), comptes (Membres) | une fiche par ligne |
 
 ### Pagination
 
 | Liste | Par page |
 | --- | --- |
-| Registre, historique du stock (aussi celui d'une marchandise), membres, activité d'un membre | 25 |
+| Registre, historique du stock (aussi celui d'une marchandise), membres, activité d'un membre, recherche | 25 |
 | Annonces, contacts, contrats payés | 12 |
 
 Chaque pagination a « Précédent », « Suivant » et un lien par numéro de
@@ -113,7 +114,7 @@ sur une page du registre.
 | Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
-| Registre, historique du stock, annonces | du plus récent au plus ancien |
+| Registre, historique du stock, recherche, annonces | du plus récent au plus ancien |
 | Contrats | par semaine de création, la plus récente en haut (§ Contrats) ; dans une semaine, ceux en cours par échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien, ceux dont l'argent est attendu du premier livré au dernier ; les contrats payés, du plus récemment créé au plus ancien ; leurs marchandises par nom |
 
 ### Les filtres de semaine et de dates
@@ -1361,6 +1362,26 @@ Ne comptent pas :
   page le dit ;
 - les fabrications en cours ou annulées ; dans leur bénéfice, un produit
   sans prix de vente ou une ressource sans prix d'achat ; la page le dit.
+
+## Recherche
+
+À `/<boutique>/recherche`, « Recherche » dans le menu, pour tout membre
+(Caillou, 2026-12-30, #720) : retrouver un texte écrit dans un mouvement,
+quel qu'en soit l'auteur.
+
+- Un champ, « Chercher un texte », qui filtre pendant qu'on tape, sans tenir
+  compte des majuscules. Vide, la page montre tout.
+- Il fouille d'un coup les achats, les ventes et les mouvements de caisse
+  (article, client ou vendeur, notes, motif), et les mouvements de stock
+  (marchandise, motif) : faits à la main, de fabrication, ou pris pour un
+  contrat. Ceux d'un achat ou d'une vente sont leur ligne, comme dans
+  l'activité d'un membre.
+- Ce qu'il trouve tient dans une seule liste paginée, du plus récent au plus
+  ancien, celle de l'[activité d'un membre](#activité-dun-membre) avec
+  en plus la colonne « Employé », et son nombre d'opérations.
+- L'auteur d'une ligne et les gérants y ont ses boutons (mettre en caisse,
+  modifier, annuler, rétablir), qui ramènent à la recherche ; les autres
+  la voient sans bouton.
 
 ## Les bardes de Libreciel
 
