@@ -12,12 +12,14 @@ export function formatNumber(n: number) {
 }
 
 // Two decimals, or two significant digits under a tenth of a septim, so that
-// a price for a big lot never reads as 0.
-const money = new Intl.NumberFormat("fr-FR", {
-  maximumFractionDigits: 2,
-  maximumSignificantDigits: 2,
-  roundingPriority: "morePrecision",
-} as Intl.NumberFormatOptions);
+// a price for a big lot never reads as 0. Two formatters rather than
+// roundingPriority, which older browsers ignore (125 would read 130).
+const cents = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const small = new Intl.NumberFormat("fr-FR", { maximumSignificantDigits: 2 });
+
+function money(n: number) {
+  return (n < 0.1 ? small : cents).format(n);
+}
 
 /** "1 septim", "12 septims", "+4 septims", "0,19 septim". */
 export function septims(n: number, { signed = false } = {}) {
@@ -25,7 +27,7 @@ export function septims(n: number, { signed = false } = {}) {
   const value = Math.abs(n) < 1e-9 ? 0 : n;
   const sign = signed && value > 0 ? "+" : value < 0 ? "−" : "";
   const abs = Math.abs(value);
-  return `${sign}${money.format(abs)} septim${abs >= 2 ? "s" : ""}`;
+  return `${sign}${money(abs)} septim${abs >= 2 ? "s" : ""}`;
 }
 
 /** A price for `qty` units as the price of one: 15 septims for 80 is "0,19 septim". */

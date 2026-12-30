@@ -75,8 +75,12 @@ import { randomBytes } from "node:crypto";
 //   neither there nor in Membres (again once a new week starts). Added on a
 //   copy of production too.
 //
+// - « Fléchière de Vendeaume (preview) », a contact whose prices are for lots
+//   (15 septims for 80 flèches), shown for one unit (its offers again once all
+//   removed). Added on a copy of production too.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, État des stocks and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, lot prices, État des stocks and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
