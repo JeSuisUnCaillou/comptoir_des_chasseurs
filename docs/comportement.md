@@ -856,10 +856,11 @@ listées, avec ou sans prix.
 
 - Chaque marchandise est une ligne courte : son nom, son stock, son rachat et sa vente (« — » sans prix ; au
   téléphone, les deux prix sous le nom, chacun nommé). Un prix pour un lot
-  le dit (« 1 septim / 4 unités »).
+  le dit (« 1 septim / 4 unités »). Sous la vente, son prix de gros
+  (« 2 septims en gros »), pour le voir sans déplier.
 - Toucher la ligne ouvre sa fiche dessous, un second toucher la ferme. La
   fiche donne les prix de rachat des clients privilégiés, le prix de gros
-  (« Dès 200 : 2 septims / unité »), pour une peau sa transformation
+  avec son seuil (« Dès 200 : 2 septims »), pour une peau sa transformation
   (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour un lot entier
   (« +85 septims pour 880 unités »), pour une peau par lot transformé et
   vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
@@ -1105,7 +1106,7 @@ et dans le registre (Achat / Vente, accueil, À régler).
 Une marchandise archivée garde sa page, marquée « Archivée ».
 
 - Caractéristiques : sa catégorie, son stock, son rachat
-  et sa vente, puis ce que donne sa fiche (clients privilégiés, gros,
+  et sa vente, son prix de gros et ce que donne sa fiche (clients privilégiés,
   transformation, bénéfice brut), et ce que la boutique en a acheté et vendu
   (unités et septims des lignes du registre non annulées). Un gérant a un
   bouton « Modifier », qui ouvre la marchandise dans Gérer les marchandises ;
