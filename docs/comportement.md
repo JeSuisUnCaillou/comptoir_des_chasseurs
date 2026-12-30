@@ -443,7 +443,7 @@ sortie d'argent) les septims :
    en caisse » les retrouve. Son auteur les retrouve aussi sur sa page
    [À régler](#à-régler), annoncée en haut de chaque page.
 3. Plus tard, l'auteur ou un gérant clique sur le bouton de l'écriture, dans
-   le registre ou sur la page d'activité du membre : « Sortir 58 septims de
+   le registre, sur la page d'activité du membre ou dans la recherche : « Sortir 58 septims de
    la caisse » ou « Mettre 60 septims en caisse » (le total de l'écriture).
    Toutes ses lignes comptent alors dans la caisse. Pour une écriture de
    plusieurs lignes, la confirmation les liste avec leur total.
@@ -452,8 +452,9 @@ sortie d'argent) les septims :
 
 - **Filtres** : opération, employé (le membre qui a inscrit la ligne),
   semaine, dates (§ Les filtres de semaine et de dates).
-Les boutons qui changent une écriture sont les mêmes dans le registre et
-sur la page d'activité d'un membre, pour son auteur ou un gérant. Un
+Les boutons qui changent une écriture sont les mêmes dans le registre,
+sur la page d'activité d'un membre et dans la [Recherche](#recherche), pour
+son auteur ou un gérant. Un
 mouvement de stock fait à la main a les mêmes, dans l'historique de
 la page Marchandises et l'activité de son auteur (voir [Annuler ou modifier un
 mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
@@ -486,8 +487,8 @@ mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
   et le statut *Pas encore en caisse* restent. La caisse, les tuiles et les totaux
   suivent, puisqu'ils sont recalculés depuis les lignes. Une vente ou un
   achat accepte 0, un mouvement de caisse au moins 1. L'enregistrement
-  ramène là d'où l'on vient (le registre, qui confirme le nouveau total, ou
-  la page d'activité) ; chaque ligne changée affiche « Modifiée par … ».
+  ramène là d'où l'on vient (le registre, qui confirme le nouveau total, la
+  page d'activité ou la recherche) ; chaque ligne changée affiche « Modifiée par … ».
 - **Une écriture = un bloc**, même d'une seule ligne, dans le registre comme
   dans l'activité d'un membre : une carte encadrée d'un trait fin, une barre
   dorée à gauche, un trait plus discret entre deux de ses lignes
@@ -1049,8 +1050,8 @@ quelques objets de **son propre inventaire** (Caillou, 2026-12-11, #516) :
 
 Un mouvement de stock fait à la main (Mouvement de stock, Nouvelle
 marchandise, Régulariser le stock) se corrige comme une écriture du
-registre, par son auteur ou un gérant, dans l'historique des mouvements et
-sur la page d'activité de son auteur, avec les mêmes boutons (voir [Le
+registre, par son auteur ou un gérant, dans l'historique des mouvements,
+sur la page d'activité de son auteur et dans la recherche, avec les mêmes boutons (voir [Le
 registre](#le-registre)) : « Modifier » et « Annuler » sur un mouvement
 d'une seule marchandise, « Modifier les transactions » et « Tout annuler »
 sur la première ligne d'un mouvement de plusieurs, « Rétablir » ou « Tout
@@ -1071,7 +1072,7 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
   son sens (entrée ou sortie), au moins 1. Le stock suit l'écart, jamais
   sous zéro, tout ou rien. Pour plusieurs marchandises, « Annuler une seule
   ligne » les liste une par une. L'enregistrement ramène là d'où l'on vient
-  (l'historique, avec ses filtres, ou la page d'activité) ; le mouvement
+  (l'historique, avec ses filtres, la page d'activité ou la recherche) ; le mouvement
   affiche « Modifiée par … ». La même page a la case « Régularisation du
   stock », qui marque ou démarque tout le mouvement, avec dessous « Ce
   mouvement ne comptera dans la participation de personne à la semaine. » ; « Enregistrer » garde

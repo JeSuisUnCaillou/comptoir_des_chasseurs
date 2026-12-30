@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createProduct, createStockMovement, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
 
 /** Writes a buyback through its form, with its seller and notes. */
 async function buyback(page: Page, product: string, seller: string, notes: string) {
@@ -78,6 +78,36 @@ test("la recherche trouve un texte écrit dans un achat, un mouvement de caisse 
   await hunt.getByRole("button", { name: "Annuler" }).click();
   await expect(hunt).toContainText("Annulée par Lomone");
   await expect(page).toHaveURL(/\/recherche\?q=/);
+
+  // A merchandise's name finds its stock movements.
+  await page.getByLabel("Chercher un texte").fill(product);
+  await expect(lines).toHaveCount(3);
+  await expect(lines.filter({ hasText: "+1" })).toHaveCount(1);
+
+  // Modifier a movement from the search comes back to it.
+  await page.getByLabel("Chercher un texte").fill(word);
+  await expect(lines).toHaveCount(3);
+  const searched = page.url();
+  await lines.filter({ hasText: `${word} le Fier` }).getByRole("link", { name: /^Modifier/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Modifier une écriture" })).toBeVisible();
+  await page.getByLabel(/septims/i).first().fill("5");
+  await page.getByRole("button", { name: "Enregistrer l'écriture" }).click();
+  await expect(page).toHaveURL(searched);
+  await expect(lines.filter({ hasText: `${word} le Fier` })).toContainText("Modifiée par Lomone");
+});
+
+test("la recherche se pagine par 25 en gardant son texte", async ({ page }) => {
+  const word = uniqueName("Torvar");
+  await createTransactions("lomone", 26, { label: `Fourrures de ${word}` });
+  await loginAsGerant(page);
+  await search(page, word);
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(25);
+  await expect(page.getByText("26 opération(s)")).toBeVisible();
+  await page.getByRole("navigation", { name: "Pages de la recherche" }).getByRole("link", { name: "Page 2" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`Fourrures de ${word}`);
 });
 
 test("rien ne contient le texte : la recherche le dit", async ({ page }) => {
