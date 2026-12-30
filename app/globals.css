@@ -1105,7 +1105,7 @@ th.num {
 .stock-head,
 .stock-line {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 16px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 16px;
   gap: 12px;
   align-items: center;
 }
@@ -1173,6 +1173,13 @@ th.num {
 .stock-qty,
 .stock-price {
   text-align: right;
+}
+
+/* The wholesale price, under the sale price on the line. */
+.stock-bulk {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .stock-qty strong {
@@ -1257,6 +1264,12 @@ th.num {
   .stock-price {
     order: 2;
     white-space: nowrap;
+  }
+
+  /* A sale with a wholesale price: the two one under the other, at the left. */
+  .stock-price:has(.stock-bulk) {
+    white-space: normal;
+    text-align: left;
   }
 
   .stock-price::before {
@@ -4758,6 +4771,114 @@ button.count-read[aria-expanded="true"] .count-chevron {
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
 }
 
+/* How many creatures a place holds in all, on its symbol's shoulder. */
+.map-place-count {
+  top: -8px;
+  right: -14px;
+}
+
+/* Under a filter by creature, those a place holds, under its symbol, each with its count. */
+.map-place-dwellers {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.map-place-dweller {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 5px 1px 3px;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
+.map-place-dweller svg {
+  width: 16px;
+  height: 16px;
+}
+
+.map-place-dweller b {
+  font-family: var(--sans);
+  font-size: 12px;
+  color: var(--gold);
+}
+
+/* On hover, a place's creatures, a line each under its name, on a dark ground that the map does not blur. */
+.leaflet-tooltip.map-place-label.map-place-label-open {
+  z-index: 1;
+  padding: 4px 8px;
+  background: rgb(31 39 35 / 0.92);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  text-shadow: none;
+}
+
+.map-place-dweller-line {
+  display: block;
+  font-weight: 400;
+  color: #fff;
+}
+
+/* A place's creatures in its card: mark, count, name. */
+.map-dwellers {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.map-dwellers li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-dweller-count {
+  min-width: 2ch;
+  text-align: right;
+}
+
+.map-dwellers-title {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.map-dweller-fields {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.map-dweller-fields li {
+  display: grid;
+  grid-template-columns: 1fr 72px auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.map-dweller-fields label {
+  display: flex;
+  font-size: inherit;
+  color: inherit;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .map-pin-draft .map-pin-mark,
 .map-pin-moving .map-pin-mark {
   border-color: var(--green);
@@ -5046,6 +5167,23 @@ button.count-read[aria-expanded="true"] .count-chevron {
   border-radius: 4px;
   padding: 20px;
   min-width: 0;
+  position: relative;
+}
+
+.week-card:hover {
+  border-color: var(--gold);
+}
+
+/* The title's link covers the card: the whole week opens its lines in the register. */
+.week-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.week-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .week-card h2 {

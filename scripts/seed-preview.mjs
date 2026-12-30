@@ -24,6 +24,10 @@ import { randomBytes } from "node:crypto";
 //   débutant (again while none is left).
 // - On the map of Bordeciel: points with creatures, one with a count, and two
 //   places, a grotte and a tertre (again once all are removed).
+// - On the map of Bordeciel, two caves around Vendeaume listing their creatures
+//   with their count, and a smilodon's pin beside them, so that the smilodons'
+//   filter shows a cave (again once removed or emptied). Added on a copy of
+//   production too, marked « preview ».
 // - A second shop, « La Taverne du Port » (/taverne-du-port), Aela gérante,
 //   with its categories, three merchandises and an announcement.
 //
@@ -79,8 +83,12 @@ import { randomBytes } from "node:crypto";
 //   (15 septims for 80 flèches), shown for one unit (its offers again once all
 //   removed). Added on a copy of production too.
 //
+// - Two meats with a wholesale price, « Viande de gros (preview) » per unit
+//   and « Gigot en lot (preview) » per lot, so the Marchandises lines show it
+//   (again once removed or unpriced). Added on a copy of production too.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, lot prices, État des stocks and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, wholesale, lot prices, État des stocks and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -505,6 +513,26 @@ async function addArrowsSample(tx) {
   console.log("Exemple ajouté : les flèches d'Aela, hors activité.");
 }
 
+const BULK_SAMPLES = [
+  // name, unit, buy, sell, bulk from, bulk price, bulk per
+  ["Viande de gros (preview)", "pièce", 1, 3, 200, 2, 1],
+  ["Gigot en lot (preview)", "pièce", 1, 2, 400, 15, 80],
+];
+/** Two meats with a wholesale price, made or repriced if it was taken off. */
+async function addBulkSample(tx) {
+  for (const [name, unit, buy, sell, min, price, qty] of BULK_SAMPLES) {
+    await tx`
+      insert into products (shop_id, name, category_id, unit, buy_price, sell_price, bulk_min, bulk_price, bulk_qty)
+      select 1, ${name}, id, ${unit}, ${buy}, ${sell}, ${min}, ${price}, ${qty} from product_categories
+      where shop_id = 1 order by meat desc, id limit 1
+      on conflict (shop_id, name) do nothing`;
+    await tx`
+      update products set bulk_min = ${min}, bulk_price = ${price}, bulk_qty = ${qty}, archived = false
+      where shop_id = 1 and name = ${name} and (bulk_min is null or bulk_price is null or archived)`;
+  }
+  console.log("Exemple ajouté : deux viandes au prix de gros.");
+}
+
 /**
  * A contact whose prices are for lots, shown as the price of one unit
  * (« 0,19 septim / flèche »): on a copy of production too, back when its
@@ -561,6 +589,48 @@ async function addTitleSample(tx, copy) {
   console.log("Titres d'exemple ajoutés au comptoir.");
 }
 
+/**
+ * Two caves on the comptoir's Bordeciel listing their creatures, and a
+ * smilodon beside them: put back when removed, filled again when emptied.
+ */
+async function addDwellersSample(tx, copy, memberId) {
+  const mark = copy ? " (preview)" : "";
+  const [bordeciel] = await tx`select id from shop_maps where shop_id = 1 and builtin = 'bordeciel'`;
+  if (!bordeciel) return;
+  const caves = [
+    [`Grotte des Crocs${mark}`, 0.655, 0.37, [["Smilodon", 3], ["Squelette", 8], ["Loup", 5], ["Ragnard", 5], ["Draugr", 1]]],
+    [`Grotte du Givre${mark}`, 0.6, 0.42, [["Smilodon des neiges", 2], ["Troll des glaces", 1], ["Spectre de glace", 4]]],
+  ];
+  const pins = [[`Col aux smilodons${mark}`, "Smilodon", 0.63, 0.33, 2]];
+  let added = false;
+  for (const [name, x, y, dwellers] of caves) {
+    let [cave] = await tx`select id from map_points where map_id = ${bordeciel.id} and name = ${name} and place = 'grotte'`;
+    if (!cave) {
+      [cave] = await tx`
+        insert into map_points (shop_id, map_id, name, place, x, y, member_id)
+        values (1, ${bordeciel.id}, ${name}, 'grotte', ${x}, ${y}, ${memberId}) returning id`;
+    }
+    const [{ held }] = await tx`select count(*)::int as held from map_point_creatures where point_id = ${cave.id}`;
+    if (held > 0) continue;
+    for (const [creature, quantity] of dwellers) {
+      await tx`
+        insert into map_point_creatures (point_id, creature_id, quantity)
+        select ${cave.id}, id, ${quantity} from map_creatures where shop_id = 1 and name = ${creature}
+        on conflict do nothing`;
+    }
+    added = true;
+  }
+  for (const [name, creature, x, y, quantity] of pins) {
+    const [pin] = await tx`select id from map_points where map_id = ${bordeciel.id} and name = ${name}`;
+    if (pin) continue;
+    await tx`
+      insert into map_points (shop_id, map_id, name, creature_id, quantity, x, y, member_id)
+      values (1, ${bordeciel.id}, ${name}, (select id from map_creatures where shop_id = 1 and name = ${creature}),
+        ${quantity}, ${x}, ${y}, ${memberId})`;
+  }
+  if (added) console.log("Grottes d'exemple et leurs créatures posées sur la carte de Bordeciel.");
+}
+
 /** Aela awaits a Discord username, for the super admin's Discord block on « Modifier ». */
 async function addDiscordSample(tx) {
   const set = await tx`
@@ -577,6 +647,9 @@ try {
     const memberId = await ensurePreviewAccounts(tx);
 
 
+    // On a fresh base as on a copy of production.
+    await addBulkSample(tx);
+
     // A copy of production (scripts/preview/copy-prod.mjs) is tried as it is:
     // no sample on top of the real data but the accounts above and the share
     // sample, which the real data rarely shows.
@@ -589,6 +662,7 @@ try {
       await addArrowsSample(tx);
       await addLotPricesSample(tx);
       await addTitleSample(tx, true);
+      await addDwellersSample(tx, true, memberId);
       await addAliasSample(tx, true);
       await addSongsSample(tx);
       await addDiscordSample(tx);
@@ -844,6 +918,7 @@ try {
       }
       console.log("Points d'exemple posés sur la carte de Bordeciel.");
     }
+    await addDwellersSample(tx, false, memberId);
 
     await addWeekEndSample(tx);
     await addTitleSample(tx, false);

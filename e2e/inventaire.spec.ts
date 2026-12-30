@@ -359,9 +359,42 @@ test("chaque ligne montre stock, rachat et vente ; sa fiche, la transformation e
   await arrows.click();
   await expect(page.getByTestId("stock-Flèches d'acier")).toContainText("+0,097 septim / unité");
   await line(list(page, "Viandes et venaison"), /^Venaison/).click();
-  await expect(page.getByTestId("stock-Venaison")).toContainText("Dès 200 : 2 septims / unité");
+  await expect(page.getByTestId("stock-Venaison")).toContainText(/Dès\s+200\s+:\s+2\s+septims/);
   // Its margin is the one of the prices its line shows (1 then 3), not wholesale.
   await expect(page.getByTestId("stock-Venaison")).toContainText("+2 septims / unité");
+});
+
+test("le prix de gros se lit sur la ligne, sous la vente, sans déplier", async ({ page }) => {
+  await loginAsGerant(page);
+  await page.goto("/inventaire");
+  const venaison = line(list(page, "Viandes et venaison"), /^Venaison/);
+  await expect(venaison).toHaveAttribute("aria-expanded", "false");
+  await expect(venaison).toContainText(/3\s+septims\s*2\s+septims\s+en\s+gros$/);
+  await expect(venaison.getByText("2 septims en gros")).toBeVisible();
+  await expect(line(list(page, "Peaux"), /^Biche/)).not.toContainText(/en\s+gros/);
+  // The sheet tells from how many units.
+  await venaison.click();
+  await expect(page.getByTestId("stock-Venaison").locator(".stock-facts")).toContainText(/Gros\s*Dès\s+200\s+:\s+2\s+septims/);
+  // Its own page keeps it.
+  await page.getByTestId("stock-Venaison").getByRole("link", { name: "Voir l'historique" }).click();
+  await expect(page.locator(".stock-facts")).toContainText(/Gros\s*Dès\s+200\s+:\s+2\s+septims/);
+});
+
+test("un prix de gros par lot tient dans sa colonne", async ({ page }) => {
+  const name = uniqueName("Gigot en lot");
+  await createProduct(name, { category: "Viandes et venaison", unit: "pièce", bulkMin: 400, bulkPrice: 15, bulkQty: 80 });
+  await loginAsGerant(page);
+  for (const width of [641, 700, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/inventaire");
+    await page.getByLabel("Rechercher une marchandise").fill(name);
+    const sale = page.getByTestId(`stock-${name}`).locator(".stock-price.plus");
+    const bulk = sale.getByText("0,19 septim en gros");
+    await expect(bulk).toBeVisible();
+    // Its text, wider than its column, would run out of it.
+    const overflow = await bulk.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow, `à ${width} px`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("la recherche ne montre que les catégories où elle trouve", async ({ page }) => {

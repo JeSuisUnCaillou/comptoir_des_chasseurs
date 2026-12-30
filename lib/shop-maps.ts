@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ShopMember } from "@/lib/auth/session";
 import { byName, getDb, isUniqueViolation, schema, type Tx } from "@/lib/db";
 import {
@@ -11,6 +11,7 @@ import {
   POINT_QUANTITY_MAX,
   type Creature,
   type CreatureGroup,
+  type Dweller,
 } from "@/lib/creatures";
 import { drawnMarkCode, drawnMarkOf } from "@/lib/creature-marks";
 import { UserError } from "@/lib/errors";
@@ -124,7 +125,8 @@ export const POINT_CONTRIBUTORS_SHOWN = 2;
 export async function mapPointList(shopId: number, mapId: number) {
   const p = schema.mapPoints;
   const c = schema.mapPointContributions;
-  const [points, contributions] = await Promise.all([
+  const d = schema.mapPointCreatures;
+  const [points, contributions, dwelling] = await Promise.all([
     mapPointRows(shopId, mapId),
     getDb()
       .select({ pointId: c.pointId, name: schema.members.name })
@@ -133,13 +135,27 @@ export async function mapPointList(shopId: number, mapId: number) {
       .innerJoin(schema.members, eq(schema.members.id, c.memberId))
       .where(and(eq(p.shopId, shopId), eq(p.mapId, mapId), ne(c.memberId, p.memberId)))
       .orderBy(desc(c.changedAt)),
+    getDb()
+      .select({ pointId: d.pointId, creatureId: d.creatureId, quantity: d.quantity })
+      .from(d)
+      .innerJoin(p, eq(p.id, d.pointId))
+      .innerJoin(schema.mapCreatures, eq(schema.mapCreatures.id, d.creatureId))
+      .where(and(eq(p.shopId, shopId), eq(p.mapId, mapId)))
+      // A place lists its creatures by name, the same way at each visit.
+      .orderBy(byName(schema.mapCreatures.name)),
   ]);
   const contributors = new Map<number, string[]>();
   for (const { pointId, name } of contributions) {
     const names = contributors.get(pointId) ?? [];
     if (names.length < POINT_CONTRIBUTORS_SHOWN) contributors.set(pointId, [...names, name]);
   }
-  return points.map((point) => ({ ...point, contributors: contributors.get(point.id) ?? [] }));
+  const dwellers = new Map<number, Dweller[]>();
+  for (const { pointId, ...dweller } of dwelling) dwellers.set(pointId, [...(dwellers.get(pointId) ?? []), dweller]);
+  return points.map((point) => ({
+    ...point,
+    contributors: contributors.get(point.id) ?? [],
+    dwellers: dwellers.get(point.id) ?? [],
+  }));
 }
 
 function mapPointRows(shopId: number, mapId: number) {
@@ -170,6 +186,8 @@ export type MapPointValues = {
   place: string | null;
   x: number;
   y: number;
+  /** The creatures of a place; undefined keeps those it has (a point moved by dragging). */
+  dwellers?: Dweller[];
 };
 
 /**
@@ -179,6 +197,8 @@ export type MapPointValues = {
  */
 async function checked(shopId: number, values: MapPointValues): Promise<MapPointValues> {
   const name = values.name.trim();
+  // Only a place lists creatures: anything else loses them.
+  const dwellers = values.place === null ? [] : values.dwellers;
   if (values.creatureId !== null) {
     if (!Number.isInteger(values.creatureId)) throw new UserError("Choisis une créature de la liste.");
     const c = schema.mapCreatures;
@@ -197,12 +217,39 @@ async function checked(shopId: number, values: MapPointValues): Promise<MapPoint
   }
   if (name.length > POINT_NAME_MAX) throw new UserError(`Le nom dépasse ${POINT_NAME_MAX} caractères.`);
   const quantity = values.creatureId === null ? null : values.quantity;
+  checkQuantity(quantity);
+  const inside = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
+  if (!inside(values.x) || !inside(values.y)) throw new UserError("Clique sur la carte pour placer le point.");
+  if (dwellers?.length) await checkDwellers(shopId, dwellers);
+  return { ...values, name, quantity, dwellers };
+}
+
+/** A place's creatures, checked: each once, from the shop's list, counted from 1 to POINT_QUANTITY_MAX. */
+async function checkDwellers(shopId: number, dwellers: Dweller[]) {
+  const ids = dwellers.map((d) => d.creatureId);
+  if (new Set(ids).size !== ids.length) throw new UserError("Une créature n'est qu'une fois dans un lieu.");
+  const c = schema.mapCreatures;
+  const known = await getDb()
+    .select({ id: c.id })
+    .from(c)
+    .where(and(eq(c.shopId, shopId), inArray(c.id, ids.filter(Number.isInteger))));
+  if (known.length !== ids.length) throw new UserError("Choisis les créatures du lieu dans la liste.");
+  for (const { quantity } of dwellers) checkQuantity(quantity);
+}
+
+/** How many creatures a point or a place counts, if counted: from 1 to POINT_QUANTITY_MAX. */
+function checkQuantity(quantity: number | null) {
   if (quantity !== null && !(Number.isInteger(quantity) && quantity >= 1 && quantity <= POINT_QUANTITY_MAX)) {
     throw new UserError(`Le nombre de créatures va de 1 à ${POINT_QUANTITY_MAX}.`);
   }
-  const inside = (n: number) => Number.isFinite(n) && n >= 0 && n <= 1;
-  if (!inside(values.x) || !inside(values.y)) throw new UserError("Clique sur la carte pour placer le point.");
-  return { ...values, name, quantity };
+}
+
+/** Writes a place's creatures in place of those it had; nothing when they were not sent. */
+async function writeDwellers(tx: Tx, pointId: number, dwellers: Dweller[] | undefined) {
+  if (!dwellers) return;
+  const d = schema.mapPointCreatures;
+  await tx.delete(d).where(eq(d.pointId, pointId));
+  if (dwellers.length) await tx.insert(d).values(dwellers.map((dweller) => ({ ...dweller, pointId })));
 }
 
 /** Any member puts a point on a map of the shop. */
@@ -214,16 +261,21 @@ export async function addMapPoint(member: Actor, mapId: number, values: MapPoint
     .from(m)
     .where(and(eq(m.id, mapId), eq(m.shopId, member.shopId)));
   if (!map) throw new UserError("Cette carte n'existe plus.");
-  await getDb()
-    .insert(schema.mapPoints)
-    .values({ ...point, mapId, shopId: member.shopId, memberId: member.id });
+  const { dwellers, ...fields } = point;
+  await getDb().transaction(async (tx) => {
+    const [added] = await tx
+      .insert(schema.mapPoints)
+      .values({ ...fields, mapId, shopId: member.shopId, memberId: member.id })
+      .returning({ id: schema.mapPoints.id });
+    await writeDwellers(tx, added.id, dwellers);
+  });
 }
 
 /** Any member renames, reclasses or moves a point of the shop's maps, and counts among its contributors. */
 export async function updateMapPoint(member: Actor, id: number, values: MapPointValues) {
   const p = schema.mapPoints;
   const c = schema.mapPointContributions;
-  const point = await checked(member.shopId, values);
+  const { dwellers, ...point } = await checked(member.shopId, values);
   await getDb().transaction(async (tx) => {
     const [updated] = await tx
       .update(p)
@@ -231,6 +283,7 @@ export async function updateMapPoint(member: Actor, id: number, values: MapPoint
       .where(and(eq(p.id, id), eq(p.shopId, member.shopId)))
       .returning({ author: p.memberId });
     if (!updated) throw new UserError("Ce point n'est plus sur la carte.");
+    await writeDwellers(tx, id, dwellers);
     // Its author's changes add nothing to who made it; another member's date from their last one.
     if (updated.author === member.id) return;
     const changedAt = new Date();
@@ -249,10 +302,21 @@ export async function removeMapPoint(member: Actor, id: number) {
     .where(and(eq(p.id, id), eq(p.shopId, member.shopId)));
 }
 
-/** The shop's creatures by group (in CREATURE_GROUPS' order), then by name, with how many points each classes. */
-export async function creatureList(shopId: number): Promise<(Creature & { points: number })[]> {
+/**
+ * The shop's creatures by group (in CREATURE_GROUPS' order), then by name,
+ * with how many points each classes and how many places list it.
+ */
+export async function creatureList(shopId: number): Promise<(Creature & { points: number; places: number })[]> {
   const c = schema.mapCreatures;
   const p = schema.mapPoints;
+  const d = schema.mapPointCreatures;
+  const listed = getDb()
+    .select({ creatureId: d.creatureId, places: count().as("places") })
+    .from(d)
+    .innerJoin(p, eq(p.id, d.pointId))
+    .where(eq(p.shopId, shopId))
+    .groupBy(d.creatureId)
+    .as("listed");
   const counts = getDb()
     .select({ creatureId: p.creatureId, points: count().as("points") })
     .from(p)
@@ -260,9 +324,17 @@ export async function creatureList(shopId: number): Promise<(Creature & { points
     .groupBy(p.creatureId)
     .as("counts");
   const rows = await getDb()
-    .select({ id: c.id, name: c.name, emoji: c.emoji, group: c.group, points: sql<number>`coalesce(${counts.points}, 0)::int` })
+    .select({
+      id: c.id,
+      name: c.name,
+      emoji: c.emoji,
+      group: c.group,
+      points: sql<number>`coalesce(${counts.points}, 0)::int`,
+      places: sql<number>`coalesce(${listed.places}, 0)::int`,
+    })
     .from(c)
     .leftJoin(counts, eq(counts.creatureId, c.id))
+    .leftJoin(listed, eq(listed.creatureId, c.id))
     .where(eq(c.shopId, shopId))
     .orderBy(byName(c.name), asc(c.id));
   const order = (group: string) => CREATURE_GROUPS.indexOf(group as CreatureGroup);

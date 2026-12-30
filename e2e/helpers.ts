@@ -180,6 +180,7 @@ export async function createProduct(
     buyQty = 1,
     bulkMin = null,
     bulkPrice = null,
+    bulkQty = 1,
     archived = false,
   }: {
     /** null: no price, the product is "sans tarif" on that side. */
@@ -193,9 +194,10 @@ export async function createProduct(
     leather?: boolean;
     /** The buy price is for this many units. */
     buyQty?: number;
-    /** Wholesale: from bulkMin units, sold at bulkPrice each. */
+    /** Wholesale: from bulkMin units, sold at bulkPrice per bulkQty units. */
     bulkMin?: number | null;
     bulkPrice?: number | null;
+    bulkQty?: number;
     /** No longer used: out of the choices, kept where it already is. */
     archived?: boolean;
   } = {},
@@ -203,8 +205,8 @@ export async function createProduct(
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
   try {
     await sql`
-      insert into products (shop_id, name, category_id, leather, unit, stock, buy_price, sell_price, buy_qty, bulk_min, bulk_price, archived)
-      select 1, ${name}, id, ${leather}, ${unit}, ${stock}, ${buyPrice}, ${sellPrice}, ${buyQty}, ${bulkMin}, ${bulkPrice}, ${archived}
+      insert into products (shop_id, name, category_id, leather, unit, stock, buy_price, sell_price, buy_qty, bulk_min, bulk_price, bulk_qty, archived)
+      select 1, ${name}, id, ${leather}, ${unit}, ${stock}, ${buyPrice}, ${sellPrice}, ${buyQty}, ${bulkMin}, ${bulkPrice}, ${bulkQty}, ${archived}
       from product_categories where shop_id = 1 and name = ${category}`;
   } finally {
     await sql.end();
@@ -457,6 +459,21 @@ export async function createMapPoints(username: string, mapId: number, points: [
         insert into map_points (shop_id, map_id, name, creature_id, place, x, y, member_id)
         select 1, ${mapId}, ${name}, (select id from map_creatures where shop_id = 1 and name = ${creature}), ${place}, ${x}, ${y}, m.id
         from members m where m.username = ${username.toLowerCase()}`;
+    }
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Lists creatures in a place of the comptoir's maps, named `place`, straight in the database: [the creature named so, how many]. */
+export async function createMapDwellers(place: string, dwellers: [string, number | null][]) {
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    for (const [creature, quantity] of dwellers) {
+      await sql`
+        insert into map_point_creatures (point_id, creature_id, quantity)
+        select p.id, c.id, ${quantity} from map_points p, map_creatures c
+        where p.shop_id = 1 and p.name = ${place} and c.shop_id = 1 and c.name = ${creature}`;
     }
   } finally {
     await sql.end();

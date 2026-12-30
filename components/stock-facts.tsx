@@ -20,7 +20,9 @@ export function StockFacts({ item, children }: { item: Facts; children?: React.R
       {item.bulk && (
         <div>
           <dt>Gros</dt>
-          <dd>{item.bulk}</dd>
+          <dd>
+            Dès {item.bulk.min}&nbsp;: {item.bulk.price}
+          </dd>
         </div>
       )}
       {item.transformation && (

@@ -303,6 +303,10 @@ puis :
   caisse n'y comptent pas, et la caisse à la fin de la dernière est la
   trésorerie du Grand livre.
 
+Un clic sur une carte ouvre le [registre](#le-registre) filtré sur sa
+semaine : ses ventes, ses rachats et ses mouvements de caisse, ligne par
+ligne.
+
 ### Initialiser une nouvelle boutique
 
 Une boutique ouverte depuis Mes boutiques (par le super admin, ou par un
@@ -686,6 +690,18 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   Dans la liste du champ comme dans « Points montrés », chaque lieu a son
   symbole devant son nom, aligné avec les emojis des créatures (Caillou,
   2026-12-03).
+- **Un lieu liste ses créatures** (Caillou, 2026-12-30, #710 : les points
+  posés autour d'une grotte s'empilaient) : sa fiche a, sous son nom,
+  « Ajouter une créature », qui se cherche en tapant et ajoute une ligne
+  (son emoji, son nom, son nombre, facultatif, de 1 à 999, et une croix qui
+  la retire) ; le curseur passe à son nombre. Une créature n'y est qu'une
+  fois. Sur la carte, le symbole du lieu porte en pastille le total de ses
+  créatures comptées ; au survol, elles s'écrivent sous son nom, une ligne
+  chacune (« 3 × Smilodon ») ; carte verrouillée, un clic sur le lieu les
+  donne dans sa fiche, une ligne chacune avec son emoji (le téléphone n'a
+  pas de survol). Le glisser les garde ; un lieu qui devient une créature
+  ou « Autre » les perd, et une créature retirée de la liste quitte les
+  lieux où elle était.
 - **Les créatures** sont une liste par boutique, dans la base
   (`map_creatures`), commune à ses cartes : un emoji, un nom (unique dans la
   boutique) et un groupe (Animaux, Monstres ou Morts-vivants). À la place de
@@ -710,7 +726,9 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
   comme 🐆 pour le smilodon des vallées qui avait 🐅. Le panneau
   **« Créatures »**, sous la carte, en ajoute, change l'emoji, le nom ou le
   groupe de chacune, ou en retire une après confirmation : ses points restent,
-  en « Autre », et ceux qu'elle nommait prennent son nom. Une boutique commence avec la liste de `lib/creatures.ts` :
+  en « Autre », et ceux qu'elle nommait prennent son nom ; elle quitte les
+  lieux qui la listent, ce que sa ligne (« · 2 lieux ») et la confirmation
+  disent. Une boutique commence avec la liste de `lib/creatures.ts` :
   animaux (cervidés, chèvre, lièvre, renard, renard des neiges, loup, loup des
   glaces, ours, ours des cavernes, ours des neiges, smilodon, smilodon des
   neiges, smilodon des vallées, horqueur, mammouth, ragnard, ragnard
@@ -723,8 +741,10 @@ et toutes les cartes : c'est collaboratif (Caillou, 2026-11-29).
 - **« Points montrés »** ne garde sur la carte que les points des créatures
   et des lieux cochés, autant qu'on veut à la fois (Caillou, 2026-11-29 :
   « tous les loups et les loups des glaces » pour un parcours de chasse) ;
-  aucun coché, il les montre tous. Il ne propose que ceux qui ont des
-  points, avec leur nombre. Ce qu'on tape dans le champ réduit sa liste ; un
+  aucun coché, il les montre tous. Une créature cochée montre aussi les
+  lieux qui la listent, avec, sous leur symbole à la place du total, son
+  emoji et son nombre (Caillou, 2026-12-30). Il ne propose que ceux qui ont des
+  points, avec leur nombre (un lieu compte pour chacune de ses créatures). Ce qu'on tape dans le champ réduit sa liste ; un
   clic ou Entrée coche ou décoche, la liste restant ouverte, et « Tout
   montrer » décoche tout. Il revient sur « Tous » quand
   un point s'ajoute ; une créature ou un lieu qui n'a plus de point en sort.
@@ -839,10 +859,11 @@ listées, avec ou sans prix.
   dixième, pour qu'un prix ne se lise jamais 0). Ainsi dans toute l'app :
   prix par défaut d'un achat ou d'une vente, prix de vente d'un contrat,
   prix des contacts (« 0,17 septim / pièce »). La saisie d'un tarif garde
-  son prix pour un lot, en septims entiers comme dans le jeu.
+  son prix pour un lot, en septims entiers comme dans le jeu. Sous la vente,
+  son prix de gros (« 2 septims en gros »), pour le voir sans déplier.
 - Toucher la ligne ouvre sa fiche dessous, un second toucher la ferme. La
   fiche donne les prix de rachat des clients privilégiés, le prix de gros
-  (« Dès 200 : 2 septims / unité »), pour une peau sa transformation
+  avec son seuil (« Dès 200 : 2 septims »), pour une peau sa transformation
   (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour une unité,
   aux prix de la ligne (« +0,097 septim / unité »), pour une peau par lot transformé et
   vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
@@ -1088,7 +1109,7 @@ et dans le registre (Achat / Vente, accueil, À régler).
 Une marchandise archivée garde sa page, marquée « Archivée ».
 
 - Caractéristiques : sa catégorie, son stock, son rachat
-  et sa vente, puis ce que donne sa fiche (clients privilégiés, gros,
+  et sa vente, son prix de gros et ce que donne sa fiche (clients privilégiés,
   transformation, bénéfice brut), et ce que la boutique en a acheté et vendu
   (unités et septims des lignes du registre non annulées). Un gérant a un
   bouton « Modifier », qui ouvre la marchandise dans Gérer les marchandises ;

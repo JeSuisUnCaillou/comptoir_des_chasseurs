@@ -72,6 +72,14 @@ export const POINT_NAME_MAX = 80;
 /** The most creatures a point counts. */
 export const POINT_QUANTITY_MAX = 999;
 
+/** A creature found in a place of the map (a cave…), with how many of them when counted. */
+export type Dweller = { creatureId: number; quantity: number | null };
+
+/** A creature with how many of them, when counted: "3 × Smilodon", or "Smilodon". */
+export function countedName(creature: Pick<Creature, "name">, quantity: number | null) {
+  return quantity ? `${quantity} × ${creature.name}` : creature.name;
+}
+
 /**
  * What a point is called: its name, or its creature with how many of them
  * ("3 × Smilodon"), or both ("Grotte · 3 × Smilodon"); with neither, the
@@ -82,7 +90,7 @@ export function pointTitle(
   creature: Pick<Creature, "name"> | undefined,
   place?: { name: string },
 ): string {
-  const what = creature ? (point.quantity ? `${point.quantity} × ${creature.name}` : creature.name) : "";
+  const what = creature ? countedName(creature, point.quantity) : "";
   if (point.name && what) return `${point.name} · ${what}`;
   return point.name || what || place?.name || NO_CREATURE.name;
 }

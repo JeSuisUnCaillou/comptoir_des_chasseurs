@@ -3,6 +3,7 @@ import postgres from "postgres";
 import {
   COMPTOIR,
   createMap,
+  createMapDwellers,
   createMapPoints,
   GERANT,
   loginAsGerant,
@@ -480,6 +481,8 @@ test("le spectre de glace et les atronachs sont dans la liste des créatures", a
   const mapId = await createMap(uniqueName("Carte des daedra"));
   const { page } = await newEmployeePage(browser, "faendal");
   await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  // A click before Leaflet has drawn the map lands on an empty frame and places nothing.
+  await expectMapDrawn(page, 1600);
   await unlock(page);
 
   await clickMap(page, 0.6, 0.3);
@@ -800,6 +803,183 @@ test("un membre place un lieu, choisi dans la liste des créatures, avec son sym
   await clickMap(page, 0.7, 0.3);
   await card.getByRole("button", { name: "Ajouter le point" }).click();
   await expect(card.getByLabel("Nom du point")).toBeFocused();
+});
+
+test("une grotte liste ses créatures avec leur nombre ; le filtre d'une créature montre les grottes qui en ont", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des grottes"));
+  const den = uniqueName("Col des smilodons");
+  await createMapPoints(GERANT.username, mapId, [[den, "Smilodon", 0.75, 0.6]]);
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+
+  // A cave: its creatures are added in its card, each found by typing, with its count.
+  // At the middle of the frame, on the image however many maps' tabs make the bar above it taller.
+  await clickMap(page, 0.5, 0.5);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  const cave = uniqueName("Grotte des Os");
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  await card.getByLabel("Nom (facultatif)").fill(cave);
+  await card.getByLabel("Ajouter une créature").fill("smilo");
+  await card.getByRole("option", { name: "🐅 Smilodon", exact: true }).click();
+  await expect(card.getByRole("spinbutton", { name: "Smilodon", exact: true })).toBeFocused();
+  await card.getByRole("spinbutton", { name: "Smilodon", exact: true }).fill("3");
+  await card.getByLabel("Ajouter une créature").fill("squel");
+  await card.getByLabel("Ajouter une créature").press("Enter");
+  await card.getByRole("spinbutton", { name: "Squelette", exact: true }).fill("8");
+  await card.getByLabel("Ajouter une créature").fill("loup");
+  await card.getByRole("option", { name: "Loup", exact: true }).click();
+  // A creature added by mistake leaves by its cross.
+  await card.getByRole("button", { name: "Retirer Loup" }).click();
+  await expect(card.getByRole("spinbutton", { name: "Loup", exact: true })).toHaveCount(0);
+  await card.getByRole("button", { name: "Ajouter le point" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est sur la carte.`);
+
+  // On the map, the cave counts them all on its symbol; its hover lists them under its name.
+  const marker = pin(page, `${cave} : 3 × Smilodon, 8 × Squelette`);
+  await expect(marker.locator(".map-place-count")).toHaveText("11");
+  const label = page.getByTestId("carte").locator(".map-place-label").filter({ hasText: cave });
+  await expect(label).toHaveText(cave);
+  await marker.hover();
+  await expect(label).toHaveText(`${cave}3 × Smilodon8 × Squelette`);
+
+  // Locked, a click on it (no hover on a phone) lists them in its card.
+  await page.getByRole("button", { name: "Verrouiller la carte" }).click();
+  await marker.click();
+  const info = page.getByRole("dialog", { name: cave });
+  await expect(info.getByRole("list", { name: "Créatures du lieu" }).getByRole("listitem")).toHaveText(["🐅3Smilodon", "💀8Squelette"]);
+  await info.getByRole("button", { name: "Fermer" }).click();
+
+  // The smilodons' filter counts the cave, and shows it with its smilodons beside it, without its skeletons.
+  const filter = page.getByRole("combobox", { name: "Points montrés" });
+  await filter.click();
+  const list = page.getByRole("listbox", { name: "Points montrés" });
+  await list.getByRole("option", { name: "🐅 Smilodon (2)" }).click();
+  await page.keyboard.press("Escape");
+  await expect(pin(page, `${den} · Smilodon`)).toBeVisible();
+  await expect(marker.locator(".map-place-dweller")).toHaveText(["🐅3"]);
+  await expect(marker.locator(".map-place-count")).toHaveCount(0);
+  await filter.click();
+  await list.getByRole("option", { name: "🐅 Smilodon (2)" }).click();
+  await list.getByRole("option", { name: "💀 Squelette (1)" }).click();
+  await page.keyboard.press("Escape");
+  await expect(pin(page, `${den} · Smilodon`)).toHaveCount(0);
+  await expect(marker.locator(".map-place-dweller")).toHaveText(["💀8"]);
+  await filter.click();
+  await page.getByRole("option", { name: "Tout montrer" }).click();
+  await page.keyboard.press("Escape");
+
+  // Dragged elsewhere, it keeps its creatures; its card changes them.
+  await unlock(page);
+  await marker.scrollIntoViewIfNeeded();
+  const before = (await marker.boundingBox())!;
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 80, before.y - 60, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByRole("status")).toHaveText(`« ${cave} » est déplacé.`);
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await marker.click();
+  const editing = page.getByRole("dialog", { name: cave });
+  await expect(editing.getByRole("spinbutton", { name: "Smilodon", exact: true })).toHaveValue("3");
+  await editing.getByRole("button", { name: "Retirer Smilodon" }).click();
+  await editing.getByRole("spinbutton", { name: "Squelette", exact: true }).fill("5");
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, `${cave} : 5 × Squelette`).locator(".map-place-count")).toHaveText("5");
+
+  // Made a creature, it loses them: a cave again, it lists none.
+  await pin(page, `${cave} : 5 × Squelette`).click();
+  await pickCreature(editing, "loup", "Loup");
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, `${cave} · Loup`)).toBeVisible();
+  await pin(page, `${cave} · Loup`).click();
+  await editing.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await editing.getByRole("option", { name: "Grotte", exact: true }).click();
+  await expect(editing.getByRole("button", { name: /^Retirer / })).toHaveCount(0);
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(pin(page, cave)).toBeVisible();
+  await expect(pin(page, cave).locator(".map-place-count")).toHaveCount(0);
+});
+
+test("une créature ajoutée à un lieu prend le curseur, sauf si le membre tape déjà ailleurs", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte des tanières"));
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await unlock(page);
+  await clickMap(page, 0.5, 0.5);
+  const card = page.getByRole("dialog", { name: "Nouveau point" });
+  await card.getByLabel("Créature ou lieu", { exact: true }).fill("grot");
+  await card.getByRole("option", { name: "Grotte", exact: true }).click();
+  const adder = card.getByLabel("Ajouter une créature");
+
+  // Picked by Enter, the cursor goes to its count.
+  await adder.fill("squel");
+  await adder.press("Enter");
+  await expect(card.getByRole("spinbutton", { name: "Squelette", exact: true })).toBeFocused();
+  // And by Tab.
+  await adder.fill("ours");
+  await adder.press("Tab");
+  await expect(card.getByRole("spinbutton", { name: "Ours", exact: true })).toBeFocused();
+
+  // Picked by Enter, then the next one typed before the next frame: the cursor stays in the field.
+  await adder.fill("smilo");
+  await adder.evaluate(async (input) => {
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    // React draws the pick in a microtask; the frame that moves the cursor comes after.
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    document.getElementById(input.id)?.focus();
+    document.execCommand("insertText", false, "lo");
+  });
+  await expect(card.getByRole("spinbutton", { name: "Smilodon", exact: true })).toBeVisible();
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(adder).toBeFocused();
+  await expect(adder).toHaveValue("lo");
+  await adder.fill("loup");
+  await expect(card.getByRole("option", { name: "Loup", exact: true })).toBeVisible();
+});
+
+test("une créature retirée de la liste quitte les lieux qui la listent, après l'avoir dit", async ({ browser }) => {
+  const mapId = await createMap(uniqueName("Carte du bestiaire des grottes"));
+  const cave = uniqueName("Grotte du Spectre");
+  await createMapPoints(GERANT.username, mapId, [[cave, null, 0.4, 0.5, "grotte"]]);
+  const { page } = await newEmployeePage(browser, "faendal");
+  await page.goto(`${COMPTOIR}/carte/${mapId}`);
+  await expectMapDrawn(page, 1600);
+  await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
+  const beast = uniqueName("Feu follet");
+  await page.getByLabel("Emoji de la nouvelle créature").fill("🔥");
+  await page.getByLabel("Nom de la nouvelle créature").fill(beast);
+  await page.getByRole("button", { name: "Ajouter la créature" }).click();
+  await expect(page.getByRole("status")).toHaveText(`« ${beast} » est dans la liste.`);
+  await createMapDwellers(cave, [[beast, 4]]);
+  await page.reload();
+  await expectMapDrawn(page, 1600);
+  await expect(pin(page, `${cave} : 4 × ${beast}`).locator(".map-place-count")).toHaveText("4");
+
+  // Removed while the cave's card is open: the card loses its line and still saves.
+  await unlock(page);
+  await pin(page, `${cave} : 4 × ${beast}`).click();
+  const editing = page.getByRole("dialog", { name: cave });
+  await expect(editing.getByRole("spinbutton", { name: beast, exact: true })).toHaveValue("4");
+  // The list says which places it is in, and so does its removal.
+  await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
+  await expect(page.getByRole("region", { name: "Animaux" }).getByText(`${beast} · 1 lieu`)).toBeVisible();
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toBe(`Retirer « ${beast} » de la liste ? Elle quitte le lieu qui la liste.`);
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: `Supprimer ${beast}` }).click();
+  await expect(page.getByRole("button", { name: `Modifier ${beast}` })).toHaveCount(0);
+  await expect(editing.getByRole("spinbutton", { name: beast, exact: true })).toHaveCount(0);
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Point enregistré." })).toBeVisible();
+  await expect(pin(page, cave)).toBeVisible();
+  await expect(pin(page, cave).locator(".map-place-count")).toHaveCount(0);
 });
 
 test("le filtre montre les points des créatures et des lieux cochés, plusieurs à la fois", async ({ page }) => {

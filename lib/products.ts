@@ -30,12 +30,29 @@ export type ProductIdentity = { name: string; categoryId: number; unit?: string 
  * into DUPLICATE_MAYBE_ARCHIVED once the transaction is rolled back.
  */
 export async function insertProduct(tx: Tx, shopId: number, identity: ProductIdentity) {
-  await categoryOf(tx, shopId, identity.categoryId);
-  const [product] = await tx
+  const [id] = await insertProducts(tx, shopId, [identity]);
+  return id;
+}
+
+/**
+ * Creates several merchandises without prices inside `tx`, in one insert,
+ * refusing a category of another shop. Returns their ids in the given order.
+ */
+export async function insertProducts(tx: Tx, shopId: number, identities: ProductIdentity[]) {
+  if (identities.length === 0) return [];
+  const categoryIds = [...new Set(identities.map((i) => i.categoryId))];
+  const c = schema.productCategories;
+  const own = await tx
+    .select({ id: c.id })
+    .from(c)
+    .where(and(inArray(c.id, categoryIds), eq(c.shopId, shopId)));
+  if (own.length !== categoryIds.length) throw new UserError("Catégorie inconnue.");
+  const rows = await tx
     .insert(schema.products)
-    .values({ ...identity, shopId })
-    .returning({ id: schema.products.id });
-  return product.id;
+    .values(identities.map((identity) => ({ ...identity, shopId })))
+    .returning({ id: schema.products.id, name: schema.products.name });
+  const ids = new Map(rows.map((r) => [r.name, r.id]));
+  return identities.map((i) => ids.get(i.name)!);
 }
 
 export type CategorizedProduct = Awaited<ReturnType<typeof activeProducts>>[number];

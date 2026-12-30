@@ -28,9 +28,10 @@ export type StockItem = {
   /** The same prices brought to one unit, to sort lots of different sizes. */
   buyUnit: number | null;
   sellUnit: number | null;
-  /** In the sheet: the privileged groups' buybacks, wholesale, the hides' transformation, the margin. */
+  /** In the sheet: the privileged groups' buybacks, the hides' transformation, the margin. */
   privileged: { groupId: number; name: string; price: string }[];
-  bulk: string | null;
+  /** The wholesale price, from `min` units: its price on the line, both in the sheet. */
+  bulk: { min: string; price: string } | null;
   transformation: string | null;
   margin: string | null;
   /** Its own page: its history. */
@@ -102,6 +103,11 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
           </span>
           <span className="stock-price plus" data-label="Vente">
             {item.sell ?? "—"}
+            {item.bulk && (
+              <span className="stock-bulk">
+                {item.bulk.price} en&nbsp;gros
+              </span>
+            )}
           </span>
           <ChevronDown size={16} className="stock-chevron" aria-hidden />
         </button>
@@ -113,9 +119,7 @@ function StockLine({ item, open, onToggle }: { item: StockItem; open: boolean; o
       </div>
       {open && (
         <div className="stock-sheet" id={sheetId}>
-          {hasFacts(item) && (
-            <StockFacts item={item} />
-          )}
+          {hasFacts(item) && <StockFacts item={item} />}
           {moving ? (
             <MoveForm item={item} direction={moving} onDone={close} />
           ) : (

@@ -730,6 +730,30 @@ export const mapPoints = pgTable(
 export type MapPoint = typeof mapPoints.$inferSelect;
 
 /**
+ * A creature found in a place of the map (a cave, a barrow…), with how many
+ * of them when someone counted them: the place lists its foes, one row per
+ * creature, instead of a pin per creature around it.
+ */
+export const mapPointCreatures = pgTable(
+  "map_point_creatures",
+  {
+    pointId: integer("point_id")
+      .notNull()
+      .references(() => mapPoints.id, { onDelete: "cascade" }),
+    // Removed from the list, it leaves the places it was in.
+    creatureId: integer("creature_id")
+      .notNull()
+      .references(() => mapCreatures.id, { onDelete: "cascade" }),
+    quantity: integer("quantity"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pointId, t.creatureId] }),
+    index("map_point_creatures_creature_idx").on(t.creatureId),
+    check("map_point_creatures_quantity_range", sql`${t.quantity} is null or ${t.quantity} between 1 and 999`),
+  ],
+).enableRLS();
+
+/**
  * A member who changed or moved a point after its author put it there, with
  * when they last did: one row per member and point, so a point names its
  * latest contributors without keeping each change.
