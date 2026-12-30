@@ -139,7 +139,10 @@ export async function mapPointList(shopId: number, mapId: number) {
       .select({ pointId: d.pointId, creatureId: d.creatureId, quantity: d.quantity })
       .from(d)
       .innerJoin(p, eq(p.id, d.pointId))
-      .where(and(eq(p.shopId, shopId), eq(p.mapId, mapId))),
+      .innerJoin(schema.mapCreatures, eq(schema.mapCreatures.id, d.creatureId))
+      .where(and(eq(p.shopId, shopId), eq(p.mapId, mapId)))
+      // A place lists its creatures by name, the same way at each visit.
+      .orderBy(byName(schema.mapCreatures.name)),
   ]);
   const contributors = new Map<number, string[]>();
   for (const { pointId, name } of contributions) {

@@ -921,6 +921,11 @@ test("une créature retirée de la liste quitte les lieux qui la listent, après
   await expectMapDrawn(page, 1600);
   await expect(pin(page, `${cave} : 4 × ${beast}`).locator(".map-place-count")).toHaveText("4");
 
+  // Removed while the cave's card is open: the card loses its line and still saves.
+  await unlock(page);
+  await pin(page, `${cave} : 4 × ${beast}`).click();
+  const editing = page.getByRole("dialog", { name: cave });
+  await expect(editing.getByRole("spinbutton", { name: beast, exact: true })).toHaveValue("4");
   // The list says which places it is in, and so does its removal.
   await page.getByRole("button", { name: /^Créatures \(\d+\)$/ }).click();
   await expect(page.getByRole("region", { name: "Animaux" }).getByText(`${beast} · 1 lieu`)).toBeVisible();
@@ -930,6 +935,9 @@ test("une créature retirée de la liste quitte les lieux qui la listent, après
   });
   await page.getByRole("button", { name: `Supprimer ${beast}` }).click();
   await expect(page.getByRole("button", { name: `Modifier ${beast}` })).toHaveCount(0);
+  await expect(editing.getByRole("spinbutton", { name: beast, exact: true })).toHaveCount(0);
+  await editing.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Point enregistré." })).toBeVisible();
   await expect(pin(page, cave)).toBeVisible();
   await expect(pin(page, cave).locator(".map-place-count")).toHaveCount(0);
 });
