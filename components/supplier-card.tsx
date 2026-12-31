@@ -3,7 +3,7 @@ import Link from "@/components/link";
 import { CONTACT_KIND_LABELS, contactKind } from "@/lib/contact-kind";
 import type { OfferSide } from "@/lib/db/schema";
 import type { SupplierOfferRow, SupplierWithOffers } from "@/lib/suppliers";
-import { formatNumber, plural, septims } from "@/lib/pricing";
+import { perUnit } from "@/lib/pricing";
 
 /** The tag of a contact that a purchase or a sale created. */
 export const FROM_TRANSACTION = "Créé lors d'une transaction";
@@ -21,10 +21,8 @@ function Offers({ side, offers }: { side: OfferSide; offers: SupplierOfferRow[] 
           <li key={o.id}>
             <span>{o.productName}</span>
             <span className="supplier-price">
-              <strong>{septims(o.price)}</strong>
-              <span className="small muted">
-                pour {formatNumber(o.qty)} {plural(o.unit, o.qty)}
-              </span>
+              <strong>{perUnit(o.price, o.qty)}</strong>
+              <span className="small muted">/ {o.unit}</span>
             </span>
           </li>
         ))}

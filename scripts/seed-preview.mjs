@@ -79,12 +79,16 @@ import { randomBytes } from "node:crypto";
 //   neither there nor in Membres (again once a new week starts). Added on a
 //   copy of production too.
 //
+// - « Fléchière de Vendeaume (preview) », a contact whose prices are for lots
+//   (15 septims for 80 flèches), shown for one unit (its offers again once all
+//   removed). Added on a copy of production too.
+//
 // - Two meats with a wholesale price, « Viande de gros (preview) » per unit
 //   and « Gigot en lot (preview) » per lot, so the Marchandises lines show it
 //   (again once removed or unpriced). Added on a copy of production too.
 //
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, wholesale, État des stocks and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, wholesale, lot prices, État des stocks and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -530,6 +534,32 @@ async function addBulkSample(tx) {
 }
 
 /**
+ * A contact whose prices are for lots, shown as the price of one unit
+ * (« 0,19 septim / flèche »): on a copy of production too, back when its
+ * offers are gone.
+ */
+async function addLotPricesSample(tx) {
+  const name = "Fléchière de Vendeaume (preview)";
+  await tx`
+    insert into suppliers (shop_id, name, place, notes)
+    values (1, ${name}, 'Vendeaume', 'Vend ses flèches par carquois de 80.')
+    on conflict (shop_id, name) do nothing`;
+  const [{ offers }] = await tx`
+    select count(*)::int as offers from supplier_offers o join suppliers s on s.id = o.supplier_id
+    where s.shop_id = 1 and s.name = ${name}`;
+  if (offers > 0) return;
+  for (const [product, price, qty, side] of [[ARROWS, 15, 80, "sells"], ["Flèches d'acier", 1, 11, "sells"], ["Viande de chèvre", 5, 3, "buys"]]) {
+    await tx`
+      insert into supplier_offers (supplier_id, product_id, price, qty, side)
+      select s.id, p.id, ${price}, ${qty}, ${side}
+      from suppliers s join products p on p.shop_id = s.shop_id and p.name = ${product} and not p.archived
+      where s.shop_id = 1 and s.name = ${name}
+      on conflict do nothing`;
+  }
+  console.log("Contact d'exemple aux prix par lot ajouté.");
+}
+
+/**
  * The titles sample, while the comptoir has none: on a copy of production,
  * marked « (preview) » and given to Aela alone, the real members kept as they are.
  */
@@ -630,6 +660,7 @@ try {
       await addDeliveredContractsSample(tx);
       await addRegularizationSample(tx);
       await addArrowsSample(tx);
+      await addLotPricesSample(tx);
       await addTitleSample(tx, true);
       await addDwellersSample(tx, true, memberId);
       await addAliasSample(tx, true);
@@ -901,6 +932,7 @@ try {
     await addDeliveredContractsSample(tx);
     await addRegularizationSample(tx);
     await addArrowsSample(tx);
+    await addLotPricesSample(tx);
     await addStockTargetsSample(tx);
   });
 } finally {
