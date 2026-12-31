@@ -27,6 +27,9 @@ Les images des aperçus de liens (`public/apercu-*.png`) sont dessinées
 depuis les logos SVG de `public/` par `npm run apercus`, à relancer après
 avoir changé l'un d'eux.
 
+Les images de `public/images/` (bannières de la guilde des chasseurs) sont
+servies telles quelles, sans connexion, pour être liées hors de l'app.
+
 Où vit le code (pages, Server Actions, services de `lib/`, domaine pur) :
 [docs/architecture.md](docs/architecture.md). `npm run lint` vérifie les types
 et le sens des imports.
