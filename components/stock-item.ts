@@ -1,15 +1,14 @@
 import type { StockItem } from "@/components/stock-board";
 import { shopPath } from "@/lib/paths";
-import { formatNumber, plural, productMargin, rate, septims, unitPrice } from "@/lib/pricing";
+import { formatNumber, perUnit, plural, productMargin, septims, unitPrice } from "@/lib/pricing";
 import type { CategorizedProduct } from "@/lib/products";
 
-/** A price as a line shows it: per unit when it is for one. */
+/** A price as a line shows it: the price of one unit. */
 function shortPrice(price: number | null, qty: number) {
-  if (price == null) return null;
-  return qty === 1 ? septims(price) : rate(price, qty);
+  return price == null ? null : perUnit(price, qty);
 }
 
-/** Keeps each number with its word, so a narrow column breaks only around « / ». */
+/** Keeps each number with its word, so a narrow column never breaks between them. */
 function unbroken(text: string) {
   return text.replace(/(\d) /g, "$1\u00a0");
 }
@@ -41,9 +40,7 @@ export function stockItem(p: CategorizedProduct, blacksmith: number, shop: strin
     margin:
       gross == null
         ? null
-        : gross.units == null
-          ? `${septims(gross.value, { signed: true })} par lot`
-          : `${septims(gross.value, { signed: true })} pour ${formatNumber(gross.units)} unité${gross.units > 1 ? "s" : ""}`,
+        : `${septims(gross.value, { signed: true })} ${gross.batch ? "par lot" : "/ unité"}`,
     page: shopPath(shop, `/inventaire/${p.id}`),
     edit: edit ? shopPath(shop, `/marchandises/${p.id}?depuis=inventaire`) : null,
   };

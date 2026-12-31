@@ -46,21 +46,21 @@ test("le gérant crée un contact, lui donne des marchandises, le modifie puis l
   await page.getByLabel("Prix en septims").fill("3");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Marchandise enregistrée." })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "3 septims pour 1 peau" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "3 septims / peau" })).toBeVisible();
 
   await pickProduct(page.getByRole("form", { name: "Ajouter une marchandise" }), `${meat} (pièce)`);
   await page.getByLabel("Prix en septims").fill("1");
   await page.getByLabel("Pour (unités)").fill("6");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page.getByRole("cell", { name: "1 septim pour 6 pièces" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "0,17 septim / pièce" })).toBeVisible();
 
   // The same merchandise again changes its price.
   await pickProduct(page.getByRole("form", { name: "Ajouter une marchandise" }), `${hide} (peau)`);
   await page.getByLabel("Prix en septims").fill("2");
   await page.getByLabel("Pour (unités)").fill("1");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page.getByRole("cell", { name: "2 septims pour 1 peau" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: "3 septims pour 1 peau" })).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "2 septims / peau" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "3 septims / peau" })).toHaveCount(0);
 
   // The card shows everything, everyone's way.
   await page.getByRole("link", { name: "← Contacts" }).click();
@@ -70,8 +70,8 @@ test("le gérant crée un contact, lui donne des marchandises, le modifie puis l
   await expect(supplier).toContainText("Représentant des Guerriers-Nés");
   await expect(supplier.getByText("Fournisseur", { exact: true })).toBeVisible();
   await expect(supplier.getByRole("list", { name: "Il nous vend" }).getByRole("listitem")).toHaveText([
-    new RegExp(`${meat}1 septimpour 6 pièces`),
-    new RegExp(`${hide}2 septimspour 1 peau`),
+    new RegExp(`${meat}0,17 septim/ pièce`),
+    new RegExp(`${hide}2 septims/ peau`),
   ]);
 
   // Rename it, and take a merchandise back.
@@ -183,7 +183,7 @@ test("un client : ce qu'il nous achète, à part de ce qu'il nous vend, et l'ét
   await page.getByLabel("Sens").selectOption({ label: "Il nous l'achète" });
   await page.getByLabel("Prix en septims").fill("1");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page.getByRole("table", { name: "Il nous achète" }).getByRole("row", { name: new RegExp(`^${claw} 1 septim pour 1 pièce`) })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Il nous achète" }).getByRole("row", { name: new RegExp(`^${claw} 1 septim / pièce`) })).toBeVisible();
 
   await page.getByRole("link", { name: "← Contacts" }).click();
   await search(page, name);
@@ -191,7 +191,7 @@ test("un client : ce qu'il nous achète, à part de ce qu'il nous vend, et l'ét
   // A customer's card is blue, a supplier's gold.
   await expect(contact.getByText("Client", { exact: true })).toHaveCSS("color", "rgb(156, 192, 227)");
   await expect(contact.getByRole("list", { name: "Il nous achète" }).getByRole("listitem")).toHaveText([
-    new RegExp(`${claw}1 septimpour 1 pièce`),
+    new RegExp(`${claw}1 septim/ pièce`),
   ]);
   await expect(contact.getByRole("list", { name: "Il nous vend" })).toHaveCount(0);
 
@@ -200,7 +200,7 @@ test("un client : ce qu'il nous achète, à part de ce qu'il nous vend, et l'ét
   await pickProduct(page.getByRole("form", { name: "Ajouter une marchandise" }), `${hide} (peau)`);
   await page.getByLabel("Prix en septims").fill("3");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page.getByRole("table", { name: "Il nous vend" }).getByRole("row", { name: new RegExp(`^${hide} 3 septims pour 1 peau`) })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Il nous vend" }).getByRole("row", { name: new RegExp(`^${hide} 3 septims / peau`) })).toBeVisible();
   await page.getByRole("link", { name: "← Contacts" }).click();
   await search(page, name);
   await expect(contact.getByText("Fournisseur et client", { exact: true })).toBeVisible();
@@ -213,7 +213,7 @@ test("un client : ce qu'il nous achète, à part de ce qu'il nous vend, et l'ét
   await page.getByLabel("Sens").selectOption({ label: "Il nous la vend" });
   await page.getByLabel("Prix en septims").fill("2");
   await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page.getByRole("table", { name: "Il nous vend" }).getByRole("row", { name: new RegExp(`^${claw} 2 septims pour 1 pièce`) })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Il nous vend" }).getByRole("row", { name: new RegExp(`^${claw} 2 septims / pièce`) })).toBeVisible();
   await expect(page.getByRole("table", { name: "Il nous achète" })).toHaveCount(0);
   await page.getByRole("link", { name: "← Contacts" }).click();
   await search(page, name);
@@ -276,7 +276,7 @@ test("un nom inconnu dans une vente devient un contact « Créé lors d'une tran
   await expect(created).toContainText("Chasseur de Morthal, revient chaque semaine");
   await expect(created).not.toContainText("Autre note");
   await expect(created.getByRole("list", { name: "Il nous achète" }).getByRole("listitem")).toHaveText([
-    new RegExp(`${product}4 septimspour 1 peau`),
+    new RegExp(`${product}4 septims/ peau`),
   ]);
   // The purchase under a known name changed nothing.
   await expect(created.getByRole("list", { name: "Il nous vend" })).toHaveCount(0);

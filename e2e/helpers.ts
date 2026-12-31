@@ -304,9 +304,19 @@ export async function createAnnouncements(username: string, n: number, title = "
 /**
  * Opens the Membres page on which a member's row is, and returns the row: the
  * accounts are paginated and sorted by name, and the other tests' members can
- * push any row past the first page.
+ * push any row past the first page. While the pages are read one by one, the
+ * accounts other tests deactivate, rename or demote can move the row back onto
+ * a page already read (#727): a scan that misses it starts again from page 1.
  */
 export async function memberRow(page: Page, username: string) {
+  for (let scan = 1; ; scan++) {
+    const row = await scanMemberPages(page, username);
+    if (row) return row;
+    if (scan === 3) throw new Error(`Aucun compte « ${username} » dans Membres.`);
+  }
+}
+
+async function scanMemberPages(page: Page, username: string) {
   const row = page.getByTestId(`member-${username.toLowerCase()}`);
   const next = page.getByRole("navigation", { name: "Pages des comptes" }).getByRole("link", { name: "Suivant" });
   for (let n = 1; ; n++) {
@@ -316,7 +326,7 @@ export async function memberRow(page: Page, username: string) {
     if ((await next.count()) > 0) continue;
     // Not among the active accounts: maybe in the folded table of the deactivated ones.
     if ((await openDeactivated(page)) && (await row.count()) > 0) return row;
-    throw new Error(`Aucun compte « ${username} » dans Membres.`);
+    return null;
   }
 }
 

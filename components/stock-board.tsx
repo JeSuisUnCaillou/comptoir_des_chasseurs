@@ -22,7 +22,7 @@ export type StockItem = {
   categoryName: string;
   unit: string;
   stock: number;
-  /** "2 septims", "1 septim / 4 unités"; null without a price. */
+  /** The price of one unit: "2 septims", "0,25 septim" for 1 septim / 4 units; null without a price. */
   buy: string | null;
   sell: string | null;
   /** The same prices brought to one unit, to sort lots of different sizes. */

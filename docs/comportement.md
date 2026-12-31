@@ -383,7 +383,7 @@ page ; l'écriture enregistrée ramène au registre.
   marchandise du stock de l'écriture au prix payé, dans « Il nous vend »
   pour un achat, « Il nous achète » pour une vente (plusieurs lignes d'une
   même marchandise additionnées, le prix réduit : 6 septims pour 2 peaux
-  donnent « 3 septims pour 1 peau ») ; un article hors stock n'y va pas.
+  donnent « 3 septims / peau ») ; un article hors stock n'y va pas.
   Un nom connu s'inscrit tel que le contact l'écrit, et ses marchandises
   ne changent pas. Dès que le champ porte le nom d'un contact (majuscules
   mises à part), il devient sa carte, aux couleurs de Contacts, avec
@@ -576,7 +576,7 @@ tous), à l'adresse `/<boutique>/contacts`.
 
 - Une carte par contact : son lieu, une note (qui il représente, ce qu'il
   fait de nos marchandises…), puis les marchandises de la boutique en deux
-  listes, chacune à son prix (« 1 septim pour 6 pièces ») : « Il nous vend »
+  listes, chacune à son prix d'une unité (« 0,17 septim / pièce ») : « Il nous vend »
   et « Il nous achète ».
 - L'étiquette de la carte suit ces listes : Fournisseur, Client, Fournisseur
   et client, ou Contact tant qu'il n'a aucune marchandise.
@@ -855,14 +855,19 @@ marchandise ne correspond. ». Toutes les marchandises non archivées sont
 listées, avec ou sans prix.
 
 - Chaque marchandise est une ligne courte : son nom, son stock, son rachat et sa vente (« — » sans prix ; au
-  téléphone, les deux prix sous le nom, chacun nommé). Un prix pour un lot
-  le dit (« 1 septim / 4 unités »). Sous la vente, son prix de gros
-  (« 2 septims en gros »), pour le voir sans déplier.
+  téléphone, les deux prix sous le nom, chacun nommé). Un prix fixé pour un
+  lot se montre pour une unité, à virgule : 15 septims pour 80 se lit
+  « 0,19 septim » (deux décimales, ou deux chiffres significatifs sous le
+  dixième, pour qu'un prix ne se lise jamais 0). Ainsi dans toute l'app :
+  prix par défaut d'un achat ou d'une vente, prix de vente d'un contrat,
+  prix des contacts (« 0,17 septim / pièce »). La saisie d'un tarif garde
+  son prix pour un lot, en septims entiers comme dans le jeu. Sous la vente,
+  son prix de gros (« 2 septims en gros »), pour le voir sans déplier.
 - Toucher la ligne ouvre sa fiche dessous, un second toucher la ferme. La
   fiche donne les prix de rachat des clients privilégiés, le prix de gros
   avec son seuil (« Dès 200 : 2 septims »), pour une peau sa transformation
-  (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour un lot entier
-  (« +85 septims pour 880 unités »), pour une peau par lot transformé et
+  (« 4 peaux → 2 cuirs »), et le bénéfice brut : pour une unité,
+  aux prix de la ligne (« +0,097 septim / unité »), pour une peau par lot transformé et
   vendu au forgeron, dont le prix est rappelé sous la liste des peaux. Puis
   les boutons « Déposer du stock » et « Sortir du stock », qui ouvrent leur petit formulaire (quantité,
   motif) à leur place, et « Voir l'historique », qui ouvre la page de la
@@ -873,7 +878,7 @@ listées, avec ou sans prix.
 - Chaque liste se trie en cliquant un en-tête (Marchandise, Stock, Rachat,
   Vente) : un clic du plus petit au plus grand (de A à Z pour les noms), le
   suivant dans l'autre sens, toutes les catégories ensemble. Les prix se
-  comparent à l'unité (2 septims pour 4 unités avant 1 septim l'unité) ; un
+  comparent à l'unité (0,5 septim avant 1 septim) ; un
   prix vide reste en bas dans les deux sens. L'en-tête cliqué reste à sa
   place à l'écran. Au téléphone, les en-têtes sont
   des boutons au-dessus de la liste. Le tri ne dure que le temps de la page.

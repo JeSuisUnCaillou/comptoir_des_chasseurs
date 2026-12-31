@@ -280,8 +280,9 @@ Pour merger :
   attendant la CI programme un rappel `send_later` de 3 minutes (le hook
   Stop le rappelle une fois par tête relue dont la CI tourne) ; à chaque
   réveil, lis le check « Build et tests e2e » de la tête (`pull_request_read`,
-  `get_check_runs`) ; encore en file ou en cours, reprogramme un rappel de
-  2 minutes. Une PR en conflit avec `main` n'a pas de CI : merge `main`
+  `get_check_runs`) ; il n'apparaît qu'une fois finies ses quatre parties
+  « Build et tests e2e (n/4) » : absent, ou encore en file ou en cours,
+  reprogramme un rappel de 2 minutes. Une PR en conflit avec `main` n'a pas de CI : merge `main`
   dedans, lance la suite, pousse, et relis (nouvelle tête, nouvelle passe).
 - Vert : `merge_pull_request` en squash (le titre finit par `(#n)`), avec
   `expectedHeadSha` égal à la tête relue. Rouge : corrige, et relis.
