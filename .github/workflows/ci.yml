@@ -86,18 +86,24 @@ jobs:
       # Each project is sharded on its own (playwright.config.ts): sharded together,
       # the widths of the sweep would all land on one machine, and « apres » would pull every other test in.
       - name: Tests e2e
+        id: tests
         run: npx playwright test --project=chromium --shard=${{ matrix.part }}/4
         env:
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/chromium
+      # On the data the tests above made (E2E_KEEP_DATA, e2e/global-setup.ts): its lists must be long.
+      # Even when a test above failed, so that one push shows every layout to fix.
       - name: Balayage des largeurs
+        if: ${{ !cancelled() && steps.tests.conclusion != 'skipped' }}
         run: npx playwright test --project=largeurs --shard=${{ matrix.part }}/4
         env:
+          E2E_KEEP_DATA: "1"
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/largeurs
       # On the part with the least to do; after the others there, never beside them.
       - name: Tests qui changent un réglage de la boutique
         if: matrix.part == 4
         run: npx playwright test --project=apres --no-deps
         env:
+          E2E_KEEP_DATA: "1"
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/apres
       - uses: actions/upload-artifact@v4
         if: failure()

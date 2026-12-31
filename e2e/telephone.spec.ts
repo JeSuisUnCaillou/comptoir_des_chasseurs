@@ -437,7 +437,11 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
 const SWEEP_WIDTHS: number[] = [];
 for (let width = 320; width <= 1600; width += 80) SWEEP_WIDTHS.push(width);
 
-test.describe("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne coupe un tableau ni ne colle deux blocs", () => {
+test.describe(
+  "à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne coupe un tableau ni ne colle deux blocs",
+  // Its own project (playwright.config.ts), spread over the CI's machines.
+  { tag: "@largeurs" },
+  () => {
   let product: string;
   let parchment: string;
   let contact: string;
@@ -720,7 +724,8 @@ test.describe("à toutes les largeurs, de 320 à 1600 px, aucune page ne débord
       await check(`une ligne de contrat qui accepte aussi à ${width} px`);
     });
   }
-});
+  },
+);
 
 test("le balayage des largeurs voit une liste trop longue pour être choisie sans taper", async ({ page }) => {
   await loginAsGerant(page);

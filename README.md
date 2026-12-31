@@ -158,7 +158,10 @@ Discord (`e2e/fake-discord.mjs`, port 3999) et un faux stockage Supabase
   que si toutes les parties et les vérifications le sont. Chaque projet
   Playwright (`playwright.config.ts`) se partage à part : le balayage des
   largeurs a le sien (`largeurs`) pour que ses largeurs se répartissent, et
-  `apres` tourne sur la quatrième, après ses autres tests.
+  `apres` tourne sur la quatrième, après ses autres tests. Ces étapes
+  suivantes gardent la base de leur machine (`E2E_KEEP_DATA=1`, lu par
+  `e2e/global-setup.ts`) : le balayage a besoin des dizaines de membres et
+  de ventes des autres tests.
 - **Déploiement** : Vercel est relié au repo GitHub. Chaque merge sur `main`
   part en production. Les autres branches ne déploient rien d'elles-mêmes
   (`git.deploymentEnabled` dans `vercel.json`) : l'offre Hobby limite à 100
