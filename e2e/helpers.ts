@@ -305,8 +305,8 @@ export async function createAnnouncements(username: string, n: number, title = "
  * Opens the Membres page on which a member's row is, and returns the row: the
  * accounts are paginated and sorted by name, and the other tests' members can
  * push any row past the first page. While the pages are read one by one, the
- * accounts other tests create or deactivate can move the row onto a page already
- * read (#727): a scan that misses it starts again from the first page.
+ * accounts other tests deactivate, rename or demote can move the row back onto
+ * a page already read (#727): a scan that misses it starts again from page 1.
  */
 export async function memberRow(page: Page, username: string) {
   for (let scan = 1; ; scan++) {
