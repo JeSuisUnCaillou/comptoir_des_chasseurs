@@ -64,26 +64,28 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
           <LiveSearch label="Chercher un texte" />
           <span className="small muted">{total} opération(s)</span>
         </div>
-        <MemberDateFilters path={path} label="Filtrer la recherche" filters={filters} members={authors} employe={employe} du={du} au={au}
+        <MemberDateFilters grid path={path} label="Filtrer la recherche" filters={filters} members={authors} employe={employe} du={du} au={au}
           week={<WeekPicker path={path} weeks={weeks} value={week?.number ?? null} params={filters} />}
         >
           {q && <input type="hidden" name="q" value={q} />}
-          <label className="small muted" htmlFor="s-type">
-            Opération
-          </label>
-          <select id="s-type" name="type" defaultValue={operation ?? ""}>
-            <option value="">Toutes</option>
-            <option value="vente">Ventes</option>
-            <option value="rachat">Achats</option>
-            <option value="caisse">Mouvements de caisse</option>
-            <option value="stock">Mouvements de stock</option>
-            <option value="attente">Pas encore en caisse</option>
-          </select>
+          <span className="filter-pair">
+            <label className="small muted" htmlFor="s-type">
+              Opération
+            </label>
+            <select id="s-type" name="type" defaultValue={operation ?? ""}>
+              <option value="">Toutes</option>
+              <option value="vente">Ventes</option>
+              <option value="rachat">Achats</option>
+              <option value="caisse">Mouvements de caisse</option>
+              <option value="stock">Mouvements de stock</option>
+              <option value="attente">Pas encore en caisse</option>
+            </select>
+          </span>
         </MemberDateFilters>
         {products.length > 0 && (
           <Found title="Marchandises">
             {products.map((p) => (
-              <Link key={p.id} className="badge found" href={at(`/inventaire/${p.id}`)}>
+              <Link key={p.id} className="found-link" href={at(`/inventaire/${p.id}`)}>
                 {p.name}
               </Link>
             ))}
@@ -92,7 +94,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
         {contacts.length > 0 && (
           <Found title="Contacts">
             {contacts.map((c) => (
-              <Link key={c.id} className="badge found" href={withQuery(at("/contacts"), { q: c.name })}>
+              <Link key={c.id} className="found-link" href={withQuery(at("/contacts"), { q: c.name })}>
                 {c.name}
               </Link>
             ))}
@@ -116,8 +118,8 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
 function Found({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="found-list" aria-label={title}>
-      <h2 className="small muted">{title}</h2>
-      <div className="badges">{children}</div>
+      <h2>{title}</h2>
+      <div className="found-links">{children}</div>
     </section>
   );
 }

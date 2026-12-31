@@ -1568,30 +1568,64 @@ tr.cancelled td:last-child {
 /* On a phone, one filter per line, its label on the left, the fields aligned
    in one column, the buttons under them. */
 @media (max-width: 600px) {
-  .filters:has(> label) {
+  .filters:has(label) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 8px 12px;
   }
 
-  .filters:has(> label) input,
-  .filters:has(> label) select {
+  .filters:has(label) input,
+  .filters:has(label) select {
     width: 100%;
   }
 
-  .filters:has(> label) .member-filter {
+  .filters:has(label) .member-filter {
     width: 100%;
   }
 
-  .filters:has(> label) .filter-pair {
+  .filters:has(label) .filter-pair {
     display: contents;
   }
 
-  .filters:has(> label) > .btn {
+  .filters:has(label) > .btn,
+  .filters:has(label) > .filter-buttons {
     grid-column: 2;
     justify-self: start;
   }
+}
+
+/* Many filters (Recherche): a grid of fields, each label above its field,
+   the long week field on two columns, the buttons at the end of the last row. */
+@media (min-width: 601px) {
+  .filters.filters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    align-items: end;
+    gap: 12px;
+  }
+
+  .filters-grid .filter-pair {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .filters-grid .filter-pair:has(.week-filter) {
+    grid-column: span 2;
+  }
+
+  .filters-grid input,
+  .filters-grid select,
+  .filters-grid .member-filter,
+  .filters-grid .week-filter {
+    width: 100%;
+  }
+}
+
+.filter-buttons {
+  display: inline-flex;
+  gap: 8px;
 }
 
 /* At least half of its container, the whole width on a phone. */
@@ -5314,18 +5348,43 @@ button.count-read[aria-expanded="true"] .count-chevron {
   }
 }
 
-/* Recherche: the merchandises and contacts found, above the movements. */
+/* Recherche: the merchandises and contacts found, above the movements: a
+   small title, then the names on one line, each a link. */
 .found-list {
-  margin-bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 
 .found-list h2 {
-  margin: 0 0 6px;
-  font-size: 13px;
+  margin: 0;
+  flex: 0 0 130px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-.badge.found {
-  font-size: 13px;
-  padding: 4px 10px;
-  white-space: normal;
+.found-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.found-link {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.found-link:hover {
+  text-decoration: underline;
+}
+
+/* The found names, then the movements. */
+.found-list:last-of-type {
+  margin-bottom: 20px;
 }
