@@ -406,13 +406,6 @@ async function addAliasSample(tx, copy) {
   console.log("Noms alternatifs d'exemple ajoutés à Biche.");
 }
 
-/**
- * The État des stocks of the Grand livre, while the comptoir follows nothing:
- * Smilodon and Smilodon des neiges together and Cuir short of what is wanted
- * (their figures only), and the merchandise with the most stock past it (« Ne
- * plus en racheter »). Wanted stocks are worked out from the stock now, so
- * the copy of production shows both too. Again once all are removed.
- */
 /** A contact Recherche finds by « preview », on a copy of production too. */
 async function addSearchContactSample(tx) {
   const [added] = await tx`
@@ -423,6 +416,13 @@ async function addSearchContactSample(tx) {
   if (added) console.log("Contact d'exemple de la recherche ajouté.");
 }
 
+/**
+ * The État des stocks of the Grand livre, while the comptoir follows nothing:
+ * Smilodon and Smilodon des neiges together and Cuir short of what is wanted
+ * (their figures only), and the merchandise with the most stock past it (« Ne
+ * plus en racheter »). Wanted stocks are worked out from the stock now, so
+ * the copy of production shows both too. Again once all are removed.
+ */
 async function addStockTargetsSample(tx) {
   const [{ followed }] = await tx`select count(*)::int as followed from stock_targets where shop_id = 1`;
   if (followed > 0) return;

@@ -203,20 +203,22 @@ test("la recherche se filtre par opération et par employé, en gardant son text
   await expect(lines).toHaveCount(3);
   await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
 
-  // The week going on keeps the text and shows the three.
+  // The week going on keeps the text and shows the three, not a sale of two weeks ago.
+  await createTransactions("lomone", 1, { label: `Vieille vente à ${word}`, at: "now() - interval '14 days'" });
   await filters.getByRole("link", { name: "Tout afficher" }).click();
   // Everything shown again before typing: a late page would wipe the text.
   await expect(page).toHaveURL(/\/recherche$/);
   await expect(page.getByLabel("Chercher un texte")).toHaveValue("");
   await search(page, word);
   // The list found: the page drawn with its text, which the week keeps.
-  await expect(lines).toHaveCount(3);
+  await expect(lines).toHaveCount(4);
   const week = filters.getByRole("combobox", { name: "Semaine" });
   await week.fill("Semaine");
   await page.getByRole("option", { name: /^Semaine \d+ · / }).first().click();
   await expect(page).toHaveURL(/semaine=\d+/);
   await expect(page).toHaveURL(/q=/);
   await expect(lines).toHaveCount(3);
+  await expect(lines.filter({ hasText: "Vieille vente" })).toHaveCount(0);
 });
 
 test("rien ne contient le texte : la recherche le dit", async ({ page }) => {
