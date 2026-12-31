@@ -12,6 +12,11 @@ export default async function globalSetup() {
   }
   const sql = postgres(url, { max: 1, onnotice: () => {} });
   try {
+    // The bards and their songs, whose files the fake storage forgot when it stopped.
+    await sql`truncate bards restart identity cascade`;
+    // A later run on the same CI machine (.github/workflows/ci.yml) keeps what the first one made:
+    // the width sweep needs the dozens of members, sales and parchments of the other tests.
+    if (process.env.E2E_KEEP_DATA === "1") return;
     // The gérant is the super admin, as the first gérant of a real comptoir.
     // Members and everything they recorded go; the seeded price grid stays.
     await sql`truncate members restart identity cascade`;
@@ -19,8 +24,6 @@ export default async function globalSetup() {
     await sql`update products set stock = 0`;
     // The État des stocks of every shop: the tests write their own lines.
     await sql`delete from stock_targets`;
-    // The bards and their songs, whose files the fake storage forgot when it stopped.
-    await sql`truncate bards restart identity cascade`;
     // Shops other than the first are made by the tests: they go with what they sell.
     await sql`delete from suppliers where shop_id <> 1`;
     await sql`delete from products where shop_id <> 1`;

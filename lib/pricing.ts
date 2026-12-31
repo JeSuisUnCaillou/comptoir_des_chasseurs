@@ -11,24 +11,37 @@ export function formatNumber(n: number) {
   return number.format(n);
 }
 
-/** "1 septim", "12 septims", "+4 septims". */
-export function septims(n: number, { signed = false } = {}) {
-  const sign = signed && n > 0 ? "+" : n < 0 ? "−" : "";
-  const abs = Math.abs(n);
-  return `${sign}${formatNumber(abs)} septim${abs >= 2 ? "s" : ""}`;
+// Two decimals, or two significant digits under a tenth of a septim, so that
+// a price for a big lot never reads as 0. Two formatters rather than
+// roundingPriority, which older browsers ignore (125 would read 130).
+const cents = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+const small = new Intl.NumberFormat("fr-FR", { maximumSignificantDigits: 2 });
+
+function money(n: number) {
+  return (n < 0.1 ? small : cents).format(n);
 }
 
-/** "2 septims / unité", "1 septim / 4 unités". */
+/** "1 septim", "12 septims", "+4 septims", "0,19 septim". */
+export function septims(n: number, { signed = false } = {}) {
+  // A sum of fractions can leave a float residue: it is 0.
+  const value = Math.abs(n) < 1e-9 ? 0 : n;
+  const sign = signed && value > 0 ? "+" : value < 0 ? "−" : "";
+  const abs = Math.abs(value);
+  return `${sign}${money(abs)} septim${abs >= 2 ? "s" : ""}`;
+}
+
+/** A price for `qty` units as the price of one: 15 septims for 80 is "0,19 septim". */
+export function perUnit(price: number, qty: number) {
+  return septims(price / qty);
+}
+
+/** "2 septims / unité", "0,19 septim / unité" for 15 septims for 80. */
 export function rate(price: number, qty: number) {
-  return `${septims(price)} / ${qty === 1 ? "unité" : `${formatNumber(qty)} unités`}`;
+  return `${perUnit(price, qty)} / unité`;
 }
 
 function gcd(a: number, b: number): number {
   return b === 0 ? a : gcd(b, a % b);
-}
-
-function lcm(a: number, b: number) {
-  return (a * b) / gcd(a, b);
 }
 
 export type Total = { value: number; complete: boolean };
@@ -97,20 +110,6 @@ export function saleValue(lines: { product: Prices | undefined; quantity: number
   return { value, unpriced };
 }
 
-/** The smallest quantity that makes whole lots on both sides, or the wholesale threshold. */
-export function referenceQuantity(p: Prices) {
-  if (p.bulkMin != null && p.bulkPrice != null) return p.bulkMin;
-  return lcm(p.buyQty, p.sellQty);
-}
-
-/** Gross margin when buying then reselling `quantity` units. */
-export function margin(p: Prices, quantity: number) {
-  const buy = buyTotal(p, quantity);
-  const sell = sellTotal(p, quantity);
-  if (!buy || !sell) return null;
-  return sell.value - buy.value;
-}
-
 type Hide = Pick<Product, "buyPrice" | "hidesPerBatch" | "leatherPerBatch">;
 
 /** A price for `qty` units brought to one unit, to compare prices set for different lots. */
@@ -126,20 +125,20 @@ export function batchMargin(p: Hide, blacksmithPrice: number) {
 
 /**
  * A merchandise's gross margin as its sheet gives it: a hide's per batch
- * turned into leather for the blacksmith, any other's over its reference
- * quantity (`units`). Null without the prices it needs.
+ * turned into leather for the blacksmith (`batch`), any other's for one unit
+ * at its ordinary prices, those its line shows. Null without the prices it needs.
  */
 export function productMargin(
   p: Prices & Hide & { hides: boolean },
   blacksmithPrice: number,
-): { value: number; units: number | null } | null {
+): { value: number; batch: boolean } | null {
   if (p.hides) {
     const value = batchMargin(p, blacksmithPrice);
-    return value == null ? null : { value, units: null };
+    return value == null ? null : { value, batch: true };
   }
-  const units = referenceQuantity(p);
-  const value = margin(p, units);
-  return value == null ? null : { value, units };
+  const buy = unitPrice(p.buyPrice, p.buyQty);
+  const sell = unitPrice(p.sellPrice, p.sellQty);
+  return buy == null || sell == null ? null : { value: sell - buy, batch: false };
 }
 
 /** French plural of a unit: pièce → pièces, peau → peaux, lot → lots. */

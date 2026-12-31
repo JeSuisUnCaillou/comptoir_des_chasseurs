@@ -484,11 +484,11 @@ test("sous le stock, le formulaire montre le prix utilisé par défaut", async (
   await page.goto("/achat-vente/achat");
   const purchase = page.getByRole("region", { name: "Inscrire un achat" });
   await pickProduct(purchase, product);
-  await expect(purchase.getByTestId("prix-par-defaut")).toHaveText("Prix par défaut : 1 septim / 5 unités");
+  await expect(purchase.getByTestId("prix-par-defaut")).toHaveText("Prix par défaut : 0,2 septim / unité");
   // Only the figures stand out in gold, not their labels.
   const gold = "rgb(207, 174, 110)";
   const price = purchase.getByTestId("prix-par-defaut").locator("strong");
-  await expect(price).toHaveText("1 septim / 5 unités");
+  await expect(price).toHaveText("0,2 septim / unité");
   await expect(price).toHaveCSS("color", gold);
   await expect(purchase.getByTestId("prix-par-defaut")).not.toHaveCSS("color", gold);
   const stock = purchase.getByTestId("stock-dispo").locator("strong");

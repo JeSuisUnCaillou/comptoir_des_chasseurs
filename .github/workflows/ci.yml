@@ -10,12 +10,15 @@ concurrency:
   # Annule les anciens runs d'une PR, mais jamais ceux de main.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  DATABASE_URL: postgres://postgres:postgres@localhost:5432/comptoir_test
+  AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+
 jobs:
-  test:
-    name: Build et tests e2e
+  checks:
+    name: Vérifications
     runs-on: ubuntu-latest
-    # The whole suite takes about 15 minutes on main (December 2026): room to grow.
-    timeout-minutes: 25
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:16
@@ -25,9 +28,6 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/comptoir_test
-      AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,15 +49,76 @@ jobs:
         run: npm run test:lien-preview
       - name: Ordre du lecteur des bardes
         run: npm run test:lecteur-bardes
+
+  # The e2e suite in four parts, one machine each (free on a public repository):
+  # 10 to 12 minutes on one machine, December 2026. Each machine keeps the load of
+  # the old single one (two workers): more workers on one machine made tests fail on their timing.
+  e2e:
+    name: Build et tests e2e (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: comptoir_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:migrate
       - run: npm run build
       # The system packages come from the Ubuntu mirrors, which GitHub sometimes
       # can't reach (2026-11-11): the runner image already has what Chromium
       # needs to run, so fall back to the browser alone rather than fail.
       - run: timeout 300 npx playwright install --with-deps chromium || npx playwright install chromium
-      - run: npm run test:e2e
+      # Each project is sharded on its own (playwright.config.ts): sharded together,
+      # the widths of the sweep would all land on one machine, and « apres » would pull every other test in.
+      - name: Tests e2e
+        id: tests
+        run: npx playwright test --project=chromium --shard=${{ matrix.part }}/4
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/chromium
+      # On the data the tests above made (E2E_KEEP_DATA, e2e/global-setup.ts): its lists must be long.
+      # Even when a test above failed, so that one push shows every layout to fix.
+      - name: Balayage des largeurs
+        if: ${{ !cancelled() && steps.tests.conclusion != 'skipped' }}
+        run: npx playwright test --project=largeurs --shard=${{ matrix.part }}/4
+        env:
+          E2E_KEEP_DATA: "1"
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/largeurs
+      # On the part with the least to do; after the others there, never beside them.
+      - name: Tests qui changent un réglage de la boutique
+        if: matrix.part == 4
+        run: npx playwright test --project=apres --no-deps
+        env:
+          E2E_KEEP_DATA: "1"
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/apres
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: playwright-report/
           retention-days: 7
+
+  # The one check to read and to require: green only when every part is.
+  result:
+    name: Build et tests e2e
+    needs: [checks, e2e]
+    # Skipped on a run cancelled by a newer push, which has its own.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.checks.result }}" = success && test "${{ needs.e2e.result }}" = success
