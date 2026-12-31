@@ -12,6 +12,9 @@ loadEnvConfig(process.cwd());
 // and never run against a deployment (CLAUDE.md § Tests de bout en bout).
 const baseURL = "http://localhost:3000";
 
+// The width sweep's tests (e2e/telephone.spec.ts), by the tag of their group.
+const SWEEP = /@largeurs/;
+
 // e2e/fake-discord.mjs
 const FAKE_DISCORD = "http://localhost:3999";
 
@@ -37,14 +40,17 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /\.apres\.spec\.ts$/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /\.apres\.spec\.ts$/, grepInvert: SWEEP },
+    // The sweep of every page at every width, a project of its own so that the CI
+    // spreads its widths over its machines: sharded with the rest, they would all land on one.
+    { name: "largeurs", use: { ...devices["Desktop Chrome"] }, grep: SWEEP },
     // Tests that change what every page of the shop shows (a shop-wide setting)
     // run once the others are done, so they never see it half-changed.
     {
       name: "apres",
       use: { ...devices["Desktop Chrome"] },
       testMatch: /\.apres\.spec\.ts$/,
-      dependencies: ["chromium"],
+      dependencies: ["chromium", "largeurs"],
     },
   ],
   webServer: [

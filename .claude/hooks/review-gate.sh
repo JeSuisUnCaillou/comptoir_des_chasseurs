@@ -5,7 +5,8 @@
 # It stays out of the way on main, with uncommitted or unpushed work, and on a
 # branch with nothing to review. Once the head is reviewed, it refuses once per
 # head while that head's CI still runs: the end of the CI does not wake a
-# session, so the turn must leave a reminder behind.
+# session, so the turn must leave a reminder behind. Its four parts count too
+# (« Build et tests e2e (n/4) »): the check itself only starts once they end.
 
 input=$(cat)
 again=false
@@ -27,7 +28,7 @@ if [ -n "$reviewed" ] && git cat-file -e "$reviewed^{commit}" 2>/dev/null \
   head=$(git rev-parse HEAD)
   [ "$(cat "$file.ci" 2>/dev/null)" = "$head" ] && exit 0
   running=$(timeout 10 gh api "repos/{owner}/{repo}/commits/$head/check-runs" \
-    --jq '.check_runs[] | select(.name == "Build et tests e2e" and .status != "completed") | .status' \
+    --jq '.check_runs[] | select((.name | startswith("Build et tests e2e")) and .status != "completed") | .status' \
     2>/dev/null)
   [ -n "$running" ] || exit 0
   printf '%s\n' "$head" > "$file.ci"

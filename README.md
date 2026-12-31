@@ -155,7 +155,16 @@ Discord (`e2e/fake-discord.mjs`, port 3999) et un faux stockage Supabase
   étapes) : sur chaque pull request et chaque push sur `main`, `npm run lint`
   (types et sens des imports), cohérence schéma/migrations, tests sans
   navigateur (analyseur de coffre, copie de la prod, liens de connexion des
-  previews), build, puis tests e2e Playwright sur un Postgres jetable.
+  previews), build, puis tests e2e Playwright sur un Postgres jetable. Les
+  tests e2e se partagent entre quatre machines (« Build et tests e2e (n/4) »,
+  gratuit pour un dépôt public) ; le check « Build et tests e2e » n'est vert
+  que si toutes les parties et les vérifications le sont. Chaque projet
+  Playwright (`playwright.config.ts`) se partage à part : le balayage des
+  largeurs a le sien (`largeurs`) pour que ses largeurs se répartissent, et
+  `apres` tourne sur la quatrième, après ses autres tests. Ces étapes
+  suivantes gardent la base de leur machine (`E2E_KEEP_DATA=1`, lu par
+  `e2e/global-setup.ts`) : le balayage a besoin des dizaines de membres et
+  de ventes des autres tests.
 - **Déploiement** : Vercel est relié au repo GitHub. Chaque merge sur `main`
   part en production. Les autres branches ne déploient rien d'elles-mêmes
   (`git.deploymentEnabled` dans `vercel.json`) : l'offre Hobby limite à 100

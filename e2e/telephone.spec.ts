@@ -432,303 +432,303 @@ test.describe("sur un écran moyen (tablette, petite fenêtre)", () => {
   });
 });
 
-test("à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne coupe un tableau ni ne colle deux blocs", async ({
-  page,
-}) => {
-  // About 40 pages at 17 widths: 4.6 min alone on a session (2026-12-15), more beside the other workers.
-  test.setTimeout(480_000);
-  // A pending sale of millions: the longest amount and button a register card holds.
-  const product = uniqueName("Couronne de Nordique");
-  await createProduct(product, { stock: 1, sellPrice: 7_000_000 });
-  await loginAsGerant(page);
-  await page.goto("/achat-vente/vente");
-  const form = page.getByRole("region", { name: "Inscrire une vente" });
-  await pickProduct(form, product);
-  await form.getByLabel("Pas encore mis en caisse").check();
-  await form.getByRole("button", { name: "Confirmer la vente" }).click();
-  await expect(page.getByRole("status").filter({ hasText: product })).toBeVisible();
-  // A purchase of two lines to put in the chest, listed on « À régler » with that sale.
-  await page.goto("/achat-vente/achat");
-  const purchase = page.getByRole("region", { name: "Inscrire un achat" });
-  await pickProduct(purchase, product);
-  await purchase.getByRole("button", { name: "Ajouter une marchandise" }).click();
-  await pickProduct(purchase.getByRole("group", { name: "Marchandise 2" }), product);
-  await purchase.getByLabel("Pas encore sorti de la caisse").uncheck();
-  await purchase.getByLabel("Rappelle-moi de déposer ça dans le stock").check();
-  await purchase.getByRole("button", { name: "Confirmer l'achat" }).click();
-  await expect(page.getByRole("status").filter({ hasText: product })).toBeVisible();
+// The sweep's data is made once per worker, then each width is a test of its own, run beside the others:
+// as one test, its 17 widths took 3 of the CI's 10 minutes on a single worker (2026-12-31).
+const SWEEP_WIDTHS: number[] = [];
+for (let width = 320; width <= 1600; width += 80) SWEEP_WIDTHS.push(width);
 
-  // The gérant's own activity page, where that sale is listed too.
-  const activity = (await page.getByTestId("member-name").getAttribute("href"))!;
-  // An employee's page « Modifier », from its row of Membres.
-  const employee = uniqueName("Ingrid-Pierre-Brisée").toLowerCase();
-  await createMember(employee, "mot-de-passe", "employe");
-  const account = `/membres/${await memberId(employee)}/modifier`;
-  // A long title of their own, on their line of Membres and on Gérer les titres.
-  await giveTitle(employee, uniqueName("Flèche d'argent de Vendeaume"));
-  // The page editing a parchment with a long title, and a text long enough to be rolled up on the boards.
-  const parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
-  await createAnnouncements(GERANT.username, 1, parchment, `${LONG_TEXT}\n${LONG_TEXT}`);
-  // The Grand livre shows the whole board; the Annonces page could have it past its first page.
-  await page.goto(COMPTOIR);
-  const edit = (await page.getByRole("link", { name: `Modifier « ${parchment} 1 »` }).getAttribute("href"))!;
-  // An invitation link, listed under the button that made it.
-  await page.goto("/membres/inviter");
-  await page.getByRole("button", { name: "Créer un lien d'invitation" }).click();
-  await expect(page.getByLabel("Nouveau lien d'invitation")).toBeVisible();
-  // A contact's own page, and a merchandise's.
-  const contact = uniqueName("Markir");
-  await page.goto("/contacts/nouveau");
-  await page.getByLabel("Lieu").fill("Vendeaume, près des écuries de la porte sud");
-  await page.getByLabel("Note").fill(LONG_TEXT.slice(0, 300));
-  await page.getByLabel("Nom", { exact: true }).fill(contact);
-  await page.getByRole("button", { name: "Ajouter le contact" }).click();
-  await expect(page.getByRole("heading", { name: contact, level: 1 })).toBeVisible();
-  const contactPage = new URL(page.url()).pathname;
-  await page.goto("/inventaire");
-  await page.getByLabel("Rechercher une marchandise").fill(product);
-  const goods = (await page.getByRole("link", { name: `Modifier ${product}` }).getAttribute("href"))!;
-  // With its game names, so the sweep sees them listed.
-  await page.goto(goods);
-  const aliases = page.getByRole("textbox", { name: "Noms alternatifs" });
-  for (const name of [uniqueName("leather strips of the north"), uniqueName("wolf pelt"), uniqueName("deer")]) {
-    await aliases.fill(name);
-    await aliases.press("Enter");
-  }
-  await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
-  await expect(page).toHaveURL(/\/inventaire$/);
-  // The page editing the septims of that sale of millions.
-  await page.goto("/achat-vente");
-  const amounts = (await page
-    .getByTestId("registre")
-    .getByRole("row")
-    .filter({ hasText: product })
-    .getByRole("link", { name: /^Modifier la vente/ })
-    .getAttribute("href"))!;
+test.describe(
+  "à toutes les largeurs, de 320 à 1600 px, aucune page ne déborde, ne coupe un tableau ni ne colle deux blocs",
+  // Its own project (playwright.config.ts), spread over the CI's machines.
+  { tag: "@largeurs" },
+  () => {
+  let product: string;
+  let parchment: string;
+  let contact: string;
+  let contractId: Awaited<ReturnType<typeof createContract>>;
+  let pages: string[];
 
-  // A stock movement of two merchandises: its buttons in the Inventaire's history, and the page editing its units.
-  const hunt = uniqueName("Battue");
-  await createStockMovement(GERANT.username, [[product, 2], [product, 3]], hunt);
-  await page.goto("/inventaire");
-  const units = (await page
-    .getByTestId("historique")
-    .getByRole("row")
-    .filter({ hasText: hunt })
-    .getByRole("link", { name: /^Modifier les transactions/ })
-    .getAttribute("href"))!;
-  // The merchandise's own page: its facts, its sale of millions and that movement in its history.
-  await page.getByLabel("Rechercher une marchandise").fill(product);
-  const productPage = (await page.getByTestId(`stock-${product}`).getByRole("link", { name: "Voir l'historique" }).getAttribute("href"))!;
-  // A contract with a long name, a client, a day past, and lines ready or not: its card and its page.
-  const contract = uniqueName("Grande commande du Jarl de Vendeaume pour la semaine des chasseurs");
-  const contractId = await createContract(contract, [[product, 1_000_000], ["Cuir", 12_000]], { dueOn: "2020-01-15" });
-  // Another, delivered with its septims awaited: its card among « Livrés, argent attendu », and its buttons.
-  const spare = uniqueName("Peau de la commande prise");
-  await createProduct(spare, { stock: 5 });
-  const deliveredId = await createContract(uniqueName("Commande livrée du Jarl de Vendeaume"), [[spare, 2]], { price: 1_500_000 });
-  await page.goto(`${COMPTOIR}/contrats/${deliveredId}`);
-  await deliverContract(page, page);
-  await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
-  // Another, without a price, paid as soon as delivered: « Dupliquer » on its card and its page, and its copy being written.
-  const paidId = await createContract(uniqueName("Commande payée du Jarl de Vendeaume"), [[spare, 1]]);
-  await page.goto(`${COMPTOIR}/contrats/${paidId}`);
-  await deliverContract(page, page);
-  await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
-  // Another, its merchandises taken out: « Reposer » beside « Livrer », on its card and its page.
-  const takenId = await createContract(uniqueName("Commande prise du Jarl de Vendeaume"), [[spare, 2]]);
-  await page.goto(`${COMPTOIR}/contrats/${takenId}`);
-  await page.getByRole("button", { name: /^Prendre les marchandises/ }).click();
-  await expect(page.getByRole("button", { name: /^Reposer les marchandises/ })).toBeVisible();
-  // A second map, its tabs above it, with points on it.
-  const mapId = await createMap(uniqueName("Carte des environs de Bruma"));
-  const ravenCave = uniqueName("Grotte de la Gorge du Corbeau");
-  await createMapPoints(GERANT.username, mapId, [
-    [uniqueName("Tanière des smilodons des neiges au-dessus du col de Vendeaume"), "Smilodon des neiges", 0.4, 0.3],
-    [uniqueName("Camp"), null, 0.6, 0.6],
-    [ravenCave, null, 0.5, 0.45, "grotte"],
-    ["", null, 0.52, 0.5, "tertre"],
-  ]);
-  // The cave lists its creatures: their total on its symbol.
-  await createMapDwellers(ravenCave, [
-    ["Squelette", 8],
-    ["Draugr", 120],
-  ]);
-  // A recipe with long names, and a fabrication of it under way: its card on Recettes and on À régler.
-  const recipeId = await createRecipe(
-    [[product, 12], ["Cuir", 1_000]],
-    [[product, 999_999]],
-    { startedBy: GERANT.username, times: 3 },
-  );
-  // A recipe whose resource has since been archived: its card, and its line waiting for another merchandise.
-  const archived = uniqueName("Corne de mammouth laineux des toundras de Blancherive, archivée");
-  await createProduct(archived, { unit: "corne", category: "Autres ressources", archived: true });
-  const archivedRecipeId = await createRecipe([[archived, 4]], [[product, 1]]);
-  // The État des stocks: a line of two merchandises to buy more of, one with enough; its card and its page.
-  await createStockTargets([
-    [[product, spare], 9_999_999],
-    [["Cuir"], 1],
-  ]);
-  const pages = [
-    COMPTOIR,
-    `${COMPTOIR}/carte/${mapId}`,
-    "/achat-vente",
-    "/achat-vente/achat",
-    "/achat-vente/caisse",
-    amounts,
-    units,
-    "/inventaire",
-    "/inventaire/mouvement",
-    "/inventaire/depot-captures",
-    "/inventaire/regularisation",
-    "/marchandises",
-    goods,
-    productPage,
-    "/contacts",
-    "/contacts/nouveau",
-    contactPage,
-    "/annonces",
-    edit,
-    `${COMPTOIR}/contrats`,
-    `${COMPTOIR}/contrats/nouveau`,
-    `${COMPTOIR}/contrats/${contractId}`,
-    `${COMPTOIR}/contrats/${deliveredId}`,
-    `${COMPTOIR}/contrats/${takenId}`,
-    `${COMPTOIR}/contrats/${paidId}`,
-    `${COMPTOIR}/contrats/nouveau?depuis=${paidId}`,
-    `${COMPTOIR}/semaines`,
-    `${COMPTOIR}/etat-des-stocks`,
-    `${COMPTOIR}/recettes`,
-    `${COMPTOIR}/recettes/nouvelle`,
-    `${COMPTOIR}/recettes/${recipeId}`,
-    `${COMPTOIR}/recettes/${archivedRecipeId}`,
-    "/membres",
-    "/membres/inviter",
-    "/membres/titres",
-    account,
-    "/boutiques",
-    "/les-bardes-de-libreciel",
-    "/mot-de-passe",
-    `${COMPTOIR}/reglages`,
-    `${COMPTOIR}/a-regler`,
-    activity,
-  ];
-  const widths: number[] = [];
-  for (let width = 320; width <= 1600; width += 80) widths.push(width);
-  /** What is wrong with the page as it is now laid out. */
-  const check = async (where: string) => {
-    await expectNoSideScroll(page);
-    // A table wider than its box would hide its last columns behind a sideways scroll.
-    const cut = await page.evaluate(() =>
-      [...document.querySelectorAll(".table-wrap")]
-        .filter((wrap) => wrap.scrollWidth > wrap.clientWidth + 1)
-        .map((wrap) => wrap.querySelector("th")?.textContent ?? "?"),
-    );
-    expect(cut, where).toEqual([]);
-    // Panels, tiles, cards, buttons and fields keep a gap between them.
-    expect(await touchingBlocks(page), where).toEqual([]);
-    // The test base holds dozens of members, merchandises and creatures: a list drawn from a table is long here.
-    expect(await longChoiceLists(page), where).toEqual([]);
-  };
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const path of pages) {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-      // Other computers' fonts can be a little wider than this one's: the layout must not count on a few pixels.
-      await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-      await check(`${path} à ${width} px`);
-    }
-  }
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(180_000);
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    // A pending sale of millions: the longest amount and button a register card holds.
+    product = uniqueName("Couronne de Nordique");
+    await createProduct(product, { stock: 1, sellPrice: 7_000_000 });
+    await loginAsGerant(page);
+    await page.goto("/achat-vente/vente");
+    const form = page.getByRole("region", { name: "Inscrire une vente" });
+    await pickProduct(form, product);
+    await form.getByLabel("Pas encore mis en caisse").check();
+    await form.getByRole("button", { name: "Confirmer la vente" }).click();
+    await expect(page.getByRole("status").filter({ hasText: product })).toBeVisible();
+    // A purchase of two lines to put in the chest, listed on « À régler » with that sale.
+    await page.goto("/achat-vente/achat");
+    const purchase = page.getByRole("region", { name: "Inscrire un achat" });
+    await pickProduct(purchase, product);
+    await purchase.getByRole("button", { name: "Ajouter une marchandise" }).click();
+    await pickProduct(purchase.getByRole("group", { name: "Marchandise 2" }), product);
+    await purchase.getByLabel("Pas encore sorti de la caisse").uncheck();
+    await purchase.getByLabel("Rappelle-moi de déposer ça dans le stock").check();
+    await purchase.getByRole("button", { name: "Confirmer l'achat" }).click();
+    await expect(page.getByRole("status").filter({ hasText: product })).toBeVisible();
 
-  // The deactivated accounts unfolded under the Membres list, at every width.
-  await createMember(uniqueName("nazeem").toLowerCase(), "mot-de-passe", "desactive");
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto("/membres");
-    await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-    await openDeactivated(page);
-    await check(`désactivés dépliés à ${width} px`);
-  }
-
-  // The long parchment unrolled, on the Grand livre's board, at every width.
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
+    // The gérant's own activity page, where that sale is listed too.
+    const activity = (await page.getByTestId("member-name").getAttribute("href"))!;
+    // An employee's page « Modifier », from its row of Membres.
+    const employee = uniqueName("Ingrid-Pierre-Brisée").toLowerCase();
+    await createMember(employee, "mot-de-passe", "employe");
+    const account = `/membres/${await memberId(employee)}/modifier`;
+    // A long title of their own, on their line of Membres and on Gérer les titres.
+    await giveTitle(employee, uniqueName("Flèche d'argent de Vendeaume"));
+    // The page editing a parchment with a long title, and a text long enough to be rolled up on the boards.
+    parchment = uniqueName("Grande battue des chasseurs de Vendeaume et de Rorikbourg");
+    await createAnnouncements(GERANT.username, 1, parchment, `${LONG_TEXT}\n${LONG_TEXT}`);
+    // The Grand livre shows the whole board; the Annonces page could have it past its first page.
     await page.goto(COMPTOIR);
-    await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-    await page.getByRole("button", { name: `Dérouler « ${parchment} 1 »` }).click();
-    await expect(page.getByRole("button", { name: `Enrouler « ${parchment} 1 »` })).toBeVisible();
-    await check(`parchemin déroulé à ${width} px`);
-  }
+    const edit = (await page.getByRole("link", { name: `Modifier « ${parchment} 1 »` }).getAttribute("href"))!;
+    // An invitation link, listed under the button that made it.
+    await page.goto("/membres/inviter");
+    await page.getByRole("button", { name: "Créer un lien d'invitation" }).click();
+    await expect(page.getByLabel("Nouveau lien d'invitation")).toBeVisible();
+    // A contact's own page, and a merchandise's.
+    contact = uniqueName("Markir");
+    await page.goto("/contacts/nouveau");
+    await page.getByLabel("Lieu").fill("Vendeaume, près des écuries de la porte sud");
+    await page.getByLabel("Note").fill(LONG_TEXT.slice(0, 300));
+    await page.getByLabel("Nom", { exact: true }).fill(contact);
+    await page.getByRole("button", { name: "Ajouter le contact" }).click();
+    await expect(page.getByRole("heading", { name: contact, level: 1 })).toBeVisible();
+    const contactPage = new URL(page.url()).pathname;
+    await page.goto("/inventaire");
+    await page.getByLabel("Rechercher une marchandise").fill(product);
+    const goods = (await page.getByRole("link", { name: `Modifier ${product}` }).getAttribute("href"))!;
+    // With its game names, so the sweep sees them listed.
+    await page.goto(goods);
+    const aliases = page.getByRole("textbox", { name: "Noms alternatifs" });
+    for (const name of [uniqueName("leather strips of the north"), uniqueName("wolf pelt"), uniqueName("deer")]) {
+      await aliases.fill(name);
+      await aliases.press("Enter");
+    }
+    await page.getByRole("button", { name: "Enregistrer la marchandise" }).click();
+    await expect(page).toHaveURL(/\/inventaire$/);
+    // The page editing the septims of that sale of millions.
+    await page.goto("/achat-vente");
+    const amounts = (await page
+      .getByTestId("registre")
+      .getByRole("row")
+      .filter({ hasText: product })
+      .getByRole("link", { name: /^Modifier la vente/ })
+      .getAttribute("href"))!;
 
-  // A contract's line being changed in place, with its long name, at every width.
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(`${COMPTOIR}/contrats/${contractId}`);
-    await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-    await page.getByRole("button", { name: `Modifier ${product}` }).click();
-    await expect(page.getByRole("form", { name: `Modifier ${product}` })).toBeVisible();
-    await check(`ligne de contrat modifiée à ${width} px`);
-  }
+    // A stock movement of two merchandises: its buttons in the Inventaire's history, and the page editing its units.
+    const hunt = uniqueName("Battue");
+    await createStockMovement(GERANT.username, [[product, 2], [product, 3]], hunt);
+    await page.goto("/inventaire");
+    const units = (await page
+      .getByTestId("historique")
+      .getByRole("row")
+      .filter({ hasText: hunt })
+      .getByRole("link", { name: /^Modifier les transactions/ })
+      .getAttribute("href"))!;
+    // The merchandise's own page: its facts, its sale of millions and that movement in its history.
+    await page.getByLabel("Rechercher une marchandise").fill(product);
+    const productPage = (await page.getByTestId(`stock-${product}`).getByRole("link", { name: "Voir l'historique" }).getAttribute("href"))!;
+    // A contract with a long name, a client, a day past, and lines ready or not: its card and its page.
+    const contract = uniqueName("Grande commande du Jarl de Vendeaume pour la semaine des chasseurs");
+    contractId = await createContract(contract, [[product, 1_000_000], ["Cuir", 12_000]], { dueOn: "2020-01-15" });
+    // Another, delivered with its septims awaited: its card among « Livrés, argent attendu », and its buttons.
+    const spare = uniqueName("Peau de la commande prise");
+    await createProduct(spare, { stock: 5 });
+    const deliveredId = await createContract(uniqueName("Commande livrée du Jarl de Vendeaume"), [[spare, 2]], { price: 1_500_000 });
+    await page.goto(`${COMPTOIR}/contrats/${deliveredId}`);
+    await deliverContract(page, page);
+    await expect(page.getByRole("heading", { name: "Livré, argent attendu" })).toBeVisible();
+    // Another, without a price, paid as soon as delivered: « Dupliquer » on its card and its page, and its copy being written.
+    const paidId = await createContract(uniqueName("Commande payée du Jarl de Vendeaume"), [[spare, 1]]);
+    await page.goto(`${COMPTOIR}/contrats/${paidId}`);
+    await deliverContract(page, page);
+    await expect(page.getByRole("heading", { name: "Livré et payé" })).toBeVisible();
+    // Another, its merchandises taken out: « Reposer » beside « Livrer », on its card and its page.
+    const takenId = await createContract(uniqueName("Commande prise du Jarl de Vendeaume"), [[spare, 2]]);
+    await page.goto(`${COMPTOIR}/contrats/${takenId}`);
+    await page.getByRole("button", { name: /^Prendre les marchandises/ }).click();
+    await expect(page.getByRole("button", { name: /^Reposer les marchandises/ })).toBeVisible();
+    // A second map, its tabs above it, with points on it.
+    const mapId = await createMap(uniqueName("Carte des environs de Bruma"));
+    const ravenCave = uniqueName("Grotte de la Gorge du Corbeau");
+    await createMapPoints(GERANT.username, mapId, [
+      [uniqueName("Tanière des smilodons des neiges au-dessus du col de Vendeaume"), "Smilodon des neiges", 0.4, 0.3],
+      [uniqueName("Camp"), null, 0.6, 0.6],
+      [ravenCave, null, 0.5, 0.45, "grotte"],
+      ["", null, 0.52, 0.5, "tertre"],
+    ]);
+    // The cave lists its creatures: their total on its symbol.
+    await createMapDwellers(ravenCave, [
+      ["Squelette", 8],
+      ["Draugr", 120],
+    ]);
+    // A recipe with long names, and a fabrication of it under way: its card on Recettes and on À régler.
+    const recipeId = await createRecipe(
+      [[product, 12], ["Cuir", 1_000]],
+      [[product, 999_999]],
+      { startedBy: GERANT.username, times: 3 },
+    );
+    // A recipe whose resource has since been archived: its card, and its line waiting for another merchandise.
+    const archived = uniqueName("Corne de mammouth laineux des toundras de Blancherive, archivée");
+    await createProduct(archived, { unit: "corne", category: "Autres ressources", archived: true });
+    const archivedRecipeId = await createRecipe([[archived, 4]], [[product, 1]]);
+    // The État des stocks: a line of two merchandises to buy more of, one with enough; its card and its page.
+    // The one with enough is the worker's own: a merchandise is on one line at most, and this runs once per worker.
+    const enough = uniqueName("Cuir");
+    await createProduct(enough, { stock: 1 });
+    await createStockTargets([
+      [[product, spare], 9_999_999],
+      [[enough], 1],
+    ]);
+    // A deactivated account, unfolded under the Membres list.
+    await createMember(uniqueName("nazeem").toLowerCase(), "mot-de-passe", "desactive");
+    pages = [
+      COMPTOIR,
+      `${COMPTOIR}/carte/${mapId}`,
+      "/achat-vente",
+      "/achat-vente/achat",
+      "/achat-vente/caisse",
+      amounts,
+      units,
+      "/inventaire",
+      "/inventaire/mouvement",
+      "/inventaire/depot-captures",
+      "/inventaire/regularisation",
+      "/marchandises",
+      goods,
+      productPage,
+      "/contacts",
+      "/contacts/nouveau",
+      contactPage,
+      "/annonces",
+      edit,
+      `${COMPTOIR}/contrats`,
+      `${COMPTOIR}/contrats/nouveau`,
+      `${COMPTOIR}/contrats/${contractId}`,
+      `${COMPTOIR}/contrats/${deliveredId}`,
+      `${COMPTOIR}/contrats/${takenId}`,
+      `${COMPTOIR}/contrats/${paidId}`,
+      `${COMPTOIR}/contrats/nouveau?depuis=${paidId}`,
+      `${COMPTOIR}/semaines`,
+      `${COMPTOIR}/etat-des-stocks`,
+      `${COMPTOIR}/recettes`,
+      `${COMPTOIR}/recettes/nouvelle`,
+      `${COMPTOIR}/recettes/${recipeId}`,
+      `${COMPTOIR}/recettes/${archivedRecipeId}`,
+      "/membres",
+      "/membres/inviter",
+      "/membres/titres",
+      account,
+      "/boutiques",
+      "/les-bardes-de-libreciel",
+      "/mot-de-passe",
+      `${COMPTOIR}/reglages`,
+      `${COMPTOIR}/a-regler`,
+      activity,
+    ];
+    await context.close();
+  });
 
-  // On the Marchandises page, the leather's sheet open (its privileged price, its margin) and a movement being typed, at every width.
-  await page.goto("/inventaire");
-  await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-  await page.getByLabel("Rechercher une marchandise").fill("Cuir");
-  const leather = page.getByTestId("stock-Cuir");
-  await leather.getByRole("button", { name: /^Cuir/ }).click();
-  await expect(leather.getByRole("button", { name: "Déposer du stock" })).toBeVisible();
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await check(`la fiche du cuir à ${width} px`);
-  }
-  await leather.getByRole("button", { name: "Déposer du stock" }).click();
-  await expect(leather.getByLabel("Quantité ajoutée")).toBeVisible();
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await check(`une entrée en cours à ${width} px`);
-  }
+  for (const width of SWEEP_WIDTHS) {
+    test(`à ${width} px`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await loginAsGerant(page);
+      await page.setViewportSize({ width, height: 900 });
+      /** What is wrong with the page as it is now laid out. */
+      const check = async (where: string) => {
+        await expectNoSideScroll(page);
+        // A table wider than its box would hide its last columns behind a sideways scroll.
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll(".table-wrap")]
+            .filter((wrap) => wrap.scrollWidth > wrap.clientWidth + 1)
+            .map((wrap) => wrap.querySelector("th")?.textContent ?? "?"),
+        );
+        expect(cut, where).toEqual([]);
+        // Panels, tiles, cards, buttons and fields keep a gap between them.
+        expect(await touchingBlocks(page), where).toEqual([]);
+        // The test base holds dozens of members, merchandises and creatures: a list drawn from a table is long here.
+        expect(await longChoiceLists(page), where).toEqual([]);
+      };
+      /** Opens a page, its letters a little wider than this computer's. */
+      const open = async (path: string) => {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+        // Other computers' fonts can be a little wider than this one's: the layout must not count on a few pixels.
+        await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
+      };
 
-  // A sale being written, with two lines, its stock warning and its total, at every width.
-  await page.goto("/achat-vente/vente");
-  await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-  await pickProduct(form, product);
-  await form.getByLabel("Quantité").fill("3");
-  await form.getByRole("button", { name: "Ajouter une marchandise" }).click();
-  await pickProduct(form.getByRole("group", { name: "Marchandise 2" }), product);
-  // Sold to a known contact: the name field is their card, with their long note.
-  const counterparty = form.getByLabel("Nom RP du client / vendeur (facultatif)");
-  await counterparty.fill(contact);
-  await counterparty.press("Escape");
-  await expect(form.getByRole("group", { name: `Fiche de ${contact}` })).toBeVisible();
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await check(`une vente en cours à ${width} px`);
-  }
+      for (const path of pages) {
+        await open(path);
+        await check(`${path} à ${width} px`);
+      }
 
-  // A contract being written, with two merchandises, the first taking another too, at every width.
-  await page.goto(`${COMPTOIR}/contrats/nouveau`);
-  await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-  const contractForm = page.getByRole("form", { name: "Le contrat" });
-  await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), `${product} (peau)`);
-  await contractForm.getByRole("group", { name: "Marchandise 1" }).getByRole("button", { name: "Accepter aussi" }).click();
-  await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), "Loup (peau)", "Ou");
-  await contractForm.getByRole("button", { name: "Ajouter une marchandise" }).click();
-  await pickProduct(contractForm.getByRole("group", { name: "Marchandise 2" }), "Cuir (cuir)");
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await check(`un contrat en cours d'écriture à ${width} px`);
-  }
+      // The deactivated accounts unfolded under the Membres list.
+      await open("/membres");
+      await openDeactivated(page);
+      await check(`désactivés dépliés à ${width} px`);
 
-  // On a contract's page, a line accepting another merchandise, its field « Ou » open, at every width.
-  await page.goto(`${COMPTOIR}/contrats/${contractId}`);
-  await page.addStyleTag({ content: "body { letter-spacing: 0.04em; }" });
-  await page.getByRole("button", { name: "Accepter aussi pour Cuir" }).click();
-  await pickProduct(page.getByRole("form", { name: "Accepter aussi pour Cuir" }), "Loup (peau)", "Ou");
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 900 });
-    await check(`une ligne de contrat qui accepte aussi à ${width} px`);
+      // The long parchment unrolled, on the Grand livre's board.
+      await open(COMPTOIR);
+      await page.getByRole("button", { name: `Dérouler « ${parchment} 1 »` }).click();
+      await expect(page.getByRole("button", { name: `Enrouler « ${parchment} 1 »` })).toBeVisible();
+      await check(`parchemin déroulé à ${width} px`);
+
+      // A contract's line being changed in place, with its long name.
+      await open(`${COMPTOIR}/contrats/${contractId}`);
+      await page.getByRole("button", { name: `Modifier ${product}` }).click();
+      await expect(page.getByRole("form", { name: `Modifier ${product}` })).toBeVisible();
+      await check(`ligne de contrat modifiée à ${width} px`);
+
+      // On the Marchandises page, the leather's sheet open (its privileged price, its margin), then a movement being typed.
+      await open("/inventaire");
+      await page.getByLabel("Rechercher une marchandise").fill("Cuir");
+      const leather = page.getByTestId("stock-Cuir");
+      await leather.getByRole("button", { name: /^Cuir/ }).click();
+      await expect(leather.getByRole("button", { name: "Déposer du stock" })).toBeVisible();
+      await check(`la fiche du cuir à ${width} px`);
+      await leather.getByRole("button", { name: "Déposer du stock" }).click();
+      await expect(leather.getByLabel("Quantité ajoutée")).toBeVisible();
+      await check(`une entrée en cours à ${width} px`);
+
+      // A sale being written, with two lines, its stock warning and its total.
+      await open("/achat-vente/vente");
+      const form = page.getByRole("region", { name: "Inscrire une vente" });
+      await pickProduct(form, product);
+      await form.getByLabel("Quantité").fill("3");
+      await form.getByRole("button", { name: "Ajouter une marchandise" }).click();
+      await pickProduct(form.getByRole("group", { name: "Marchandise 2" }), product);
+      // Sold to a known contact: the name field is their card, with their long note.
+      const counterparty = form.getByLabel("Nom RP du client / vendeur (facultatif)");
+      await counterparty.fill(contact);
+      await counterparty.press("Escape");
+      await expect(form.getByRole("group", { name: `Fiche de ${contact}` })).toBeVisible();
+      await check(`une vente en cours à ${width} px`);
+
+      // A contract being written, with two merchandises, the first taking another too.
+      await open(`${COMPTOIR}/contrats/nouveau`);
+      const contractForm = page.getByRole("form", { name: "Le contrat" });
+      await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), `${product} (peau)`);
+      await contractForm.getByRole("group", { name: "Marchandise 1" }).getByRole("button", { name: "Accepter aussi" }).click();
+      await pickProduct(contractForm.getByRole("group", { name: "Marchandise 1" }), "Loup (peau)", "Ou");
+      await contractForm.getByRole("button", { name: "Ajouter une marchandise" }).click();
+      await pickProduct(contractForm.getByRole("group", { name: "Marchandise 2" }), "Cuir (cuir)");
+      await check(`un contrat en cours d'écriture à ${width} px`);
+
+      // On a contract's page, a line accepting another merchandise, its field « Ou » open.
+      await open(`${COMPTOIR}/contrats/${contractId}`);
+      await page.getByRole("button", { name: "Accepter aussi pour Cuir" }).click();
+      await pickProduct(page.getByRole("form", { name: "Accepter aussi pour Cuir" }), "Loup (peau)", "Ou");
+      await check(`une ligne de contrat qui accepte aussi à ${width} px`);
+    });
   }
-});
+  },
+);
 
 test("le balayage des largeurs voit une liste trop longue pour être choisie sans taper", async ({ page }) => {
   await loginAsGerant(page);
