@@ -579,9 +579,12 @@ test.describe(
     await createProduct(archived, { unit: "corne", category: "Autres ressources", archived: true });
     const archivedRecipeId = await createRecipe([[archived, 4]], [[product, 1]]);
     // The État des stocks: a line of two merchandises to buy more of, one with enough; its card and its page.
+    // The one with enough is the worker's own: a merchandise is on one line at most, and this runs once per worker.
+    const enough = uniqueName("Cuir");
+    await createProduct(enough, { stock: 1 });
     await createStockTargets([
       [[product, spare], 9_999_999],
-      [["Cuir"], 1],
+      [[enough], 1],
     ]);
     // A deactivated account, unfolded under the Membres list.
     await createMember(uniqueName("nazeem").toLowerCase(), "mot-de-passe", "desactive");
