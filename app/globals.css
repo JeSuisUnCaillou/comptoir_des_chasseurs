@@ -1602,7 +1602,7 @@ tr.cancelled td:last-child {
 @media (min-width: 601px) {
   .filters.filters-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
     /* The labels on one line, whatever their field's height (a select is lower). */
     align-items: start;
     gap: 12px;
@@ -3500,8 +3500,6 @@ tr.fresh td {
   }
 }
 
-
-
 /* Sale form: the stock of a merchandise sold beyond it. */
 .stock-short {
   color: var(--orange);
@@ -5364,12 +5362,6 @@ button.count-read[aria-expanded="true"] .count-chevron {
   margin-bottom: 12px;
 }
 
-.found-links {
-  flex: 1;
-  min-width: 0;
-}
-
-
 .found-list h2 {
   margin: 0;
   flex: 0 0 130px;
@@ -5382,6 +5374,8 @@ button.count-read[aria-expanded="true"] .count-chevron {
 }
 
 .found-links {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
