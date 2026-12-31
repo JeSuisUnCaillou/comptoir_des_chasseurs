@@ -1588,10 +1588,12 @@ tr.cancelled td:last-child {
     display: contents;
   }
 
-  .filters:has(label) > .btn,
+  /* The buttons stacked under the fields, as they lack room side by side. */
   .filters:has(label) > .filter-buttons {
     grid-column: 2;
     justify-self: start;
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
@@ -1601,8 +1603,13 @@ tr.cancelled td:last-child {
   .filters.filters-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    align-items: end;
+    /* The labels on one line, whatever their field's height (a select is lower). */
+    align-items: start;
     gap: 12px;
+  }
+
+  .filters-grid > .filter-buttons {
+    align-self: end;
   }
 
   .filters-grid .filter-pair {
@@ -1624,7 +1631,7 @@ tr.cancelled td:last-child {
 }
 
 .filter-buttons {
-  display: inline-flex;
+  display: flex;
   gap: 8px;
 }
 
@@ -5354,9 +5361,14 @@ button.count-read[aria-expanded="true"] .count-chevron {
   display: flex;
   align-items: baseline;
   gap: 6px 12px;
-  flex-wrap: wrap;
   margin-bottom: 12px;
 }
+
+.found-links {
+  flex: 1;
+  min-width: 0;
+}
+
 
 .found-list h2 {
   margin: 0;
@@ -5387,4 +5399,16 @@ button.count-read[aria-expanded="true"] .count-chevron {
 /* The found names, then the movements. */
 .found-list:last-of-type {
   margin-bottom: 20px;
+}
+
+/* After the rules above, on a phone, the title above its names. */
+@media (max-width: 600px) {
+  .found-list {
+    flex-direction: column;
+  }
+
+  .found-list h2,
+  .found-links {
+    flex: none;
+  }
 }
