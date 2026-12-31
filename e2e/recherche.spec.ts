@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickMember, pickProduct, uniqueName } from "./helpers";
+import {
+  createProduct,
+  createStockMovement,
+  createTransactions,
+  loginAsGerant,
+  newEmployeePage,
+  parisDate,
+  pickMember,
+  pickProduct,
+  uniqueName,
+} from "./helpers";
 
 /** Writes a buyback through its form, with its seller and notes. */
 async function buyback(page: Page, product: string, seller: string, notes: string) {
@@ -14,9 +24,11 @@ async function buyback(page: Page, product: string, seller: string, notes: strin
   await expect(page).toHaveURL(/\/achat-vente\?inscrit=\d+$/);
 }
 
-/** Opens Recherche from the menu and types `text`. */
+/** Opens Recherche from the menu, unless already on it, and types `text`. */
 async function search(page: Page, text: string) {
-  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Recherche" }).click();
+  // Already on it, a click would load it again, maybe after the text is typed.
+  if (!new URL(page.url()).pathname.endsWith("/recherche"))
+    await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Recherche" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Recherche", exact: true })).toBeVisible();
   await page.getByLabel("Chercher un texte").fill(text);
   await expect(page).toHaveURL(/\/recherche\?q=/);
@@ -165,14 +177,52 @@ test("la recherche se filtre par opération et par employé, en gardant son text
   await expect(page).toHaveURL(/employe=\d+/);
   // Lomone's tanning, left out by the employee filter.
   await expect(lines).toHaveCount(0);
+  await expect(page.getByText("Aucun mouvement ne correspond.")).toBeVisible();
   await filters.getByRole("link", { name: "Tout afficher" }).click();
+  await expect(page).toHaveURL(/\/recherche$/);
   await expect(page.getByLabel("Chercher un texte")).toHaveValue("");
+
+  // The buyback still waits for the till: « Pas encore en caisse » keeps it alone.
+  await search(page, word);
+  await filters.getByLabel("Opération").selectOption("Pas encore en caisse");
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`${word} le Jeune`);
+  await filters.getByLabel("Opération").selectOption("Mouvements de caisse");
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(lines).toHaveCount(0);
+
+  // Dates: from tomorrow, nothing; today, the three.
+  await filters.getByLabel("Opération").selectOption("Toutes");
+  await filters.getByLabel("Du").fill(parisDate(1));
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(lines).toHaveCount(0);
+  await filters.getByLabel("Du").fill(parisDate());
+  await filters.getByLabel("Au").fill(parisDate());
+  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(lines).toHaveCount(3);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
+
+  // The week going on keeps the text and shows the three.
+  await filters.getByRole("link", { name: "Tout afficher" }).click();
+  // Everything shown again before typing: a late page would wipe the text.
+  await expect(page).toHaveURL(/\/recherche$/);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue("");
+  await search(page, word);
+  // The list found: the page drawn with its text, which the week keeps.
+  await expect(lines).toHaveCount(3);
+  const week = filters.getByRole("combobox", { name: "Semaine" });
+  await week.fill("Semaine");
+  await page.getByRole("option", { name: /^Semaine \d+ · / }).first().click();
+  await expect(page).toHaveURL(/semaine=\d+/);
+  await expect(page).toHaveURL(/q=/);
+  await expect(lines).toHaveCount(3);
 });
 
 test("rien ne contient le texte : la recherche le dit", async ({ page }) => {
   await loginAsGerant(page);
   await search(page, uniqueName("Introuvable"));
-  await expect(page.getByText("Rien ne contient ce texte.")).toBeVisible();
+  await expect(page.getByText("Aucun mouvement ne correspond.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Marchandises" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Contacts" })).toHaveCount(0);
 });

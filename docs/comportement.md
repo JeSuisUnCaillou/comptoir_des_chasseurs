@@ -1376,7 +1376,8 @@ quel qu'en soit l'auteur.
 - Des filtres, comme le registre : opération (ventes, achats, mouvements
   de caisse, mouvements de stock, pas encore en caisse), employé, semaine,
   dates (§ Les filtres de semaine et de dates). Ils se gardent quand on tape
-  un autre texte ; « Tout afficher » retire tout, texte compris.
+  un autre texte ; « Tout afficher » retire tout, texte compris. Rien
+  trouvé : « Aucun mouvement ne correspond. »
 - Il fouille d'un coup les achats, les ventes et les mouvements de caisse
   (article, client ou vendeur, notes, motif), et les mouvements de stock
   (marchandise, motif) : faits à la main, de fabrication, ou pris pour un

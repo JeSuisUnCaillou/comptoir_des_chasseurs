@@ -100,7 +100,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
         )}
         <ActivityTable
           lines={lines}
-          empty={q ? "Rien ne contient ce texte." : filtered ? "Aucun mouvement ne correspond." : "Aucun mouvement."}
+          empty={filtered ? "Aucun mouvement ne correspond." : "Aucun mouvement."}
           shopSlug={member.shop.slug}
           back={back}
           canAct={(line) => canActOn(member, line)}

@@ -236,7 +236,8 @@ function activitySource(shopId: number, { memberId, from, to, q, operation }: Ac
       : operation === "stock"
         ? sql`false`
         : operation === "attente"
-          ? sql`${t.tillPending} and ${t.cancelledAt} is null`
+          ? // As the register's filter: cancelled lines waiting for the till stay listed.
+            sql`${t.tillPending}`
           : operation === "caisse"
             ? inArray(t.kind, [...CASH_KINDS])
             : sql`${t.kind} = ${operation}`;

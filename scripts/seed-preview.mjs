@@ -83,8 +83,12 @@ import { randomBytes } from "node:crypto";
 //   and « Gigot en lot (preview) » per lot, so the Marchandises lines show it
 //   (again once removed or unpriced). Added on a copy of production too.
 //
+// - A contact « Marchand d'exemple (preview) », so that searching
+//   « preview » on Recherche shows a contact above the movements (again once
+//   removed). Added on a copy of production too.
+//
 // Once production was copied into it (scripts/preview/copy-prod.mjs), only the
-// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, wholesale, État des stocks and song samples
+// accounts, the week end, the titles, the share, contract, delivered contracts, regularization, arrows, wholesale, État des stocks, search contact and song samples
 // are added: nothing else on top of the real data.
 import nextEnv from "@next/env";
 import postgres from "postgres";
@@ -409,6 +413,16 @@ async function addAliasSample(tx, copy) {
  * plus en racheter »). Wanted stocks are worked out from the stock now, so
  * the copy of production shows both too. Again once all are removed.
  */
+/** A contact Recherche finds by « preview », on a copy of production too. */
+async function addSearchContactSample(tx) {
+  const [added] = await tx`
+    insert into suppliers (shop_id, name, place, notes)
+    values (1, 'Marchand d''exemple (preview)', 'Vendeaume', 'Pour essayer la recherche (preview)')
+    on conflict (shop_id, name) do nothing
+    returning id`;
+  if (added) console.log("Contact d'exemple de la recherche ajouté.");
+}
+
 async function addStockTargetsSample(tx) {
   const [{ followed }] = await tx`select count(*)::int as followed from stock_targets where shop_id = 1`;
   if (followed > 0) return;
@@ -636,6 +650,7 @@ try {
       await addSongsSample(tx);
       await addDiscordSample(tx);
       await addStockTargetsSample(tx);
+      await addSearchContactSample(tx);
       console.log("Copie de la prod : pas d'autres exemples ajoutés.");
       return;
     }
@@ -902,6 +917,7 @@ try {
     await addRegularizationSample(tx);
     await addArrowsSample(tx);
     await addStockTargetsSample(tx);
+    await addSearchContactSample(tx);
   });
 } finally {
   await sql.end();
