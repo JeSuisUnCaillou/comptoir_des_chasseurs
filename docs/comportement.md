@@ -77,7 +77,7 @@ Sur un écran étroit :
 - le menu tient en une ligne qui défile de côté, sous le nom de l'app et
   du membre ;
 - les filtres (opération, employé, dates) passent à un par ligne, champs
-  alignés ;
+  alignés, sauf « Du » et « Au », côte à côte, chacun sous son libellé ;
 - les quatre boutons de l'en-tête tiennent sur une ligne, une colonne
   chacun, l'icône au-dessus du mot sur les plus petits téléphones.
 
@@ -1383,8 +1383,8 @@ quel qu'en soit l'auteur.
   dates (§ Les filtres de semaine et de dates). Un choix s'applique aussitôt,
   sans bouton « Filtrer » (une date tapée au clavier, une fois finie).
   Sur grand écran, le texte, l'opération et l'employé sont sur une
-  ligne, la semaine et les deux dates sur la suivante (« Du » et « Au »
-  toujours côte à côte). Ils se gardent quand on tape un autre texte ; « Tout afficher » retire tout, texte compris. Rien
+  ligne, la semaine et les deux dates sur la suivante. Ils se gardent quand
+  on tape un autre texte ; « Tout afficher » retire tout, texte compris. Rien
   trouvé : « Aucun mouvement ne correspond. »
 - Il fouille d'un coup les achats, les ventes et les mouvements de caisse
   (article, client ou vendeur, notes, motif), et les mouvements de stock
