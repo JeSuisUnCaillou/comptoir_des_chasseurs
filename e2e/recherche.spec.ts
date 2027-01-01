@@ -160,13 +160,15 @@ test("la recherche se filtre par opération et par employé, en gardant son text
   const lines = page.getByTestId("activite").locator("tbody tr");
   await expect(lines).toHaveCount(3);
   const filters = page.getByRole("form", { name: "Filtrer la recherche" });
+  // A choice applies at once, with no button.
+  await expect(filters.getByRole("button", { name: "Filtrer" })).toHaveCount(0);
   await filters.getByLabel("Opération").selectOption("Mouvements de stock");
-  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/type=stock/);
   await expect(lines).toHaveCount(2);
   await expect(lines.filter({ hasText: `${word} le Jeune` })).toHaveCount(0);
 
   await pickMember(filters, username);
-  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/employe=\d+/);
   await expect(lines).toHaveCount(1);
   await expect(lines).toContainText(`Chasse de ${word}`);
   await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
@@ -185,21 +187,23 @@ test("la recherche se filtre par opération et par employé, en gardant son text
   // The buyback still waits for the till: « Pas encore en caisse » keeps it alone.
   await search(page, word);
   await filters.getByLabel("Opération").selectOption("Pas encore en caisse");
-  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/type=attente/);
   await expect(lines).toHaveCount(1);
   await expect(lines).toContainText(`${word} le Jeune`);
   await filters.getByLabel("Opération").selectOption("Mouvements de caisse");
-  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(/type=caisse/);
   await expect(lines).toHaveCount(0);
 
   // Dates: from tomorrow, nothing; today, the three.
   await filters.getByLabel("Opération").selectOption("Toutes");
+  await expect(page).not.toHaveURL(/type=/);
   await filters.getByLabel("Du").fill(parisDate(1));
-  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(new RegExp(`du=${parisDate(1)}`));
   await expect(lines).toHaveCount(0);
   await filters.getByLabel("Du").fill(parisDate());
+  await expect(page).toHaveURL(new RegExp(`du=${parisDate()}`));
   await filters.getByLabel("Au").fill(parisDate());
-  await filters.getByRole("button", { name: "Filtrer" }).click();
+  await expect(page).toHaveURL(new RegExp(`au=${parisDate()}`));
   await expect(lines).toHaveCount(3);
   await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
 

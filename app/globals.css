@@ -1597,37 +1597,90 @@ tr.cancelled td:last-child {
   }
 }
 
-/* Many filters (Recherche): a grid of fields, each label above its field,
-   the long week field on two columns, the buttons at the end of the last row. */
+/* The two dates on one line, everywhere. */
+.filters .filter-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .filters:has(label) .filter-dates {
+    grid-column: 1 / -1;
+    display: flex;
+    min-width: 0;
+  }
+
+  .filters:has(label) .filter-dates input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* Recherche: the text, the operation and the member on a line, the week and
+   the two dates under them, each label above its field; two columns on a
+   middle-sized window, one on a phone. */
 @media (min-width: 601px) {
-  .filters.filters-grid {
+  .search-bar {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    /* The labels on one line, whatever their field's height (a select is lower). */
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
     gap: 12px;
   }
 
-  .filters-grid > .filter-buttons {
-    align-self: end;
+  .search-bar > .live-search,
+  .search-bar .filter-pair:has(.week-filter) {
+    grid-column: 1 / -1;
   }
 
-  .filters-grid .filter-pair {
+  .search-bar .filters-grid,
+  .search-bar .filter-dates {
+    display: contents;
+  }
+
+  .search-bar .filter-pair {
     flex-direction: column;
     align-items: stretch;
     gap: 4px;
   }
 
-  .filters-grid .filter-pair:has(.week-filter) {
-    grid-column: span 2;
+  .search-bar input,
+  .search-bar select,
+  .search-bar .member-filter,
+  .search-bar .week-filter {
+    width: 100%;
+    height: 38px;
+    box-sizing: border-box;
   }
 
-  .filters-grid input,
-  .filters-grid select,
-  .filters-grid .member-filter,
-  .filters-grid .week-filter {
-    width: 100%;
+  .search-bar > .live-search,
+  .search-bar .filters {
+    margin: 0;
   }
+
+  .search-bar .filter-buttons:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .search-bar {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .search-bar > .live-search,
+  .search-bar .filter-pair:has(.week-filter) {
+    grid-column: auto;
+  }
+}
+
+.search-bar .inline-form.live-search input {
+  width: 100%;
+}
+
+.panel .search-total {
+  margin: 12px 0;
 }
 
 .filter-buttons {

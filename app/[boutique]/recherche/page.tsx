@@ -60,14 +60,13 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
     <>
       <PageHead title="Recherche" />
       <section className="panel" aria-label="Mouvements trouvés">
-        <div className="panel-head">
+        {/* The text, the operation and the member on a line; the week and the dates under them. */}
+        <div className="search-bar">
           <LiveSearch label="Chercher un texte" />
-          <span className="small muted">{total} opération(s)</span>
-        </div>
-        <MemberDateFilters grid path={path} label="Filtrer la recherche" filters={filters} members={authors} employe={employe} du={du} au={au}
+          <MemberDateFilters grid autoSubmit path={path} label="Filtrer la recherche" filters={filters} members={authors} employe={employe} du={du} au={au}
           week={<WeekPicker path={path} weeks={weeks} value={week?.number ?? null} params={filters} />}
         >
-          {q && <input type="hidden" name="q" value={q} />}
+          <input type="hidden" name="q" defaultValue={q ?? ""} />
           <span className="filter-pair">
             <label className="small muted" htmlFor="s-type">
               Opération
@@ -81,7 +80,9 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
               <option value="attente">Pas encore en caisse</option>
             </select>
           </span>
-        </MemberDateFilters>
+          </MemberDateFilters>
+        </div>
+        <p className="small muted search-total">{total} opération(s)</p>
         {products.length > 0 && (
           <Found title="Marchandises">
             {products.map((p) => (

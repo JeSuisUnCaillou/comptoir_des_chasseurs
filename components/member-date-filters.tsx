@@ -1,5 +1,6 @@
 import Link from "@/components/link";
 import type { ReactNode } from "react";
+import { AutoSubmit } from "@/components/auto-submit";
 import { MemberFilterField } from "@/components/member-filter-field";
 
 /**
@@ -21,6 +22,7 @@ export function MemberDateFilters({
   reset = true,
   week,
   grid = false,
+  autoSubmit = false,
   children,
 }: {
   path: string;
@@ -33,21 +35,24 @@ export function MemberDateFilters({
   resetLabel?: string;
   reset?: boolean;
   week?: ReactNode;
-  /** Many fields: a grid, each label above its field. */
+  /** Laid out by the page's own grid (Recherche, `.search-bar`), each label above its field. */
   grid?: boolean;
+  /** A choice or a date applies at once, with no "Filtrer" button. */
+  autoSubmit?: boolean;
   children?: ReactNode;
 }) {
   const filtered = reset && Object.values(filters).some(Boolean);
   return (
     // Keyed on the filters so the reset link resets the fields, which keep their value across client navigation.
     <form key={JSON.stringify(filters)} className={`inline-form filters${grid ? " filters-grid" : ""}`} method="get" action={path} aria-label={label}>
+      {autoSubmit && <AutoSubmit />}
       {children}
       {members && (
         <span className="filter-pair">
           <label className="small muted" htmlFor="f-employe">
             Employé
           </label>
-          <MemberFilterField members={members} employe={employe} />
+          <MemberFilterField members={members} employe={employe} autoSubmit={autoSubmit} />
         </span>
       )}
       {week && (
@@ -59,23 +64,27 @@ export function MemberDateFilters({
           {week}
         </span>
       )}
-      {/* Each label stays by its field when the line wraps. */}
-      <span className="filter-pair">
-        <label className="small muted" htmlFor="f-du">
-          Du
-        </label>
-        <input id="f-du" name="du" type="date" defaultValue={du ?? ""} />
-      </span>
-      <span className="filter-pair">
-        <label className="small muted" htmlFor="f-au">
-          Au
-        </label>
-        <input id="f-au" name="au" type="date" defaultValue={au ?? ""} />
+      {/* The two dates on one line, each label by its field. */}
+      <span className="filter-dates">
+        <span className="filter-pair">
+          <label className="small muted" htmlFor="f-du">
+            Du
+          </label>
+          <input id="f-du" name="du" type="date" defaultValue={du ?? ""} />
+        </span>
+        <span className="filter-pair">
+          <label className="small muted" htmlFor="f-au">
+            Au
+          </label>
+          <input id="f-au" name="au" type="date" defaultValue={au ?? ""} />
+        </span>
       </span>
       <span className="filter-buttons">
-        <button className="btn btn-small" type="submit">
-          Filtrer
-        </button>
+        {!autoSubmit && (
+          <button className="btn btn-small" type="submit">
+            Filtrer
+          </button>
+        )}
         {filtered && (
           <Link className="btn btn-small btn-ghost" href={path}>
             {resetLabel}

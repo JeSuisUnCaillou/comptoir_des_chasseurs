@@ -126,7 +126,7 @@ se cherche en tapant le nom ; « Tous » le retire.
 Le registre, l'historique du stock et la recherche ont, comme Membres, un filtre
 « Semaine » : on cherche une semaine de la boutique en tapant, la plus
 récente en tête, et la liste la montre aussitôt, en gardant les autres
-filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer »,
+filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer » (aussitôt sur la recherche),
 l'emportent sur la semaine. Sans semaine ni dates, la liste montre tout.
 Les pages de la liste gardent la semaine, « Tout afficher » la retire.
 
@@ -1380,8 +1380,10 @@ quel qu'en soit l'auteur.
   compte des majuscules. Vide, la page montre tout.
 - Des filtres, comme le registre : opération (ventes, achats, mouvements
   de caisse, mouvements de stock, pas encore en caisse), employé, semaine,
-  dates (§ Les filtres de semaine et de dates). Ils se gardent quand on tape
-  un autre texte ; « Tout afficher » retire tout, texte compris. Rien
+  dates (§ Les filtres de semaine et de dates). Un choix s'applique aussitôt,
+  sans bouton « Filtrer ». Le texte, l'opération et l'employé sont sur une
+  ligne, la semaine et les deux dates sur la suivante (« Du » et « Au »
+  toujours côte à côte). Ils se gardent quand on tape un autre texte ; « Tout afficher » retire tout, texte compris. Rien
   trouvé : « Aucun mouvement ne correspond. »
 - Il fouille d'un coup les achats, les ventes et les mouvements de caisse
   (article, client ou vendeur, notes, motif), et les mouvements de stock
