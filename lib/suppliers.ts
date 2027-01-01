@@ -266,3 +266,13 @@ export async function contactNames(shopId: number, side: OfferSide) {
   }));
   return [...named.filter((r) => r.first), ...named.filter((r) => !r.first)].map(({ first: _, ...c }) => c);
 }
+
+/** The shop's contacts the Contacts search finds for `q`, by name: Recherche lists them. */
+export async function contactsMatching(shopId: number, q: string, limit: number) {
+  return getDb()
+    .select({ id: schema.suppliers.id, name: schema.suppliers.name })
+    .from(schema.suppliers)
+    .where(searchWhere(shopId, q))
+    .orderBy(asc(byName(schema.suppliers.name)))
+    .limit(limit);
+}

@@ -1,0 +1,143 @@
+import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
+import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+
+/** Writes a buyback through its form, with its seller and notes. */
+async function buyback(page: Page, product: string, seller: string, notes: string) {
+  await page.goto("/achat-vente/achat");
+  const form = page.getByRole("region", { name: "Inscrire un achat" });
+  await pickProduct(form, product);
+  await expect(form.getByLabel("Montant (septims)")).not.toHaveValue("");
+  await form.getByLabel("Nom RP du client / vendeur (facultatif)").fill(seller);
+  await form.getByLabel("Notes (facultatif)").fill(notes);
+  await form.getByRole("button", { name: "Confirmer l'achat" }).click();
+  await expect(page).toHaveURL(/\/achat-vente\?inscrit=\d+$/);
+}
+
+/** Opens Recherche from the menu and types `text`. */
+async function search(page: Page, text: string) {
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Recherche" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Recherche", exact: true })).toBeVisible();
+  await page.getByLabel("Chercher un texte").fill(text);
+  await expect(page).toHaveURL(/\/recherche\?q=/);
+}
+
+test("la recherche trouve un texte écrit dans un achat, un mouvement de caisse ou de stock, de tout membre", async ({
+  page,
+  browser,
+}) => {
+  const word = uniqueName("Hrongar");
+  const product = uniqueName("Peau de renard");
+  await createProduct(product, { buyPrice: 2, sellPrice: 3 });
+  const { page: employee, username } = await newEmployeePage(browser, "employe-recherche");
+
+  // The employee's buyback: the word in its seller's name, another in its notes.
+  const note = uniqueName("Payé en lingots");
+  await buyback(employee, product, `${word} le Fier`, note);
+  // The gérant's cash movement and stock movement: the word in their reasons.
+  await loginAsGerant(page);
+  await page.goto("/achat-vente/caisse");
+  const cash = page.getByRole("region", { name: "Inscrire un mouvement de caisse" });
+  await cash.getByRole("radio", { name: "Sortie d'argent" }).check();
+  await cash.getByLabel("Montant (septims)").fill("7");
+  await cash.getByLabel("Motif").fill(`Salaire de ${word}`);
+  await cash.getByRole("button", { name: "Inscrire le mouvement" }).click();
+  await expect(page.getByRole("status")).toContainText("Mouvement inscrit");
+  await createStockMovement("lomone", [[product, 4]], `Chasse avec ${word.toLowerCase()}`);
+  // Nothing of the word in this one.
+  await createStockMovement("lomone", [[product, 1]], uniqueName("Chasse seule"));
+
+  await search(page, word);
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(3);
+  await expect(page.getByText("3 opération(s)")).toBeVisible();
+  const bought = lines.filter({ hasText: `${word} le Fier` });
+  await expect(bought).toContainText(note);
+  await expect(bought).toContainText(username);
+  await expect(lines.filter({ hasText: `Salaire de ${word}` })).toContainText("Lomone");
+  // Without minding capitals.
+  await expect(lines.filter({ hasText: `Chasse avec ${word.toLowerCase()}` })).toContainText("+4");
+
+  // A note is searched too.
+  await page.getByLabel("Chercher un texte").fill(note);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`${word} le Fier`);
+
+  // The employee finds the gérant's lines too, but has buttons on their own only.
+  await search(employee, word);
+  const theirs = employee.getByTestId("activite").locator("tbody tr");
+  await expect(theirs).toHaveCount(3);
+  await expect(theirs.filter({ hasText: `${word} le Fier` }).getByRole("button", { name: "Annuler" })).toBeVisible();
+  await expect(theirs.filter({ hasText: `Salaire de ${word}` }).getByRole("button")).toHaveCount(0);
+  await expect(theirs.filter({ hasText: "Chasse avec" }).getByRole("button")).toHaveCount(0);
+
+  // A gérant cancels a line from the search, and stays on it.
+  await page.getByLabel("Chercher un texte").fill(word);
+  await expect(lines).toHaveCount(3);
+  const hunt = lines.filter({ hasText: "Chasse avec" });
+  page.once("dialog", (dialog) => dialog.accept());
+  await hunt.getByRole("button", { name: "Annuler" }).click();
+  await expect(hunt).toContainText("Annulée par Lomone");
+  await expect(page).toHaveURL(/\/recherche\?q=/);
+
+  // A merchandise's name finds its stock movements.
+  await page.getByLabel("Chercher un texte").fill(product);
+  await expect(lines).toHaveCount(3);
+  await expect(lines.filter({ hasText: "+1" })).toHaveCount(1);
+
+  // Modifier a movement from the search comes back to it.
+  await page.getByLabel("Chercher un texte").fill(word);
+  await expect(lines).toHaveCount(3);
+  const searched = page.url();
+  await lines.filter({ hasText: `${word} le Fier` }).getByRole("link", { name: /^Modifier/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Modifier une écriture" })).toBeVisible();
+  await page.getByLabel(/septims/i).first().fill("5");
+  await page.getByRole("button", { name: "Enregistrer l'écriture" }).click();
+  await expect(page).toHaveURL(searched);
+  await expect(lines.filter({ hasText: `${word} le Fier` })).toContainText("Modifiée par Lomone");
+});
+
+test("la recherche se pagine par 25 en gardant son texte", async ({ page }) => {
+  const word = uniqueName("Torvar");
+  await createTransactions("lomone", 26, { label: `Fourrures de ${word}` });
+  await loginAsGerant(page);
+  await search(page, word);
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(25);
+  await expect(page.getByText("26 opération(s)")).toBeVisible();
+  await page.getByRole("navigation", { name: "Pages de la recherche" }).getByRole("link", { name: "Page 2" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`Fourrures de ${word}`);
+});
+
+test("la recherche nomme les marchandises et les contacts trouvés, chacun menant à sa page", async ({ page }) => {
+  const word = uniqueName("Vilkas");
+  const product = `Griffe de ${word}`;
+  await createProduct(product, { buyPrice: 2, sellPrice: 3 });
+  const contact = `${word} de Blancherive`;
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  try {
+    await sql`insert into suppliers (shop_id, name, place) values (1, ${contact}, '')`;
+  } finally {
+    await sql.end();
+  }
+  await loginAsGerant(page);
+  await search(page, word);
+  await expect(page.getByRole("region", { name: "Marchandises" }).getByRole("link")).toHaveText([product]);
+  await expect(page.getByRole("region", { name: "Contacts" }).getByRole("link")).toHaveText([contact]);
+
+  await page.getByRole("region", { name: "Contacts" }).getByRole("link", { name: contact }).click();
+  await expect(page.getByRole("article", { name: contact, exact: true })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("region", { name: "Marchandises" }).getByRole("link", { name: product }).click();
+  await expect(page.getByRole("heading", { level: 1, name: product })).toBeVisible();
+});
+
+test("rien ne contient le texte : la recherche le dit", async ({ page }) => {
+  await loginAsGerant(page);
+  await search(page, uniqueName("Introuvable"));
+  await expect(page.getByText("Rien ne contient ce texte.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Marchandises" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Contacts" })).toHaveCount(0);
+});

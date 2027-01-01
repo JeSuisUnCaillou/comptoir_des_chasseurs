@@ -1,7 +1,7 @@
 import "server-only";
-import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, sql, type AnyColumn } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { getDb, schema } from "@/lib/db";
+import { containing, getDb, schema } from "@/lib/db";
 import type { Product, TransactionKind } from "@/lib/db/schema";
 import { buyTotal, sellTotal } from "@/lib/pricing";
 import { movementEntryKey, movementStateColumns } from "@/lib/stock";
@@ -174,6 +174,9 @@ export type ActivityLine = {
   notes: string | null;
   /** A sale or buyback whose septims are not in the till yet. */
   tillPending: boolean;
+  /** Who wrote it. */
+  memberId: number;
+  memberName: string;
   /** The same for every line of one entry: see `entryKeyColumn` and `movementEntryKey`. */
   entryKey: string | null;
   /** What settling it settles with it: see `pendingEntryColumns`. */
@@ -203,20 +206,37 @@ export type ActivityLine = {
 const canceller = alias(schema.members, "canceller");
 const editor = alias(schema.members, "editor");
 
+/**
+ * Which activity lines: one member's or everyone's, between two instants or
+ * ever, and only those with `q` in their written texts (see `searchActivity`).
+ */
+type ActivityFilter = { memberId?: number; from?: Date; to?: Date; q?: string };
+
 /** Both kinds of activity lines as one SQL source; columns come from the schema so tsc checks them. */
-function activitySource(shopId: number, memberId: number, from: Date, to: Date) {
+function activitySource(shopId: number, { memberId, from, to, q }: ActivityFilter) {
   const t = schema.transactions;
   const m = schema.stockMovements;
   const p = schema.products;
-  const since = sql`${from.toISOString()}::timestamptz`;
-  const until = sql`${to.toISOString()}::timestamptz`;
+  const author = schema.members;
   const entry = pendingEntryColumns();
   const state = entryStateColumns();
   const stock = stockMovedColumns();
   const moves = movementStateColumns();
+  const pattern = q ? containing(q) : null;
+  // One condition per table, `true` where nothing narrows it.
+  const where = (member: AnyColumn, created: AnyColumn, texts: AnyColumn[]) => sql.join(
+    [
+      memberId == null ? sql`true` : sql`${member} = ${memberId}`,
+      from == null ? sql`true` : sql`${created} >= ${from.toISOString()}::timestamptz`,
+      to == null ? sql`true` : sql`${created} < ${to.toISOString()}::timestamptz`,
+      pattern == null ? sql`true` : sql`(${sql.join(texts.map((c) => sql`${c} ilike ${pattern}`), sql` or `)})`,
+    ],
+    sql` and `,
+  );
   return sql`
     select 'ligne' as source, ${t.id} as id, ${t.kind}::text as kind, ${t.label} as label,
       ${t.quantity} as quantity, ${t.amount} as amount, ${t.counterparty} as detail, ${t.notes} as notes,
+      ${t.memberId} as member_id, ${author.name} as member_name,
       ${t.tillPending} as till_pending, ${t.createdAt} as created_at, ${t.cancelledAt} as cancelled_at, ${canceller.name} as cancelled_by,
       ${entry.entryLines} as entry_lines, ${entry.pendingTotal} as pending_total, ${entry.entryItems} as entry_items,
       ${entryKeyColumn()} as entry_key, ${entrySumColumn()} as entry_sum,
@@ -225,11 +245,13 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
       false as locked, false as regularization,
       not ${countsInActivity(t.productId)} as outside_activity
     from ${t}
+    join ${author} on ${author.id} = ${t.memberId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${t.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${t.editedBy}
-    where ${t.shopId} = ${shopId} and ${t.memberId} = ${memberId} and ${t.createdAt} >= ${since} and ${t.createdAt} < ${until}
+    where ${t.shopId} = ${shopId} and ${where(t.memberId, t.createdAt, [t.label, t.counterparty, t.notes])}
     union all
-    select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
+    select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, ${m.memberId}, ${author.name},
+      false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
       0, 0, '', ${movementEntryKey()}, null,
       ${editor.name}, ${m.productId}, 0, 0, ${moves.entryActiveItems}, ${moves.entryCancelledItems},
       ${m.fabricationId} is not null or ${m.contractId} is not null, ${m.regularization},
@@ -237,22 +259,20 @@ function activitySource(shopId: number, memberId: number, from: Date, to: Date) 
       not ${countsInActivity(m.productId)} and ${m.fabricationId} is null
     from ${m}
     join ${p} on ${p.id} = ${m.productId}
+    join ${author} on ${author.id} = ${m.memberId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${m.editedBy}
-    where ${m.shopId} = ${shopId} and ${m.memberId} = ${memberId} and ${m.transactionId} is null
-      and ${m.createdAt} >= ${since} and ${m.createdAt} < ${until}`;
+    where ${m.shopId} = ${shopId} and ${m.transactionId} is null and ${where(m.memberId, m.createdAt, [p.name, m.reason])}`;
 }
 
-/** A member's activity in the shop between two instants, newest first. */
-export async function memberActivity(
+/** Activity lines, newest first. */
+async function activityLines(
   shopId: number,
-  memberId: number,
-  from: Date,
-  to: Date,
+  filter: ActivityFilter,
   { limit, offset = 0 }: { limit: number; offset?: number },
 ): Promise<ActivityLine[]> {
   const rows = await getDb().execute<Record<string, unknown>>(sql`
-    select * from (${activitySource(shopId, memberId, from, to)}) a
+    select * from (${activitySource(shopId, filter)}) a
     order by created_at desc, source, id desc
     limit ${limit} offset ${offset}`);
   return rows.map((r) => ({
@@ -264,6 +284,8 @@ export async function memberActivity(
     amount: Number(r.amount),
     detail: (r.detail as string | null) ?? null,
     notes: (r.notes as string | null) ?? null,
+    memberId: Number(r.member_id),
+    memberName: String(r.member_name),
     tillPending: r.till_pending === true,
     entryLines: Number(r.entry_lines),
     pendingTotal: Number(r.pending_total),
@@ -291,12 +313,43 @@ export async function memberActivity(
   }));
 }
 
-/** Number of lines of a member's activity in the shop between two instants. */
-export async function memberActivityCount(shopId: number, memberId: number, from: Date, to: Date) {
+async function activityCount(shopId: number, filter: ActivityFilter) {
   const [row] = await getDb().execute<{ total: number }>(
-    sql`select count(*)::int as total from (${activitySource(shopId, memberId, from, to)}) a`,
+    sql`select count(*)::int as total from (${activitySource(shopId, filter)}) a`,
   );
   return row.total;
+}
+
+/** A member's activity in the shop between two instants, newest first. */
+export function memberActivity(
+  shopId: number,
+  memberId: number,
+  from: Date,
+  to: Date,
+  page: { limit: number; offset?: number },
+): Promise<ActivityLine[]> {
+  return activityLines(shopId, { memberId, from, to }, page);
+}
+
+/** Number of lines of a member's activity in the shop between two instants. */
+export function memberActivityCount(shopId: number, memberId: number, from: Date, to: Date) {
+  return activityCount(shopId, { memberId, from, to });
+}
+
+/**
+ * Every member's activity lines in the shop, newest first, with `q` (if any)
+ * in what was written on them: a register line's article, label, client or
+ * seller and notes, a stock movement's merchandise and reason. The stock
+ * movements of register lines are left out, as in a member's activity: their
+ * line says it.
+ */
+export function searchActivity(shopId: number, q: string | undefined, page: { limit: number; offset?: number }) {
+  return activityLines(shopId, { q }, page);
+}
+
+/** Number of lines `searchActivity` finds. */
+export function searchActivityCount(shopId: number, q: string | undefined) {
+  return activityCount(shopId, { q });
 }
 
 /**

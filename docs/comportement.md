@@ -20,6 +20,7 @@ fichier à jour dans le même commit.
 - [Recettes](#recettes) : fabriquer, en deux étapes (prendre les ressources, poser les produits)
 - [Contrats](#contrats) : ce qu'on nous demande, face au stock
 - [Activité d'un membre](#activité-dun-membre)
+- [Recherche](#recherche) : un texte écrit dans les ventes, les achats, la caisse et le stock
 - [Les bardes de Libreciel](#les-bardes-de-libreciel) : une page à part, ouverte à tous
 - [Rôles et comptes](#rôles-et-comptes)
 
@@ -85,14 +86,14 @@ fenêtre :
 
 | Liste | Devient |
 | --- | --- |
-| Registre, activité d'un membre, historique du stock | une carte par écriture : article, quantité et septims sur une ligne, boutons dessous |
+| Registre, activité d'un membre, recherche, historique du stock | une carte par écriture : article, quantité et septims sur une ligne, boutons dessous |
 | Marchandises archivées (Gérer les marchandises), comptes (Membres) | une fiche par ligne |
 
 ### Pagination
 
 | Liste | Par page |
 | --- | --- |
-| Registre, historique du stock (aussi celui d'une marchandise), membres, activité d'un membre | 25 |
+| Registre, historique du stock (aussi celui d'une marchandise), membres, activité d'un membre, recherche | 25 |
 | Annonces, contacts, contrats payés | 12 |
 
 Chaque pagination a « Précédent », « Suivant » et un lien par numéro de
@@ -113,7 +114,7 @@ sur une page du registre.
 | Titres (Gérer les titres, choix du titre) | du plus haut au plus bas, dans l'ordre choisi par un gérant |
 | Lignes de la page Marchandises, avant un tri par en-tête | dans chaque catégorie, le cuir d'abord, puis par nom comme ci-dessus |
 | Catégories (Gérer les marchandises, page Marchandises, groupes des choix de marchandise, filtre du stock) | dans l'ordre choisi par un gérant (§ Catégories) |
-| Registre, historique du stock, annonces | du plus récent au plus ancien |
+| Registre, historique du stock, recherche, annonces | du plus récent au plus ancien |
 | Contrats | par semaine de création, la plus récente en haut (§ Contrats) ; dans une semaine, ceux en cours par échéance la plus proche d'abord, puis ceux sans échéance, du plus récent au plus ancien, ceux dont l'argent est attendu du premier livré au dernier ; les contrats payés, du plus récemment créé au plus ancien ; leurs marchandises par nom |
 
 ### Les filtres de semaine et de dates
@@ -442,7 +443,7 @@ sortie d'argent) les septims :
    en caisse » les retrouve. Son auteur les retrouve aussi sur sa page
    [À régler](#à-régler), annoncée en haut de chaque page.
 3. Plus tard, l'auteur ou un gérant clique sur le bouton de l'écriture, dans
-   le registre ou sur la page d'activité du membre : « Sortir 58 septims de
+   le registre, sur la page d'activité du membre ou dans la recherche : « Sortir 58 septims de
    la caisse » ou « Mettre 60 septims en caisse » (le total de l'écriture).
    Toutes ses lignes comptent alors dans la caisse. Pour une écriture de
    plusieurs lignes, la confirmation les liste avec leur total.
@@ -451,8 +452,9 @@ sortie d'argent) les septims :
 
 - **Filtres** : opération, employé (le membre qui a inscrit la ligne),
   semaine, dates (§ Les filtres de semaine et de dates).
-Les boutons qui changent une écriture sont les mêmes dans le registre et
-sur la page d'activité d'un membre, pour son auteur ou un gérant. Un
+Les boutons qui changent une écriture sont les mêmes dans le registre,
+sur la page d'activité d'un membre et dans la [Recherche](#recherche), pour
+son auteur ou un gérant. Un
 mouvement de stock fait à la main a les mêmes, dans l'historique de
 la page Marchandises et l'activité de son auteur (voir [Annuler ou modifier un
 mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
@@ -485,8 +487,8 @@ mouvement de stock](#annuler-ou-modifier-un-mouvement-de-stock)) :
   et le statut *Pas encore en caisse* restent. La caisse, les tuiles et les totaux
   suivent, puisqu'ils sont recalculés depuis les lignes. Une vente ou un
   achat accepte 0, un mouvement de caisse au moins 1. L'enregistrement
-  ramène là d'où l'on vient (le registre, qui confirme le nouveau total, ou
-  la page d'activité) ; chaque ligne changée affiche « Modifiée par … ».
+  ramène là d'où l'on vient (le registre, qui confirme le nouveau total, la
+  page d'activité ou la recherche) ; chaque ligne changée affiche « Modifiée par … ».
 - **Une écriture = un bloc**, même d'une seule ligne, dans le registre comme
   dans l'activité d'un membre : une carte encadrée d'un trait fin, une barre
   dorée à gauche, un trait plus discret entre deux de ses lignes
@@ -1054,8 +1056,8 @@ quelques objets de **son propre inventaire** (Caillou, 2026-12-11, #516) :
 
 Un mouvement de stock fait à la main (Mouvement de stock, Nouvelle
 marchandise, Régulariser le stock) se corrige comme une écriture du
-registre, par son auteur ou un gérant, dans l'historique des mouvements et
-sur la page d'activité de son auteur, avec les mêmes boutons (voir [Le
+registre, par son auteur ou un gérant, dans l'historique des mouvements,
+sur la page d'activité de son auteur et dans la recherche, avec les mêmes boutons (voir [Le
 registre](#le-registre)) : « Modifier » et « Annuler » sur un mouvement
 d'une seule marchandise, « Modifier les transactions » et « Tout annuler »
 sur la première ligne d'un mouvement de plusieurs, « Rétablir » ou « Tout
@@ -1076,7 +1078,7 @@ ni ceux des marchandises prises pour un contrat (voir [Contrats](#contrats)).
   son sens (entrée ou sortie), au moins 1. Le stock suit l'écart, jamais
   sous zéro, tout ou rien. Pour plusieurs marchandises, « Annuler une seule
   ligne » les liste une par une. L'enregistrement ramène là d'où l'on vient
-  (l'historique, avec ses filtres, ou la page d'activité) ; le mouvement
+  (l'historique, avec ses filtres, la page d'activité ou la recherche) ; le mouvement
   affiche « Modifiée par … ». La même page a la case « Régularisation du
   stock », qui marque ou démarque tout le mouvement, avec dessous « Ce
   mouvement ne comptera dans la participation de personne à la semaine. » ; « Enregistrer » garde
@@ -1367,6 +1369,30 @@ Ne comptent pas :
   page le dit ;
 - les fabrications en cours ou annulées ; dans leur bénéfice, un produit
   sans prix de vente ou une ressource sans prix d'achat ; la page le dit.
+
+## Recherche
+
+À `/<boutique>/recherche`, « Recherche » dans le menu, pour tout membre
+(Caillou, 2026-12-30, #720) : retrouver un texte écrit dans un mouvement,
+quel qu'en soit l'auteur.
+
+- Un champ, « Chercher un texte », qui filtre pendant qu'on tape, sans tenir
+  compte des majuscules. Vide, la page montre tout.
+- Il fouille d'un coup les achats, les ventes et les mouvements de caisse
+  (article, client ou vendeur, notes, motif), et les mouvements de stock
+  (marchandise, motif) : faits à la main, de fabrication, ou pris pour un
+  contrat. Ceux d'un achat ou d'une vente sont leur ligne, comme dans
+  l'activité d'un membre.
+- Au-dessus des mouvements, les marchandises (nom ou nom du jeu) et les
+  contacts (ce que trouve la recherche de Contacts) qu'il trouve, chacun un
+  lien : vers la page de la marchandise, vers Contacts cherché sur son nom ;
+  24 de chaque au plus, par nom.
+- Les mouvements trouvés tiennent dans une seule liste paginée, du plus récent au plus
+  ancien, celle de l'[activité d'un membre](#activité-dun-membre) avec
+  en plus la colonne « Employé », et son nombre d'opérations.
+- L'auteur d'une ligne et les gérants y ont ses boutons (mettre en caisse,
+  modifier, annuler, rétablir), qui ramènent à la recherche ; les autres
+  la voient sans bouton.
 
 ## Les bardes de Libreciel
 

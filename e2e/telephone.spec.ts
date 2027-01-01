@@ -103,6 +103,7 @@ test("au téléphone, aucune page ne déborde sur le côté", async ({ page }) =
     [`${COMPTOIR}/recettes`, "Recettes"],
     [`${COMPTOIR}/recettes/nouvelle`, "Nouvelle recette"],
     ["/membres", "Membres"],
+    [`${COMPTOIR}/recherche`, "Recherche"],
     ["/membres/inviter", "Inviter un employé"],
     ["/membres/titres", "Gérer les titres"],
     ["/boutiques", "Mes boutiques"],
@@ -622,6 +623,9 @@ test.describe(
       `${COMPTOIR}/recettes/${recipeId}`,
       `${COMPTOIR}/recettes/${archivedRecipeId}`,
       "/membres",
+      `${COMPTOIR}/recherche`,
+      // Merchandises and contacts found, above the movements.
+      `${COMPTOIR}/recherche?q=e`,
       "/membres/inviter",
       "/membres/titres",
       account,

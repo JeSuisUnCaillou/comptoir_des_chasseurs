@@ -229,3 +229,13 @@ async function productAliases(shopId: number, productId?: number) {
     .from(a)
     .where(and(eq(a.shopId, shopId), productId == null ? undefined : eq(a.productId, productId)));
 }
+
+/** The shop's merchandises not archived whose name or game names contain `q`, by name: Recherche lists them. */
+export async function productsMatching(shopId: number, q: string, limit: number) {
+  return getDb()
+    .select({ id: schema.products.id, name: schema.products.name })
+    .from(schema.products)
+    .where(and(activeIn(shopId), productNameMatches(q)))
+    .orderBy(asc(byName(schema.products.name)))
+    .limit(limit);
+}
