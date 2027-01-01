@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { createProduct, createStockMovement, createTransactions, loginAsGerant, newEmployeePage, pickProduct, uniqueName } from "./helpers";
+import {
+  createProduct,
+  createStockMovement,
+  createTransactions,
+  loginAsGerant,
+  newEmployeePage,
+  parisDate,
+  pickMember,
+  pickProduct,
+  uniqueName,
+} from "./helpers";
 
 /** Writes a buyback through its form, with its seller and notes. */
 async function buyback(page: Page, product: string, seller: string, notes: string) {
@@ -14,9 +24,11 @@ async function buyback(page: Page, product: string, seller: string, notes: strin
   await expect(page).toHaveURL(/\/achat-vente\?inscrit=\d+$/);
 }
 
-/** Opens Recherche from the menu and types `text`. */
+/** Opens Recherche from the menu, unless already on it, and types `text`. */
 async function search(page: Page, text: string) {
-  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Recherche" }).click();
+  // Already on it, a click would load it again, maybe after the text is typed.
+  if (!new URL(page.url()).pathname.endsWith("/recherche"))
+    await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Recherche" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Recherche", exact: true })).toBeVisible();
   await page.getByLabel("Chercher un texte").fill(text);
   await expect(page).toHaveURL(/\/recherche\?q=/);
@@ -134,10 +146,94 @@ test("la recherche nomme les marchandises et les contacts trouvés, chacun menan
   await expect(page.getByRole("heading", { level: 1, name: product })).toBeVisible();
 });
 
+test("la recherche se filtre par opération et par employé, en gardant son texte", async ({ page, browser }) => {
+  const word = uniqueName("Farkas");
+  const product = uniqueName("Peau de loup");
+  await createProduct(product, { buyPrice: 2, sellPrice: 3 });
+  const { page: employee, username } = await newEmployeePage(browser, "employe-filtre");
+  await buyback(employee, product, `${word} le Jeune`, "");
+  await createStockMovement(username, [[product, 2]], `Chasse de ${word}`);
+  await createStockMovement("lomone", [[product, 3]], `Tannage pour ${word}`);
+
+  await loginAsGerant(page);
+  await search(page, word);
+  const lines = page.getByTestId("activite").locator("tbody tr");
+  await expect(lines).toHaveCount(3);
+  const filters = page.getByRole("form", { name: "Filtrer la recherche" });
+  // A choice applies at once, with no button.
+  await expect(filters.getByRole("button", { name: "Filtrer" })).toHaveCount(0);
+  await filters.getByLabel("Opération").selectOption("Mouvements de stock");
+  await expect(page).toHaveURL(/type=stock/);
+  await expect(lines).toHaveCount(2);
+  await expect(lines.filter({ hasText: `${word} le Jeune` })).toHaveCount(0);
+
+  await pickMember(filters, username);
+  await expect(page).toHaveURL(/employe=\d+/);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`Chasse de ${word}`);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
+
+  // Typing another text keeps the filters.
+  await page.getByLabel("Chercher un texte").fill(`Tannage pour ${word}`);
+  await expect(page).toHaveURL(/q=Tannage/);
+  await expect(page).toHaveURL(/employe=\d+/);
+  // Lomone's tanning, left out by the employee filter.
+  await expect(lines).toHaveCount(0);
+  await expect(page.getByText("Aucun mouvement ne correspond.")).toBeVisible();
+  await filters.getByRole("link", { name: "Tout afficher" }).click();
+  await expect(page).toHaveURL(/\/recherche$/);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue("");
+
+  // The buyback still waits for the till: « Pas encore en caisse » keeps it alone.
+  await search(page, word);
+  await filters.getByLabel("Opération").selectOption("Pas encore en caisse");
+  await expect(page).toHaveURL(/type=attente/);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toContainText(`${word} le Jeune`);
+  await filters.getByLabel("Opération").selectOption("Mouvements de caisse");
+  await expect(page).toHaveURL(/type=caisse/);
+  await expect(lines).toHaveCount(0);
+
+  // Dates: from tomorrow, nothing; today, the three.
+  await filters.getByLabel("Opération").selectOption("Toutes");
+  await expect(page).not.toHaveURL(/type=/);
+  await filters.getByLabel("Du").fill(parisDate(1));
+  await expect(page).toHaveURL(new RegExp(`du=${parisDate(1)}`));
+  await expect(lines).toHaveCount(0);
+  // Typed digit by digit, the date applies once whole, never a year on the way (0002, 0020…).
+  const visited: string[] = [];
+  page.on("framenavigated", (frame) => visited.push(frame.url()));
+  const [year, month, day] = parisDate().split("-");
+  await filters.getByLabel("Du").pressSequentially(`${month}${day}${year}`, { delay: 60 });
+  await expect(page).toHaveURL(new RegExp(`du=${parisDate()}`));
+  expect(visited.filter((url) => /du=0/.test(url))).toEqual([]);
+  await filters.getByLabel("Au").fill(parisDate());
+  await expect(page).toHaveURL(new RegExp(`au=${parisDate()}`));
+  await expect(lines).toHaveCount(3);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue(word);
+
+  // The week going on keeps the text and shows the three, not a sale of two weeks ago.
+  await createTransactions("lomone", 1, { label: `Vieille vente à ${word}`, at: "now() - interval '14 days'" });
+  await filters.getByRole("link", { name: "Tout afficher" }).click();
+  // Everything shown again before typing: a late page would wipe the text.
+  await expect(page).toHaveURL(/\/recherche$/);
+  await expect(page.getByLabel("Chercher un texte")).toHaveValue("");
+  await search(page, word);
+  // The list found: the page drawn with its text, which the week keeps.
+  await expect(lines).toHaveCount(4);
+  const week = filters.getByRole("combobox", { name: "Semaine" });
+  await week.fill("Semaine");
+  await page.getByRole("option", { name: /^Semaine \d+ · / }).first().click();
+  await expect(page).toHaveURL(/semaine=\d+/);
+  await expect(page).toHaveURL(/q=/);
+  await expect(lines).toHaveCount(3);
+  await expect(lines.filter({ hasText: "Vieille vente" })).toHaveCount(0);
+});
+
 test("rien ne contient le texte : la recherche le dit", async ({ page }) => {
   await loginAsGerant(page);
   await search(page, uniqueName("Introuvable"));
-  await expect(page.getByText("Rien ne contient ce texte.")).toBeVisible();
+  await expect(page.getByText("Aucun mouvement ne correspond.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Marchandises" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Contacts" })).toHaveCount(0);
 });

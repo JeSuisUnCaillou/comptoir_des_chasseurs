@@ -77,7 +77,7 @@ Sur un écran étroit :
 - le menu tient en une ligne qui défile de côté, sous le nom de l'app et
   du membre ;
 - les filtres (opération, employé, dates) passent à un par ligne, champs
-  alignés ;
+  alignés, sauf « Du » et « Au », côte à côte, chacun sous son libellé ;
 - les quatre boutons de l'en-tête tiennent sur une ligne, une colonne
   chacun, l'icône au-dessus du mot sur les plus petits téléphones.
 
@@ -119,14 +119,14 @@ sur une page du registre.
 
 ### Les filtres de semaine et de dates
 
-Les filtres de dates (registre, historique du stock, activité d'un membre)
-sont à l'heure de Paris. Le filtre Employé (registre, historique du stock)
+Les filtres de dates (registre, historique du stock, recherche, activité d'un membre)
+sont à l'heure de Paris. Le filtre Employé (registre, historique du stock, recherche)
 se cherche en tapant le nom ; « Tous » le retire.
 
-Le registre et l'historique du stock ont, comme Membres, un filtre
+Le registre, l'historique du stock et la recherche ont, comme Membres, un filtre
 « Semaine » : on cherche une semaine de la boutique en tapant, la plus
 récente en tête, et la liste la montre aussitôt, en gardant les autres
-filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer »,
+filtres et en vidant « Du » / « Au ». Des dates choisies, puis « Filtrer » (aussitôt sur la recherche),
 l'emportent sur la semaine. Sans semaine ni dates, la liste montre tout.
 Les pages de la liste gardent la semaine, « Tout afficher » la retire.
 
@@ -1378,6 +1378,14 @@ quel qu'en soit l'auteur.
 
 - Un champ, « Chercher un texte », qui filtre pendant qu'on tape, sans tenir
   compte des majuscules. Vide, la page montre tout.
+- Des filtres, comme le registre : opération (ventes, achats, mouvements
+  de caisse, mouvements de stock, pas encore en caisse), employé, semaine,
+  dates (§ Les filtres de semaine et de dates). Un choix s'applique aussitôt,
+  sans bouton « Filtrer » (une date tapée au clavier, une fois finie).
+  Sur grand écran, le texte, l'opération et l'employé sont sur une
+  ligne, la semaine et les deux dates sur la suivante. Ils se gardent quand
+  on tape un autre texte ; « Tout afficher » retire tout, texte compris. Rien
+  trouvé : « Aucun mouvement ne correspond. »
 - Il fouille d'un coup les achats, les ventes et les mouvements de caisse
   (article, client ou vendeur, notes, motif), et les mouvements de stock
   (marchandise, motif) : faits à la main, de fabrication, ou pris pour un

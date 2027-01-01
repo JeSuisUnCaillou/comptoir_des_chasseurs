@@ -330,13 +330,14 @@ test("au téléphone, les champs des filtres sont alignés et un bouton de page 
 }) => {
   await loginAsGerant(page);
 
-  // The date filters: « Du » and « Au » on their own lines, the two fields one under the other.
+  // The date filters: « Du » and « Au » on one line, side by side, whole on screen.
   await page.getByTestId("member-name").click();
   const filters = page.getByRole("form", { name: "Choisir la période" });
   const from = await filters.getByLabel("Du", { exact: true }).boundingBox();
   const to = await filters.getByLabel("Au", { exact: true }).boundingBox();
-  expect(Math.round(to!.x)).toBe(Math.round(from!.x));
-  expect(to!.y).toBeGreaterThan(from!.y + from!.height);
+  expect(Math.round(to!.y)).toBe(Math.round(from!.y));
+  expect(to!.x).toBeGreaterThan(from!.x + from!.width);
+  await expect(filters.getByLabel("Au", { exact: true })).toBeInViewport({ ratio: 1 });
 
   // « Gérer les marchandises » under the title, with room before the first panel.
   await page.goto("/inventaire");

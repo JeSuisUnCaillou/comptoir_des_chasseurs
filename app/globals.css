@@ -1568,30 +1568,139 @@ tr.cancelled td:last-child {
 /* On a phone, one filter per line, its label on the left, the fields aligned
    in one column, the buttons under them. */
 @media (max-width: 600px) {
-  .filters:has(> label) {
+  .filters:has(label) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 8px 12px;
   }
 
-  .filters:has(> label) input,
-  .filters:has(> label) select {
+  .filters:has(label) input,
+  .filters:has(label) select {
     width: 100%;
   }
 
-  .filters:has(> label) .member-filter {
+  .filters:has(label) .member-filter {
     width: 100%;
   }
 
-  .filters:has(> label) .filter-pair {
+  .filters:has(label) .filter-pair {
     display: contents;
   }
 
-  .filters:has(> label) > .btn {
+  /* The buttons stacked under the fields, as they lack room side by side. */
+  .filters:has(label) > .filter-buttons {
     grid-column: 2;
     justify-self: start;
+    flex-direction: column;
+    align-items: flex-start;
   }
+}
+
+/* The two dates on one line, everywhere. */
+.filters .filter-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  /* Side by side, each label above its field, so a date keeps room for its year. */
+  .filters:has(label) .filter-dates {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .filters:has(label) .filter-dates .filter-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  /* Less padding, a little smaller, so the year fits down to 320 px. */
+  .filters:has(label) .filter-dates input {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+
+  .filters:has(label) .filter-dates input::-webkit-calendar-picker-indicator {
+    margin-inline-start: 2px;
+    padding: 0;
+  }
+}
+
+/* Recherche: the text, the operation and the member on a line, the week and
+   the two dates under them, each label above its field; two columns on a
+   middle-sized window, one on a phone. */
+@media (min-width: 601px) {
+  .search-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px;
+  }
+
+  .search-bar > .live-search,
+  .search-bar .filter-pair:has(.week-filter) {
+    grid-column: 1 / -1;
+  }
+
+  .search-bar > .filters:not(.live-search),
+  .search-bar .filter-dates {
+    display: contents;
+  }
+
+  .search-bar .filter-pair {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .search-bar input,
+  .search-bar select,
+  .search-bar .member-filter,
+  .search-bar .week-filter {
+    width: 100%;
+    height: 38px;
+    box-sizing: border-box;
+  }
+
+  .search-bar > .live-search,
+  .search-bar .filters {
+    margin: 0;
+  }
+
+  .search-bar .filter-buttons:empty {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .search-bar {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  }
+
+  .search-bar > .live-search,
+  .search-bar .filter-pair:has(.week-filter) {
+    grid-column: auto;
+  }
+}
+
+.search-bar .inline-form.live-search input {
+  width: 100%;
+}
+
+.panel .search-total {
+  margin: 12px 0;
+}
+
+.filter-buttons {
+  display: flex;
+  gap: 8px;
 }
 
 /* At least half of its container, the whole width on a phone. */
@@ -3459,8 +3568,6 @@ tr.fresh td {
   }
 }
 
-
-
 /* Sale form: the stock of a merchandise sold beyond it. */
 .stock-short {
   color: var(--orange);
@@ -5314,18 +5421,56 @@ button.count-read[aria-expanded="true"] .count-chevron {
   }
 }
 
-/* Recherche: the merchandises and contacts found, above the movements. */
+/* Recherche: the merchandises and contacts found, above the movements: a
+   small title, then the names on one line, each a link. */
 .found-list {
-  margin-bottom: 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin-bottom: 12px;
 }
 
 .found-list h2 {
-  margin: 0 0 6px;
-  font-size: 13px;
+  margin: 0;
+  flex: 0 0 130px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
-.badge.found {
-  font-size: 13px;
-  padding: 4px 10px;
-  white-space: normal;
+.found-links {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+
+.found-link {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.found-link:hover {
+  text-decoration: underline;
+}
+
+/* The found names, then the movements. */
+.found-list:last-of-type {
+  margin-bottom: 20px;
+}
+
+/* After the rules above, on a phone, the title above its names. */
+@media (max-width: 600px) {
+  .found-list {
+    flex-direction: column;
+  }
+
+  .found-list h2,
+  .found-links {
+    flex: none;
+  }
 }

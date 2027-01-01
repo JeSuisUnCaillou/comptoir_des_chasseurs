@@ -1,9 +1,10 @@
 import "server-only";
-import { and, eq, gte, isNull, lt, sql, type AnyColumn } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, sql, type AnyColumn } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { containing, getDb, schema } from "@/lib/db";
 import type { Product, TransactionKind } from "@/lib/db/schema";
 import { buyTotal, sellTotal } from "@/lib/pricing";
+import { CASH_KINDS } from "@/lib/transaction-kinds";
 import { movementEntryKey, movementStateColumns } from "@/lib/stock";
 import {
   countsInActivity,
@@ -206,14 +207,19 @@ export type ActivityLine = {
 const canceller = alias(schema.members, "canceller");
 const editor = alias(schema.members, "editor");
 
+/** What the Recherche's "Opération" filter keeps: a kind of register line, the stock movements, or the lines waiting for the till. */
+export const ACTIVITY_OPERATIONS = ["vente", "rachat", "caisse", "stock", "attente"] as const;
+export type ActivityOperation = (typeof ACTIVITY_OPERATIONS)[number];
+
 /**
  * Which activity lines: one member's or everyone's, between two instants or
- * ever, and only those with `q` in their written texts (see `searchActivity`).
+ * ever, only those with `q` in their written texts (see `searchActivity`),
+ * and only those of one operation.
  */
-type ActivityFilter = { memberId?: number; from?: Date; to?: Date; q?: string };
+export type ActivityFilter = { memberId?: number; from?: Date; to?: Date; q?: string; operation?: ActivityOperation };
 
 /** Both kinds of activity lines as one SQL source; columns come from the schema so tsc checks them. */
-function activitySource(shopId: number, { memberId, from, to, q }: ActivityFilter) {
+function activitySource(shopId: number, { memberId, from, to, q, operation }: ActivityFilter) {
   const t = schema.transactions;
   const m = schema.stockMovements;
   const p = schema.products;
@@ -223,6 +229,19 @@ function activitySource(shopId: number, { memberId, from, to, q }: ActivityFilte
   const stock = stockMovedColumns();
   const moves = movementStateColumns();
   const pattern = q ? containing(q) : null;
+  // Which register lines the operation keeps; the stock movements are kept by "stock" alone.
+  const lineKinds =
+    operation == null
+      ? sql`true`
+      : operation === "stock"
+        ? sql`false`
+        : operation === "attente"
+          ? // As the register's filter: cancelled lines waiting for the till stay listed.
+            sql`${t.tillPending}`
+          : operation === "caisse"
+            ? inArray(t.kind, [...CASH_KINDS])
+            : sql`${t.kind} = ${operation}`;
+  const stockKept = operation == null || operation === "stock" ? sql`true` : sql`false`;
   // One condition per table, `true` where nothing narrows it.
   const where = (member: AnyColumn, created: AnyColumn, texts: AnyColumn[]) => sql.join(
     [
@@ -248,7 +267,7 @@ function activitySource(shopId: number, { memberId, from, to, q }: ActivityFilte
     join ${author} on ${author.id} = ${t.memberId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${t.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${t.editedBy}
-    where ${t.shopId} = ${shopId} and ${where(t.memberId, t.createdAt, [t.label, t.counterparty, t.notes])}
+    where ${t.shopId} = ${shopId} and ${lineKinds} and ${where(t.memberId, t.createdAt, [t.label, t.counterparty, t.notes])}
     union all
     select 'stock', ${m.id}, 'stock', ${p.name}, ${m.delta}, 0, ${m.reason}, null, ${m.memberId}, ${author.name},
       false, ${m.createdAt}, ${m.cancelledAt}, ${canceller.name},
@@ -262,7 +281,7 @@ function activitySource(shopId: number, { memberId, from, to, q }: ActivityFilte
     join ${author} on ${author.id} = ${m.memberId}
     left join ${schema.members} ${canceller} on ${canceller.id} = ${m.cancelledBy}
     left join ${schema.members} ${editor} on ${editor.id} = ${m.editedBy}
-    where ${m.shopId} = ${shopId} and ${m.transactionId} is null and ${where(m.memberId, m.createdAt, [p.name, m.reason])}`;
+    where ${m.shopId} = ${shopId} and ${m.transactionId} is null and ${stockKept} and ${where(m.memberId, m.createdAt, [p.name, m.reason])}`;
 }
 
 /** Activity lines, newest first. */
@@ -343,13 +362,17 @@ export function memberActivityCount(shopId: number, memberId: number, from: Date
  * movements of register lines are left out, as in a member's activity: their
  * line says it.
  */
-export function searchActivity(shopId: number, q: string | undefined, page: { limit: number; offset?: number }) {
-  return activityLines(shopId, { q }, page);
+export function searchActivity(
+  shopId: number,
+  filter: ActivityFilter,
+  page: { limit: number; offset?: number },
+) {
+  return activityLines(shopId, filter, page);
 }
 
 /** Number of lines `searchActivity` finds. */
-export function searchActivityCount(shopId: number, q: string | undefined) {
-  return activityCount(shopId, { q });
+export function searchActivityCount(shopId: number, filter: ActivityFilter) {
+  return activityCount(shopId, filter);
 }
 
 /**
