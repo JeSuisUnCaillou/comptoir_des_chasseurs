@@ -1606,15 +1606,30 @@ tr.cancelled td:last-child {
 }
 
 @media (max-width: 600px) {
+  /* Side by side, each label above its field, so a date keeps room for its year. */
   .filters:has(label) .filter-dates {
     grid-column: 1 / -1;
-    display: flex;
-    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
+  .filters:has(label) .filter-dates .filter-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  /* Less padding, a little smaller, so the year fits down to 320 px. */
   .filters:has(label) .filter-dates input {
-    flex: 1;
-    min-width: 0;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+
+  .filters:has(label) .filter-dates input::-webkit-calendar-picker-indicator {
+    margin-inline-start: 2px;
+    padding: 0;
   }
 }
 
@@ -1634,7 +1649,7 @@ tr.cancelled td:last-child {
     grid-column: 1 / -1;
   }
 
-  .search-bar .filters-grid,
+  .search-bar > .filters:not(.live-search),
   .search-bar .filter-dates {
     display: contents;
   }

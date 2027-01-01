@@ -63,7 +63,7 @@ export default async function Recherche({ searchParams }: { searchParams: Promis
         {/* The text, the operation and the member on a line; the week and the dates under them. */}
         <div className="search-bar">
           <LiveSearch label="Chercher un texte" />
-          <MemberDateFilters grid autoSubmit path={path} label="Filtrer la recherche" filters={filters} members={authors} employe={employe} du={du} au={au}
+          <MemberDateFilters autoSubmit path={path} label="Filtrer la recherche" filters={filters} members={authors} employe={employe} du={du} au={au}
           week={<WeekPicker path={path} weeks={weeks} value={week?.number ?? null} params={filters} />}
         >
           <input type="hidden" name="q" defaultValue={q ?? ""} />

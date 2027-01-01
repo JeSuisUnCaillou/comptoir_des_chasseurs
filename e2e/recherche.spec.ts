@@ -200,8 +200,13 @@ test("la recherche se filtre par opération et par employé, en gardant son text
   await filters.getByLabel("Du").fill(parisDate(1));
   await expect(page).toHaveURL(new RegExp(`du=${parisDate(1)}`));
   await expect(lines).toHaveCount(0);
-  await filters.getByLabel("Du").fill(parisDate());
+  // Typed digit by digit, the date applies once whole, never a year on the way (0002, 0020…).
+  const visited: string[] = [];
+  page.on("framenavigated", (frame) => visited.push(frame.url()));
+  const [year, month, day] = parisDate().split("-");
+  await filters.getByLabel("Du").pressSequentially(`${month}${day}${year}`, { delay: 60 });
   await expect(page).toHaveURL(new RegExp(`du=${parisDate()}`));
+  expect(visited.filter((url) => /du=0/.test(url))).toEqual([]);
   await filters.getByLabel("Au").fill(parisDate());
   await expect(page).toHaveURL(new RegExp(`au=${parisDate()}`));
   await expect(lines).toHaveCount(3);

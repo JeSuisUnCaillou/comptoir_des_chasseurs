@@ -1381,7 +1381,8 @@ quel qu'en soit l'auteur.
 - Des filtres, comme le registre : opération (ventes, achats, mouvements
   de caisse, mouvements de stock, pas encore en caisse), employé, semaine,
   dates (§ Les filtres de semaine et de dates). Un choix s'applique aussitôt,
-  sans bouton « Filtrer ». Le texte, l'opération et l'employé sont sur une
+  sans bouton « Filtrer » (une date tapée au clavier, une fois finie).
+  Sur grand écran, le texte, l'opération et l'employé sont sur une
   ligne, la semaine et les deux dates sur la suivante (« Du » et « Au »
   toujours côte à côte). Ils se gardent quand on tape un autre texte ; « Tout afficher » retire tout, texte compris. Rien
   trouvé : « Aucun mouvement ne correspond. »

@@ -21,7 +21,6 @@ export function MemberDateFilters({
   resetLabel = "Tout afficher",
   reset = true,
   week,
-  grid = false,
   autoSubmit = false,
   children,
 }: {
@@ -35,8 +34,6 @@ export function MemberDateFilters({
   resetLabel?: string;
   reset?: boolean;
   week?: ReactNode;
-  /** Laid out by the page's own grid (Recherche, `.search-bar`), each label above its field. */
-  grid?: boolean;
   /** A choice or a date applies at once, with no "Filtrer" button. */
   autoSubmit?: boolean;
   children?: ReactNode;
@@ -44,7 +41,7 @@ export function MemberDateFilters({
   const filtered = reset && Object.values(filters).some(Boolean);
   return (
     // Keyed on the filters so the reset link resets the fields, which keep their value across client navigation.
-    <form key={JSON.stringify(filters)} className={`inline-form filters${grid ? " filters-grid" : ""}`} method="get" action={path} aria-label={label}>
+    <form key={JSON.stringify(filters)} className="inline-form filters" method="get" action={path} aria-label={label}>
       {autoSubmit && <AutoSubmit />}
       {children}
       {members && (
